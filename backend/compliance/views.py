@@ -1,0 +1,672 @@
+from decimal import Decimal
+from django.db.models import Count
+from django.db.models import Avg
+from django.utils import timezone
+
+from rest_framework.decorators import (
+    api_view,
+    permission_classes
+)
+
+from rest_framework.response import Response
+
+from procurement.models import (
+    PurchaseRequest,
+    PurchaseRequestItem
+)
+
+from .models import (
+    ProcurementRule,
+    BudgetClassification,
+
+    ProcurementCategory,
+    ItemCategory,
+    ItemCategorization
+)
+
+from .permissions import (
+    IsProcurementStaff,
+    IsProcurementHead
+)
+
+from .serializers import (
+    BudgetClassificationSerializer
+)
+
+from .services import (
+    detect_procurement_category,
+    categorize_item,
+
+    validate_categorization
+)
+
+from auditlogs.utils import create_audit_log
+
+# AI
+
+from .gemini_service import (
+    categorize_item_with_ai
+)
+
+from .categorization_service import (
+    categorize_purchase_request_item
+)
+
+from .method_service import (
+    recommend_procurement_method
+)
+
+from .bac_service import (
+    generate_bac_recommendation
+)
+
+from auditlogs.utils import (
+    create_audit_log
+)
+
+
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def classify_purchase_request(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            tenant = request.user.tenant
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Request not found'
+            }, status = 404
+        )
+    
+    amount = Decimal(pr.total_amount)
+
+    description = (
+        pr.purpose
+        if pr.purpose
+        else ''
+    )
+
+    category, budget_object, confidence = (
+        detect_procurement_category(description)
+    )
+
+    rule = ProcurementRule.objects.filter(
+        category = category,
+        minimum_amount__lte = amount,
+        maximum_amount__gte = amount,
+        active = True
+    ).first()
+
+    if not rule:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'No procurement rule found'
+            }, status = 400
+        )
+    
+    classification = (
+        BudgetClassification.objects.create(
+
+            purchase_request = pr,
+            suggested_category = category,
+            suggested_budget_object = budget_object,
+            compliance_status = 'COMPLIANT',
+            risk_level = 'LOW',
+            confidence_score = confidence,
+            ai_reasoning = (
+
+                f'Classified as {category} '
+                f'with budget object '
+                f'{budget_object}. '
+                f'Recommended procurement '
+                f'method is '
+                f'{rule.procurement_method}.'
+            ),
+
+            analyzed_by = request.user
+        )
+    )
+
+    return Response(
+        {
+            'success': True,
+            'classification_id': str(classification.id),
+            'category': classification.suggested_category,
+            'budget_object': classification.suggested_budget_object,
+            'recommended_method': classification.suggested_procurement_method,
+            'compliance_status': classification.compliance_status,
+            'risk_level': classification.risk_level,
+            'confidence_score': classification.confidence_score,
+            'reasoning': classification.ai_reasoning
+        }
+    )
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def classification_history(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            tenant = request.user.tenant
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Request not found'
+            }, status = 404 
+        )
+    
+    classifications = (
+        BudgetClassification.objects.filter(
+            purchase_request = pr
+        ).order_by('-analyzed_at')
+    )
+
+    serializer = (
+        BudgetClassificationSerializer(
+            classifications,
+            many=True
+        )
+    )
+
+    return Response({
+        'success': True,
+        'count': classifications.count(),
+        'data': serializer.data
+    })
+
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def categorize_pr_items(request, item_id):
+
+    try:
+
+        item = PurchaseRequestItem.objects.get(
+            id = item_id
+        )
+
+    except PurchaseRequestItem.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Item not found'
+            }, status = 404
+        )
+    
+    try:
+
+        categorization = (
+            categorize_purchase_request_item(item, request.user, force=True)
+        )
+
+        return Response({
+            'success': True,
+            'categorization_id': str(categorization.id),
+            'item': item.item_name,
+            'procurement_category': categorization.suggested_procurement_category.name,
+            'item_category': categorization.suggested_item_category.name,
+            'budget_object': (categorization.suggested_budget_object.name if categorization.suggested_budget_object else None),
+            'confidence': categorization.confidence_score,
+            'compliance_status': categorization.compliance_status,
+            'reasoning': categorization.ai_reasoning
+        })
+    
+    except Exception as e:
+        
+        return Response(
+            {
+                'success': False,
+                'message': str(e)
+            }, status = 500
+        )
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def item_categorization_history(request, item_id):
+
+    try:
+
+        item = PurchaseRequestItem.objects.get(id = item_id)
+    
+    except PurchaseRequestItem.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Item not found'
+            }, status = 404
+        )
+    
+    categorizations = (
+        ItemCategorization.objects
+        .filter(purchase_request_item = item)
+        .order_by('-analyzed_at')
+    )
+
+    data = []
+
+    for record in categorizations:
+
+        data.append({
+            'id': str(record.id),
+            'procurement_category': record.suggested_procurement_category.name,
+            'budget_object': (record.suggested_budget_object.name if record.suggested_budget_object else None),
+            'confidence': record.confidence_score,
+            'compliance_status': record.compliance_status,
+            'compliance_notes': record.compliance_notes,
+            'reasoning': record.ai_reasoning,
+            'analyzed_by': (
+                f"{record.analyzed_by.first_name} "
+                f"{record.analyzed_by.last_name}"
+                if record.analyzed_by else None
+            ),
+            'analyzed_at': record.analyzed_at
+        })
+
+    return Response ({
+        'success': True,
+        'item': item.item_name,
+        'count': len(data),
+        'data': data
+    })
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def compliance_dashboard(request):
+
+    categorizations = ItemCategorization.objects.all()
+    total_items = categorizations.count()
+
+    compliant = categorizations.filter(
+        compliance_status = 'COMPLIANT'
+    ).count()
+
+    review_required = categorizations.filter(
+        compliance_status = 'REVIEW_REQUIRED'
+    )
+
+    manual_review = categorizations.filter(
+        compliance_status = 'MANUAL_REVIEW'
+    )
+
+    non_compliant = categorizations.filter(
+        compliance_status = 'NON_COMPLIANT'
+    )
+
+    average_confidence = (
+        categorizations.aggregate(Avg('confidence_score'))['confidence_score__avg'] or 0
+    )
+
+    top_categories = []
+
+    categories = (
+        ItemCategorization.objects
+        .values(
+            'suggested_item_category__name'
+        )
+        .annotate(
+            count=Count('id')
+        )
+        .order_by('-count')[:5]
+    )
+
+    for category in categories:
+
+        top_categories.append({
+
+            'category':
+            category[
+                'suggested_item_category__name'
+            ],
+
+            'count':
+            category['count']
+        })
+
+    return Response({
+        'success': True,
+        'summary': {
+            'total_items_analyzed': total_items,
+            'compliant': compliant,
+            'review_required': review_required,
+            'manual_review': manual_review,
+            'non_compliant': non_compliant,
+            'average_confidence': round(float(average_confidence), 2)
+        },
+        'top_categories': list(top_categories)
+    })
+
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def test_gemini_categorization(request):
+
+    item_name = request.data.get('item_name')
+
+    if not item_name:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'item_name required'
+            }, status = 400
+        )
+    
+    result = (categorize_item_with_ai(item_name))
+
+    return Response(
+        {
+            'success': True,
+            'data': result
+        }
+    )
+
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def recommend_method(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(id = pr_id)
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Request not found'
+            }, status = 404
+        )
+    
+    categorization = (
+        ItemCategorization.objects.filter(
+            purchase_request_item__purchase_request = pr
+        )
+        .order_by('-analyzed_at')
+        .first()
+    )
+
+    if not categorization:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'No categorization found'
+            }, status = 400
+        )
+    
+    recommendation = (
+        recommend_procurement_method(
+            categorization.suggested_procurement_category,
+            pr.total_amount
+        )
+    )
+
+    return Response(
+        {
+            'success': True,
+            'purchase_request': pr.pr_number,
+            'amount': pr.total_amount,
+            'procurement_category': categorization.suggested_procurement_category.name,
+            'recommended_method': recommendation['method'],
+            'reason': recommendation['reason']
+        }
+    )
+
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def compliance_report(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(id = pr_id)
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Request not found'
+            }, status = 404
+        )
+    
+    categorization = (
+        ItemCategorization.objects
+        .filter(purchase_request_item__purchase_request = pr)
+        .order_by('-analyzed_at')
+        .first()
+    )
+
+    if not categorization:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'No categorization found'
+            }, status = 400
+        )
+
+    recommendation = (
+        recommend_procurement_method(
+            categorization
+            .suggested_procurement_category,
+            pr.total_amount
+        )
+    )
+
+    findings = []
+
+    if (categorization.compliance_status != 'COMPLIANT'):
+        
+        findings.append(categorization.compliance_notes)
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'COMPLIANCE',
+        action = 'REPORT_GENERATED',
+        record_id = pr.id,
+        description = (
+            f'Compliance report generated '
+            f'for {pr.pr_number}'
+        )
+    )
+
+    return Response(
+        {
+            'success': True,
+            'purchase_request': pr.pr_number,
+            'total_amount': pr.total_amount,
+            'procurement_category': categorization.suggested_procurement_category.name,
+            'budget_object': (
+                categorization.suggested_budget_object.name
+                if categorization.suggested_budget_object else None
+            ),
+            'recommended_method': recommendation['method'],
+            'compliance_status': categorization.compliance_status,
+            'confidence_score': categorization.confidence_score,
+            'reasoning': categorization.ai_reasoning,
+            'findings': findings,
+            'generated_at': timezone.now()
+        }
+    )
+
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def pr_compliance_assessment(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(id = pr_id)
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Request not found'
+            }, status = 404
+        )
+    
+    pr_items = pr.items.all()
+
+    latest_categorizations = []
+
+    for item in pr_items:
+
+        latest = (
+            ItemCategorization.objects.filter(
+                purchase_request_item = item
+            )
+            .order_by('-analyzed_at')
+            .first()
+        )
+
+        if latest:
+            latest_categorizations.append(latest)
+
+    categorizations = latest_categorizations
+
+    overall_risk = 'LOW'
+
+    items = []
+
+    for c in categorizations:
+
+        items.append(
+            {
+               'item': c.purchase_request_item.item_name,
+               'procurement_category': c.suggested_procurement_category.name,
+               'item_category': c.suggested_item_category.name,
+               'budget_object': (
+                   c.suggested_budget_object.name
+                   if c.suggested_budget_object
+                   else None
+                ),
+                'confidence': c.confidence_score,
+                'compliance_status': c.compliance_status               
+            }
+        )
+    
+        if c.confidence_score < 70:
+            overall_risk = 'HIGH'
+            break
+
+        elif c.confidence_score < 85:
+            overall_risk = 'MEDIUM'
+
+    first_categorization = categorizations[0] if categorizations else None
+
+    if not first_categorization:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'No item categorizations found'
+            }, status = 400
+        )
+    
+    recommendation = (
+        recommend_procurement_method(
+            first_categorization.suggested_procurement_category,
+            pr.total_amount
+        )
+    )
+
+    findings = []
+
+    for c in categorizations:
+
+        if c.compliance_status != 'COMPLIANT':
+
+            findings.append({
+                'item': c.purchase_request_item.item_name,
+                'issue': c.compliance_notes
+            })
+
+        if c.confidence_score < 85:
+
+            findings.append({
+                'item': c.purchase_request_item.item_name,
+                'issue': (
+                    f'AI confidence is low '
+                    f'({c.confidence_score}%). '
+                    f'Manual review recommended.'
+                )
+            })   
+
+    total_items = len(categorizations)
+
+    compliant_items = sum(
+        1
+        for c in categorizations
+        if c.compliance_status == 'COMPLIANT'
+    )
+
+    non_compliant_items = total_items - compliant_items
+
+    average_confidence = round(
+        sum(
+            float(c.confidence_score)
+            for c in categorizations
+        ) / total_items, 2
+    ) if total_items else 0
+
+    bac_recommendation = (
+        generate_bac_recommendation(overall_risk, non_compliant_items, average_confidence)
+    )
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'COMPLIANCE',
+        action = 'BAC_DECISION_SUPPORT_VIEWED',
+        record_id = pr.id,
+        description = (
+            f'BAC recommendation '
+            f'generated for '
+            f'{pr.pr_number}: '
+            f'{bac_recommendation["recommendation"]}'
+        )
+    )
+
+    return Response(
+        {
+            'success': True,
+            'summary': {
+                'total_items': total_items,
+                'compliant_items': compliant_items,
+                'non_compliant_items': non_compliant_items,
+                'average_confidence': average_confidence
+            },
+            'purchase_request': pr.pr_number,
+            'purpose': pr.purpose,
+            'amount': pr.total_amount,
+            'items': items,
+            'recommended_method': recommendation['method'],
+            'overall_risk': overall_risk,
+            'bac_recommendation': {
+                'recommendation': bac_recommendation['recommendation'],
+                'reason': bac_recommendation['reason']
+            },
+            'findings': findings
+        }
+    )
+
+

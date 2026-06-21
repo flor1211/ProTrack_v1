@@ -1,0 +1,590 @@
+from datetime import datetime
+from django.utils import timezone
+from .utils import (
+    get_remaining_app_budget
+)
+
+from auditlogs.utils import create_audit_log
+
+from rest_framework.decorators import (
+    api_view,
+    permission_classes
+)
+
+from rest_framework.response import Response
+
+from planning.models import APP
+
+from .models import (
+    PurchaseRequest,
+    PurchaseRequestItem
+)
+
+from .serializers import (
+    PurchaseRequestSerializer,
+    PurchaseRequestItemSerializer,
+    CreatePRItemSerializer
+)
+
+from .permissions import IsDepartmentHead, IsProcurementStaff, IsProcurementHead, IsBACMember
+
+from compliance.categorization_service import (
+    categorize_purchase_request_item
+)
+
+from compliance.models import ItemCategorization
+
+# Generate PR Number (PR-YYYY-00001)
+def generate_pr_number():
+
+    year = datetime.now().year
+
+    count = (
+        PurchaseRequest.objects.count() + 1
+    )
+
+    return (
+        f"PR-{year}-"
+        f"{str(count).zfill(5)}"
+    )
+
+@api_view(['GET'])
+@permission_classes([IsDepartmentHead])
+def app_budget_summary(request, app_id):
+
+    try: 
+
+        app = APP.objects.get(
+            id = app_id,
+            tenant = request.user.tenant
+        )
+
+    except APP.DoesNotExist:
+
+        return Response(
+            {'error': 'APP not found'}, status = 404
+        )
+    
+    budget = get_remaining_app_budget(app)
+
+    return Response({
+        'success': True,
+        **budget
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsDepartmentHead])
+def create_pr(request):
+
+    app_id = request.data.get('app_id')
+
+    purpose = request.data.get('purpose')
+
+    try:
+
+        app = APP.objects.get(
+            id = app_id,
+            tenant = request.user.tenant,
+            status = 'APPROVED'
+        )
+
+    except APP.DoesNotExist:
+
+        return Response(
+            {'error': 'Approved APP not found'}, status = 404
+        )
+    
+    pr = PurchaseRequest.objects.create(
+        tenant = request.user.tenant,
+        department = request.user.department,
+        app = app,
+        created_by = request.user,
+        pr_number = generate_pr_number(),
+        purpose = purpose
+    )
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PURCHASE_REQUEST',
+        action = 'CREATED',
+        record_id = pr.id,
+        description = f'Purchase Request {pr.pr_number} created'
+    )
+
+    return Response({
+        'success': True,
+        'data': PurchaseRequestSerializer(pr).data
+    })
+
+@api_view(['POST'])
+@permission_classes([IsDepartmentHead])
+def add_pr_items(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            created_by = request.user
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {'error': 'PR not found'}, status = 404
+        )
+
+    serializer = CreatePRItemSerializer(
+        data = request.data,
+        context = {
+            'purchase_request': pr
+        }
+    )
+
+    serializer.is_valid(raise_exception = True)
+
+    item  = serializer.save(purchase_request = pr)
+
+    # AI Categorization
+    try:
+
+        categorize_purchase_request_item(item, request.user)
+
+    except Exception as e:
+
+        print(f"Auto categorization failed: {e}")
+
+    total_amount = sum(
+        (i.quantity * i.unit_cost)
+        for i in pr.items.all()
+    )
+
+    pr.total_amount = total_amount
+    pr.save()
+
+    return Response({
+        'success': True,
+        'item': PurchaseRequestItemSerializer(item).data,
+        'total_amount': pr.total_amount
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsDepartmentHead])
+def submit_pr(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            created_by = request.user
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {'error': 'PR not found'}, status = 404
+        )
+    
+    if pr.status != 'DRAFT':
+
+        return Response(
+            {'error': 'Only draft PR can be submitted'}, status = 400
+        )
+    
+    if pr.items.count() == 0:
+
+        return Response(
+            {'error': 'PR must contain items'}, status = 400
+        )
+    
+    if pr.app.status != 'APPROVED':
+
+        return Response(
+            {'error': 'Purchase Request must be linked to an approved APP.'}, status = 400
+        )
+    
+    if pr.total_amount <= 0:
+
+        return Response(
+            {'error': 'PR total amount must be greater than zero.'}, status = 400
+        )
+    
+    for item in pr.items.all():
+
+        categorized = (
+            ItemCategorization.objects.filter(
+                pruchase_request_item = item
+            ).exists()
+        )
+
+        if not categorized:
+
+            return Response(
+                {
+                    'error': (
+                        f'Item "{item.item_name}" '
+                        f'has not been categorized.'
+                    )
+                }, status = 400
+            )
+        
+    pr.status = 'SUBMITTED'
+    pr.submitted_at = timezone.now()
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PR',
+        action = 'SUBMITTED_PR',
+        record_id = pr_id,
+        description = f'Submitted {pr.pr_number}'
+    )
+
+    return Response({
+        'success': True,
+        'status': pr.status
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsProcurementStaff])
+def review_pr(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'SUBMITTED'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {'error': 'PR not found'}, status = 404
+        )
+    
+    pr.status = 'UNDER_REVIEW'
+    pr.reviewed_at = timezone.now()
+    pr.reviewed_by = request.user
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PR',
+        action = 'REVIEWED_PR',
+        record_id = pr.id,
+        description = f'Reviewed {pr.pr_number}'
+    )
+
+    return Response({
+        'success': True,
+        'status': pr.status
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsProcurementHead])
+def approve_pr(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'UNDER_REVIEW'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+        
+        return Response(
+            {'error': 'PR not found'}, status = 404
+        )
+    
+    budget = get_remaining_app_budget(pr.app)
+
+    if pr.total_amount > budget['remaining_budget']:
+
+        return Response(
+            {
+                'error': 'Insufficient APP budget',
+                'app_budget': budget['app_budget'],
+                'used_budget': budget['used_budget'],
+                'remaining_budget': budget['remaining_budget'],
+                'requested_amount': pr.total_amount
+            }, status = 400    
+        )
+    
+    pr.status = 'APPROVED'
+    pr.approved_at = timezone.now()
+    pr.approved_by = request.user
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PR',
+        action = 'APPROVED_PR',
+        record_id = pr.id,
+        description = f'Approved {pr.pr_number}'
+    )
+
+    return Response({
+        'success': True,
+        'status': pr.status
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsProcurementHead])
+def reject_pr(request, pr_id):
+
+    remarks = request.data.get('remarks', '')
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'UNDER_REVIEW'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+        
+        return Response(
+            {'error': 'PR not found'}, status = 404
+        )
+    
+    pr.status = 'REJECTED'
+    pr.rejected_at = timezone.now()
+    pr.rejected_by = request.user
+    pr.remarks = remarks
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PR',
+        action = 'REJECTED_PR',
+        record_id = pr.id,
+        description = remarks
+    )
+
+    return Response({
+        'success': True,
+        'status': pr.status
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsDepartmentHead])
+def resubmit_pr(request, pr_id):
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            created_by = request.user,
+            status = 'REJECTED'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'error': 'Rejected PR not found'
+            },
+            status=404
+        )
+    
+    if pr.items.count() == 0:
+
+        return Response(
+            {'error': 'PR must contain at least one item'}, status = 400
+        )
+
+    pr.status = 'SUBMITTED'
+    pr.remarks = None
+    pr.rejected_at = None
+    pr.rejected_by = None
+    pr.reviewed_at = None
+    pr.reviewed_by = None
+    pr.approved_at = None
+    pr.approved_by = None
+
+    pr.save()
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module='PR',
+        action='RESUBMITTED_PR',
+        record_id=pr.id,
+        description = f'Resubmitted {pr.pr_number}'
+    )
+
+    return Response({
+        'success': True,
+        'status': pr.status
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsProcurementHead])
+def send_to_bac(request, pr_id):
+
+    try:
+        
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'APPROVED'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Approved PR not found'
+            }, status = 404
+        )
+    
+    pr.status = 'BAC_REVIEW'
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'PR',
+        action = 'SENT_TO_BAC',
+        record_id = pr.id,
+        description = f'{pr.pr_number} sent to BAC'
+    )
+
+    return Response({
+        'success': True,
+        'message': 'PR sent to BAC'
+    })
+
+# Action of BAC Member
+@api_view(['PATCH'])
+@permission_classes([IsBACMember])
+def recommend_pr(request, pr_id):
+
+    recommendation = request.data.get('recommendation', '')
+
+    try:
+        
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'BAC_REVIEW'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'PR not under BAC review'
+            }, status = 404
+        )
+    
+    
+    pr.status = 'BAC_RECOMMENDED'
+    pr.bac_reviewed_at = timezone.now()
+    pr.bac_reviewed_by = request.user
+    pr.bac_recommendation = recommendation
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'BAC',
+        action = 'RECOMMENDED_PR',
+        record_id = pr.id,
+        description = recommendation
+    )
+
+    return Response({
+        'success': True,
+        'message': 'PR recommended by BAC'
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsBACMember])
+def return_pr(request, pr_id):
+
+    remarks = request.data.get('remarks', '')
+
+    try:
+
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'BAC_REVIEW'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'PR not under BAC review'
+            }, status = 404
+        )
+    
+    pr.status = 'BAC_RETURNED'
+    pr.bac_remarks = remarks
+    pr.bac_reviewed_by = request.user
+    pr.bac_reviewed_at = timezone.now()
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'BAC',
+        action = 'RETURNED_PR',
+        record_id = pr_id,
+        description = remarks
+    )
+
+    return Response({
+        'success': True,
+        'message': 'PR returned by BAC'
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsBACMember])
+def reject_pr_bac(request, pr_id):
+
+    remarks = request.data.get('remarks', '')
+
+    try:
+        
+        pr = PurchaseRequest.objects.get(
+            id = pr_id,
+            status = 'BAC_REVIEW'
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'PR not under BAC review'
+            }, status = 404
+        )
+    
+    pr.status = 'REJECTED'
+    pr.bac_reviewed_at = timezone.now()
+    pr.bac_reviewed_by = request.user
+    pr.bac_remarks = remarks
+    pr.save()
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = 'BAC',
+        action = 'REJECTED_PR',
+        record_id = pr_id,
+        description = remarks
+    )
+
+    return Response({
+        'success': True,
+        'message': 'PR rejected by BAC'
+    })

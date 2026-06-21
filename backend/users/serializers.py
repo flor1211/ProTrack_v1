@@ -1,0 +1,36 @@
+from rest_framework import serializers
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField()
+
+class ActivateAccountSerializer(serializers.Serializer):
+
+    token = serializers.UUIDField()
+
+    password = serializers.CharField(
+        min_length = 8
+    )
+
+class InviteUserSerializer(serializers.Serializer):
+
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+
+    email = serializers.EmailField()
+
+    username = serializers.CharField()
+
+    role = serializers.ChoiceField(
+        choices=[
+            'PROCUREMENT_HEAD',
+            'PROCUREMENT_STAFF',
+            'DEPARTMENT_HEAD',
+            'BAC_MEMBER'
+        ]
+    )
+
+    department_id = serializers.UUIDField(
+        required = False,
+        allow_null = True
+    )

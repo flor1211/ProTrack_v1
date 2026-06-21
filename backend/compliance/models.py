@@ -1,0 +1,345 @@
+import uuid
+
+from django.db import models
+
+class ProcurementCategory(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    name = models.CharField(
+        max_length = 100,
+        unique = True
+    )
+
+    description = models.TextField(blank=True)
+
+    active = models.BooleanField(default = True)
+
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    def __str__(self):
+        return self.name
+
+class BudgetObject(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    code = models.CharField(
+        max_length = 20,
+        unique = True
+    )
+
+    name = models.CharField(max_length=255)
+
+    description = models.TextField(blank=True)
+
+    active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+class ItemCategory(models.Model):
+
+    class Meta:
+        
+        unique_together = [
+            (
+                'procurement_category',
+                'name'
+            )
+        ]
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    procurement_category = models.ForeignKey(
+        ProcurementCategory,
+        on_delete = models.CASCADE,
+        related_name = 'item_categories'
+    )
+
+    name = models.CharField(
+        max_length = 255
+    )
+
+    description = models.TextField(blank=True)
+
+    active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return (
+            f"{self.procurement_category.name}"
+            f" - "
+            f"{self.name}"
+        )
+    
+class ItemCategorization(models.Model):
+
+    COMPLIANCE_CHOICES = [
+        ('COMPLIANT', 'Compliant'),
+        ('REVIEW_REQUIRED', 'Review Required'),
+        ('MANUAL_REVIEW', 'Manual Review'),
+        ('NON_COMPLIANT', 'Non Compliant')
+    ]
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    purchase_request_item = models.ForeignKey(
+        'procurement.PurchaseRequestItem',
+        on_delete = models.CASCADE,
+        related_name = 'categorizations'
+    )
+
+    suggested_procurement_category = models.ForeignKey(
+        ProcurementCategory,
+        on_delete = models.SET_NULL,
+        null = True,
+        related_name = '+'
+    )
+    
+    suggested_budget_object = models.ForeignKey(
+        'compliance.BudgetObject',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+
+    suggested_item_category = models.ForeignKey(
+        ItemCategory,
+        on_delete = models.SET_NULL,
+        null = True,
+        related_name = '+'
+    )
+
+    confidence_score = models.DecimalField(
+        max_digits = 5,
+        decimal_places = 2
+    )
+
+    ai_reasoning = models.TextField()
+
+    validation_result = models.JSONField(null=True, blank=True)
+
+    compliance_status = models.CharField(
+        max_length = 30,
+        choices = COMPLIANCE_CHOICES,
+        default = 'COMPLIANT'
+    )
+
+    compliance_notes = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    analyzed_by = models.ForeignKey(
+        'users.User',
+        on_delete = models.SET_NULL,
+        null = True
+    )
+
+    analyzed_at = models.DateTimeField(auto_now_add=True)
+
+
+    def __str__(self):
+
+        return (
+            f"{self.purchase_request_item.item_name}"
+            f" - "
+            f"{self.suggested_item_category}"
+        )
+
+
+class ProcurementRule(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    procurement_category = models.ForeignKey(
+        ProcurementCategory,
+        on_delete=models.CASCADE
+    )
+
+    procurement_method = models.CharField(max_length = 100)
+
+    minimum_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2
+    )
+
+    maximum_amount = models.DecimalField(
+        max_digits = 15,
+        decimal_places = 2
+    )
+
+    rule_description = models.TextField()
+
+    active = models.BooleanField(default = True)
+
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    def __str__(self):
+
+        return (
+            f"{self.procurement_category} - "
+            f"{self.procurement_method}"
+        )
+    
+class BudgetClassification(models.Model):
+
+    COMPLIANCE_CHOICES = [
+        ('COMPLIANT', 'Compliant'),
+        ('WARNING', 'Warning'),
+        ('NON_COMPLIANT', 'Non Compliant')
+    ]
+
+    RISK_LEVEL_CHOICES = [
+        ('LOW', 'Low'),
+        ('MEDIUM', 'Medium'),
+        ('HIGH', 'High')
+    ]
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    purchase_request = models.ForeignKey(
+        'procurement.PurchaseRequest',
+        on_delete = models.CASCADE,
+        related_name = 'classifications'
+    )
+
+    suggested_category = models.CharField(max_length=100)
+
+    suggested_budget_object = models.CharField(max_length=255)
+
+    suggested_procurement_method = models.CharField(max_length=100)
+
+    compliance_status = models.CharField(
+        max_length = 30,
+        choices = COMPLIANCE_CHOICES
+    )
+
+    risk_level = models.CharField(
+        max_length = 20,
+        choices = RISK_LEVEL_CHOICES
+    )
+
+    confidence_score = models.DecimalField(
+        max_digits = 5,
+        decimal_places = 2
+    )
+
+    ai_reasoning = models.TextField()
+
+    suggested_correction = models.TextField(null=True, blank=True)
+
+    analyzed_by = models.ForeignKey(
+        'users.User',
+        on_delete = models.SET_NULL,
+        null = True
+    )
+
+    analyzed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+
+        return (
+            f"{self.purchase_request.pr_number}"
+        )
+    
+class ItemKeyword(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    item_category = models.ForeignKey(
+        ItemCategory,
+        on_delete = models.CASCADE,
+        related_name = 'keywords'
+    )
+
+    keyword = models.CharField(max_length = 255)
+
+    active = models.BooleanField(default = True)
+
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    class Meta: 
+        unique_together = [
+            ('item_category', 'keyword')
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.keyword}"
+            f" - "
+            f"{self.item_category.name}"
+        )
+    
+
+# AI Model
+
+class ProcurementKnowledgeBase(models.Model):
+
+    KNOWLEDGE_TYPES = [
+        ('CATEGORY', 'Category'),
+        ('METHOD', 'Method'),
+        ('THRESHOLD', 'Threshold'),
+        ('DOCUMENT', 'Required Document'),
+        ('RULE', 'Rule')
+    ]
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    title = models.CharField(max_length=255)
+
+    knowledge_type = models.CharField(
+        max_length=30,
+        choices=KNOWLEDGE_TYPES
+    )
+
+    content = models.TextField()
+
+    source_reference = models.CharField(
+        max_length = 255,
+        blank = True
+    )
+
+    active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+    

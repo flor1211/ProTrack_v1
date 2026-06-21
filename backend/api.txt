@@ -1,0 +1,1836 @@
+Authentication APIs
+
+1. Login
+
+    Endpoint
+        POST /api/auth/login/
+    Request
+        {
+            "username": "superadmin",
+            "password": "admin123"
+        }
+    Response
+        {
+            "success": true,
+            "access": "jwt_access_token",
+            "refresh": "jwt_refresh_token",
+            "user": {
+                "id": "7dabf173-b1a5-48b4-a611-22b386a214c9",
+                "username": "superadmin",
+                "email": "admin@protrack.com",
+                "role": "SUPER_ADMIN"
+            }
+        }
+
+2. Current User
+    Endpoint
+        GET /api/auth/me/
+    Headers
+        Authorization: Bearer ACCESS_TOKEN
+    Response
+        {
+            "id": "7dabf173-b1a5-48b4-a611-22b386a214c9",
+            "username": "superadmin",
+            "email": "admin@protrack.com",
+            "role": "SUPER_ADMIN"
+        }
+
+3. Activate User
+    Endpoint
+        POST /api/auth/activate/
+    Request
+        { 
+            "token": "d94f9d95-cad1-4c74-8a9a-bc314aa41fc2", - Invitation Token
+            "password": "bsulipaadmin"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Account activated successfully"
+        }
+
+4. Invite User - CREATE USER from Tenant POV
+    Endpoint
+        POST /api/auth/invite/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "first_name": "Juan",
+            "last_name": "Dela Cruz",
+            "email": "juan@bsu.edu.ph",
+            "username": "juan",
+            "role": "PROCUREMENT_HEAD"
+        }
+    Response
+        {
+            "success": true,
+            "user_id": "22ae4261-a95d-4a04-93c2-645d5e67d8b1",
+            "invitation_token": "4a2f2b3a-dd1a-4b3c-9121-1c047a2df5aa",
+            "invitation_link": "https://bsu-lipa.protrack.vercel.app/activate/4a2f2b3a-dd1a-4b3c-9121-1c047a2df5aa"
+        }
+
+
+SUPER ADMIN APIs
+
+3. Create Tenant
+    Endpoints
+        POST /api/superadmin/tenants/create/
+    Request
+        {
+            "organization_name": "National University Lipa",
+            "subdomain": "nu-lipa",
+
+            "admin_first_name": "Juan",
+            "admin_last_name": "Dela Cruz",
+            "admin_email": "admin@nu.edu.ph",
+            "admin_username": "nulipaadmin"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Tenant created successfully",
+            "tenant": {
+                "id": "uuid",
+                "organization_name": "National University Lipa",
+                "subdomain": "nu-lipa"
+            },
+            "tenant_admin": {
+                "id": "uuid",
+                "username": "nulipaadmin",
+                "email": "admin@nu.edu.ph",
+                "role": "TENANT_ADMIN",
+                "is_invited": true
+            }
+        }
+
+4. List tenants
+    Endpoint
+        GET /api/superadmin/tenants/
+    Header
+        Authorization: Bearer YOUR_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "id": "2fc210ac-db71-4e33-9e20-81fa6570a0a8",
+                "organization_name": "Batangas State University - Lipa",
+                "subdomain": "bsu-lipa",
+                "logo_url": null,
+                "primary_color": "#C8102E",
+                "secondary_color": "#FFFFFF",
+                "is_active": true,
+                "created_at": "2026-05-29T11:07:57.787894Z"
+                }
+            ]
+        }
+
+
+TENANT ADMIN
+
+5. Create Departments
+    Endpoint
+        POST /api/departments/create/
+    Request
+        {
+            "name": "ICT Office",
+            "description": "Information and Communication Technology office"
+        }
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "name": "ICT Office",
+                "description": "Information and Communication Technology office",
+                "is_active": true,
+                "created_at": "2026-05-29T13:58:55.776507Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e"
+            }
+        }
+
+6. List Departments
+    Endpoint
+        GET /api/departments/
+    Header
+        Authorization: Bearer YOUR_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "id": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "name": "ICT Office",
+                "description": "Information and Communication Technology office",
+                "is_active": true,
+                "created_at": "2026-05-29T13:58:55.776507Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e"
+                }
+            ]
+        }
+
+7. Dashboard Stats
+    Endpoint
+        GET /api/auth/users/dashboard/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "departments": 1,
+            "users": 2,
+            "procurement_heads": 1,
+            "procurement_staff": 0,
+            "department_heads": 0,
+            "pending_invitations": 1
+        }
+
+8. Activate User
+    Endpoint
+        PATCH /api/auth/users/<user_id>/activate/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true
+        }
+
+9. Deactivate User
+    Endpoint
+        PATCH /api/auth/users/<user_id>/deactivate/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true
+        }
+
+10. Branding
+    Endpoint
+        GET /api/tenant/branding/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "organization_name": "Batangas State University TNEU - Lipa",
+                "logo_url": null,
+                "primary_color": "#0d6efd",
+                "secondary_color": "#ffffff"
+            }
+        }
+
+11. Update Branding
+    Endpoint
+        PATCH /api/tenant/branding/update/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "organization_name": "Batangas State University Lipa Campus",
+            "primary_color": "#8B0000"
+        } 
+    Response
+        {
+            "success": true,
+            "data": {
+                "organization_name": "Batangas State University Lipa Campus",
+                "logo_url": null,
+                "primary_color": "#8B0000",
+                "secondary_color": "#ffffff"
+            }
+        }
+
+DEPARTMENT HEAD
+
+12. Create PPMP
+    Endpoint
+        POST /api/planning/ppmps/create/
+    Header
+        Bearer  ACCESS_TOKEN
+    Request
+        {
+            "fiscal_year": 2027
+        }
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "49275806-d02d-4240-b902-6b16a86413ef",
+                "items": [],
+                "fiscal_year": 2027,
+                "status": "DRAFT",
+                "total_budget": "0.00",
+                "remarks": null,
+                "created_at": "2026-05-29T16:32:22.440504Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c"
+            }
+        }
+
+13. Create PPMP Items
+    Endpoint
+        POST /api/planning/ppmps/<ppmp_id>/items/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "item_name": "Laptop",
+            "description": "Core i7 Laptop",
+            "quantity": 10,
+            "unit": "Unit",
+            "estimated_cost": 50000
+        }
+    Response
+        {
+            "success": true,
+            "item": {
+                "id": "cd6c07df-a7b4-460a-85f4-e4a188758632",
+                "line_total": 500000.0,
+                "item_name": "Laptop",
+                "description": "Core i7 Laptop",
+                "quantity": 10,
+                "unit": "Unit",
+                "estimated_cost": "50000.00",
+                "created_at": "2026-05-29T16:50:16.999270Z",
+                "ppmp": "49275806-d02d-4240-b902-6b16a86413ef"
+            },
+            "total_budget": 500000.0
+        }
+
+14. Submit PPMP - Requesting Department POV
+    Endpoint
+        PATCH /api/planning/ppmps/<ppmp_id>/submit/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "SUBMITTED"
+        }
+
+15. Review PPMP - Procurement Staff POV
+    Endpoint
+        PATCH /api/planning/ppmps/{ppmp_id}/review/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "UNDER_REVIEW"
+        }
+
+16. Approve PPMP - Procuremend Head POV
+    Endpoint
+        PATCH /api/planning/ppmps/<ppmp.id>/approve/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "APPROVED"
+        }
+
+PROCUREMENT Staff
+
+17. Create APP
+    Endpoint
+        POST /api/planning/ppmps/apps/create/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "fiscal_year": 2027
+        }
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "f87e8672-1eef-4c02-aabe-9b3e79975f66",
+                "ppmps": [],
+                "fiscal_year": 2027,
+                "status": "DRAFT",
+                "total_budget": "0.00",
+                "submitted_at": null,
+                "approved_at": null,
+                "remarks": null,
+                "created_at": "2026-05-30T04:24:56.033461Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "generated_by": "21c371df-9b2a-49ae-8e71-330354b205f5",
+                "approved_by": null
+            }
+        }
+
+18. Attach PPMPS to APP
+    Endpoint
+       PATCH /api/planning/ppmps/apps/<app_id>/attach-ppmps/ 
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "attached_ppmps": 2,
+            "total_budget": 2125000.0
+        }
+
+19. Get APP Detail
+    Endpoint
+        GET /api/planning/ppmps/apps/f87e8672-1eef-4c02-aabe-9b3e79975f66/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "f87e8672-1eef-4c02-aabe-9b3e79975f66",
+                "ppmps": [
+                    {
+                        "id": "49275806-d02d-4240-b902-6b16a86413ef",
+                        "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                        "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                        "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c",
+                        "fiscal_year": 2027,
+                        "status": "APPROVED",
+                        "total_budget": "800000.00",
+                        "submitted_at": "2026-05-29T17:57:40.992300Z",
+                        "reviewed_at": "2026-05-29T17:59:58.208285Z",
+                        "reviewed_by": "21c371df-9b2a-49ae-8e71-330354b205f5",
+                        "reviewed_by_name": "Ryan Paul Palas",
+                        "approved_at": "2026-05-29T18:00:44.185875Z",
+                        "approved_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2",
+                        "approved_by_name": "Pauleen Delas Alas",
+                        "rejected_at": null,
+                        "rejected_by": null,
+                        "rejected_by_name": null,
+                        "remarks": null,
+                        "created_at": "2026-05-29T16:32:22.440504Z",
+                        "items": [
+                        {
+                            "id": "cd6c07df-a7b4-460a-85f4-e4a188758632",
+                            "line_total": 500000.0,
+                            "item_name": "Laptop",
+                            "description": "Core i7 Laptop",
+                            "quantity": 10,
+                            "unit": "Unit",
+                            "estimated_cost": "50000.00",
+                            "created_at": "2026-05-29T16:50:16.999270Z",
+                            "ppmp": "49275806-d02d-4240-b902-6b16a86413ef"
+                        },
+                        {
+                            "id": "08a4d60b-16d4-43f2-b7c3-4fbea17abae8",
+                            "line_total": 300000.0,
+                            "item_name": "Printer Ink",
+                            "description": "Black Ink",
+                            "quantity": 20,
+                            "unit": "Box",
+                            "estimated_cost": "15000.00",
+                            "created_at": "2026-05-29T16:52:05.156108Z",
+                            "ppmp": "49275806-d02d-4240-b902-6b16a86413ef"
+                        }
+                        ]
+                    },
+                    {
+                        "id": "afdacbb8-765a-443c-b04b-f72a21a2286a",
+                        "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                        "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                        "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c",
+                        "fiscal_year": 2027,
+                        "status": "APPROVED",
+                        "total_budget": "1325000.00",
+                        "submitted_at": "2026-05-29T18:23:15.862838Z",
+                        "reviewed_at": "2026-05-29T18:23:54.672521Z",
+                        "reviewed_by": "21c371df-9b2a-49ae-8e71-330354b205f5",
+                        "reviewed_by_name": "Ryan Paul Palas",
+                        "approved_at": "2026-05-29T18:24:30.178021Z",
+                        "approved_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2",
+                        "approved_by_name": "Pauleen Delas Alas",
+                        "rejected_at": null,
+                        "rejected_by": null,
+                        "rejected_by_name": null,
+                        "remarks": null,
+                        "created_at": "2026-05-29T18:22:09.712926Z",
+                        "items": [
+                        {
+                            "id": "0e7597df-ccb2-4f08-a80e-21460d21263c",
+                            "line_total": 500000.0,
+                            "item_name": "Laptop",
+                            "description": "Core i7 Laptop",
+                            "quantity": 10,
+                            "unit": "Unit",
+                            "estimated_cost": "50000.00",
+                            "created_at": "2026-05-29T18:22:25.172972Z",
+                            "ppmp": "afdacbb8-765a-443c-b04b-f72a21a2286a"
+                        },
+                        {
+                            "id": "eb09fe72-8da5-4863-96b8-7c07f7b7d53e",
+                            "line_total": 700000.0,
+                            "item_name": "Desktop Computer",
+                            "description": "Office Desktop PC",
+                            "quantity": 20,
+                            "unit": "Unit",
+                            "estimated_cost": "35000.00",
+                            "created_at": "2026-05-29T18:22:33.879681Z",
+                            "ppmp": "afdacbb8-765a-443c-b04b-f72a21a2286a"
+                        },
+                        {
+                            "id": "9ae28c79-ddcc-4431-94b8-de90e8dd3a94",
+                            "line_total": 125000.0,
+                            "item_name": "Network Switch",
+                            "description": "48 Port Managed Switch",
+                            "quantity": 5,
+                            "unit": "Unit",
+                            "estimated_cost": "25000.00",
+                            "created_at": "2026-05-29T18:22:41.253495Z",
+                            "ppmp": "afdacbb8-765a-443c-b04b-f72a21a2286a"
+                        }
+                        ]
+                    }
+                ],
+                "fiscal_year": 2027,
+                "status": "DRAFT",
+                "total_budget": "2125000.00",
+                "submitted_at": null,
+                "approved_at": null,
+                "remarks": null,
+                "created_at": "2026-05-30T04:24:56.033461Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "generated_by": "21c371df-9b2a-49ae-8e71-330354b205f5",
+                "approved_by": null
+            }
+        }
+
+20. Submit APP
+    Endpoint
+        PATCH /api/planning/ppmps/apps/<app.id>/submit/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "SUBMITTED"
+        }
+
+PROCUREMENT HEAD
+
+21. Approve APP
+    Endpoint
+        PATCH /api/planning/ppmps/apps/<app_id>/approve/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "APPROVED"
+        }
+
+22. Reject APP
+    Endpoint
+        PATCH /api/planning/ppmps/apps/<app_id>/reject/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "remarks": "Please revise quantity and attach updated specifications."
+        } 
+    Response
+        {
+            "success": true,
+            "status": "APPROVED"
+        }
+
+DEPARTMENT HEAD
+
+22. Create Purchase Request
+    Endpoint
+        POST /api/procurement/create/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "app_id": "f87e8672-1eef-4c02-aabe-9b3e79975f66",
+            "purpose": "Procurement of ICT equipment"
+        }
+    Responseq
+        {
+            "success": true,
+            "data": {
+                "id": "b7e1bcae-ee3b-4063-a61e-c2aa8aad59f7",
+                "items": [],
+                "pr_number": "PR-2026-00001",
+                "purpose": "Procurement of ICT equipment",
+                "status": "DRAFT",
+                "total_amount": "0.00",
+                "submitted_at": null,
+                "approved_at": null,
+                "remarks": null,
+                "created_at": "2026-05-30T05:35:30.750475Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "app": "f87e8672-1eef-4c02-aabe-9b3e79975f66",
+                "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c",
+                "approved_by": null
+            }
+        }
+
+23. Add Items in Purchase Request
+    Endpoint
+        POST /api/procurement/<pr_id>/items/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "item_name": "UPS",
+            "quantity": 3,
+            "unit": "Unit",
+            "unit_cost": 8000
+        }
+    Response
+        {
+            "success": true,
+            "item": {
+                "id": "71ca47b4-789c-4cb3-b211-239467bad9a3",
+                "line_total": 24000.0,
+                "item_name": "UPS",
+                "quantity": 3,
+                "unit": "Unit",
+                "unit_cost": "8000.00",
+                "created_at": "2026-05-30T05:47:13.519661Z",
+                "purchase_request": "b7e1bcae-ee3b-4063-a61e-c2aa8aad59f7"
+            },
+            "total_amount": 624000.0
+        }
+
+24. Submit Purchase Request
+    Endpoint
+        PATCH /api/procurement/<pr_id>/submit/
+    Headers
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "SUBMITTED"
+        }
+
+25. Review Purchase Request - Procurement Staff POV
+    Endpoint
+        PATCH /api/procurement/<pr_id>/review/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "UNDER_REVIEW"
+        }
+
+26. Approve Purchase Requeset - Procurement Head POV
+    Endpoint
+        PATCH /api/procurement/<pr_id>/approve/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    
+27. Reject Purchase Requeset - Procurement Head POV
+    Endpoint
+        PATCH /api/procurement/<pr_id>/reject/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "remarks": "Please revise quantity and attach updated specifications."
+        } 
+    Response
+        {
+            "success": true,
+            "status": "REJECTED"
+        }
+            
+28. Resubmit Purchase Request
+    Endpoint
+        PATCH /api/procurement/<pr_id>/resubmit/
+    Headers
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "status": "SUBMITTED"
+        }
+
+29. Send PR to BAC Member - Procurement Head POV
+    Endpoint
+        PATCH /api/procurement/pr/<pr_id>/send-to-bac/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "succes": true,
+            "message": "PR sent to BAC"
+        }
+
+30. Recommend PR - BAC Member POV
+    Endpoint
+        PATCH /api/procurement/pr/<pr_id>/recommend/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "PR recommended by BAC"
+        }
+
+31. Return PR - BAC Member POV
+    Endpoint
+        PATCH /api/procurement/pr/<pr_id>/return/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "remarks": "Please update the specifications."
+        }
+    Response
+        {
+            "success": true,
+            "message": "PR returned by BAC"
+        }
+
+32. Reject PR - BAC Member POV
+    Endpoint
+        PATCH  /api/procurement/pr/<pr_id>/bac-reject/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "remarks": "Procurement is not included in the approved APP."
+        }
+    Response
+        {
+            "success": true,
+            "message": "PR rejected by BAC"
+        }
+
+33. Create RFQ - Procurement Head POV
+    Endpoint
+        POST /api/rfq/create/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                "rfq_number": "RFQ-2026-00001",
+                "title": "RQF for PR-2026-00001",
+                "description": "Procurement of ICT equipment",
+                "closing_date": "2026-06-06T18:55:20.788771Z",
+                "status": "DRAFT",
+                "published_at": null,
+                "created_at": "2026-05-30T18:55:20.789322Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "purchase_request": "b7e1bcae-ee3b-4063-a61e-c2aa8aad59f7",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+            }
+        }
+
+34. Get All RFQ
+    Endpoint
+        GET /api/rfq/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 2,
+            "data": [
+                {
+                "id": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                "rfq_number": "RFQ-2026-00001",
+                "title": "RQF for PR-2026-00001",
+                "description": "Procurement of ICT equipment",
+                "closing_date": "2026-06-06T18:55:20.788771Z",
+                "status": "AWARDED",
+                "published_at": "2026-05-30T18:57:15.854223Z",
+                "created_at": "2026-05-30T18:55:20.789322Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "purchase_request": "b7e1bcae-ee3b-4063-a61e-c2aa8aad59f7",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+                },
+                {
+                "id": "7c276ba9-aa37-492f-9a58-ac3f0b6ad758",
+                "rfq_number": "RFQ-2026-00002",
+                "title": "RQF for PR-2026-00002",
+                "description": "Procurement of ICT equipment and office supplies",
+                "closing_date": "2026-06-07T17:07:00.344920Z",
+                "status": "DRAFT",
+                "published_at": null,
+                "created_at": "2026-05-31T17:07:00.345971Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "purchase_request": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+                }
+            ]
+        }
+
+34. Publish RFQ - Procurement Head POV
+    Endpoint
+        PATCH /api/rfq/<rfq_id>/publish/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "RFQ published"
+        }
+
+35. Get Verified Suppliers 
+    Endpoint
+        GET api/rfq/verified-suppliers/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "company_name": "CMP Computers Inc.",
+                "contact_person": "Colleen Mhearl Perez",
+                "email": "colleenperez@cmpcomputers.com"
+                }
+            ]
+        }
+
+36. Invite Suppliers to RFQ
+    Endpoint
+        POST /api/rfq/<rfq_id/invite-suppliers/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "supplier_ids": [
+                "7e6392a8-75e5-4af0-9b44-d94206ddc77e"
+            ]
+        }
+    Response
+        {
+            "success": true,
+            "invited_count": 1,
+            "invited_suppliers": [
+                "CMP Computers Inc."
+            ]
+        }
+
+37. Get Suppier RFQs
+    Endpoint
+        GET /api/rfq/my-rfqs/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 1,
+        "data": [
+            {
+            "id": 1,
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "description": "Procurement of ICT equipment",
+            "closing_date": "2026-06-06T18:55:20.788771Z",
+            "status": "PUBLISHED",
+            "has_responded": false
+            }
+        ]
+    }
+
+38. Submit Quotation - Supplier POV
+    Endpoint
+        POST api/rfq/<rfq_id>/submit-quotation/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "amount": 450000.00,
+
+            "remarks":
+            "Delivery within 30 days",
+
+            "file_url":
+            "https://supabase-storage-url.pdf"
+        }
+    Response
+        {
+            "success": true,
+            "quotation_id": "4a15be6b-e7d3-47c4-8796-aff9b1827b75"
+        }
+
+39. Get All Submitted Quotations - Procurement Head POV
+    Endpoint
+        GET /api/rfq/<rfq_id>/quotations/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+
+
+BAC MEMBER
+85. PR Compliance Assessment
+    Endpoint
+        GET /api/compliance/pr-assessment/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "summary": {
+                "total_items": 3,
+                "compliant_items": 3,
+                "non_compliant_items": 0,
+                "average_confidence": 100.0
+            },
+            "purchase_request": "PR-2026-00001",
+            "purpose": "Procurement of ICT equipment",
+            "amount": 624000.0,
+            "items": [
+                {
+                    "item": "Dell OptiPlex Desktop Computer",
+                    "procurement_category": "GOODS",
+                    "item_category": "ICT Equipment",
+                    "budget_object": "Capital Outlay",
+                    "confidence": 100.0,
+                    "compliance_status": "COMPLIANT"
+                },
+                {
+                    "item": "Printer",
+                    "procurement_category": "GOODS",
+                    "item_category": "ICT Equipment",
+                    "budget_object": "Capital Outlay",
+                    "confidence": 100.0,
+                    "compliance_status": "COMPLIANT"
+                },
+                {
+                    "item": "UPS",
+                    "procurement_category": "GOODS",
+                    "item_category": "ICT Equipment",
+                    "budget_object": "Capital Outlay",
+                    "confidence": 100.0,
+                    "compliance_status": "COMPLIANT"
+                }
+            ],
+            "recommended_method": "PUBLIC BIDDING",
+            "overall_risk": "LOW",
+            "findings": []
+        }
+
+39. Recommend Quotation 
+    Endpoint
+        PATCH /api/rfq/quotations/<quotation_id>/recommend/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Quotation recommended"
+        }
+
+40. Reject Quotation 
+    Endpoint
+        PATCH /api/rfq/quotations/<quotation_id>/reject/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Quotation rejected"
+        }
+
+41. Award Supplier - Procurement Head POV
+    Endpoint
+        PATCH /api/rfq/quotations/<quotation_id>/award/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Supplier awarded",
+            "supplier": "CMP Computers Inc.",
+            "amount": 450000.0
+        }
+
+PROCUREMENT_HEAD
+42. Generate Purchase Order
+    Endpoint
+        POST http://127.0.0.1:8000/api/purchase-orders/generate/<rfq_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "20480b93-f01b-4f02-8ce8-be875dc9a63e",
+                "po_number": "PO-2026-00001",
+                "amount": "450000.00",
+                "status": "DRAFT",
+                "issued_at": null,
+                "accepted_at": null,
+                "received_at": null,
+                "delivered_at": null,
+                "completed_at": null,
+                "created_at": "2026-06-02T15:39:56.651183Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "rfq": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+            }
+        }
+
+43. Get Purchase Order
+    Endpoint
+        GET /api/purchase-orders/<po_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "20480b93-f01b-4f02-8ce8-be875dc9a63e",
+                "po_number": "PO-2026-00001",
+                "amount": "450000.00",
+                "status": "ISSUED",
+                "issued_at": "2026-06-02T15:46:09.897738Z",
+                "accepted_at": null,
+                "received_at": null,
+                "delivered_at": null,
+                "completed_at": null,
+                "created_at": "2026-06-02T15:39:56.651183Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "rfq": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+            }
+        }
+
+44. Issue Purchase Order
+    Endpoint
+        PATCH /api/purchase-orders/<po_id>/issue/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "PO issued successfully"
+        }
+
+45. Accept Purchase Order - Supplier POV   
+    Endpoint
+        PATCH /api/purchase-orders/<po_id>/accept/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Purchase Order accepted"
+        }
+
+46. Get My Purchase Orders - Supplier POV
+    Endpoint
+        GET /api/purchase-orders/my-purchase-orders/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "id": "20480b93-f01b-4f02-8ce8-be875dc9a63e",
+                "po_number": "PO-2026-00001",
+                "amount": "450000.00",
+                "status": "ACCEPTED",
+                "issued_at": "2026-06-02T15:46:09.897738Z",
+                "accepted_at": "2026-06-02T16:06:29.479751Z",
+                "received_at": null,
+                "delivered_at": null,
+                "completed_at": null,
+                "created_at": "2026-06-02T15:39:56.651183Z",
+                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                "rfq": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+                }
+            ]
+        }
+
+47. Mark Delivered Purchase Order
+    Endpoint
+        PATCH /api/purchase-orders/{po_id}/deliver/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "PO marked as delivered"
+        }
+
+48. Receive Pucharse Order - Department Head POV
+    Endpoint
+        PATCH /api/purchase-orders/{po_id}/receive/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "PO received successfully"
+        }
+
+49. Complete Purchase Order
+    Endpoint
+        PATCH /api/purchase-orders/{po_id}/complete/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Procurement completed"
+        }
+
+50. Upload PO Document
+    Endpoint
+        POST /api/purchase-orders/<po_id>/documents/upload/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "document_id": "e18bd3cf-22a4-4d97-b186-47d7adf4972d"
+        }
+
+
+SUPPLIER
+
+29. Invite Supplier User - CREATE Supplier from Tenant/Procurement POV
+    Endpoint
+        POST /api/suppliers/invite/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "company_name": "CMP Computers Inc.",
+            "email": "colleenperez@cmpcomputers.com",
+            "contact_person": "Colleen Mhearl Perez"
+        }
+    Response
+        {
+            "success": true,
+            "user_id": "f3a256c5-8750-4c62-a673-77222620fbc6",
+            "supplier_profile_id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+            "invitation_token": "252ee656-358e-4152-a512-70e85d39ba72",
+            "invitation_link": "https://bsu-lipa.protrack.vercel.app/activate/252ee656-358e-4152-a512-70e85d39ba72"
+        }
+
+30. Get Supplier Profile Dashboard
+    Endpoint
+        GET /api/suppliers/dashboard/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "company_name": "CMP Computers Inc.",
+                "verification_status": "Pending",
+                "profile_completion_percentage": 100.0,
+                "document_completion_percentage": 0.0,
+                "uploaded_documents_count": 0,
+                "required_documents_count": 5
+            }
+        }
+
+30. Get Profile Information
+    Endpoint
+        GET /api/suppliers/profile/me/
+    Headers
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "company_name": "CMP Computers Inc.",
+                "contact_person": "Colleen Mhearl Perez",
+                "email": "colleenperez@cmpcomputers.com",
+                "phone_number": "",
+                "mobile_number": "",
+                "business_type": "",
+                "address": "",
+                "verification_status": "Pending",
+                "created_at": "2026-05-30T09:53:27.725608Z"
+            }
+        }
+
+31. Update Profile Information
+    Endpoint
+        PATCH /api/suppliers/profile/update/ 
+    Header
+        Bearere ACCESS_TOKEN
+    Request
+        {
+            "phone_number": "043-123-4567",
+            "mobile_number": "09171234567",
+
+            "business_type": "Corporation",
+
+            "address": "Lipa City",
+
+            "city": "Lipa",
+
+            "province": "Batangas"
+        } 
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "company_name": "CMP Computers Inc.",
+                "contact_person": "Colleen Mhearl Perez",
+                "email": "colleenperez@cmpcomputers.com",
+                "phone_number": "043-123-4567",
+                "mobile_number": "09171234567",
+                "business_type": "Corporation",
+                "address": "Lipa City",
+                "verification_status": "Pending",
+                "created_at": "2026-05-30T09:53:27.725608Z"
+            }
+        }
+
+
+29. Create Document Requirement - Tenant Admin POV
+    Endpoint
+        POST /api/suppliers/requirements/create/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "name": "Business Permit",
+            "description": "Current business permit"
+        }
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "87c061b7-2881-43d4-a09d-1076e0d4c5e2",
+                "name": "Business Permit",
+                "description": "Current business permit",
+                "is_required": true,
+                "is_active": true,
+                "created_at": "2026-05-30T08:26:51.347727Z"
+            }
+        }
+
+30. Get All Document Requirements
+    Endpoint
+        GET /api/suppliers/requirements/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 5,
+            "data": [
+                {
+                    "id": "c132d34d-9e50-42f8-adbf-bae1a282e6c2",
+                    "name": "PhilGEPS Registration",
+                    "description": "Valid PhilGEPS Certificate",
+                    "document_number_label": "PhilGEPS Number",
+                    "is_required": true,
+                    "is_active": true,
+                    "created_at": "2026-05-30T09:16:36.640979Z"
+                },
+                {
+                    "id": "ba50de81-a3c9-47cb-b27c-31c33d3b0b1e",
+                    "name": "TIN Certificate",
+                    "description": "BIR TIN Registration",
+                    "document_number_label": "TIN Number",
+                    "is_required": true,
+                    "is_active": true,
+                    "created_at": "2026-05-30T09:16:41.924412Z"
+                }
+            ]
+        }
+
+31. Upload Document
+    Endpoint
+        POST /api/suppliers/documents/upload/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "requirement_id":"c132d34d-9e50-42f8-adbf-bae1a282e6c2",
+
+            "document_number":"PG-2026-00123",
+
+            "file_url":"https://supabase-storage-url.pdf"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Document uploaded",
+            "document_id": "8cf07920-ced1-4a49-8fa5-7a7d7ddb8ba2"
+        }
+
+32. Get Uploaded Document
+    Endpoint
+        GET /api/suppliers/documents/me/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "id": "8cf07920-ced1-4a49-8fa5-7a7d7ddb8ba2",
+                "requirement_name": "PhilGEPS Registration",
+                "document_number": "PG-2026-00123",
+                "file_url": "https://supabase-storage-url.pdf",
+                "remarks": null,
+                "status": "PENDING",
+                "uploaded_at": "2026-05-30T16:29:12.684475Z",
+                "reviewed_at": null,
+                "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                "requirement": "c132d34d-9e50-42f8-adbf-bae1a282e6c2",
+                "reviewed_by": null
+                }
+            ]
+        }
+
+33. Approve Document
+    Endpoint
+        PATCH /api/suppliers/documents/<document_id>/approve/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Document approved"
+        }
+
+34. Reject Document
+    Endpoint
+        PATCH /api/suppliers/documents/<document_id>/reject/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "message": "Document rejected"
+        }
+
+35. Get Pending Documents
+    Endpoint
+        GET /api/suppliers/documents/pending/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 0,
+            "data": []
+        }
+
+83. Supplier Performance summary  - Procurement POV
+    Endpoint
+        GET /api/performance/<supplier_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "supplier": "CMP Computers Inc.",
+            "total_evaluations": 1,
+            "completed_pos": 1,
+            "average_score": 95.0,
+            "rating": "EXCELLENT"
+        }
+
+84. Evaluate Supplier - Procurement POV
+    Endpoint
+        POST /api/suppliers/evaluate/<po_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "delivery_score": 95,
+            "quality_score": 90,
+            "compliance_score": 100,
+            "remarks": "Delivered on time and met all specifications."
+        }
+    Response
+        {
+            "success": true,
+            "evaluation_id": "72b33df0-e6b3-4a03-84bd-5ac996b4479b",
+            "supplier": "CMP Computers Inc.",
+            "overall_score": 95.0,
+            "rating": "EXCELLENT"
+        }
+
+
+DASHBOARD
+
+63. Dashboard Summary- TENANT ADMIN
+    Endpoint
+        GET /api/dashboard/summary/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "total_ppmps": 3,
+                "total_apps": 2,
+                "total_prs": 2,
+                "total_rfqs": 2,
+                "total_po": 1,
+                "total_suppliers": 2,
+                "completed_procurements": 1,
+                "total_procurement_value": 450000.0
+            }
+        }
+
+64. Procurement Status
+    Endpoint
+        GET /api/dashboard/procurement-status
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "draft": 2,
+                "submitted": 3,
+                "under_review": 1,
+                "approved": 5,
+                "rejected": 1,
+                "bac_recommended": 4
+            }
+        }
+
+65. Purchase Order Status
+    Endpoint
+        GET /api/dashboard/po-status/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "draft": 0,
+                "issued": 0,
+                "accepted": 0,
+                "delivered": 0,
+                "received": 0,
+                "completed": 1,
+                "cancelled": 0
+            }
+        }
+
+66. Supplier Statistics
+    Endpoint
+        GET /api/dashboard/supplier-stats/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "verified": 2,
+                "pending": 0,
+                "rejected": 0
+            }
+        }
+
+67. Procurement Value Analytics
+    Endpoint
+        GET /api/dashboard/procurement-value/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "total_procurement_value": 450000.0,
+                "completed_procurement_value": 450000.0
+            }
+        }
+
+REPORTS
+
+68. Procurement Summary
+    Endpoint
+        GET /api/dashboard/reports/procurement-summary/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "ppmps": 3,
+                "apps": 2,
+                "purchase_request": 2,
+                "rfqs": 2,
+                "purchase_orders": 1,
+                "completed_purchase_orders": 1,
+                "total_procurement_value": 450000.0
+            }
+        }
+
+69. Supplier Summary
+    Endpoint
+        GET /api/dashboard/reports/suppliers/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 2,
+            "data": [
+                {
+                "company_name": "CMP Computers Inc.",
+                "verification_status": "VERIFIED",
+                "email": "colleenperez@cmpcomputers.com",
+                "uploaded_documents": 5
+                },
+                {
+                "company_name": "PJS Computers Inc.",
+                "verification_status": "VERIFIED",
+                "email": "parkjonseong@pjscomputers.com",
+                "uploaded_documents": 5
+                }
+            ]
+        }
+
+70. Purchase Order Summary
+    Endpoint
+        GET /api/dashboard/reports/purchase-orders/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 1,
+            "data": [
+                {
+                "po_number": "PO-2026-00001",
+                "status": "COMPLETED",
+                "amount": 450000.0,
+                "supplier": "CMP Computers Inc.",
+                "issued_at": "2026-06-02T15:46:09.897738Z",
+                "completed_at": "2026-06-02T17:27:42.064460Z"
+                }
+            ]
+        }
+
+71. Audit Trail
+    Endpoint
+        GET /api/dashboard/reports/audit-trail/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 27,
+            "data": [
+                {
+                "module": "BAC",
+                "action": "RECOMMENDED_PR",
+                "record_id": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "description": "",
+                "created_at": "2026-05-31T17:03:50.491589Z"
+                },
+                {
+                "module": "PR",
+                "action": "SENT_TO_BAC",
+                "record_id": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "description": "PR-2026-00002 sent to BAC",
+                "created_at": "2026-05-31T17:02:39.323907Z"
+                },
+                {
+                "module": "PR",
+                "action": "APPROVED_PR",
+                "record_id": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "description": "Approved PR-2026-00002",
+                "created_at": "2026-05-31T17:01:59.386902Z"
+                },
+                {
+                "module": "PR",
+                "action": "REVIEWED_PR",
+                "record_id": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "description": "Reviewed PR-2026-00002",
+                "created_at": "2026-05-31T17:01:11.361504Z"
+                }
+            ]
+        }
+
+
+EXPORT REPORTS - TENANT ADMIN POV
+72. Purchase Orders
+    Endpoint
+        GET /api/dashboard/export/purchase-orders/
+    Header
+        Bearer ACCESS_TOKEN
+    
+73. Suppliers
+    Endpoint
+        GET /api/dashboard/export/suppliers/
+    Header
+        Bearer ACCESS_TOKEN
+    
+74. Audit Logs
+    Endpoint
+        GET /api/dashboard/export/audit-logs/
+    Header
+        Bearer ACCESS_TOKEN
+
+
+BUDGET CATEGORIZATION - PROCUREMENT_STAFF
+75. Classify PR
+    Endpoint
+        POST /api/compliance/classify-pr/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "classification_id": "8c8679fb-f621-4bc1-b4e6-44031a3c9bfb",
+            "category": "GOODS",
+            "budget_object": "General Goods",
+            "recommended_method": "",
+            "compliance_status": "COMPLIANT",
+            "risk_level": "LOW",
+            "confidence_score": 90,
+            "reasoning": "Classified as GOODS with budget object General Goods. Recommended procurement method is SVP."
+        }
+
+76. Classification History
+    Endpoint
+        GET /api/compliance/classifications/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+                "id": "8c8679fb-f621-4bc1-b4e6-44031a3c9bfb",
+                "suggested_category": "GOODS",
+                "suggested_budget_object": "General Goods",
+                "suggested_procurement_method": "",
+                "compliance_status": "COMPLIANT",
+                "risk_level": "LOW",
+                "confidence_score": "90.00",
+                "ai_reasoning": "Classified as GOODS with budget object General Goods. Recommended procurement method is SVP.",
+                "suggested_correction": null,
+                "analyzed_at": "2026-06-11T16:58:11.707900Z",
+                "purchase_request": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "analyzed_by": "21c371df-9b2a-49ae-8e71-330354b205f5"
+            },
+            {
+                "id": "b18ea408-38fb-4c95-905d-6ccfd4fd57c5",
+                "suggested_category": "GOODS",
+                "suggested_budget_object": "To Be Determined",
+                "suggested_procurement_method": "",
+                "compliance_status": "COMPLIANT",
+                "risk_level": "LOW",
+                "confidence_score": "30.00",
+                "ai_reasoning": "Based on amount 175000.00, recommended method is SVP",
+                "suggested_correction": null,
+                "analyzed_at": "2026-06-11T16:30:06.923080Z",
+                "purchase_request": "b78ae47f-0752-47b3-855b-fae673586c4f",
+                "analyzed_by": "21c371df-9b2a-49ae-8e71-330354b205f5"
+            }
+        ]
+    }
+
+
+ITEM CLASSIFICATION - PROCUREMENT_STAFF
+77. Test Classification
+    Endpoint
+        POST /api/compliance/test-gemini/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "item_name": "Dell OptiPlex Desktop Computer"
+        } 
+    Response
+        {
+            "success": true,
+            "data": {
+                "procurement_category": "GOODS",
+                "item_category": "ICT Equipment",
+                "confidence": 100,
+                "reasoning": "According to the Reference Knowledge Base, 'Goods' include 'information and communications technology equipment'. A 'Dell OptiPlex Desktop Computer' is a clear example of information and communications technology equipment. Among the Available Categories, 'ICT Equipment' is listed under the 'GOODS' procurement category, which perfectly matches the item."
+            }
+        }
+
+78. Categorize Existing Item with AI
+    Endpoint
+        POST /api/compliance/categorize-item/{item_id}/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "categorization_id": "d12bb4d4-dfb8-4d99-87bc-6f38576414da",
+            "item": "Dell OptiPlex Desktop Computer",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "confidence": 100,
+            "compliance_status": "COMPLIANT",
+            "reasoning": "According to RA 12009, 'Goods include supplies, materials, equipment, furniture, information and communications technology equipment, and similar items required for government operations.' A Dell OptiPlex Desktop Computer falls under 'information and communications technology equipment'. From the available categories, 'ICT Equipment' is a direct and precise match for this item within the 'GOODS' procurement category."
+        }
+
+79. Item Categorization History
+    Endpoint
+        GET /api/compliance/item-history/<item_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "item": "Dell OptiPlex Desktop Computer",
+            "count": 7,
+            "data": [
+                {
+                    "id": "d12bb4d4-dfb8-4d99-87bc-6f38576414da",
+                    "procurement_category": "GOODS",
+                    "confidence": 100.0,
+                    "compliance_status": "COMPLIANT",
+                    "compliance_notes": "Category validated successfully",
+                    "reasoning": "According to RA 12009, 'Goods include supplies, materials, equipment, furniture, information and communications technology equipment, and similar items required for government operations.' A Dell OptiPlex Desktop Computer falls under 'information and communications technology equipment'. From the available categories, 'ICT Equipment' is a direct and precise match for this item within the 'GOODS' procurement category.",
+                    "analyzed_by": "Ryan Paul Palas",
+                    "analyzed_at": "2026-06-13T06:05:04.179733Z"
+                },
+                {
+                    "id": "9dbecc38-a346-4333-9faf-fa1377fc38e6",
+                    "procurement_category": "GOODS",
+                    "confidence": 100.0,
+                    "compliance_status": "COMPLIANT",
+                    "compliance_notes": "Category validated successfully",
+                    "reasoning": "According to RA 12009, 'Goods' include 'information and communications technology equipment'. A 'Dell OptiPlex Desktop Computer' is a clear example of ICT equipment. The available categories also explicitly list 'ICT Equipment' under the 'GOODS' procurement category, making this a direct and unambiguous classification.",
+                    "analyzed_by": "Ryan Paul Palas",
+                    "analyzed_at": "2026-06-13T05:34:12.826586Z"
+                }
+            ]
+        }
+
+80. Compliance Dashboard
+    Endpoint
+        GET /api/compliance/dashboard/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "summary": {
+            "total_items_analyzed": 13,
+            "compliant": 13,
+            "review_required": [],
+            "manual_review": [],
+            "non_compliant": [],
+            "average_confidence": 99.62
+        },
+        "top_categories": [
+            {
+            "suggested_item_category__name": "ICT Equipment",
+            "count": 12
+            },
+            {
+            "suggested_item_category__name": "Office Supplies",
+            "count": 1
+            }
+        ]
+    }
+
+81. Recommend method
+    Endpoint
+        GET /api/compliance/recommended-method/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "purchase_request": "PR-2026-00001",
+            "amount": 624000,
+            "procurement_category": "GOODS",
+            "recommended_method": "PUBLIC BIDDING",
+            "reason": "Competitive Procurement"
+        }
+
+82. Compliance reports
+    Endpoint
+        GET /api/compliance/report/<pr_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "purchase_request": "PR-2026-00001",
+            "total_amount": 624000.0,
+            "procurement_category": "GOODS",
+            "budget_object": "Capital Outlay",
+            "recommended_method": "PUBLIC BIDDING",
+            "compliance_status": "COMPLIANT",
+            "confidence_score": 100.0,
+            "reasoning": "According to RA 12009, 'Goods' include equipment, specifically 'information and communications technology equipment'. A Dell OptiPlex Desktop Computer is a form of information and communications technology equipment. Among the available item categories under 'GOODS', 'ICT Equipment' is the most appropriate classification for a desktop computer.",
+            "findings": [],
+            "generated_at": "2026-06-13T15:23:01.204151Z"
+        }
+
+
+
+
+#######
+DATABASE MODELS
+
+1. Tenant
+    {
+        "id": "uuid",
+        "organization_name": "Batangas State University",
+        "subdomain": "bsu-lipa",
+        "logo_url": null,
+        "primary_color": "#C8102E",
+        "secondary_color": "#FFFFFF",
+        "is_active": true,
+        "created_at": "datetime"
+    }
+
+2. User
+    {
+        "id": "uuid",
+        "tenant": "tenant_uuid",
+        "username": "jdoe",
+        "email": "jdoe@email.com",
+        "role": "TENANT_ADMIN",
+        "is_verified": false,
+        "is_invited": true,
+        "invitation_token": "uuid",
+        "activated_at": null,
+        "created_at": "datetime"
+    }
+    
+
+######
+ROLES AVAILABLE
+
+    [
+        "SUPER_ADMIN",
+        "TENANT_ADMIN",
+        "PROCUREMENT_HEAD",
+        "PROCUREMENT_STAFF",
+        "DEPARTMENT_HEAD",
+        "SUPPLIER"
+    ]
+
