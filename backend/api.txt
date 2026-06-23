@@ -588,6 +588,11 @@ DEPARTMENT HEAD
             "unit": "Unit",
             "unit_cost": 8000
         }
+
+        {
+            "ppmp_item_id": "PPMP-ITEM-001",
+            "quantity": 10
+        }
     Response
         {
             "success": true,

@@ -214,7 +214,7 @@ def submit_pr(request, pr_id):
 
         categorized = (
             ItemCategorization.objects.filter(
-                pruchase_request_item = item
+                purchase_request_item = item
             ).exists()
         )
 
