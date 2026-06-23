@@ -152,10 +152,11 @@ USE_TZ = True
 #     "http://localhost:5173",
 # ]
 
-CORS_ALLOWED_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = True
 
-CORS_ALLOWED_HEADERS = list(default_headers) + ['x-tenant',]
-
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    'x-tenant',
+]
 AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {
