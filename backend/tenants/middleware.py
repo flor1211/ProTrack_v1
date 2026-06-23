@@ -7,6 +7,8 @@ class TenantMiddleware:
         
     def __call__(self, request):
 
+        print("TENANT HEADER: ", request.headers.get("X-Tenant"))
+
         request.tenant = None
 
         # Header-based tenant resolution
