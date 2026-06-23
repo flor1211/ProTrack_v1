@@ -146,10 +146,14 @@ USE_I18N = True
 
 USE_TZ = True
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:57995",
-    "http://localhost:3000",
-    "http://localhost:5173",
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:57995",
+#     "http://localhost:3000",
+#     "http://localhost:5173",
+# ]
+
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^http://localhost:\d+$",
 ]
 
 CORS_ALLOWED_HEADERS = list(default_headers) + ['x-tenant',]
