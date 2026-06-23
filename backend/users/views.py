@@ -97,10 +97,38 @@ def me_view(request):
     user = request.user
 
     return Response({
-        'id': str(user.id),
-        'username': user.username,
-        'email': user.email,
-        'role': user.role
+        'success': True,
+
+        'user': {
+            'id': str(user.id),
+
+            'username': user.username,
+
+            'email': user.email,
+
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+
+            'role': user.role,
+
+            'tenant_id': (
+                str(user.tenant.id)
+                if user.tenant
+                else None
+            ),
+
+            'tenant_subdomain': (
+                user.tenant.subdomain
+                if user.tenant
+                else None
+            ),
+
+            'department': (
+                user.department.name
+                if user.department
+                else None
+            )
+        }
     })
 
 @api_view(['POST'])
