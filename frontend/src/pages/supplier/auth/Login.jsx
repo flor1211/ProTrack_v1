@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { loginUser } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
@@ -12,6 +12,16 @@ const SupplierLogin = () => {
 
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+
+    useEffect(() => {
+        const token = localStorage.getItem("access");
+        const user = JSON.parse(localStorage.getItem("user"));
+
+        if (token && user) {
+            navigate(getDashboardRoute(user.role));
+        }
+
+    })
 
     const handleSubmit = async (e) => {
 
@@ -31,7 +41,7 @@ const SupplierLogin = () => {
 
         } catch (error) {
 
-            console.error(error);
+            console.log(error);
             alert(
                 error.response?.data?.message || "Login failed"
             );
