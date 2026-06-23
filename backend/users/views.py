@@ -84,7 +84,8 @@ def login_view(request):
             'username': user.username,
             'email': user.email,
             'role': user.role,
-            'tenant_id': str(user.tenant_id) if user.tenant else None
+            'tenant_id': str(user.tenant_id) if user.tenant else None,
+            'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
         }
 
     })
