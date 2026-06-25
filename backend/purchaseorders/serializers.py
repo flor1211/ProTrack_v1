@@ -38,3 +38,14 @@ class UploadPODocumentSerializer(serializers.Serializer):
         required = False,
         allow_blank = True
     )
+
+class UploadDeliveryReceiptSerializer(serializers.Serializer):
+
+    delivery_receipt_number = (
+        serializers.CharField(max_length=100)
+    )
+
+    delivery_receipt_file = (
+        serializers.URLField()
+    )
+

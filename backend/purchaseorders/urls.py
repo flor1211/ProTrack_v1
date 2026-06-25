@@ -5,15 +5,15 @@ from .views import (
     get_po,
     issue_po,
     accept_po,
+    reject_po,
     my_purchase_orders,
-    mark_delivered,
+    purchase_order_details,
+    upload_delivery_receipt,
     receive_po,
     complete_po,
 
     upload_po_document,
     po_documents,
-
-    po_detail
 )
 
 urlpatterns = [
@@ -23,9 +23,11 @@ urlpatterns = [
     path('<uuid:po_id>/issue/', issue_po),
 
     path('<uuid:po_id>/accept/', accept_po),
+    path('<uuid:po_id>/reject/', reject_po),
+
     path('my-purchase-orders/', my_purchase_orders),
 
-    path('<uuid:po_id>/deliver/', mark_delivered),
+    path('<uuid:po_id>/deliver/', upload_delivery_receipt),
 
     path('<uuid:po_id>/receive/', receive_po),
 
@@ -34,6 +36,5 @@ urlpatterns = [
     path('<uuid:po_id>/documents/upload/', upload_po_document),
     path('<uuid:po_id>/documents/', po_documents),
 
-    path('<uuid:po_id>/', po_detail)
     
 ]

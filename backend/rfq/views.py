@@ -1,3 +1,5 @@
+
+from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
 
@@ -14,7 +16,7 @@ from procurement.models import PurchaseRequest
 
 from suppliers.models import SupplierProfile
 
-from .models import RFQ, RFQSupplier, Quotation
+from .models import RFQ, RFQSupplier, Quotation, QuotationItem
 
 from .serializers import (
     RFQSerializer,
@@ -303,6 +305,20 @@ def rfq_details(request, rfq_id):
     
     rfq = invitation.rfq
 
+    pr_items = rfq.purchase_request.itemms.all()
+
+    items = []
+
+    for item in pr_items:
+
+        items.append({
+            'id': str(item.id),
+            'item_name': item.item_name,
+            'quantity': item.quantity,
+            'unit': item.unit,
+            'estimated_unit_cost': item.unit_cost
+        })
+
     return Response({
         'success': True,
         'data': {
@@ -311,7 +327,8 @@ def rfq_details(request, rfq_id):
             'title': rfq.title,
             'description': rfq.description,
             'closing_date': rfq.closing_date,
-            'status': rfq.status
+            'status': rfq.status,
+            'items': items
         }
     })
 
@@ -360,7 +377,7 @@ def submit_quotation(request, rfq_id):
         
         supplier = profile,
 
-        amount = serializer.validated_data['amount'],
+        amount = 0,
 
         remarks = serializer.validated_data.get('remarks'),
 
@@ -368,6 +385,47 @@ def submit_quotation(request, rfq_id):
 
     )
 
+    total_amount = Decimal('0.00')
+
+    valid_items = {
+        str(item.id): item
+        for item in invitation.rfq.purchase_request.items.all()
+    }
+
+    for item_data in serializer.validated_data['items']:
+
+        pr_item_id = str(
+            item_data['pr_item_id']
+        )
+
+        if pr_item_id not in valid_items:
+
+            quotation.delete()
+
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Invalid PR item'
+                }, status = 400
+            )
+        
+        pr_item = valid_items[pr_item_id]
+
+        QuotationItem.objects.create(
+            quotation = quotation,
+            pr_item = pr_item,
+            unit_price = item_data['unit_price']
+        )
+
+        total_amount += (
+            pr_item.quantity *
+            item_data['unit_price']
+        )
+
+    quotation.amount = total_amount
+    quotation.save()
+
+  
     invitation.has_responded = True
     invitation.save()
 
@@ -384,6 +442,110 @@ def submit_quotation(request, rfq_id):
         'success': True,
         'quotation_id': str(quotation.id)
     })
+
+
+@api_view(['POST'])
+@permission_classes([IsSupplier])
+def my_quotations(request):
+
+    try:
+
+        profile = SupplierProfile.objects.get(user=request.user)
+
+    except SupplierProfile.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Supplier profile not found'
+            }
+        )
+    
+    quotations = (
+        Quotation.objects.filter(supplier = profile)
+        .select_related('rfq')
+        .order_by('-submitted_at')
+    )
+
+    data = []
+
+    for quotation in quotations:
+
+        data.append({
+
+            'id': str(quotation.id),
+            'rfq_id': str(quotation.rfq.id),
+            'rfq_number': quotation.rfq.rfq_number,
+            'title': quotation.rfq.title,
+            'amount': quotation.amount,
+            'status': quotation.status,
+            'submitted_at': quotation.submitted_at
+
+        })
+
+    return Response({
+        'success': True,
+        'count': len(data),
+        'data': data
+    })
+
+@api_view(['GET'])
+@permission_classes([IsSupplier])
+def quotation_details(request, quotation_id):
+
+    try:
+
+        profile = SupplierProfile.objects.get(user=request.user)
+
+        quotation = (
+            Quotation.objects.select_related('rfq')
+            .get(
+                id = quotation_id,
+                supplier = profile
+            )
+        )
+
+    except Quotation.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Quotation not found'
+            }, status = 404
+        )
+    
+    items = []
+
+    for item in quotation.items.select_related('pr_items'):
+
+        items.append({
+            'id': str(item.id),
+            'item_name': item.pr_item.item_name,
+            'quantity': item.pr_item.quantity,
+            'unit': item.unit_price,
+            'line_total': item.line_total
+        })
+
+    return Response({
+
+        'success': True,
+        'data': {
+            'id': str(quotation.id),
+            'rfq': {
+                'id': str(quotation.rfq.id),
+                'rfq_number': quotation.rfq.rfq_number,
+                'title': quotation.rfq.title
+            },
+            'amount': quotation.amount,
+            'remarks': quotation.remarks,
+            'file_url': quotation.file_url,
+            'status': quotation.status,
+            'submitted_at': quotation.submitted_at,
+            'items': items
+        }
+
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsProcurementHead])

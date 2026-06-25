@@ -22,6 +22,33 @@ Authentication APIs
             }
         }
 
+2. Forgot password
+    Endpoint
+        POST /api/auth/forgot-password/
+    Request
+        {
+            "email": "admin@bsu-lipa.edu.ph"
+        }
+    Response
+        {
+            'success': True
+        }
+
+3. Reset password
+    Endpoint
+        POST /api/auth/reset-password/
+    Request
+        {
+            "token": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            "password": "NewPassword123!"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Password reset successful"
+        }
+
+
 2. Current User
     Endpoint
         GET /api/auth/me/
