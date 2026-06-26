@@ -34,3 +34,16 @@ class InviteUserSerializer(serializers.Serializer):
         required = False,
         allow_null = True
     )
+
+class ForgotPasswordSerializer(serializers.Serializer):
+
+    email = serializers.EmailField()
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+
+    token = serializers.UUIDField()
+
+    password = serializers.CharField(min_length=8)
+
+    

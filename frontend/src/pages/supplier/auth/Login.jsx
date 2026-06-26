@@ -1,13 +1,59 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from 'react';
 
 import { loginUser } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
 import { getDashboardRoute } from "../../../utils/roleRedirect";
 
-const navigate = userNavigate();
-
 
 const SupplierLogin = () => {
+
+    const navigate = useNavigate();
+
+    const [loading, setLoading] = useState(false);
+
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+
+    useEffect(() => {
+        const token = localStorage.getItem("access");
+        const user = JSON.parse(localStorage.getItem("user"));
+
+        if (token && user) {
+            navigate(getDashboardRoute(user.role));
+        }
+
+    })
+
+    const handleSubmit = async (e) => {
+
+        e.preventDefault();
+
+        try {
+
+            setLoading(true)
+
+            const response = await loginUser({
+                username, password
+            });
+
+            saveAuth(response);
+
+            navigate(
+                getDashboardRoute(response.user.role)
+            );
+
+        } catch (error) {
+
+            console.log(error);
+            alert(
+                error.response?.data?.message || "Login failed"
+            );
+        } finally {
+            setLoading(false)
+        }
+    };
+
     return (
         <div
             className="container-fluid"
@@ -66,18 +112,20 @@ const SupplierLogin = () => {
 
                             </div>
 
-                            <form>
+                            <form onSubmit={handleSubmit}>
 
                                 <div className="mb-3">
 
                                     <label className="form-label">
-                                        Email Address
+                                        Username
                                     </label>
 
                                     <input
-                                        type="email"
+                                        type="text"
                                         className="form-control"
-                                        placeholder="supplier@email.com"
+                                        placeholder="Username"
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
                                     />
 
                                 </div>
@@ -92,6 +140,8 @@ const SupplierLogin = () => {
                                         type="password"
                                         className="form-control"
                                         placeholder="Enter password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
                                     />
 
                                 </div>
@@ -124,10 +174,14 @@ const SupplierLogin = () => {
                                 </div>
 
                                 <button
-                                    type="submit"
                                     className="btn btn-primary w-100"
+                                    disabled={loading}
                                 >
-                                    Login
+                                    {
+                                        loading
+                                            ? "Please wait..."
+                                            : "LOgin"
+                                    }
                                 </button>
 
                             </form>

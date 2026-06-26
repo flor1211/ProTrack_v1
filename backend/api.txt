@@ -1,6 +1,6 @@
 Authentication APIs
 
-1. Login
+✅1. Login
 
     Endpoint
         POST /api/auth/login/
@@ -21,6 +21,33 @@ Authentication APIs
                 "role": "SUPER_ADMIN"
             }
         }
+
+✅2. Forgot password
+    Endpoint
+        POST /api/auth/forgot-password/
+    Request
+        {
+            "email": "admin@bsu-lipa.edu.ph"
+        }
+    Response
+        {
+            'success': True
+        }
+
+✅3. Reset password
+    Endpoint
+        POST /api/auth/reset-password/
+    Request
+        {
+            "token": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+            "password": "NewPassword123!"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Password reset successful"
+        }
+
 
 2. Current User
     Endpoint
@@ -588,6 +615,11 @@ DEPARTMENT HEAD
             "unit": "Unit",
             "unit_cost": 8000
         }
+
+        {
+            "ppmp_item_id": "PPMP-ITEM-001",
+            "quantity": 10
+        }
     Response
         {
             "success": true,
@@ -1147,7 +1179,7 @@ SUPPLIER
             }
         }
 
-30. Get Profile Information
+✅30. Get Profile Information
     Endpoint
         GET /api/suppliers/profile/me/
     Headers
@@ -1165,11 +1197,12 @@ SUPPLIER
                 "business_type": "",
                 "address": "",
                 "verification_status": "Pending",
+                "logo_url" "url",
                 "created_at": "2026-05-30T09:53:27.725608Z"
             }
         }
 
-31. Update Profile Information
+✅31. Update Profile Information
     Endpoint
         PATCH /api/suppliers/profile/update/ 
     Header
@@ -1304,6 +1337,29 @@ SUPPLIER
                 }
             ]
         }
+
+33. View Document
+    Endpoint
+        GET /api/suppliers/documents/me/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "...",
+                "requirement_name": "PhilGEPS Registration",
+                "document_number": "PG-2026-00123",
+                "file_url": "https://...",
+                "status": "PENDING",
+                "remarks": "Waiting for review",
+                "uploaded_at": "...",
+                "reviewed_at": null,
+                "reviewed_by": null
+            }
+        }
+
+
 
 33. Approve Document
     Endpoint

@@ -134,7 +134,8 @@ class Quotation(models.Model):
 
     supplier = models.ForeignKey(
         'suppliers.SupplierProfile',
-        on_delete = models.CASCADE
+        on_delete = models.CASCADE,
+        related_name = 'quotations'
     )
 
     amount = models.DecimalField(
@@ -170,4 +171,56 @@ class Quotation(models.Model):
         unique_together = [
             ('rfq', 'supplier')
         ]
+
+class QuotationItem(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+    
+    quotation = models.ForeignKey(
+        Quotation,
+        on_delete = models.CASCADE,
+        related_name = 'items'
+    )
+
+    pr_item = models.ForeignKey(
+        'procurement.PurchaseRequestItem',
+        on_delete = models.CASCADE
+    )
+
+    unit_price = models.DecimalField(
+        max_digits = 15,
+        decimal_places = 2
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add = True
+    )
+
+    class Meta:
+
+        unique_together = [
+            ('quotation', 'pr_item')
+        ]
+
+    @property
+    def quantity(self):
+        return self.pr_item.quantity
+
+    @property
+    def line_total(self):
+
+        return (
+            self.quantity *
+            self.unit_price
+        )
+    
+    def __str__(self):
+
+        return (
+            f'{self.pr_item.item_name}'
+        )
 

@@ -11,6 +11,7 @@ import Notifications from "../pages/supplier/Notifications";
 
 import Requirements from "../pages/supplier/Requirements";
 import Documents from "../pages/supplier/Documents";
+import DocumentDetails from "../pages/supplier/DocumentDetails";
 
 import RFQInvitations from "../pages/supplier/RFQInvitations";
 import RFQDetails from "../pages/supplier/RFQDetails";
@@ -41,7 +42,7 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="reset-password"
+                path="reset-password/:token"
                 element={<ResetPassword />}
             />
 
@@ -75,6 +76,11 @@ const SupplierRoutes = () => {
             <Route
                 path="documents"
                 element={<Documents />}
+            />
+
+            <Route
+                path="/documents/:id"
+                element={<DocumentDetails />}
             />
 
             <Route

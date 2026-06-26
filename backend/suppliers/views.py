@@ -25,9 +25,11 @@ from .models import (
 from .serializers import (
     InviteSupplierSerializer,
     SupplierProfileSerializer,
+    UpdateSupplierProfileSerializer,
     SupplierDocumentRequirementSerializer,
     SupplierDocumentSerializer,
     UploadSupplierDocumentSerializer,
+    UpdateSupplierDocumentSerializer,
     SupplierDashboardSerializer,
     EvaluateSupplierSerializer
 )
@@ -223,6 +225,51 @@ def my_profile(request):
 @permission_classes([IsSupplier])
 def update_profile(request):
 
+    serializer = (
+        UpdateSupplierProfileSerializer(
+            data=request.data
+        )
+    )
+
+    serializer.is_valid(raise_exception=True)
+
+    profile = (request.user.supplier_profile)
+
+    profile.company_name = (
+        serializer.validated_data['company_name']
+    )
+
+    profile.contact_person = (
+        serializer.validated_data.get('contact_person','')
+    )
+
+    profile.phone_number = (
+        serializer.validated_data.get('phone_number','')
+    )
+
+    profile.mobile_number = (
+        serializer.validated_data.get('mobile_number','')
+    )
+
+    profile.business_type = (
+        serializer.validated_data.get('business_type','')
+    )
+
+    profile.address = (
+        serializer.validated_data.get('address','')
+    )
+
+    profile.save()
+
+    return Response({
+        'success': True,
+        'message': 'Profile updated successfully'
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsSupplier])
+def update_profile(request):
+
     try:
 
         profile = SupplierProfile.objects.get(
@@ -250,6 +297,31 @@ def update_profile(request):
         'data': serializer.data
     })
 
+
+@api_view(['PATCH'])
+@permission_classes([IsSupplier])
+def update_logo(request):
+
+    logo_url = request.data.get('logo_url')
+
+    if not logo_url:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Logo URL is required'
+            }, status = 400
+        )
+    
+    profile = (request.user.supplier_profile)
+
+    profile.logo_url = logo_url
+    profile.save()
+
+    return Response({
+        'success': True,
+        'message': 'Logo updated successfully'
+    })
 
 @api_view(['POST'])
 @permission_classes([IsSupplier])
@@ -337,11 +409,76 @@ def upload_document(request):
 
     )
 
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module='SUPPLIER_DOCUMENT',
+        action='UPLOADED',
+        record_id=document.id,
+        description=(
+            f'Uploaded document '
+            f'{document.requirement.name}'
+        )
+    )
+
     return Response({
         'success': True,
         'message': 'Document uploaded',
         'document_id': str(document.id),
     })
+
+@api_view(['PATCH'])
+@permission_classes([IsSupplier])
+def update_document(request, document_id):
+
+    serializer = UpdateSupplierDocumentSerializer(data=request.data)
+
+    serializer.is_valid(raise_exception=True)
+
+    try:
+
+        profile = SupplierProfile.objects.get(user=request.user)
+
+        document = SupplierDocument.objects.get(id=document_id,supplier=profile)
+
+    except SupplierDocument.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Document not found'
+            },status=404
+        )
+
+    document.document_number = (serializer.validated_data['document_number'])
+
+    document.file_url = (serializer.validated_data['file_url'])
+
+    # Reset review process
+
+    document.status = 'PENDING'
+    document.reviewed_at = None
+    document.reviewed_by = None
+    document.remarks = None
+    document.save()
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module='SUPPLIER_DOCUMENT',
+        action='UPDATED',
+        record_id=document.id,
+        description=(
+            f'Updated document '
+            f'{document.requirement.name}'
+        )
+    )
+
+    return Response({
+        'success': True,
+        'message': 'Document updated successfully'
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsSupplier])
@@ -368,6 +505,73 @@ def my_documents(request):
         'success': True,
         'count': documents.count(),
         'data': serializer.data
+    })
+
+@api_view(['GET'])
+@permission_classes([IsSupplier])
+def document_details(request, document_id):
+
+    try:
+
+        profile = SupplierProfile.objects.get(
+            user=request.user
+        )
+
+        document = SupplierDocument.objects.select_related(
+            'requirement',
+            'reviewed_by'
+        ).get(
+            id=document_id,
+            supplier=profile
+        )
+
+    except SupplierDocument.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Document not found'
+            },
+            status=404
+        )
+
+    return Response({
+
+        'success': True,
+        'data': {
+
+            'id': str(document.id),
+
+            'requirement_name':
+                document.requirement.name,
+
+            'document_number':
+                document.document_number,
+            'file_url':
+                document.file_url,
+
+            'remarks':
+                document.remarks,
+
+            'status':
+                document.status,
+
+            'uploaded_at':
+                document.uploaded_at,
+
+            'reviewed_at':
+                document.reviewed_at,
+
+            'reviewed_by': (
+
+                f"{document.reviewed_by.first_name} "
+                f"{document.reviewed_by.last_name}"
+
+                if document.reviewed_by
+                else None
+            )
+
+        }
     })
 
 # Action by PROCUREMENT

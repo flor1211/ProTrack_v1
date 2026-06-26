@@ -9,6 +9,7 @@ from .views import (
     my_rfqs,
     rfq_details,
     submit_quotation,
+    my_quotations,
     rfq_quotations,
     recommend_quotation,
     reject_quotation,
@@ -27,6 +28,7 @@ urlpatterns = [
     path('<uuid:rfq_id>/details/', rfq_details),
     
     path('<uuid:rfq_id>/submit-quotation/', submit_quotation),
+    path('supplier/quotations/', my_quotations),
 
     path('<uuid:rfq_id>/quotations/', rfq_quotations),
 

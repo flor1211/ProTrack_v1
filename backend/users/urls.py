@@ -8,7 +8,11 @@ from .views import (
     list_users,
     dashboard_stats,
     activate_user,
-    deactivate_user
+    deactivate_user,
+
+    forgot_password,
+    reset_password,
+
 )
 
 urlpatterns = [
@@ -20,4 +24,7 @@ urlpatterns = [
     path('users/dashboard/', dashboard_stats),
     path('users/<uuid:user_id>/activate/', activate_user),
     path('users/<uuid:user_id>/deactivate/', deactivate_user),
+
+    path('forgot-password/', forgot_password),
+    path('reset-password/', reset_password),
 ]

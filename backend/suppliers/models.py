@@ -2,7 +2,6 @@ import uuid
 
 from django.db import models
 
-
 class SupplierProfile(models.Model):
 
     STATUS_CHOICES = [
@@ -48,6 +47,8 @@ class SupplierProfile(models.Model):
         choices = STATUS_CHOICES,
         default = 'Pending'
     )
+
+    logo_url = models.TextField(blank=True, null=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

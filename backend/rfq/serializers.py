@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from procurement.models import PurchaseRequestItem
+
 from .models import (
     RFQ,
     RFQSupplier
@@ -10,6 +12,19 @@ class RFQSerializer(serializers.ModelSerializer):
     class Meta:
         model = RFQ
         fields = '__all__'
+
+class RFQItemSerializer(serializers.ModelSerializer):
+
+    class Meta:
+
+        model = PurchaseRequestItem
+
+        fields = [
+            'id',
+            'item_name',
+            'quantity',
+            'unit'
+        ]
 
 class InviteSuppliersSerializer(serializers.Serializer):
 
@@ -45,12 +60,19 @@ class SupplierRFQSerializer(serializers.ModelSerializer):
             'has_responded'
         ]
 
-class SubmitQuotationSerializer(serializers.Serializer):
 
-    amount = serializers.DecimalField(
+class SubmitQuotationItemSerializer(serializers.Serializer):
+
+    pr_item_id = serializers.UUIDField()
+
+    unit_price = serializers.DecimalField(
         max_digits = 15,
-        decimal_places = 2
+        decimal_places = 2,
+        min_value = 0.01
     )
+
+
+class SubmitQuotationSerializer(serializers.Serializer):
 
     remarks = serializers.CharField(
         required = False,
@@ -58,5 +80,9 @@ class SubmitQuotationSerializer(serializers.Serializer):
     )
 
     file_url = serializers.URLField()
+
+    items = SubmitQuotationItemSerializer(many=True, min_length = 1)
+
+
 
 

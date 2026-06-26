@@ -1,3 +1,8 @@
+import uuid
+
+from django.utils import timezone
+from datetime import timedelta
+
 from django.contrib.auth import authenticate
 
 from rest_framework.decorators import api_view
@@ -7,15 +12,19 @@ from rest_framework_simplejwt.tokens import RefreshToken
  
 # -- 
 
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import permission_classes
+
 
 # -- Activate Account
 
-from django.utils import timezone
 
 from .models import User
-from .serializers import ActivateAccountSerializer
+from .serializers import (
+    ActivateAccountSerializer,
+    ForgotPasswordSerializer,
+    ResetPasswordSerializer
+)
 
 # -- Invite User after Account Creation
 
@@ -25,6 +34,10 @@ from .permissions import IsTenantAdmin
 
 # -- Deactivate Account
 from django.contrib.auth import get_user_model
+
+# -- Forgot Pass
+from .email_service import send_password_reset_email
+from django.core.mail import EmailMultiAlternatives
 
 User = get_user_model()
 
@@ -89,6 +102,138 @@ def login_view(request):
         }
 
     })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def forgot_password(request):
+
+    serializer = ForgotPasswordSerializer(data=request.data)
+
+    serializer.is_valid(raise_exception=True)
+
+    email = serializer.validated_data['email']
+
+    try:
+
+        user = User.objects.get(email=email)
+
+        user.password_reset_token = uuid.uuid4()
+
+        user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
+
+        user.save()
+
+        # reset_link = (
+        #     f"https://"
+        #     f"{user.tenant.subdomain}"
+        #     f".protrack.vercel.app"
+        #     f"/supplier/reset-password/"
+        #     f"{user.password_reset_token}"
+        # )
+
+        reset_link = (
+            f"https://localhost:5173"
+            f"/supplier/reset-password/"
+            f"{user.password_reset_token}"
+        )
+
+        email = EmailMultiAlternatives(
+
+            subject='Reset Your ProTrack Password',
+
+            body=(
+                f'Reset your password:\n'
+                f'{reset_link}'
+            ),
+
+            from_email=None,
+
+            to=[user.email]
+        )
+
+        email.attach_alternative(
+            f"""
+            <h2>ProTrack Password Reset</h2>
+
+            <p>
+                You requested a password reset.
+            </p>
+
+            <p>
+                <a href="{reset_link}">
+                    Reset Password
+                </a>
+            </p>
+
+            <p>
+                or click the link below:
+            </p>
+
+            <p>
+                {reset_link}
+            </p>
+
+            <p>
+                This link expires in 1 hour.
+            </p>
+            """,
+            "text/html"
+        )
+
+        email.send()
+
+    except User.DoesNotExist:
+        
+        pass
+
+    return Response({
+        'success': True
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def reset_password(request):
+
+    serializer = ResetPasswordSerializer(data=request.data)
+
+    serializer.is_valid(raise_exception=True)
+
+    token = serializer.validated_data['token']
+
+    password = serializer.validated_data['password']
+
+    try:
+
+        user = User.objects.get(password_reset_token = token)
+
+    except User.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid token'
+            }, status = 400
+        )
+    
+    if (user.password_reset_expires_at < timezone.now()):
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Token expired'
+            }, status = 400
+        )
+
+    user.set_password(password)
+    user.password_reset_token = None
+    user.password_reset_expires_at = None
+    user.save()
+
+    return Response({
+        'success': True,
+        'message': 'Password reset successful'
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
