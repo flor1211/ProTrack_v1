@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "../pages/supplier/auth/Login";
 import ForgotPassword from "../pages/supplier/auth/ForgotPassword";
 import ResetPassword from "../pages/supplier/auth/ResetPassword";
+import PasswordResetSuccess from "../pages/supplier/auth/PasswordResetSuccess";
 
 import Dashboard from "../pages/supplier/Dashboard";
 import Profile from "../pages/supplier/Profile";
@@ -45,7 +46,10 @@ const SupplierRoutes = () => {
                 element={<ResetPassword />}
             />
 
-
+            <Route
+                path="password-reset-success"
+                element={<PasswordResetSuccess />}
+            />
 
             <Route
                 index
