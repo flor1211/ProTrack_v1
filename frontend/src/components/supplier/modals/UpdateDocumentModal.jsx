@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { modal } from "bootstrap";
+import { Modal } from "bootstrap";
 
 const UpdateDocumentModal = ({
     document,
