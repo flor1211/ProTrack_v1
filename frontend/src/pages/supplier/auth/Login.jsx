@@ -10,6 +10,8 @@ const SupplierLogin = () => {
 
     const navigate = useNavigate();
 
+    const [loading, setLoading] = useState(false);
+
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
 
@@ -29,6 +31,8 @@ const SupplierLogin = () => {
 
         try {
 
+            setLoading(true)
+
             const response = await loginUser({
                 username, password
             });
@@ -45,6 +49,8 @@ const SupplierLogin = () => {
             alert(
                 error.response?.data?.message || "Login failed"
             );
+        } finally {
+            setLoading(false)
         }
     };
 
@@ -168,10 +174,14 @@ const SupplierLogin = () => {
                                 </div>
 
                                 <button
-                                    type="submit"
                                     className="btn btn-primary w-100"
+                                    disabled={loading}
                                 >
-                                    Login
+                                    {
+                                        loading
+                                            ? "Please wait..."
+                                            : "LOgin"
+                                    }
                                 </button>
 
                             </form>

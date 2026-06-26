@@ -12,8 +12,9 @@ from rest_framework_simplejwt.tokens import RefreshToken
  
 # -- 
 
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import permission_classes
+
 
 # -- Activate Account
 
@@ -103,6 +104,7 @@ def login_view(request):
     })
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def forgot_password(request):
 
     serializer = ForgotPasswordSerializer(data=request.data)
@@ -121,11 +123,17 @@ def forgot_password(request):
 
         user.save()
 
+        # reset_link = (
+        #     f"https://"
+        #     f"{user.tenant.subdomain}"
+        #     f".protrack.vercel.app"
+        #     f"/supplier/reset-password/"
+        #     f"{user.password_reset_token}"
+        # )
+
         reset_link = (
-            f"https://"
-            f"{user.tenant.subdomain}"
-            f".protrack.vercel.app"
-            f"/reset-password/"
+            f"https://localhost:5173"
+            f"/supplier/reset-password/"
             f"{user.password_reset_token}"
         )
 
@@ -183,6 +191,7 @@ def forgot_password(request):
     })
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def reset_password(request):
 
     serializer = ResetPasswordSerializer(data=request.data)

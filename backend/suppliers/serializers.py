@@ -57,6 +57,8 @@ class SupplierProfileSerializer(serializers.ModelSerializer):
 
             'verification_status',
 
+            'logo_url',
+
             'created_at'
         ]
 
@@ -64,6 +66,37 @@ class SupplierProfileSerializer(serializers.ModelSerializer):
             'verification_status',
             'created_at'
         ]
+
+class UpdateSupplierProfileSerializer(serializers.Serializer):
+
+    company_name = serializers.CharField(
+        max_length=255
+    )
+
+    contact_person = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
+
+    phone_number = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
+
+    mobile_number = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
+
+    business_type = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
+
+    address = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
 
 class SupplierDocumentRequirementSerializer(serializers.ModelSerializer):
     
@@ -98,6 +131,12 @@ class UploadSupplierDocumentSerializer(serializers.Serializer):
         required = False,
         allow_blank = True
     )
+
+    file_url = serializers.URLField()
+
+class UpdateSupplierDocumentSerializer(serializers.Serializer):
+
+    document_number = serializers.CharField()
 
     file_url = serializers.URLField()
 

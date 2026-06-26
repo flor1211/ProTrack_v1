@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 from corsheaders.defaults import default_headers
+from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 import os
@@ -32,7 +33,7 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = [
     '.onrender.com',
     'localhost',
-    '127.0.0.1',
+    '127.0.0.1'
 ]
 
 # Application definition
@@ -163,6 +164,12 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(hours=8),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+
 }
 
 # Static files (CSS, JavaScript, Images)
