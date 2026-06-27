@@ -66,6 +66,8 @@ const SupplierSidebar = () => {
             className="bg-dark text-white d-flex flex-column"
             style={{
                 width: "280px",
+                minWidth: "280px",
+                flexShrink: 0,
                 minHeight: "100vh",
                 overflowY: "auto"
             }}

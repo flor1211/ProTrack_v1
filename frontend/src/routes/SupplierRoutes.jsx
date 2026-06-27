@@ -17,11 +17,18 @@ import RFQDetails from "../pages/supplier/RFQDetails";
 
 import MyQuotations from "../pages/supplier/MyQuotations";
 import QuotationDetails from "../pages/supplier/QuotationDetails";
+import Accreditation from "../pages/supplier/Accreditation";
+import ViewAccreditation from "../pages/supplier/ViewAccreditation";
+import ViewExpired from "../pages/supplier/ViewExpired";
+import UnderReview from "../pages/supplier/UnderReview";
+import Awarded from "../pages/supplier/Awarded";
+import NotAwarded from "../pages/supplier/NotAwarded";
 
 import PurchaseOrders from "../pages/supplier/PurchaseOrders";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
+import EvaluationDetails from "../pages/supplier/EvaluationDetails";
 import Settings from "../pages/supplier/Settings";
 
 const SupplierRoutes = () => {
@@ -93,8 +100,43 @@ const SupplierRoutes = () => {
             />
 
             <Route
+                path="quotations/accreditation"
+                element={<Navigate to="/supplier/quotations" replace />}
+            />
+
+            <Route
                 path="quotations/:quotationId"
                 element={<QuotationDetails />}
+            />
+
+            <Route
+                path="accreditation"
+                element={<Accreditation />}
+            />
+
+            <Route
+                path="viewaccreditation"
+                element={<ViewAccreditation />}
+            />
+
+            <Route
+                path="viewexpired"
+                element={<ViewExpired />}
+            />
+
+            <Route
+                path="underreview"
+                element={<UnderReview />}
+            />
+
+            <Route
+                path="awarded"
+                element={<Awarded />}
+            />
+
+            <Route
+                path="notawarded"
+                element={<NotAwarded />}
             />
 
             <Route
@@ -110,6 +152,11 @@ const SupplierRoutes = () => {
             <Route
                 path="performance"
                 element={<Performance />}
+            />
+
+            <Route
+                path="evaluationdetails"
+                element={<EvaluationDetails />}
             />
 
             <Route

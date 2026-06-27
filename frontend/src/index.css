@@ -54,6 +54,24 @@ body {
   margin: 0;
 }
 
+button {
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.4) brightness(1);
+}
+
 #root {
   width: 1126px;
   max-width: 100%;
