@@ -1,9 +1,9 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
-
 import Login from "../pages/supplier/auth/Login";
 import ForgotPassword from "../pages/supplier/auth/ForgotPassword";
 import ResetPassword from "../pages/supplier/auth/ResetPassword";
+import PasswordResetSuccess from "../pages/supplier/auth/PasswordResetSuccess";
 
 import Dashboard from "../pages/supplier/Dashboard";
 import Profile from "../pages/supplier/Profile";
@@ -23,7 +23,11 @@ import PurchaseOrders from "../pages/supplier/PurchaseOrders";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
+import EvaluationHistory from "../pages/supplier/EvaluationHistory";
+
 import Settings from "../pages/supplier/Settings";
+
+import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 const SupplierRoutes = () => {
     return (
@@ -42,11 +46,14 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="reset-password/:token"
+                path="reset-password"
                 element={<ResetPassword />}
             />
 
-
+            <Route
+                path="password-reset-success"
+                element={<PasswordResetSuccess />}
+            />
 
             <Route
                 index
@@ -79,7 +86,7 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="/documents/:id"
+                path="documents/:id"
                 element={<DocumentDetails />}
             />
 
@@ -119,8 +126,18 @@ const SupplierRoutes = () => {
             />
 
             <Route
+                path="evaluation-history"
+                element={<EvaluationHistory />}
+            />
+
+            <Route
                 path="settings"
                 element={<Settings />}
+            />
+
+            <Route
+                path="delivery-management"
+                element={<DeliveryManagement />}
             />
 
         </Routes>
