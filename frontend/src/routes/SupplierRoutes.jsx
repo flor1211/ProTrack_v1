@@ -23,7 +23,11 @@ import PurchaseOrders from "../pages/supplier/PurchaseOrders";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
+import EvaluationHistory from "../pages/supplier/EvaluationHistory";
+
 import Settings from "../pages/supplier/Settings";
+
+import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 const SupplierRoutes = () => {
     return (
@@ -117,8 +121,18 @@ const SupplierRoutes = () => {
             />
 
             <Route
+                path="evaluation-history"
+                element={<EvaluationHistory />}
+            />
+
+            <Route
                 path="settings"
                 element={<Settings />}
+            />
+
+            <Route 
+                path="delivery-management" 
+                element={<DeliveryManagement />} 
             />
 
         </Routes>
