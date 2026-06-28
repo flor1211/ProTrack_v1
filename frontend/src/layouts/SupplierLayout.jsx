@@ -1,15 +1,18 @@
+import { useState } from "react";
 import SupplierSidebar from "../components/supplier/SupplierSidebar";
 import SupplierTopBar from "../components/supplier/SupplierTopbar";
 
 const SupplierLayout = ({ children }) => {
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+
     return (
-        <div className = "d-flex vh-100">
+        <div style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
 
-            <SupplierSidebar />
+            <SupplierSidebar isOpen={sidebarOpen} />
 
-            <div className="flex-grow-1">
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto" }}>
 
-                <SupplierTopBar />
+                <SupplierTopBar onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
                 <div className="container-fluid p-4">
                     {children}

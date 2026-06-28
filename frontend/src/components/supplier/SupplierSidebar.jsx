@@ -1,148 +1,200 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
     HouseDoor,
     Building,
-    FileText,
-    Folder,
+    FileEarmarkText,
+    Folder2Open,
+    EnvelopeOpen,
+    ChatSquareQuote,
     ClipboardCheck,
-    CashStack,
-    BoxSeam,
     GraphUp,
-    Gear
+    Gear,
+    BoxArrowRight
 } from "react-bootstrap-icons";
 
-const SupplierSidebar = () => {
+const SupplierSidebar = ({ isOpen = true }) => {
+    const navigate = useNavigate();
 
     const menuItems = [
-        {
-            name: "Dashboard",
-            path: "/supplier/dashboard",
-            icon: <HouseDoor size={18} />
-        },
-        {
-            name: "Company Profile",
-            path: "/supplier/profile",
-            icon: <Building size={18} />
-        },
-        {
-            name: "Requirements",
-            path: "/supplier/requirements",
-            icon: <FileText size={18} />
-        },
-        {
-            name: "Documents",
-            path: "/supplier/documents",
-            icon: <Folder size={18} />
-        },
-        {
-            name: "RFQ Invitations",
-            path: "/supplier/rfqs",
-            icon: <ClipboardCheck size={18} />
-        },
-        {
-            name: "My Quotations",
-            path: "/supplier/quotations",
-            icon: <CashStack size={18} />
-        },
-        {
-            name: "Purchase Orders",
-            path: "/supplier/purchase-orders",
-            icon: <BoxSeam size={18} />
-        },
-        {
-            name: "Performance",
-            path: "/supplier/performance",
-            icon: <GraphUp size={18} />
-        },
-        {
-            name: "Settings",
-            path: "/supplier/settings",
-            icon: <Gear size={18} />
-        }
+        { name: "Dashboard",       path: "/supplier/dashboard",       icon: <HouseDoor size={17} /> },
+        { name: "Company Profile", path: "/supplier/profile",         icon: <Building size={17} /> },
+        { name: "Requirements",    path: "/supplier/requirements",    icon: <FileEarmarkText size={17} /> },
+        { name: "Documents",       path: "/supplier/documents",       icon: <Folder2Open size={17} /> },
+        { name: "RFQ",             path: "/supplier/rfqs",            icon: <EnvelopeOpen size={17} /> },
+        { name: "My Quotations",   path: "/supplier/quotations",      icon: <ChatSquareQuote size={17} /> },
+        { name: "Purchase Order",  path: "/supplier/purchase-orders", icon: <ClipboardCheck size={17} /> },
+        { name: "Performance",     path: "/supplier/performance",     icon: <GraphUp size={17} /> },
+        { name: "Settings",        path: "/supplier/settings",        icon: <Gear size={17} /> },
     ];
 
+    const handleLogout = () => {
+        localStorage.clear();
+        navigate("/supplier/login", { replace: true });
+    };
+
     return (
-        <aside
-            className="bg-dark text-white d-flex flex-column"
-            style={{
-                width: "280px",
-                minHeight: "100vh",
-                overflowY: "auto"
-            }}
-        >
+        <aside style={{
+            ...styles.sidebar,
+            width: isOpen ? "240px" : "0px",
+            minWidth: isOpen ? "240px" : "0px",
+            overflow: "hidden",
+            transition: "width 0.25s ease, min-width 0.25s ease",
+        }}>
 
             {/* Logo */}
-            <div className="p-4 border-bottom">
-
-                <h3 className="fw-bold mb-1">
-                    ProTrack
-                </h3>
-
-                <small className="text-secondary">
-                    Supplier Portal
-                </small>
-
+            <div style={styles.logoSection}>
+                <img
+                    src="/protrack-logo-v2.png"
+                    alt="ProTrack"
+                    style={{ height: "55px", objectFit: "contain" }}
+                />
             </div>
 
-            {/* Supplier Info */}
-            <div className="p-3 border-bottom">
+            {/* Overview label + Nav */}
+            <nav style={styles.nav}>
+                <div style={styles.sectionLabel}>OVERVIEW</div>
 
-                <div className="fw-semibold">
-                    ABC Trading
+                {menuItems.map((item) => (
+                    <NavLink
+                        key={item.path}
+                        to={item.path}
+                        style={({ isActive }) => ({
+                            ...styles.navItem,
+                            ...(isActive ? styles.navItemActive : {}),
+                        })}
+                    >
+                        <span style={styles.navIcon}>{item.icon}</span>
+                        <span>{item.name}</span>
+                    </NavLink>
+                ))}
+            </nav>
+
+            {/* User Footer */}
+            <div style={styles.footer}>
+                <div style={styles.avatar}>P</div>
+                <div style={styles.userInfo}>
+                    <div style={styles.userName}>Pauleen Delas Alas</div>
+                    <div style={styles.userRole}>Procurement Supplier</div>
                 </div>
-
-                <small className="text-secondary">
-                    Verified Supplier
-                </small>
-
-            </div>
-
-            {/* Navigation */}
-            <div className="p-3 flex-grow-1">
-
-                <small
-                    className="text-uppercase text-secondary fw-bold"
-                >
-                    Navigation
-                </small>
-
-                <div className="mt-3">
-
-                    {menuItems.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            className={({ isActive }) =>
-                                `d-flex align-items-center gap-3 text-decoration-none p-3 rounded mb-2 transition ${isActive
-                                    ? "bg-primary text-white"
-                                    : "text-light"
-                                }`
-                            }
-                        >
-                            {item.icon}
-
-                            <span>
-                                {item.name}
-                            </span>
-
-                        </NavLink>
-                    ))}
-
-                </div>
-
-            </div>
-
-            {/* Footer */}
-            <div className="p-3 border-top text-center">
-
-                <small className="text-secondary">
-                    ProTrack v1.0
-                </small>
-
+                <button onClick={handleLogout} style={styles.logoutBtn} title="Logout">
+                    <BoxArrowRight size={17} />
+                </button>
             </div>
 
         </aside>
     );
+};
+
+const MAROON  = "#3D0000";
+const MAROON2 = "#5a0a0a";
+const ACTIVE  = "#7a1515";
+const TEXT    = "#f0e6e6";
+const SUBTEXT = "#b08080";
+
+const styles = {
+    sidebar: {
+        width: "240px",
+        minWidth: "240px",
+        height: "100%",        // ← dating 100vh
+        minHeight: "100vh",    // ← dagdag
+        position: "sticky",
+        top: 0,
+        backgroundColor: MAROON,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        overflow: "hidden",
+        flexShrink: 0,
+        alignSelf: "stretch",  // ← dagdag, stretch to parent height
+    },
+    logoSection: {
+        padding: "18px 16px",
+        borderBottom: `1px solid ${MAROON2}`,
+        display: "flex",
+        alignItems: "center",
+    },
+    nav: {
+        flex: 1,
+        padding: "16px 10px",
+        overflowY: "auto",
+        scrollbarWidth: "none",
+    },
+    sectionLabel: {
+        color: SUBTEXT,
+        fontSize: "10px",
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        paddingLeft: "8px",
+        marginBottom: "8px",
+    },
+    navItem: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "9px 12px",
+        borderRadius: "8px",
+        color: TEXT,
+        textDecoration: "none",
+        fontSize: "13.5px",
+        marginBottom: "2px",
+        transition: "background 0.15s",
+        cursor: "pointer",
+    },
+    navItemActive: {
+        backgroundColor: ACTIVE,
+        fontWeight: 600,
+    },
+    navIcon: {
+        opacity: 0.85,
+        display: "flex",
+        alignItems: "center",
+    },
+    footer: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "14px",
+        borderTop: `1px solid ${MAROON2}`,
+    },
+    avatar: {
+        width: 34,
+        height: 34,
+        borderRadius: "50%",
+        backgroundColor: ACTIVE,
+        color: TEXT,
+        fontWeight: 700,
+        fontSize: "14px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+    },
+    userInfo: {
+        flex: 1,
+        minWidth: 0,
+    },
+    userName: {
+        color: TEXT,
+        fontSize: "12.5px",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    },
+    userRole: {
+        color: SUBTEXT,
+        fontSize: "11px",
+    },
+    logoutBtn: {
+        background: "none",
+        border: "none",
+        color: SUBTEXT,
+        cursor: "pointer",
+        padding: "4px",
+        display: "flex",
+        alignItems: "center",
+        flexShrink: 0,
+    },
 };
 
 export default SupplierSidebar;

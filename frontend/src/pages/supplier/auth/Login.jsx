@@ -19,7 +19,7 @@ const SupplierLogin = () => {
         if (token && user) {
             navigate(getDashboardRoute(user.role));
         }
-    });
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
