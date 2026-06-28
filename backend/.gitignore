@@ -1,3 +1,53 @@
+# Python
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+
+.venv/
 venv/
-.env
+env/
+
+# Django
+
 db.sqlite3
+media/
+
+# Migrations cache
+
+*.log
+
+# VSCode
+
+.vscode/
+
+# PyCharm
+
+.idea/
+
+# macOS
+
+.DS_Store
+
+# Windows
+
+Thumbs.db
+
+# Environment
+
+.env
+
+# Coverage
+
+.coverage
+htmlcov/
+
+# pytest
+
+.pytest_cache/
+
+# mypy
+
+.mypy_cache/

@@ -1,10 +1,37 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { supplierforgotPassword } from "../../../services/authService"
 
 const SupplierForgotPassword = () => {
     const [email, setEmail] = useState("");
+
     const [sent, setSent] = useState(false);
     const navigate = useNavigate();
+
+    const [success, setSuccess] = useState(false);
+    const [loading, setLoading] = useState(false);
+
+    const handleSubmit = async (e) => {
+
+        e.preventDefault();
+
+        try {
+            setLoading(true);
+
+            await supplierforgotPassword({ email });
+
+            setSuccess(true);
+        } catch (error) {
+
+            alert(error.response?.data?.message || "Something went wrong");
+
+        } finally {
+
+            setLoading(false)
+
+        }
+
+    }
 
     return (
         <div style={{ height: "100vh", display: "flex", fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: "hidden" }}>

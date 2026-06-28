@@ -110,6 +110,8 @@ class SupplierProfile(models.Model):
         return round(
             (uploaded_documents / total_required) * 100, 2
         )
+    
+        # return str(uploaded_documents) + "/" + str(total_required)
 
     @property
     def uploaded_documents_count(self):
