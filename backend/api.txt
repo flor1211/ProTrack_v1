@@ -32,9 +32,39 @@ Authentication APIs
     Response
         {
             'success': True
+            'message': "Verification code sent successfully"
         }
 
-✅3. Reset password
+3. Verify OTP
+    Endpoint
+        POST /api/auth/verify-reset-code/
+    Request
+       {
+            "email": "user@example.com",
+            "code": "483921"
+        } 
+    Response
+        {
+            "success": true,
+            "message": "Code verified."
+        } 
+
+4. Resend Verification Code
+    Endpoint
+        POST /api/auth/resend-reset-code/
+    Request
+        {
+            "email": "john@example.com"
+        }     
+    Response
+        {
+            "success": true,
+            "message": "Verification code resent successfully."
+        }
+
+    
+
+✅3. Reset password - Token based
     Endpoint
         POST /api/auth/reset-password/
     Request
@@ -47,6 +77,23 @@ Authentication APIs
             "success": true,
             "message": "Password reset successful"
         }
+
+✅3. Reset password - OTP based
+    Endpoint
+        POST /api/auth/reset-password/
+    Request
+        {
+            "email": "user@example.com",
+            "code": "483921",
+            "password": "newpassword123"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Password reset successfully."
+        }
+
+
 
 
 2. Current User
