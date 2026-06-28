@@ -7,7 +7,7 @@ const SupplierLayout = ({ children }) => {
 
             <SupplierSidebar />
 
-            <div className="flex-grow-1">
+            <div className="flex-grow-1" style={{ minWidth: 0, overflowX: "hidden" }}>
 
                 <SupplierTopBar />
 
