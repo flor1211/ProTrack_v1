@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from 'react';
 
-import { loginUser } from "../../../services/authService";
+import { loginSupplier } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
 import { getDashboardRoute } from "../../../utils/roleRedirect";
 
@@ -33,7 +33,7 @@ const SupplierLogin = () => {
 
             setLoading(true)
 
-            const response = await loginUser({
+            const response = await loginSupplier({
                 username, password
             });
 

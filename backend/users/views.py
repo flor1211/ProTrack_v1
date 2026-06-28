@@ -50,7 +50,7 @@ def login_view(request):
     try:
 
         account = User.objects.get(
-            username = username
+            username=username
         )
 
         if not account.is_active:
@@ -78,6 +78,14 @@ def login_view(request):
             }, status = 400
         )
     
+    if user.role == "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': "Invalid username and password"
+            }, status = 400
+        )
+    
     if user.is_invited:
         return Response(
             {
@@ -96,6 +104,89 @@ def login_view(request):
             'id': str(user.id),
             'username': user.username,
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role,
+            'tenant_id': str(user.tenant_id) if user.tenant else None,
+            'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
+        }
+
+    })
+
+@api_view(['POST'])
+def supplier_login_view(request):
+
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    try:
+
+        account = User.objects.get(
+            username = username
+        )
+
+        if not account.is_verified:
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Account is not activated'
+                }, status = 400  
+            )
+
+
+        if not account.is_active:
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Account is deactivated'
+                }, status = 400  
+            )
+        
+    except User.DoesNotExist:
+        pass
+
+    
+    user = authenticate(
+        username = username,
+        password = password
+    )
+
+    if not user:
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid username or password'
+            }, status = 400
+        )
+    
+    if user.role != "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid supplier account'
+            }, status = 400
+        )
+    
+    if user.is_invited:
+        return Response(
+            {
+                'success': False,
+                'message': 'Account not activated'
+            }, status = 400
+        )
+
+    refresh = RefreshToken.for_user(user)
+
+    return Response({
+        'success': True,
+        'access': str(refresh.access_token),
+        'refresh': str(refresh),
+        'user': {
+            'id': str(user.id),
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
             'role': user.role,
             'tenant_id': str(user.tenant_id) if user.tenant else None,
             'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
@@ -116,6 +207,103 @@ def forgot_password(request):
     try:
 
         user = User.objects.get(email=email)
+
+        if user.role == "SUPPLIER":
+            return Response({
+                'success': True
+            })
+
+        user.password_reset_token = uuid.uuid4()
+
+        user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
+
+        user.save()
+
+        # reset_link = (
+        #     f"https://"
+        #     f"{user.tenant.subdomain}"
+        #     f".protrack.vercel.app"
+        #     f"/reset-password/"
+        #     f"{user.password_reset_token}"
+        # )
+
+        reset_link = (
+            f"https://localhost:5173"
+            f"/reset-password/"
+            f"{user.password_reset_token}"
+        )
+
+        email = EmailMultiAlternatives(
+
+            subject='Reset Your ProTrack Password',
+
+            body=(
+                f'Reset your password:\n'
+                f'{reset_link}'
+            ),
+
+            from_email=None,
+
+            to=[user.email]
+        )
+
+        email.attach_alternative(
+            f"""
+            <h2>ProTrack Password Reset</h2>
+
+            <p>
+                You requested a password reset.
+            </p>
+
+            <p>
+                <a href="{reset_link}">
+                    Reset Password
+                </a>
+            </p>
+
+            <p>
+                or click the link below:
+            </p>
+
+            <p>
+                {reset_link}
+            </p>
+
+            <p>
+                This link expires in 1 hour.
+            </p>
+            """,
+            "text/html"
+        )
+
+        email.send()
+
+    except User.DoesNotExist:
+        
+        pass
+
+    return Response({
+        'success': True
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def supplier_forgot_password(request):
+
+    serializer = ForgotPasswordSerializer(data=request.data)
+
+    serializer.is_valid(raise_exception=True)
+
+    email = serializer.validated_data['email']
+
+    try:
+
+        user = User.objects.get(email=email)
+
+        if user.role != "SUPPLIER":
+            return Response({
+                'success': True
+            })
 
         user.password_reset_token = uuid.uuid4()
 
@@ -189,6 +377,7 @@ def forgot_password(request):
     return Response({
         'success': True
     })
+
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -311,6 +500,7 @@ def activate_account(request):
 
     user.is_invited = False
     user.is_verified = True
+    user.is_active = True
     user.activated_at = timezone.now()
 
     user.save()

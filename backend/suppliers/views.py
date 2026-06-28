@@ -37,13 +37,15 @@ from .serializers import (
 from .permissions import (
     IsTenantAdmin,
     IsSupplier,
-    CanManageSuppliers
+    CanManageSuppliers,
 )
 
 from .services import (
     update_supplier_verification,
     calculate_rating
 )
+
+from django.core.mail import EmailMultiAlternatives
 
 @api_view(['POST'])
 @permission_classes([IsTenantAdmin])
@@ -140,7 +142,8 @@ def invite_supplier(request):
         role = 'SUPPLIER',
 
         is_invited = True,
-        is_verified = True
+        is_verified = False,
+        is_active = False
 
     )
 
@@ -156,9 +159,62 @@ def invite_supplier(request):
 
     invitation_link = (
         f"https://{request.user.tenant.subdomain}"
-        f".protrack.vercel.app/activate/"
+        f".protrack.vercel.app/supplier/activate/"
         f"{user.invitation_token}"
     )
+
+    email = EmailMultiAlternatives(
+
+        subject='Supplier Invitation - ProTrack',
+        body=(
+            f'You have been invited as a supplier.\n\n'
+            f'Activate your account:\n'
+            f'{invitation_link}'
+        ),
+        from_email=None,
+        to=[user.email]
+
+    )
+
+    email.attach_alternative(
+
+        f"""
+        <h2>Welcome to ProTrack</h2>
+
+        <p>
+            You have been invited as a supplier for
+            <strong>{request.user.tenant.organization_name}</strong>.
+        </p>
+
+        <p>
+            Click the button below to activate your account.
+        </p>
+
+        <p>
+            <a href="{invitation_link}">
+                Activate Account
+            </a>
+        </p>
+
+        <p>
+            Or copy the link below:
+        </p>
+
+        <p>
+            {invitation_link}
+        </p>
+
+        <p>
+            Once activated, you can create your password
+            and complete your supplier accreditation.
+        </p>
+        """,
+
+        "text/html"
+
+    )
+
+    email.send()
 
     return Response({
         'success': True,
@@ -168,6 +224,96 @@ def invite_supplier(request):
         "invitation_link": invitation_link
     })
 
+@api_view(['GET'])
+def invitation_details(request, token):
+
+    try:
+
+        user = User.objects.select_related(
+            'supplier_profile',
+            'tenant'
+        ).get(
+            invitation_token = token,
+            is_invited = True
+        )
+
+    except User.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid invitation link'
+            }, status = 404
+        )
+    
+    profile = user.supplier_profile
+
+    return Response({
+        "success": True,
+        "data": {
+            "company_name": profile.company_name,
+            "contact_person": profile.contact_person,
+            "email": profile.email,
+            "organization_name": user.tenant.organization_name
+        }
+    })
+
+@api_view(['GET'])
+@permission_classes([CanManageSuppliers])
+def supplier_list(request):
+
+    suppliers = SupplierProfile.objects.filter(
+        tenant=request.user.tenant
+    ).select_related('user')
+
+
+    data = []
+
+    for supplier in suppliers:
+
+        user = User.objects.get(
+            tenant = request.user.tenant,
+            id = supplier.user_id
+        )
+
+        data.append({
+
+            'id': str(supplier.id),
+
+            'company_name':
+                supplier.company_name,
+
+            'contact_person':
+                supplier.contact_person,
+
+            'email':
+                supplier.email,
+
+            'is_active':
+                user.is_active,
+
+            'verification_status':
+                supplier.verification_status,
+
+            'profile_completion_percentage':
+                supplier.profile_completion_percentage,
+
+            'document_completion_percentage':
+                supplier.document_completion_percentage,
+
+            'created_at':
+                supplier.created_at
+        })
+
+    return Response({
+
+        'success': True,
+
+        'count': len(data),
+
+        'data': data
+
+    })
 
 @api_view(['POST'])
 @permission_classes([IsSupplier])
@@ -197,6 +343,195 @@ def create_supplier_profile(request):
         'success': True,
         'data': serializer.data
     })
+
+@api_view(['GET'])
+@permission_classes([CanManageSuppliers])
+def supplier_details(request, supplier_id):
+
+    try:
+
+
+        supplier = SupplierProfile.objects.get(
+            tenant = request.user.tenant,
+            id = supplier_id
+        )
+
+        user = User.objects.get(
+            tenant = request.user.tenant,
+            id = supplier.user_id
+        )
+
+    except SupplierProfile.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Supplier not found'
+            }, status=404
+        )
+
+    return Response({
+
+        'success': True,
+        'data': {
+
+            'id': str(supplier.id),
+
+            'company_name':
+                supplier.company_name,
+            'logo_url': 
+                supplier.logo_url,
+            'contact_person':
+                supplier.contact_person,
+
+            'email':
+                supplier.email,
+
+            'phone_number':
+                supplier.phone_number,
+
+            'mobile_number':
+                supplier.mobile_number,
+
+            'business_type':
+                supplier.business_type,
+
+            'address':
+                supplier.address,
+
+            'verification_status':
+                supplier.verification_status,
+
+            'is_active': user.is_active,
+
+            'profile_completion_percentage':
+                supplier.profile_completion_percentage,
+
+            'document_completion_percentage':
+                supplier.document_completion_percentage,
+
+            'uploaded_documents_count':
+                supplier.uploaded_documents_count,
+
+            'required_documents_count':
+                supplier.required_documents_count,
+
+            'created_at':
+                supplier.created_at
+        }
+    })
+
+@api_view(['GET'])
+@permission_classes([CanManageSuppliers])
+def supplier_documents(request, supplier_id):
+
+    try :
+
+        supplier = SupplierProfile.objects.get(
+            tenant = request.user.tenant,
+            id = supplier_id
+        )
+    
+    except SupplierProfile.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Supplier not found'
+            }, status = 404
+        )
+    
+    documents = (
+        SupplierDocument.objects
+        .filter(supplier = supplier)
+        .select_related('requirement', 'reviewed_by')
+        .order_by('-uploaded_at')
+    )
+
+    data = []
+
+    for document in documents:
+
+        data.append({
+
+            'id': str(document.id),
+
+            'requirement_name': document.requirement.name,
+
+            'document_number': document.document_number,
+
+            'file_url': document.file_url,
+
+            'status': document.status,
+
+            'remarks': document.remarks,
+
+            'uploaded_at': document.uploaded_at,
+
+            'reviewed_at': document.reviewed_at,
+
+            'reviewed_by': (
+                document.reviewed_by.username
+                if document.reviewed_by
+                else None
+            )
+        })
+
+    return Response({
+        'success': True,
+        'count': len(data),
+        'data': data
+    })
+
+@api_view(['GET'])
+@permission_classes([CanManageSuppliers])
+def supplier_document_details(request, supplier_id, document_id):
+
+    try:
+        document = (
+            SupplierDocument.objects
+            .select_related(
+                'supplier',
+                'requirement',
+                'reviewed_by'
+            )
+            .get(
+                id = document_id,
+                supplier__tenant = request.user.tenant
+            )
+        )
+    except SupplierDocument.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Document not found'
+            }, status = 404
+        )
+    
+    return Response({
+        'success': True,
+        'data': {
+            'id': str(document.id),
+            'supplier_id': str(document.supplier_id),
+            'supplier_name': document.supplier.company_name,
+            'requirement_name': document.requirement.name,
+            'document_number': document.document_number,
+            'verification_status': document.supplier.verification_status,
+            'file_url': document.file_url,
+            'status': document.status,
+            'remarks': document.remarks,
+            'uploaded_at': document.uploaded_at,
+            'reviewed_at': document.reviewed_at,
+            'reviewed_by': (
+                f"{document.reviewed_by.first_name} "
+                f"{document.reviewed_by.last_name}"
+
+                if document.reviewed_by else None
+            )
+        }
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsSupplier])
@@ -573,6 +908,8 @@ def document_details(request, document_id):
 
         }
     })
+
+
 
 # Action by PROCUREMENT
 @api_view(['PATCH'])
