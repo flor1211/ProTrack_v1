@@ -36,8 +36,8 @@ urlpatterns = [
     path('users/<uuid:user_id>/deactivate/', deactivate_user),
 
     path('forgot-password/', forgot_password),
-    path('resend-reset-code', resend_reset_code),
-    path('verify-reset-code', verify_reset_code),
+    path('resend-reset-code/', resend_reset_code),
+    path('verify-reset-code/', verify_reset_code),
     path('supplier/forgot-password/', supplier_forgot_password),
     path('reset-password/', reset_password),
 ]

@@ -1,11 +1,21 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+import { resetPassword } from "../../../services/authService";
 
 const SupplierResetPassword = () => {
+
+    const location = useLocation();
+
+    const email = location.state?.email;
+    const code = location.state?.code;
+
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showNew, setShowNew] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
+
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     const strength = [
@@ -16,6 +26,35 @@ const SupplierResetPassword = () => {
     ].filter(Boolean).length;
 
     const strengthColor = ["#ef4444", "#f97316", "#eab308", "#22c55e"][strength - 1] || "#e5e7eb";
+
+    const handleSubmit = async () => {
+
+        try {
+
+            setLoading(true);
+            console.log(email, code, newPassword, confirmPassword);
+
+
+            await resetPassword({ email, code, password: newPassword, confirm_password: confirmPassword, });
+
+            navigate("/supplier/password-reset-success");
+
+        } catch (error) {
+
+            console.log(error);
+
+            if (error.response) {
+                console.log(error.response.data);
+                console.log(error.response.status);
+            }
+
+            alert(error.response?.data?.message || "Something went wrong");
+
+        } finally {
+            setLoading(false)
+        }
+
+    }
 
     return (
         <div style={{ height: "100vh", display: "flex", fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: "hidden" }}>
@@ -280,7 +319,8 @@ const SupplierResetPassword = () => {
                         {/* Reset Button */}
                         <button
                             type="button"
-                            onClick={() => navigate("/supplier/password-reset-success")}
+                            onClick={handleSubmit}
+                            disabled={loading}
                             style={{
                                 width: "100%", padding: "11px",
                                 background: "linear-gradient(135deg, #8B0000, #6b0000)",
@@ -292,7 +332,7 @@ const SupplierResetPassword = () => {
                             onMouseEnter={e => e.target.style.opacity = "0.9"}
                             onMouseLeave={e => e.target.style.opacity = "1"}
                         >
-                            Reset Password
+                            {loading ? "Please wait..." : "Reset Password"}
                         </button>
 
                         {/* Back to Login */}

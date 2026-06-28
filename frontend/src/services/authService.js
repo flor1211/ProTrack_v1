@@ -56,6 +56,15 @@ export const supplierforgotPassword = async (data) => {
 
 }
 
+export const verifyCode = async (data) => {
+
+    const response = await api.post(
+        "/auth/verify-reset-code/", data
+    );
+
+    return response.data;
+
+}
 
 export const resetPassword = async (data) => {
 

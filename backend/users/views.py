@@ -4,7 +4,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
-from  django.contrib.auth.hashers import (make_password, check_password)
+from django.contrib.auth.hashers import (make_password, check_password)
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -12,7 +12,6 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
  
 # -- 
-
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import permission_classes
 
@@ -231,7 +230,7 @@ def resend_reset_code(request):
     serializer = ForgotPasswordSerializer(data = request.data)
     serializer.is_valid(raise_exception=True)
 
-    email = serializer.validated_data('email')
+    email = serializer.validated_data['email']
 
     try:
 
@@ -308,77 +307,15 @@ def supplier_forgot_password(request):
                 'success': True
             })
 
-        user.password_reset_token = uuid.uuid4()
-
-        user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
-
-        user.save()
-
-        # reset_link = (
-        #     f"https://"
-        #     f"{user.tenant.subdomain}"
-        #     f".protrack.vercel.app"
-        #     f"/supplier/reset-password/"
-        #     f"{user.password_reset_token}"
-        # )
-
-        reset_link = (
-            f"https://localhost:5173"
-            f"/supplier/reset-password/"
-            f"{user.password_reset_token}"
-        )
-
-        email = EmailMultiAlternatives(
-
-            subject='Reset Your ProTrack Password',
-
-            body=(
-                f'Reset your password:\n'
-                f'{reset_link}'
-            ),
-
-            from_email=None,
-
-            to=[user.email]
-        )
-
-        email.attach_alternative(
-            f"""
-            <h2>ProTrack Password Reset</h2>
-
-            <p>
-                You requested a password reset.
-            </p>
-
-            <p>
-                <a href="{reset_link}">
-                    Reset Password
-                </a>
-            </p>
-
-            <p>
-                or click the link below:
-            </p>
-
-            <p>
-                {reset_link}
-            </p>
-
-            <p>
-                This link expires in 1 hour.
-            </p>
-            """,
-            "text/html"
-        )
-
-        email.send()
+        send_password_reset_code(user)
 
     except User.DoesNotExist:
         
         pass
 
     return Response({
-        'success': True
+        'success': True,
+        'message': "Verification code sent successfully"
     })
 
 

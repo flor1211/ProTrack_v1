@@ -85,7 +85,8 @@ Authentication APIs
         {
             "email": "user@example.com",
             "code": "483921",
-            "password": "newpassword123"
+            "password": "newpassword123",
+            "confirmpassword": "newpassword123"
         }
     Response
         {
