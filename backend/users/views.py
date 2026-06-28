@@ -354,7 +354,7 @@ def reset_password(request):
             status=400
         )
     
-    if (user.password_reset_expires_at < timezone.now()):
+    if (user.password_reset_code_expires_at < timezone.now()):
 
         return Response(
             {
