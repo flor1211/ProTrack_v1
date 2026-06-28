@@ -4,6 +4,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
+from  django.contrib.auth.hashers import (make_password, check_password)
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -17,8 +18,6 @@ from rest_framework.decorators import permission_classes
 
 
 # -- Activate Account
-
-
 from .models import User
 from .serializers import (
     ActivateAccountSerializer,
@@ -27,7 +26,6 @@ from .serializers import (
 )
 
 # -- Invite User after Account Creation
-
 from departments.models import Department
 from .serializers import InviteUserSerializer
 from .permissions import IsTenantAdmin
@@ -37,6 +35,7 @@ from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
 from .email_service import send_password_reset_email
+from .utils import send_password_reset_code
 from django.core.mail import EmailMultiAlternatives
 
 User = get_user_model()
@@ -213,77 +212,81 @@ def forgot_password(request):
                 'success': True
             })
 
-        user.password_reset_token = uuid.uuid4()
 
-        user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
-
-        user.save()
-
-        # reset_link = (
-        #     f"https://"
-        #     f"{user.tenant.subdomain}"
-        #     f".protrack.vercel.app"
-        #     f"/reset-password/"
-        #     f"{user.password_reset_token}"
-        # )
-
-        reset_link = (
-            f"https://localhost:5173"
-            f"/reset-password/"
-            f"{user.password_reset_token}"
-        )
-
-        email = EmailMultiAlternatives(
-
-            subject='Reset Your ProTrack Password',
-
-            body=(
-                f'Reset your password:\n'
-                f'{reset_link}'
-            ),
-
-            from_email=None,
-
-            to=[user.email]
-        )
-
-        email.attach_alternative(
-            f"""
-            <h2>ProTrack Password Reset</h2>
-
-            <p>
-                You requested a password reset.
-            </p>
-
-            <p>
-                <a href="{reset_link}">
-                    Reset Password
-                </a>
-            </p>
-
-            <p>
-                or click the link below:
-            </p>
-
-            <p>
-                {reset_link}
-            </p>
-
-            <p>
-                This link expires in 1 hour.
-            </p>
-            """,
-            "text/html"
-        )
-
-        email.send()
+        send_password_reset_code(user)
 
     except User.DoesNotExist:
         
         pass
 
     return Response({
-        'success': True
+        'success': True,
+        'message': 'Verificaion code sent successfully'
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def resend_reset_code(request):
+
+    serializer = ForgotPasswordSerializer(data = request.data)
+    serializer.is_valid(raise_exception=True)
+
+    email = serializer.validated_data('email')
+
+    try:
+
+        user = User.objects.get(email = email)
+        send_password_reset_code(user)
+
+    except User.DoesNotExist:
+        pass
+
+    return Response({
+        "success": True,
+        "message": "Verification code resent successfully"
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def verify_reset_code(request):
+
+    try:
+
+        user = User.objects.get(
+            email = request.data["email"]
+        )
+
+    except User.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message':'Invalid code'
+            }, status = 400
+        )
+    
+    if user.password_reset_code_expires_at < timezone.now():
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Code expired'
+            }, status = 400
+        )
+    
+    if not check_password(request.data['code'], user.password_reset_code):
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid verification code'
+            }, status = 400
+        )
+    
+
+    return Response({
+        'success': True,
+        'message': 'Code verified'
     })
 
 @api_view(['POST'])
@@ -384,24 +387,34 @@ def supplier_forgot_password(request):
 def reset_password(request):
 
     serializer = ResetPasswordSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
 
-    token = serializer.validated_data['token']
+    # token = serializer.validated_data['token']
 
+    email = serializer.validated_data['email']
+    code = serializer.validated_data['code']
     password = serializer.validated_data['password']
 
     try:
 
-        user = User.objects.get(password_reset_token = token)
+        user = User.objects.get(email = email)
 
     except User.DoesNotExist:
 
         return Response(
             {
                 'success': False,
-                'message': 'Invalid token'
+                'message': 'Invalid req uest'
             }, status = 400
+        )
+    
+    if not check_password(code, user.password_reset_code):
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid verification code"
+            },
+            status=400
         )
     
     if (user.password_reset_expires_at < timezone.now()):
@@ -409,18 +422,21 @@ def reset_password(request):
         return Response(
             {
                 'success': False,
-                'message': 'Token expired'
+                'message': 'Password reset session expired.'
             }, status = 400
         )
 
+
     user.set_password(password)
-    user.password_reset_token = None
-    user.password_reset_expires_at = None
+    # user.password_reset_token = None
+    # user.password_reset_expires_at = None
+    user.password_reset_code = None
+    user.password_reset_code_expires_at = None
     user.save()
 
     return Response({
         'success': True,
-        'message': 'Password reset successful'
+        'message': 'Password reset successfully'
     })
 
 
