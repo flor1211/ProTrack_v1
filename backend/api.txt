@@ -62,7 +62,24 @@ Authentication APIs
             "role": "SUPER_ADMIN"
         }
 
-3. Activate User
+✅3. Invitation
+    Endpoint
+        GET /api/auth/invitation/<token>/
+    Response
+        {
+            "success": true,
+            "data": {
+                "company_name": "CMP Computers Inc.",
+                "contact_person": "Colleen Mhearl Perez",
+                "email": "colleenperez@cmpcomputers.com",
+                "organization_name": "Batangas State University - Lipa"
+            }
+        }
+
+    
+
+
+✅ 3. Activate User
     Endpoint
         POST /api/auth/activate/
     Request
@@ -1141,7 +1158,7 @@ PROCUREMENT_HEAD
 
 SUPPLIER
 
-29. Invite Supplier User - CREATE Supplier from Tenant/Procurement POV
+✅ 29. Invite Supplier User - CREATE Supplier from Tenant/Procurement POV
     Endpoint
         POST /api/suppliers/invite/
     Header
@@ -1159,6 +1176,76 @@ SUPPLIER
             "supplier_profile_id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
             "invitation_token": "252ee656-358e-4152-a512-70e85d39ba72",
             "invitation_link": "https://bsu-lipa.protrack.vercel.app/activate/252ee656-358e-4152-a512-70e85d39ba72"
+        }
+
+✅30. Supplier List - Procurement Office POV
+    Endpoint
+        GET /api/suppliers/list/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 2,
+            "data": [
+                {
+                    "id": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                    "company_name": "CMP Computers Inc.",
+                    "contact_person": "Colleen Mhearl Perez",
+                    "email": "colleenperez@cmpcomputers.com",
+                    "verification_status": "PENDING",
+                    "profile_completion_percentage": 100,
+                    "document_completion_percentage": 80,
+                    "created_at": "2026-05-30T09:53:27Z"
+                }
+            ]
+        }
+
+✅31. Supplier Detail - Procurement Office POV
+    Endpoint
+        GET /api/supplier/<supplier_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "id": "...",
+                "company_name": "CMP Computers Inc.",
+                "contact_person": "Colleen Mhearl Perez",
+                "email": "colleenperez@cmpcomputers.com",
+                "phone_number": "",
+                "mobile_number": "",
+                "business_type": "",
+                "address": "",
+                "verification_status": "PENDING",
+                "profile_completion_percentage": 100,
+                "document_completion_percentage": 80,
+                "uploaded_documents_count": 4,
+                "required_documents_count": 5,
+                "created_at": "2026-05-30T09:53:27Z"
+            }
+        }       
+
+✅32. Supplier Documents - Procurement Office POV
+    Endpoint
+        GET /api/suppliers/<supplier_id>/documents/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": [
+                {
+                    "id": "...",
+                    "requirement_name": "PhilGEPS Registration",
+                    "document_number": "PG-2026-00123",
+                    "file_url": "...",
+                    "status": "PENDING",
+                    "remarks": null,
+                    "uploaded_at": "..."
+                }
+            ]
         }
 
 30. Get Supplier Profile Dashboard
@@ -1261,7 +1348,7 @@ SUPPLIER
             }
         }
 
-30. Get All Document Requirements
+✅ 30. Get All Document Requirements
     Endpoint
         GET /api/suppliers/requirements/
     Header
@@ -1292,7 +1379,7 @@ SUPPLIER
             ]
         }
 
-31. Upload Document
+✅ 31. Upload Document
     Endpoint
         POST /api/suppliers/documents/upload/
     Header
@@ -1312,7 +1399,7 @@ SUPPLIER
             "document_id": "8cf07920-ced1-4a49-8fa5-7a7d7ddb8ba2"
         }
 
-32. Get Uploaded Document
+✅ 32. Get Uploaded Document
     Endpoint
         GET /api/suppliers/documents/me/
     Header
@@ -1338,7 +1425,7 @@ SUPPLIER
             ]
         }
 
-33. View Document
+✅ 33. View Document
     Endpoint
         GET /api/suppliers/documents/me/
     Header
@@ -1361,7 +1448,7 @@ SUPPLIER
 
 
 
-33. Approve Document
+✅33. Approve Document
     Endpoint
         PATCH /api/suppliers/documents/<document_id>/approve/
     Header
@@ -1372,7 +1459,7 @@ SUPPLIER
             "message": "Document approved"
         }
 
-34. Reject Document
+✅34. Reject Document
     Endpoint
         PATCH /api/suppliers/documents/<document_id>/reject/
     Header

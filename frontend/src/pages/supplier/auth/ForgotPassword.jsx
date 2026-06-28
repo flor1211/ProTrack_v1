@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { forgotPassword } from "../../../services/authService"
+import { supplierforgotPassword } from "../../../services/authService"
 
 const ForgotPassword = () => {
 
@@ -15,12 +15,12 @@ const ForgotPassword = () => {
         try {
             setLoading(true);
 
-            await forgotPassword({ email });
+            await supplierforgotPassword({ email });
 
             setSuccess(true);
         } catch (error) {
 
-            alert(error.response?.data?.message || "Somethin went wrong");
+            alert(error.response?.data?.message || "Something went wrong");
 
         } finally {
 

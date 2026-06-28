@@ -8,7 +8,9 @@ class RFQ(models.Model):
         ('DRAFT', 'Draft'),
         ('PUBLISHED', 'Published'),
         ('CLOSED', 'Closed'),
-        ('AWARDED', 'Awarded')
+        ('UNDER_EVALUATION', 'Under Evaluation'),
+        ('AWARDED', 'Awarded'),
+        ('CANCELLED', 'Cancelled'),
     ]
 
     id = models.UUIDField(
@@ -82,12 +84,30 @@ class RFQ(models.Model):
 
     awarded_at = models.DateTimeField(null = True, blank = True)
 
+    updated_at = models.DateTimeField(auto_now=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
     def __str__(self):
         return self.rfq_number
 
 class RFQSupplier(models.Model):
+
+    STATUS_CHOICES = [
+        ('INVITED', 'Invited'),
+        ('VIEWED', 'Viewed'),
+        ('RESPONDED', 'Responded'),
+        ('DECLINED', 'Declined'),
+    ]
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
 
     rfq = models.ForeignKey(
         RFQ,
@@ -100,9 +120,19 @@ class RFQSupplier(models.Model):
         on_delete = models.CASCADE
     )
 
+    status = models.CharField(
+        max_length = 20,
+        choices = STATUS_CHOICES,
+        default = 'INVITED'
+    )
+
     invited_at = models.DateTimeField(auto_now_add=True)
 
-    has_responded = models.BooleanField(default = False)
+    viewed_at = models.DateTimeField(null=True, blank=True)
+
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    declined_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
 
@@ -138,9 +168,10 @@ class Quotation(models.Model):
         related_name = 'quotations'
     )
 
-    amount = models.DecimalField(
+    total_amount = models.DecimalField(
         max_digits = 15,
-        decimal_places = 2
+        decimal_places = 2,
+        default=0
     )
 
     remarks = models.TextField(
@@ -191,6 +222,19 @@ class QuotationItem(models.Model):
         on_delete = models.CASCADE
     )
 
+    item_name = models.CharField(
+        max_length=255
+    )
+
+    unit = models.CharField(
+        max_length=30
+    )
+
+    specifications = models.TextField()
+
+
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+
     unit_price = models.DecimalField(
         max_digits = 15,
         decimal_places = 2
@@ -207,10 +251,6 @@ class QuotationItem(models.Model):
         ]
 
     @property
-    def quantity(self):
-        return self.pr_item.quantity
-
-    @property
     def line_total(self):
 
         return (
@@ -224,3 +264,14 @@ class QuotationItem(models.Model):
             f'{self.pr_item.item_name}'
         )
 
+# class RFQActivity(models.Model):
+
+#     rfq = models.ForeignKey(RFQ.ud)
+
+#     action = models.CharField(max_length=100)
+
+#     performed_by = models.ForeignKey()
+
+#     remarks = models.TextField(blank=True)
+
+#     created_at = models.DateTimeField(auto_now_add=True)

@@ -1,9 +1,12 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
+import RoleGuard from "../components/auth/RoleGuard";
+
 
 import Login from "../pages/supplier/auth/Login";
 import ForgotPassword from "../pages/supplier/auth/ForgotPassword";
 import ResetPassword from "../pages/supplier/auth/ResetPassword";
+import ActivateAccount from "../pages/supplier/auth/ActivateAccount";
 
 import Dashboard from "../pages/supplier/Dashboard";
 import Profile from "../pages/supplier/Profile";
@@ -46,7 +49,10 @@ const SupplierRoutes = () => {
                 element={<ResetPassword />}
             />
 
-
+            <Route
+                path="activate/:token"
+                element={<ActivateAccount />}
+            />
 
             <Route
                 index
@@ -55,73 +61,131 @@ const SupplierRoutes = () => {
 
             <Route
                 path="dashboard"
-                element={<Dashboard />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Dashboard />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="profile"
-                element={<Profile />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Profile />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="notifications"
-                element={<Notifications />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Notifications />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="requirements"
-                element={<Requirements />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Requirements />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="documents"
-                element={<Documents />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Documents />
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="/documents/:id"
-                element={<DocumentDetails />}
+                path="documents/:id"
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <DocumentDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="rfqs"
-                element={<RFQInvitations />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <RFQInvitations />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="rfqs/:rfqId"
-                element={<RFQDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <RFQDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="quotations"
-                element={<MyQuotations />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <MyQuotations />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="quotations/:quotationId"
-                element={<QuotationDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <QuotationDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="purchase-orders"
-                element={<PurchaseOrders />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <PurchaseOrders />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="purchase-orders/:poId"
-                element={<PurchaseOrderDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <PurchaseOrderDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="performance"
-                element={<Performance />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Performance />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="settings"
-                element={<Settings />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Settings />
+                    </RoleGuard>
+                }
             />
+
+
 
         </Routes>
     );

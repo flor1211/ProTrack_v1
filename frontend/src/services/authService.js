@@ -9,8 +9,23 @@ export const loginUser = async (credentials) => {
         credentials
     );
 
+    console.log("institutional");
+
     return response.data;
 };
+
+export const loginSupplier = async (credentials) => {
+
+    const response = await api.post(
+        "/auth/supplier/login/",
+        credentials
+    );
+
+    console.log("supplier");
+
+    return response.data;
+};
+
 
 export const getCurrentUser = async () => {
 
@@ -31,6 +46,17 @@ export const forgotPassword = async (data) => {
 
 }
 
+export const supplierforgotPassword = async (data) => {
+
+    const response = await api.post(
+        "/auth/supplier/forgot-password/", data
+    );
+
+    return response.data;
+
+}
+
+
 export const resetPassword = async (data) => {
 
     const response = await api.post(
@@ -40,3 +66,28 @@ export const resetPassword = async (data) => {
     return response.data;
 
 }
+
+export const getInvitation = async (token) => {
+
+    const response = await api.get(
+        `/suppliers/invitation/${token}/`
+    );
+
+    return response.data;
+
+}
+
+
+export const activateAccount = async (token, password) => {
+
+    const response = await api.post(
+        "/auth/activate/", {
+        token,
+        password
+    }
+    )
+
+    return response.data;
+
+}
+
