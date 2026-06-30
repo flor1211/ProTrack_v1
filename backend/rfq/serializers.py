@@ -4,7 +4,8 @@ from procurement.models import PurchaseRequestItem
 
 from .models import (
     RFQ,
-    RFQSupplier
+    RFQSupplier,
+    Quotation
 )
 
 class RFQSerializer(serializers.ModelSerializer):
@@ -25,6 +26,59 @@ class RFQItemSerializer(serializers.ModelSerializer):
             'quantity',
             'unit'
         ]
+
+class RFQQuotationSerialer(serializers.ModelSerializer):
+
+    quotation_id = serializers.CharField(source="id")
+    supplier_id = serializers.CharField(source="supplier.id")
+    company_name = serializers.CharField(source="supplier.company_name")
+    contact_person = serializers.CharField(source="supplier.contact_person")
+    email = serializers.CharField(source="supplier.email")
+
+    class Meta:
+        model = Quotation
+        fields = [
+            "quotation_id",
+            "supplier_id",
+            "company_name",
+            "contact_person",
+            "email",
+            "total_amount",
+            "status",
+            "submitted_at"
+        ]
+
+class RFQSupplierStatusSerializer(serializers.ModelSerializer):
+
+    supplier_id = serializers.CharField(source="supplier.id")
+    company_name = serializers.CharField(source="supplier.company_name")
+    contact_person = serializers.CharField(source="supplier.contact_person")
+    email = serializers.EmailField(source="supplier.email")
+    has_submitted_quotation = serializers.SerializerMethodField()
+
+    class Meta:
+
+        model = RFQSupplier
+        fields = [
+            "supplier_id",
+            "company_name",
+            "contact_person",
+            "email",
+            "status",
+            "invited_at",
+            "viewed_at",
+            "responded_at",
+            "declined_at",
+            "has_submitted_quotation"
+        ]
+
+    def get_has_submitted_quotation(self, obj):
+        return Quotation.objects.filter(
+            rfq=obj.rfq,
+            supplier=obj.supplier
+        ).exists()
+    
+
 
 class InviteSuppliersSerializer(serializers.Serializer):
 
@@ -47,6 +101,8 @@ class SupplierRFQSerializer(serializers.ModelSerializer):
 
     status = serializers.CharField(source = 'rfq.status')
 
+    invitation_status = serializers.CharField(source = "status")
+
     class Meta:
 
         model = RFQSupplier
@@ -57,7 +113,7 @@ class SupplierRFQSerializer(serializers.ModelSerializer):
             'description',
             'closing_date',
             'status',
-            'has_responded'
+            'invitation_status'
         ]
 
 

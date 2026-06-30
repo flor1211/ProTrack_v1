@@ -197,25 +197,21 @@ def supplier_login_view(request):
 def forgot_password(request):
 
     serializer = ForgotPasswordSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
-
     email = serializer.validated_data['email']
 
     try:
 
         user = User.objects.get(email=email)
-
         if user.role == "SUPPLIER":
             return Response({
                 'success': True
             })
 
-
         send_password_reset_code(user)
 
     except User.DoesNotExist:
-        
+    
         pass
 
     return Response({

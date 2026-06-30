@@ -103,12 +103,6 @@ class RFQSupplier(models.Model):
         ('DECLINED', 'Declined'),
     ]
 
-    id = models.UUIDField(
-        primary_key = True,
-        default = uuid.uuid4,
-        editable = False
-    )
-
     rfq = models.ForeignKey(
         RFQ,
         on_delete = models.CASCADE,

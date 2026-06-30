@@ -2,6 +2,7 @@
 from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
+from django.db import transaction
 
 from auditlogs.utils import create_audit_log
 
@@ -21,11 +22,12 @@ from .models import RFQ, RFQSupplier, Quotation, QuotationItem
 from .serializers import (
     RFQSerializer,
     InviteSuppliersSerializer,
+    RFQSupplierStatusSerializer,
     SupplierRFQSerializer,
     SubmitQuotationSerializer
 )
 
-from .permissions import IsProcurementHead, IsSupplier, IsBACMember
+from .permissions import IsProcurementHead, IsSupplier, IsBACMember, CanManageRFQ
 
 
 @api_view(['POST'])
@@ -137,6 +139,68 @@ def publish_rfq(request, rfq_id):
         'message': 'RFQ published'
     })
     
+@api_view(['PATCH'])
+@permission_classes([IsProcurementHead])
+def close_rfq(request, rfq_id):
+    try:
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            }, status=404
+        )
+    
+    if rfq.status != "PUBLISHED":
+
+        return Response(
+            {
+                "success": False,
+                "message": "Only published RFQs can be closed."
+            }, status=400
+        )
+    
+    if timezone.now() < rfq.closing_date:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Closing date has not yet been reached."
+            }, status=400
+        )
+    
+    rfq.status = "UNDER_EVALUATION"
+    rfq.save(
+        update_fields=[
+            "status",
+            "updated_at"
+        ]
+    )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="RFQ",
+        action="CLOSED",
+        record_id=rfq.id,
+        description=(
+            f"RFQ {rfq.rfq_number} "
+            "closed for quotation evaluation."
+        )
+    )
+
+    return Response({
+        "success": True,
+        "message": "RFQ is now under evaluation."
+    })
+    
+
+
 @api_view(['GET'])
 @permission_classes([IsProcurementHead])
 def list_rfqs(request):
@@ -155,6 +219,80 @@ def list_rfqs(request):
         'count': rfqs.count(),
         'data': serializer.data
     })
+
+@api_view(['GET'])
+@permission_classes([CanManageRFQ])
+def rfq_details_procurement(request, rfq_id):
+
+    try:
+
+        rfq = (
+            RFQ.objects
+            .select_related(
+                "purchase_request"
+            )
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant
+            )
+        )
+    
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found"
+            }, status = 404
+        )
+    
+    items = []
+
+    for item in rfq.purchase_request.items.all():
+
+        items.append({
+            "id": str(item.id),
+            "item_name": item.item_name,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "unit_cost": item.unit_cost,
+            "specifications": item.specifications
+        })
+
+    invited_suppliers = RFQSupplier.objects.filter(rfq=rfq).count()
+    responded_suppliers = RFQSupplier.objects.filter(
+        rfq = rfq,
+        status = "RESPONDED"
+    ).count()
+
+    quotation_count = Quotation.objects.filter(rfq=rfq).count()
+    
+    return Response({
+
+        "success": True,
+        "data": {
+            "id": str(rfq.id),
+            "rfq_number": rfq.rfq_number,
+            "title": rfq.title,
+            "description": rfq.description,
+            "status": rfq.status,
+            "closing_date": rfq.closing_date,
+            "published_at": rfq.published_at,
+            "created_at": rfq.created_at,
+            "purchase_request": {
+                "id": str(rfq.purchase_request.id),
+                "pr_number": rfq.purchase_request.pr_number,
+                "purpose": rfq.purchase_request.purpose
+            },
+            "summary": {
+                "invited_suppliers": invited_suppliers,
+                "responded_suppliers": responded_suppliers,
+                "quotation_count": quotation_count
+            },
+            "items": items
+        }
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsProcurementHead])
@@ -250,6 +388,44 @@ def invite_suppliers(request, rfq_id):
         'invited_suppliers': invited
     })
 
+
+@api_view(['GET'])
+@permission_classes([CanManageRFQ])
+def rfq_suppliers(request, rfq_id):
+    try:
+
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant
+        )
+
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            },
+            status=404
+        ) 
+    
+    suppliers = (
+        RFQSupplier.objects
+            .filter(rfq=rfq)
+            .select_related("supplier")
+            .order_by("supplier__company_name")
+    )
+    
+    serializer = RFQSupplierStatusSerializer(suppliers, many=True)
+
+    return Response({
+        "success": True,
+        "count": suppliers.count(),
+        "data": serializer.data
+    })
+
+
+
 @api_view(['GET'])
 @permission_classes([IsSupplier])
 def my_rfqs(request):
@@ -289,9 +465,23 @@ def rfq_details(request, rfq_id):
 
         profile = SupplierProfile.objects.get(user = request.user)
 
-        invitation = RFQSupplier.objects.select_related('rfq').get(
+    except SupplierProfile.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': "Supplier profile not found"
+            }, status = 404
+        )
+    
+    try:
+
+        invitation = RFQSupplier.objects.select_related(
+            "rfq",
+            "rfq__purchase_request"
+        ).get(
             rfq_id = rfq_id,
-            supplier = profile
+            supplier=profile
         )
 
     except RFQSupplier.DoesNotExist:
@@ -303,9 +493,33 @@ def rfq_details(request, rfq_id):
             }, status = 404 
         )
     
+    if invitation.status == 'INVITED':
+
+        invitation.status = 'VIEWED'
+        invitation.viewed_at = timezone.now()
+        invitation.save(
+            update_fields=[
+                "status",
+                "viewed_at"
+            ]
+        )
+
     rfq = invitation.rfq
 
-    pr_items = rfq.purchase_request.itemms.all()
+    has_submitted = Quotation.objects.filter(
+        rfq = rfq,
+        supplier = profile
+    ).exists()
+
+    can_submit = (
+        rfq.status == "PUBLISHED"
+        and
+        timezone.now() <= rfq.closing_date
+        and
+        not has_submitted
+    )
+    
+    pr_items = rfq.purchase_request.items.all()
 
     items = []
 
@@ -314,6 +528,7 @@ def rfq_details(request, rfq_id):
         items.append({
             'id': str(item.id),
             'item_name': item.item_name,
+            'description': item.specification,
             'quantity': item.quantity,
             'unit': item.unit,
             'estimated_unit_cost': item.unit_cost
@@ -328,6 +543,9 @@ def rfq_details(request, rfq_id):
             'description': rfq.description,
             'closing_date': rfq.closing_date,
             'status': rfq.status,
+            'supplier_status': invitation.status,
+            'has_submitted': has_submitted,
+            "can_submit": can_submit,
             'items': items
         }
     })
@@ -336,115 +554,158 @@ def rfq_details(request, rfq_id):
 @permission_classes([IsSupplier])
 def submit_quotation(request, rfq_id):
 
-    serializer = SubmitQuotationSerializer(
-        data = request.data
-    )
+    serializer = SubmitQuotationSerializer(data = request.data)
 
     serializer.is_valid(raise_exception=True)
 
     try:
+        profile = SupplierProfile.objects.get(user = request.user)
+    except SupplierProfile.DoesNotExist:
+        return Response(
+        {
+            'success': False,
+            'message': "Supplier profile not found"
+        }, status = 404
+    )
+    
 
-        profile = SupplierProfile.objects.get(
-            user = request.user
+    try:
+        invitation = RFQSupplier.objects.select_related(
+            "rfq"
+        ).get(
+            rfq_id=rfq_id,
+            supplier=profile
         )
-
-        invitation = RFQSupplier.objects.get(
-            rfq_id = rfq_id,
-            supplier = profile
-        )
-
     except RFQSupplier.DoesNotExist:
-
         return Response(
             {
                 'success': False,
-                'message': 'You are not invited'
+                'message': 'You are not invited to this RFQ'
             }, status = 403
         )
     
-    if invitation.has_responded:
+    rfq = invitation.rfq
 
+    if rfq.status != "PUBLISHED":
         return Response(
             {
-                'success': False,
-                'message': 'Quoation already submitted'
+                "success": False,
+                "message": "RFQ is not accepting quotations"
             }, status = 400
         )
     
-    quotation = Quotation.objects.create(
+    if timezone.now() > rfq.closing_date:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ has already closed"
+            }, status = 400
+        )
 
-        rfq_id = rfq_id,
+    if Quotation.objects.filter(
+        rfq = rfq,
+        supplier = profile
+    ).exists():
         
-        supplier = profile,
-
-        amount = 0,
-
-        remarks = serializer.validated_data.get('remarks'),
-
-        file_url = serializer.validated_data['file_url'],
-
-    )
-
-    total_amount = Decimal('0.00')
-
-    valid_items = {
-        str(item.id): item
-        for item in invitation.rfq.purchase_request.items.all()
+        return Response(
+            {
+                "success": False,
+                "message": "Quotation already submitted"
+            }, status = 400
+        )
+    
+    submitted_ids = {
+        str(item["pr_item_id"])
+        for item in serializer.validated_data["items"]
     }
 
-    for item_data in serializer.validated_data['items']:
+    required_ids = {
+        str(item.id)
+        for item in rfq.purchase_request.items.all()
+    }
 
-        pr_item_id = str(
-            item_data['pr_item_id']
+    if submitted_ids != required_ids:
+        return Response(
+            {
+                "success": False,
+                "message": "Please provide prices for all requested items"
+            }, status = 400
+        )
+    
+    with transaction.atomic():
+        quotation = Quotation.objects.create(
+            rfq_id = rfq_id,
+            supplier = profile,
+            total_amount = Decimal("0.00"),
+            remarks = serializer.validated_data.get('remarks'),
+            file_url = serializer.validated_data['file_url'],
         )
 
-        if pr_item_id not in valid_items:
+        total_amount = Decimal('0.00')
 
-            quotation.delete()
+        valid_items = {
+            str(item.id): item
+            for item in invitation.rfq.purchase_request.items.all()
+        }
 
-            return Response(
-                {
-                    'success': False,
-                    'message': 'Invalid PR item'
-                }, status = 400
+        for item_data in serializer.validated_data['items']:
+            pr_item_id = str(item_data['pr_item_id'])
+            if pr_item_id not in valid_items:
+                quotation.delete()
+                return Response(
+                    {
+                        'success': False,
+                        'message': 'Invalid PR item'
+                    }, status = 400
+                )
+            
+            pr_item = valid_items[pr_item_id]
+            quotation_item = QuotationItem.objects.create(
+                quotation = quotation,
+                pr_item = pr_item,
+                item_name = pr_item.item_name,
+                unit = pr_item.unit,
+                specifications = pr_item.specification,
+                quantity = pr_item.quantity,
+                unit_price = item_data['unit_price']
             )
-        
-        pr_item = valid_items[pr_item_id]
 
-        QuotationItem.objects.create(
-            quotation = quotation,
-            pr_item = pr_item,
-            unit_price = item_data['unit_price']
+            total_amount += quotation_item.line_total
+
+        quotation.total_amount = total_amount
+
+        quotation.save(
+            update_fields=[
+                "total_amount"
+            ]
         )
 
-        total_amount += (
-            pr_item.quantity *
-            item_data['unit_price']
+        invitation.status = "RESPONDED"
+        invitation.responded_at = timezone.now()
+        invitation.save(
+            update_fields=[
+                "status",
+                "responded_at"
+            ]
         )
 
-    quotation.amount = total_amount
-    quotation.save()
-
-  
-    invitation.has_responded = True
-    invitation.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'QUOTATION',
-        action = 'SUBMITTED',
-        record_id = quotation.id,
-        description = f'Quotation submitted for RFQ {quotation.rfq.rfq_number}'
-    )
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'QUOTATION',
+            action = 'SUBMITTED',
+            record_id = quotation.id,
+            description = f'Quotation submitted for RFQ {quotation.rfq.rfq_number}'
+        )
 
     return Response({
         'success': True,
-        'quotation_id': str(quotation.id)
+        'quotation_id': str(quotation.id),
+        'message': "Quotation submitted successfully",
+        'status': quotation.status,
     })
 
-
-@api_view(['POST'])
+@api_view(['GET'])
 @permission_classes([IsSupplier])
 def my_quotations(request):
 
@@ -477,7 +738,7 @@ def my_quotations(request):
             'rfq_id': str(quotation.rfq.id),
             'rfq_number': quotation.rfq.rfq_number,
             'title': quotation.rfq.title,
-            'amount': quotation.amount,
+            'total_amount': quotation.total_amount,
             'status': quotation.status,
             'submitted_at': quotation.submitted_at
 
@@ -516,13 +777,13 @@ def quotation_details(request, quotation_id):
     
     items = []
 
-    for item in quotation.items.select_related('pr_items'):
-
+    for item in quotation.items.all():
         items.append({
             'id': str(item.id),
-            'item_name': item.pr_item.item_name,
-            'quantity': item.pr_item.quantity,
-            'unit': item.unit_price,
+            'item_name': item.item_name,
+            'specifications': item.specifications,
+            'quantity': item.quantity,
+            'unit': item.unit,
             'line_total': item.line_total
         })
 
@@ -536,7 +797,7 @@ def quotation_details(request, quotation_id):
                 'rfq_number': quotation.rfq.rfq_number,
                 'title': quotation.rfq.title
             },
-            'amount': quotation.amount,
+            'total_amount': quotation.total_amount,
             'remarks': quotation.remarks,
             'file_url': quotation.file_url,
             'status': quotation.status,
@@ -555,7 +816,7 @@ def rfq_quotations(request, rfq_id):
         Quotation.objects.filter(
             rfq_id = rfq_id
         ).select_related('supplier')
-        .order_by('amount')
+        .order_by('total_amount')
     )
 
     data = []
@@ -563,17 +824,14 @@ def rfq_quotations(request, rfq_id):
     for quotation in quotations:
 
         data.append({
-
-            'quotation_id': str(quotation.id),
-
-            'supplier': quotation.supplier.company_name,
-
-            'amount': quotation.amount,
-
-            'status': quotation.status,
-
-            'submitted_at': quotation.submitted_at
-
+            "quotation_id": str(quotation.id),
+            "supplier_id": str(quotation.supplier.id),
+            "company_name": quotation.supplier.company_name,
+            "contact_person": quotation.supplier.contact_person,
+            "email": quotation.supplier.email,
+            "total_amount": quotation.total_amount,
+            "status": quotation.status,
+            "submitted_at": quotation.submitted_at
         })
 
     return Response({
@@ -582,13 +840,86 @@ def rfq_quotations(request, rfq_id):
         'data': data
     })
 
+@api_view(['GET'])
+@permission_classes([CanManageRFQ])
+def quotation_details_procurement(request, quotation_id):
+
+    try:
+
+        quotation = (
+            Quotation.objects
+            .select_related(
+                "supplier",
+                "rfq"
+            )
+            .get(
+                id=quotation_id,
+                rfq__tenant=request.user.tenant
+            )
+        )
+
+    except Quotation.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Quotation not found"
+            }, status = 404
+        )
+
+    items = []
+
+    for item in quotation.items.all():
+
+        items.append({
+            "id": str(item.id),
+            "item_name": item.item_name,
+            "specifications": item.specifications,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "unit_price": item.unit_price,
+            "line_total": item.line_total
+        })
+
+    return Response({
+        "success": True,
+        "data": {
+            "quotation_id": str(quotation.id),
+            "rfq": {
+                "id": str(quotation.rfq.id),
+                "rfq_number": quotation.rfq.rfq_number,
+                "title": quotation.rfq.title
+            },
+            "supplier": {
+                "id": str(quotation.supplier.id),
+                "company_name": quotation.supplier.company_name,
+                "contact_person": quotation.supplier.contact_person,
+                "email": quotation.supplier.email,
+                "phone_number": quotation.supplier.phone_number,
+                "mobile_number": quotation.supplier.mobile_number,
+                "address": quotation.supplier.address,
+                "verification_status": quotation.supplier.verification_status
+            },
+            "remarks": quotation.remarks,
+            "file_url": quotation.file_url,
+            "total_amount": quotation.total_amount,
+            "status": quotation.status,
+            "submitted_at": quotation.submitted_at,
+            "items": items
+        }
+    })
+
+
 # Action by BAC Member
 @api_view(['PATCH'])
 @permission_classes([IsBACMember])
 def recommend_quotation(request, quotation_id):
 
     try:
-        quotation = Quotation.objects.get(id = quotation_id)
+        quotation = Quotation.objects.get(
+            id = quotation_id,
+            rfq__tenant = request.user.tenant
+        )
 
     except Quotation.DoesNotExist:
 
@@ -610,7 +941,7 @@ def recommend_quotation(request, quotation_id):
         module = 'QUOTATION',
         action = 'RECOMMENDED',
         record_id = quotation.id,
-        description = f'Quotation recommended from {quotation.supplier.company_name}'
+        description = f'Quotation from {quotation.supplier.company_name} recommended by {request.user.role}'
     )
 
     return Response({
@@ -623,7 +954,10 @@ def recommend_quotation(request, quotation_id):
 def reject_quotation(request, quotation_id):
 
     try:
-        quotation = Quotation.objects.get(id = quotation_id)
+        quotation = Quotation.objects.get(
+            id = quotation_id,
+            rfq__tenant = request.user.tenant
+        )
 
     except Quotation.DoesNotExist:
 
@@ -636,7 +970,14 @@ def reject_quotation(request, quotation_id):
 
     quotation.status = 'NOT_RECOMMENDED'
     quotation.evaluated_at = timezone.now()
-    quotation.save()
+    quotation.evaluated_by = request.user
+    quotation.save(
+        update_fields=[
+            "status",
+            "evaluated_at",
+            "evaluated_by"
+        ]
+    )
 
     create_audit_log(
         tenant = request.user.tenant,
@@ -665,6 +1006,7 @@ def award_supplier(request, quotation_id):
             )
             .get(
                 id = quotation_id,
+                rfq__tenant = request.user.tenant,
                 status = 'RECOMMENDED'
             )
         )
@@ -682,7 +1024,7 @@ def award_supplier(request, quotation_id):
     rfq.status = 'AWARDED'
     rfq.awarded_supplier = (quotation.supplier)
     rfq.awarded_quotation = (quotation)
-    rfq.awarded_amount = (quotation.amount)
+    rfq.awarded_amount = (quotation.total_amount)
     rfq.awarded_at = timezone.now()
     rfq.save()
 
@@ -698,11 +1040,21 @@ def award_supplier(request, quotation_id):
     quotation.status = 'AWARDED'
     quotation.save()
 
+    Quotation.objects.filter(
+        rfq = rfq
+    ).exclude(
+        id = quotation_id
+    ).update(
+        status = "NOT_RECOMMENDED",
+        evaluated_at = timezone.now(),
+        evaluated_by = request.user
+    )
+
     return Response({
         'success': True,
         'message': 'Supplier awarded',
         'supplier': quotation.supplier.company_name,
-        'amount': quotation.amount
+        'amount': quotation.total_amount
     })
 
 

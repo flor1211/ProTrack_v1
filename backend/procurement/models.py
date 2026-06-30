@@ -135,6 +135,8 @@ class PurchaseRequestItem(models.Model):
 
     item_name = models.CharField(max_length=255)
     
+    specification = models.TextField(blank=True, null=True)
+
     quantity = models.IntegerField()
 
     unit = models.CharField(max_length = 50)

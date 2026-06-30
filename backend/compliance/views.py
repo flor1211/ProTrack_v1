@@ -26,7 +26,8 @@ from .models import (
 
 from .permissions import (
     IsProcurementStaff,
-    IsProcurementHead
+    IsProcurementHead,
+    CanManagePR
 )
 
 from .serializers import (
@@ -508,7 +509,7 @@ def compliance_report(request, pr_id):
     )
 
 @api_view(['GET'])
-@permission_classes([IsProcurementStaff])
+@permission_classes([CanManagePR])
 def pr_compliance_assessment(request, pr_id):
 
     try:
