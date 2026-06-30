@@ -264,7 +264,7 @@ const QuotationDetails = () => {
                                             <span className="qd-item-note">{item.specifications}</span>
                                         </div>
                                         <span className="qd-align-center">{item.quantity}</span>
-                                        <span className="qd-align-right">{peso(item.amount)}</span>
+                                        <span className="qd-align-right">{peso(item.price)}</span>
                                         <span className="qd-align-right qd-item-total">{peso(item.line_total)}</span>
                                     </div>
                                 ))}
