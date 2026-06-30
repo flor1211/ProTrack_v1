@@ -37,7 +37,89 @@ from .email_service import send_password_reset_email
 from .utils import send_password_reset_code
 from django.core.mail import EmailMultiAlternatives
 
+# -- Google Auth
+from google.oauth2 import id_token
+from google.auth.transport import requests
+
+from django.conf import settings
+
+from .serializers import GoogleLoginSerializer
+
 User = get_user_model()
+
+@api_view(['POST'])
+def google_login(request):
+
+    serializer = GoogleLoginSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    token = serializer.validated_data["id_token"]
+
+    try:
+        id_info = id_token.verify_oauth2_token(
+            token,
+            requests.Request(),
+            settings.GOOGLE_WEB_CLIENT_ID
+)
+
+    except ValueError:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid Google token"
+            }, status = 400
+        )
+    
+    email = id_info.get("email")
+
+    if not email:
+        return Response(
+            {
+                "success": False,
+                "message": "Google account has no email"
+            }, status = 400
+        )
+    
+    try:
+        user = User.objects.get(
+            email__iexact = email
+        )
+    
+    except User.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "No account is associated with this Google account."
+            }, status = 401
+        )
+    
+    if user.role != "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid supplier account'
+            }, status = 400
+        )
+    
+    refresh = RefreshToken.for_user(user)
+
+    return Response(
+        {
+            "success": True,
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            'user': {
+                'id': str(user.id),
+                'username': user.username,
+                'email': user.email,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'role': user.role,
+                'tenant_id': str(user.tenant_id) if user.tenant else None,
+                'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
+            }
+        }
+    )
+
 
 @api_view(['POST'])
 def login_view(request):

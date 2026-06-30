@@ -784,6 +784,7 @@ def quotation_details(request, quotation_id):
             'specifications': item.specifications,
             'quantity': item.quantity,
             'unit': item.unit,
+            'price': item.unit_price,
             'line_total': item.line_total
         })
 
