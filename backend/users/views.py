@@ -441,8 +441,15 @@ def reset_password(request):
             }, status = 400
         )
 
+    print("--------------")
+    print(email)
+    print(password)
 
     user.set_password(password)
+    
+    print(user.password)
+    print("--------------")
+    
     # user.password_reset_token = None
     # user.password_reset_expires_at = None
     user.password_reset_code = None
