@@ -94,46 +94,6 @@ def generate_po(request, rfq_id):
         'data': serializer.data
     })
 
-@api_view(['POST'])
-@permission_classes([IsProcurementHead])
-def upload_po_document(request, po_id):
-
-    serializer = UploadPODocumentSerializer(data = request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    try:
-
-        po = PurchaseOrder.objects.get(id = po_id)
-
-    except PurchaseOrder.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Order not found'
-            }, status = 404
-        )
-    
-    document = PurchaseOrderDocument.objects.create(
-
-        purchase_order = po,
-
-        document_type = serializer.validated_data['document_type'],
-
-        file_url = serializer.validated_data['file_url'],
-
-        remarks = serializer.validated_data['remarks'],
-
-        uploaded_by = request.user
-
-    )
-
-    return Response({
-        'success': True,
-        'document_id': str(document.id)
-    })
-
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def po_documents(request, po_id):
@@ -176,10 +136,12 @@ def get_po(request, po_id):
         )
     
     serializer = PurchaseOrderSerializer(po)
+    documents = PurchaseOrderDocumentSerializer(po)
 
     return Response({
         'success': True,
-        'data': serializer.data
+        'data': serializer.data,
+        'documents': documents.data
     })
 
 @api_view(['PATCH'])
@@ -232,7 +194,7 @@ def accept_po(request, po_id):
         po = PurchaseOrder.objects.get(
             id = po_id,
             tenant = request.user.tenant,
-            supplier = supplier_profile,
+            supplier = request.user.supplier_profile,
             status = 'ISSUED'
         )
 
@@ -343,9 +305,14 @@ def my_purchase_orders(request):
             'id': str(po.id),
             'po_number': po.po_number,
             'rfq_number': po.rfq.rfq_number,
+            'issued_at': po.issued_at,
             'amount': po.amount,
             'status': po.status,
             'issued_at': po.issued_at,
+            'accepted_at': po.accepted_at,
+            'received_at': po.received_at,
+            'delivered_at': po.delivered_at,
+            'completed_at': po.completed_at,
             'created_at': po.created_at
         })
 
@@ -564,6 +531,47 @@ def receive_po(request, po_id):
         'success': True,
         'message': 'PO received successfully'
     })
+
+@api_view(['POST'])
+@permission_classes([IsProcurementHead])
+def upload_po_document(request, po_id):
+
+    serializer = UploadPODocumentSerializer(data = request.data)
+
+    serializer.is_valid(raise_exception=True)
+
+    try:
+
+        po = PurchaseOrder.objects.get(id = po_id)
+
+    except PurchaseOrder.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Order not found'
+            }, status = 404
+        )
+    
+    document = PurchaseOrderDocument.objects.create(
+
+        purchase_order = po,
+
+        document_type = serializer.validated_data['document_type'],
+
+        file_url = serializer.validated_data['file_url'],
+
+        remarks = serializer.validated_data['remarks'],
+
+        uploaded_by = request.user
+
+    )
+
+    return Response({
+        'success': True,
+        'document_id': str(document.id)
+    })
+
 
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])

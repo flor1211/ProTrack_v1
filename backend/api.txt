@@ -1448,16 +1448,22 @@ PROCUREMENT_HEAD
             ]
         }
 
-47. Mark Delivered Purchase Order
+47. Mark Delivered Purchase Order - Procurement POV
     Endpoint
         PATCH /api/purchase-orders/{po_id}/deliver/
     Header
         Bearer ACCESS_TOKEN
+    Request
+    {
+        "delivery_receipt_number" : "DR-2027-00001",
+        "delivery_receipt_file"   : "https://tobzmgidudfvwjzxurtj.supabase.co/storage/v1/object/public/protrackv2-storage/supplier_documents/1782719430873-BSIT%203RD%20YEAR%20OFFICERS.pdf"
+    }
     Response
         {
             "success": true,
             "message": "PO marked as delivered"
         }
+
 
 48. Receive Pucharse Order - Department Head POV
     Endpoint
@@ -1470,7 +1476,25 @@ PROCUREMENT_HEAD
             "message": "PO received successfully"
         }
 
-49. Complete Purchase Order
+49. Upload PO Document - Procurement
+    Endpoint
+        POST /api/purchase-orders/<po_id>/documents/upload/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "file_url": "https://tobzmgidudfvwjzxurtj.supabase.co/storage/v1/object/public/protrackv2-storage/supplier_documents/1782719430873-BSIT%203RD%20YEAR%20OFFICERS.pdf",
+        "document_type": "INSPECTION_REPORT",
+        "remarks": "Verified inspection report"
+    }
+    Response
+        {
+            "success": true,
+            "document_id": "e18bd3cf-22a4-4d97-b186-47d7adf4972d"
+        }
+
+
+50. Complete Purchase Order - Procurement 
     Endpoint
         PATCH /api/purchase-orders/{po_id}/complete/
     Header
@@ -1481,16 +1505,6 @@ PROCUREMENT_HEAD
             "message": "Procurement completed"
         }
 
-50. Upload PO Document
-    Endpoint
-        POST /api/purchase-orders/<po_id>/documents/upload/
-    Header
-        Bearer ACCESS_TOKEN
-    Response
-        {
-            "success": true,
-            "document_id": "e18bd3cf-22a4-4d97-b186-47d7adf4972d"
-        }
 
 
 SUPPLIER

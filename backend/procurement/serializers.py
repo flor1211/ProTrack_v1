@@ -72,7 +72,7 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
 
             ppmp_item = ppmp_item,
             item_name = ppmp_item.item_name,
-            specification = ppmp_item.specification,
+            specification = ppmp_item.description,
             unit = ppmp_item.unit,
             unit_cost = ppmp_item.estimated_cost,
             **validated_data
