@@ -14,11 +14,9 @@ const SupplierLogin = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const token = localStorage.getItem("access");
-        const user = JSON.parse(localStorage.getItem("user"));
-        if (token && user) {
-            navigate(getDashboardRoute(user.role));
-        }
+        localStorage.removeItem("access");
+        localStorage.removeItem("refresh");
+        localStorage.removeItem("user");
     }, []);
 
     const handleSubmit = async (e) => {
@@ -163,7 +161,7 @@ const SupplierLogin = () => {
                         boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
                     }}>
                         <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#111827", marginBottom: "14px", letterSpacing: "-0.2px", textAlign: "center" }}>
-                            Login
+                            Supplier Login
                         </h3>
 
                         <form onSubmit={handleSubmit}>
@@ -309,12 +307,7 @@ const SupplierLogin = () => {
                             Continue with Google
                         </button>
 
-                        {/* Footer Links */}
-                        <div style={{ textAlign: "center", marginTop: "8px" }}>
-                            <Link to="/login" style={{ fontSize: "12px", color: "#6b7280", textDecoration: "none" }}>
-                                Institution Login
-                            </Link>
-                        </div>
+                        
                     </div>
                 </div>
             </div>

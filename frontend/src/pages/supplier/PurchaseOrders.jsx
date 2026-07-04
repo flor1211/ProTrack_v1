@@ -102,6 +102,35 @@ const purchaseOrders = [
     },
 ];
 
+const IconOrders = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 3v5h5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M9 13h6M9 17h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconPeso = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconClock = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconShieldCheck = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
 const statusStyles = {
     ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
     ACCEPTED: { bg: "#E6F4EA", color: "#1E7E34" },
@@ -236,39 +265,53 @@ const PurchaseOrders = () => {
 
             <div className="row mb-4 g-3">
                 <div className="col-md-3">
-                    <div className="border rounded p-3 h-100">
-                        <div className="text-uppercase small fw-bold mb-2" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
-                            Total Orders
+                    <div className="border rounded-3 p-3 h-100">
+                        <div className="d-flex align-items-center gap-2 mb-2">
+                            <IconOrders />
+                            <span className="text-uppercase small fw-bold" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
+                                Total Orders
+                            </span>
+                        </div>
+                        <div className="d-flex align-items-baseline gap-2">
+                            <span className="fw-bold" style={{ fontSize: "1.75rem", color: "#1F2329" }}>{filteredOrders.length}</span>
+                            <span className="text-success small fw-semibold">↗ +12%</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-md-3">
+                    <div className="border rounded-3 p-3 h-100">
+                        <div className="d-flex align-items-center gap-2 mb-2">
+                            <IconPeso />
+                            <span className="text-uppercase small fw-bold" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
+                                Active Value
+                            </span>
+                        </div>
+                        <div className="fw-bold" style={{ fontSize: "1.75rem", color: "#1F2329" }}>₱2.45M</div>
+                    </div>
+                </div>
+                <div className="col-md-3">
+                    <div className="border rounded-3 p-3 h-100">
+                        <div className="d-flex align-items-center gap-2 mb-2">
+                            <IconClock />
+                            <span className="text-uppercase small fw-bold" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
+                                Avg. Lead Time
+                            </span>
+                        </div>
+                        <div className="fw-bold" style={{ fontSize: "1.75rem", color: "#1F2329" }}>
+                            12 <span style={{ fontSize: "1rem", fontWeight: 600, color: "#9CA3AF" }}>Days</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="col-md-3">
+                    <div className="border rounded-3 p-3 h-100">
+                        <div className="d-flex align-items-center gap-2 mb-2">
+                            <IconShieldCheck />
+                            <span className="text-uppercase small fw-bold" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
+                                Order Compliance
+                            </span>
                         </div>
                         <div className="d-flex align-items-center gap-2">
-                            <span className="fs-4 fw-bold">{filteredOrders.length}</span>
-                            <span className="text-success small">↗ +12%</span>
-                        </div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="border rounded p-3 h-100">
-                        <div className="text-uppercase small fw-bold mb-2" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
-                            Active Value
-                        </div>
-                        <div className="fs-4 fw-bold">₱2.45M</div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="border rounded p-3 h-100">
-                        <div className="text-uppercase small fw-bold mb-2" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
-                            Avg. Lead Time
-                        </div>
-                        <div className="fs-4 fw-bold">12 Days</div>
-                    </div>
-                </div>
-                <div className="col-md-3">
-                    <div className="border rounded p-3 h-100">
-                        <div className="text-uppercase small fw-bold mb-2" style={{ color: "#8B0000", letterSpacing: "0.5px" }}>
-                            Order Compliance
-                        </div>
-                        <div className="d-flex align-items-center gap-2">
-                            <span className="fs-4 fw-bold">98%</span>
+                            <span className="fw-bold" style={{ fontSize: "1.75rem", color: "#1F2329" }}>98%</span>
                             <div className="flex-grow-1" style={{ height: "6px", backgroundColor: "#f1f1f1", borderRadius: "3px" }}>
                                 <div
                                     style={{
@@ -285,6 +328,13 @@ const PurchaseOrders = () => {
             </div>
 
             <div className="border rounded">
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">All Purchase Order</span>
+                </div>
+
                 <table className="table align-middle mb-0">
                     <thead>
                         <tr style={{ backgroundColor: "#8B0000" }}>

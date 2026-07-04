@@ -4,34 +4,7 @@ import PageHeader from "../../components/supplier/SupplierPageHeader";
 
 const MAROON = "#8B0000";
 
-// ---- Inline SVG icons (kept local, no icon library dependency) ----
-
-const IconDocument = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke={MAROON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M14 2v6h6" stroke={MAROON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
-
-const IconClock = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" stroke="#D4A017" strokeWidth="2"/>
-        <path d="M12 6v6l4 2" stroke="#D4A017" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
-
-const IconCheckCircle = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" stroke="#1E8E3E" strokeWidth="2"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#1E8E3E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
-
-const IconFolder = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke="#5B7DBA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
+// ---- Inline SVG icons ----
 
 const IconInfo = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -41,11 +14,38 @@ const IconInfo = () => (
     </svg>
 );
 
+const IconCheckCircle = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8.5 12.5l2.3 2.3 4.7-5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconClockKpi = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconShieldKpi = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconFolderKpi = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+    </svg>
+);
+
 const IconHistory = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 12a9 9 0 1 0 3-6.7" stroke="#9CA3AF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M3 4v5h5" stroke="#9CA3AF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M12 8v4l3 2" stroke="#9CA3AF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 12a9 9 0 1 0 3-6.7" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M3 4v5h5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 8v4l3 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
@@ -63,12 +63,6 @@ const IconMedal = () => (
     </svg>
 );
 
-const IconArrowRight = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
-
 const StarIcon = ({ filled }) => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill={filled ? "#F5B700" : "none"} xmlns="http://www.w3.org/2000/svg">
         <path
@@ -82,38 +76,13 @@ const StarIcon = ({ filled }) => (
 
 // ---- Reusable pieces ----
 
-const StatCard = ({ icon, value, label, accent }) => (
-    <div
-        className="bg-white rounded-3 p-3 d-flex align-items-center gap-3 flex-fill"
-        style={{ border: `1.5px solid ${accent}40` }}
-    >
-        <div
-            className="d-flex align-items-center justify-content-center rounded-3"
-            style={{ width: 52, height: 52, backgroundColor: `${accent}1A`, flexShrink: 0 }}
-        >
-            {icon}
-        </div>
-        <div>
-            <div className="fw-bold" style={{ fontSize: "1.6rem", color: "#1F2329", lineHeight: 1.1 }}>
-                {value}
-            </div>
-            <div className="text-uppercase fw-semibold" style={{ fontSize: "0.76rem", color: "#6B7280", letterSpacing: "0.03em" }}>
-                {label}
-            </div>
-        </div>
-    </div>
-);
-
 const ProgressRow = ({ label, value }) => (
     <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
             <span style={{ fontSize: "0.92rem", color: "#1F2329" }}>{label}</span>
             <span className="fw-semibold" style={{ fontSize: "0.92rem", color: "#1F2329" }}>{value}%</span>
         </div>
-        <div
-            className="rounded-pill"
-            style={{ height: 8, backgroundColor: "#E9D5D5", overflow: "hidden" }}
-        >
+        <div className="rounded-pill" style={{ height: 8, backgroundColor: "#E9D5D5", overflow: "hidden" }}>
             <div
                 className="rounded-pill"
                 style={{ height: "100%", width: `${value}%`, backgroundColor: MAROON, transition: "width 0.4s ease" }}
@@ -122,43 +91,11 @@ const ProgressRow = ({ label, value }) => (
     </div>
 );
 
-const StatusBadge = ({ status }) => {
-    const styles = {
-        "ABOVE AVERAGE": { bg: "#DCFCE7", color: "#15803D" },
-        STANDARD: { bg: "#DBEAFE", color: "#1D4ED8" },
-        EXCEPTIONAL: { bg: "#FEF9C3", color: "#A16207" },
-    };
-    const s = styles[status] || { bg: "#E5E7EB", color: "#374151" };
-    return (
-        <span
-            className="badge rounded-pill fw-semibold"
-            style={{
-                backgroundColor: s.bg,
-                color: s.color,
-                fontSize: "0.68rem",
-                padding: "0.35em 0.7em",
-            }}
-        >
-            {status}
-        </span>
-    );
+const statusStyles = {
+    "ABOVE AVERAGE": { bg: "#DCFCE7", color: "#15803D" },
+    STANDARD: { bg: "#DBEAFE", color: "#1D4ED8" },
+    EXCEPTIONAL: { bg: "#FEF9C3", color: "#A16207" },
 };
-
-const EvaluationRow = ({ po, date, score, status }) => (
-    <tr>
-        <td className="py-2">
-            <div className="fw-semibold" style={{ fontSize: "0.88rem", color: "#1F2329" }}>{po}</div>
-            <div style={{ fontSize: "0.75rem", color: "#9CA3AF" }}>{date}</div>
-        </td>
-        <td className="py-2">
-            <span className="fw-bold" style={{ fontSize: "0.92rem", color: "#1F2329" }}>{score}</span>
-            <span style={{ fontSize: "0.75rem", color: "#9CA3AF" }}> /100</span>
-        </td>
-        <td className="py-2">
-            <StatusBadge status={status} />
-        </td>
-    </tr>
-);
 
 // ---- Main component ----
 
@@ -166,10 +103,10 @@ const Performance = () => {
     const navigate = useNavigate();
 
     const stats = [
-        { icon: <IconDocument />, value: 25, label: "Completed Contracts", accent: MAROON },
-        { icon: <IconClock />, value: "96%", label: "On-Time Delivery", accent: "#D4A017" },
-        { icon: <IconCheckCircle />, value: "98%", label: "Compliance Score", accent: "#1E8E3E" },
-        { icon: <IconFolder />, value: 3, label: "Active POs", accent: "#5B7DBA" },
+        { label: "Completed Contracts", value: 25, icon: <IconCheckCircle /> },
+        { label: "On-Time Delivery", value: "96%", icon: <IconClockKpi /> },
+        { label: "Compliance Score", value: "98%", icon: <IconShieldKpi /> },
+        { label: "Active POs", value: 3, icon: <IconFolderKpi /> },
     ];
 
     const breakdown = [
@@ -192,18 +129,29 @@ const Performance = () => {
                 subtitle="Real-time procurement efficiency and compliance analytics."
             />
 
-            {/* Stat cards */}
-            <div className="d-flex flex-wrap gap-3 mb-4">
+            {/* KPI cards — matches PurchaseOrders.jsx */}
+            <div className="row mb-4 g-3">
                 {stats.map((s) => (
-                    <StatCard key={s.label} icon={s.icon} value={s.value} label={s.label} accent={s.accent} />
+                    <div className="col-md-3" key={s.label}>
+                        <div className="border rounded-3 p-3 h-100">
+                            <div className="d-flex align-items-center gap-2 mb-2">
+                                {s.icon}
+                                <span
+                                    className="text-uppercase small fw-bold"
+                                    style={{ color: MAROON, letterSpacing: "0.5px" }}
+                                >
+                                    {s.label}
+                                </span>
+                            </div>
+                            <div className="fw-bold" style={{ fontSize: "1.75rem", color: "#1F2329" }}>{s.value}</div>
+                        </div>
+                    </div>
                 ))}
             </div>
 
+
             {/* Global Rank Index hero */}
-            <div
-                className="rounded-4 p-4 mb-4 position-relative"
-                style={{ backgroundColor: MAROON, color: "#fff" }}
-            >
+            <div className="rounded-4 p-4 mb-4 position-relative" style={{ backgroundColor: MAROON, color: "#fff" }}>
                 <div className="d-flex justify-content-between align-items-start mb-3">
                     <span
                         className="text-uppercase fw-semibold"
@@ -260,43 +208,59 @@ const Performance = () => {
                 </div>
 
                 <div className="col-lg-6">
-                    <div className="bg-white rounded-4 p-4 shadow-sm h-100">
-                        <div className="d-flex justify-content-between align-items-center mb-3">
-                            <h5 className="fw-bold mb-0" style={{ color: "#1F2329" }}>Recent Evaluations</h5>
+                    <div className="border rounded h-100 d-flex flex-column">
+                        <div
+                            className="d-flex align-items-center gap-2 px-3 py-3"
+                            style={{ backgroundColor: "#ffffff", color: MAROON, borderRadius: "0.375rem 0.375rem 0 0" }}
+                        >
                             <IconHistory />
+                            <span className="fw-bold">Recent Evaluations</span>
                         </div>
 
-                        <table className="table mb-3" style={{ backgroundColor: "transparent" }}>
+                        <table className="table align-middle mb-0">
                             <thead>
-                                <tr>
-                                    <th
-                                        className="text-uppercase border-0 pb-2 ps-2"
-                                        style={{ fontSize: "0.65rem", color: "#fff", letterSpacing: "0.03em", backgroundColor: MAROON, borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }}
-                                    >
+                                <tr style={{ backgroundColor: MAROON }}>
+                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: MAROON }}>
                                         Purchase Order
                                     </th>
-                                    <th
-                                        className="text-uppercase border-0 pb-2"
-                                        style={{ fontSize: "0.65rem", color: "#fff", letterSpacing: "0.03em", backgroundColor: MAROON }}
-                                    >
+                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: MAROON }}>
                                         Score
                                     </th>
-                                    <th
-                                        className="text-uppercase border-0 pb-2 pe-2"
-                                        style={{ fontSize: "0.65rem", color: "#fff", letterSpacing: "0.03em", backgroundColor: MAROON, borderTopRightRadius: 6, borderBottomRightRadius: 6 }}
-                                    >
+                                    <th className="text-uppercase small fw-semibold py-3 pe-3 text-white" style={{ backgroundColor: MAROON }}>
                                         Status
                                     </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {evaluations.map((e) => (
-                                    <EvaluationRow key={e.po} {...e} />
+                                    <tr key={e.po}>
+                                        <td className="ps-3">
+                                            <div className="fw-semibold" style={{ fontSize: "0.88rem", color: "#1F2329" }}>{e.po}</div>
+                                            <div style={{ fontSize: "0.75rem", color: "#9CA3AF" }}>{e.date}</div>
+                                        </td>
+                                        <td>
+                                            <span className="fw-bold" style={{ fontSize: "0.92rem", color: "#1F2329" }}>{e.score}</span>
+                                            <span style={{ fontSize: "0.75rem", color: "#9CA3AF" }}> /100</span>
+                                        </td>
+                                        <td className="pe-3">
+                                            <span
+                                                className="badge rounded-pill fw-semibold"
+                                                style={{
+                                                    backgroundColor: statusStyles[e.status]?.bg,
+                                                    color: statusStyles[e.status]?.color,
+                                                    fontSize: "0.68rem",
+                                                    padding: "0.35em 0.7em",
+                                                }}
+                                            >
+                                                {e.status}
+                                            </span>
+                                        </td>
+                                    </tr>
                                 ))}
                             </tbody>
                         </table>
 
-                        <div className="d-flex justify-content-center">
+                        <div className="d-flex justify-content-center py-3 mt-auto border-top">
                             <button
                                 onClick={() => navigate("/supplier/evaluation-history")}
                                 className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"

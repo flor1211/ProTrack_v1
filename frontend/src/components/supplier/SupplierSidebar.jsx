@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
     HouseDoor,
@@ -14,6 +15,7 @@ import {
 
 const SupplierSidebar = ({ isOpen = true }) => {
     const navigate = useNavigate();
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menuItems = [
         { name: "Dashboard",       path: "/supplier/dashboard",       icon: <HouseDoor size={17} /> },
@@ -27,61 +29,96 @@ const SupplierSidebar = ({ isOpen = true }) => {
         { name: "Settings",        path: "/supplier/settings",        icon: <Gear size={17} /> },
     ];
 
-    const handleLogout = () => {
+    const confirmLogout = () => {
         localStorage.clear();
         navigate("/supplier/login", { replace: true });
     };
 
     return (
-        <aside style={{
-            ...styles.sidebar,
-            width: isOpen ? "240px" : "0px",
-            minWidth: isOpen ? "240px" : "0px",
-            overflow: "hidden",
-            transition: "width 0.25s ease, min-width 0.25s ease",
-        }}>
+        <>
+            <aside style={{
+                ...styles.sidebar,
+                width: isOpen ? "240px" : "0px",
+                minWidth: isOpen ? "240px" : "0px",
+                overflow: "hidden",
+                transition: "width 0.25s ease, min-width 0.25s ease",
+            }}>
 
-            {/* Logo */}
-            <div style={styles.logoSection}>
-                <img
-                    src="/protrack-logo-v2.png"
-                    alt="ProTrack"
-                    style={{ height: "55px", objectFit: "contain" }}
-                />
-            </div>
-
-            {/* Overview label + Nav */}
-            <nav style={styles.nav}>
-                <div style={styles.sectionLabel}>OVERVIEW</div>
-
-                {menuItems.map((item) => (
-                    <NavLink
-                        key={item.path}
-                        to={item.path}
-                        style={({ isActive }) => ({
-                            ...styles.navItem,
-                            ...(isActive ? styles.navItemActive : {}),
-                        })}
-                    >
-                        <span style={styles.navIcon}>{item.icon}</span>
-                        <span>{item.name}</span>
-                    </NavLink>
-                ))}
-            </nav>
-
-            {/* User Footer */}
-            <div style={styles.footer}>
-                <div style={styles.avatar}>P</div>
-                <div style={styles.userInfo}>
-                    <div style={styles.userName}>Pauleen Delas Alas</div>
-                    <div style={styles.userRole}>Procurement Supplier</div>
+                {/* Logo */}
+                <div style={styles.logoSection}>
+                    <img
+                        src="/protrack-logo-v2.png"
+                        alt="ProTrack"
+                        style={{ height: "55px", objectFit: "contain" }}
+                    />
                 </div>
-                <button onClick={handleLogout} style={styles.logoutBtn} title="Logout">
-                    <BoxArrowRight size={17} />
-                </button>
-            </div>
 
-        </aside>
+                {/* Overview label + Nav */}
+                <nav style={styles.nav}>
+                    <div style={styles.sectionLabel}>OVERVIEW</div>
+
+                    {menuItems.map((item) => (
+                        <NavLink
+                            key={item.path}
+                            to={item.path}
+                            style={({ isActive }) => ({
+                                ...styles.navItem,
+                                ...(isActive ? styles.navItemActive : {}),
+                            })}
+                        >
+                            <span style={styles.navIcon}>{item.icon}</span>
+                            <span>{item.name}</span>
+                        </NavLink>
+                    ))}
+                </nav>
+
+                {/* User Footer */}
+                <div style={styles.footer}>
+                    <div style={styles.avatar}>P</div>
+                    <div style={styles.userInfo}>
+                        <div style={styles.userName}>Pauleen Delas Alas</div>
+                        <div style={styles.userRole}>Procurement Supplier</div>
+                    </div>
+                    <button
+                        onClick={() => setShowLogoutModal(true)}
+                        style={styles.logoutBtn}
+                        title="Logout"
+                    >
+                        <BoxArrowRight size={17} />
+                    </button>
+                </div>
+
+            </aside>
+
+            {/* Logout confirmation modal */}
+            {showLogoutModal && (
+                <div style={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
+                    <div style={styles.modalBox} onClick={(e) => e.stopPropagation()}>
+                        <div style={styles.modalIconWrap}>
+                            <BoxArrowRight size={22} color="#fff" />
+                        </div>
+                        <h5 style={styles.modalTitle}>Confirm Logout</h5>
+                        <p style={styles.modalText}>
+                            Are you sure you want to log out?
+                        </p>
+                        <div style={styles.modalActions}>
+                            <button
+                                style={styles.cancelBtn}
+                                onClick={() => setShowLogoutModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                style={styles.confirmBtn}
+                                onClick={confirmLogout}
+                            >
+                                Log Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 };
 
@@ -95,8 +132,8 @@ const styles = {
     sidebar: {
         width: "240px",
         minWidth: "240px",
-        height: "100%",        // ← dating 100vh
-        minHeight: "100vh",    // ← dagdag
+        height: "100%",
+        minHeight: "100vh",
         position: "sticky",
         top: 0,
         backgroundColor: MAROON,
@@ -105,7 +142,7 @@ const styles = {
         fontFamily: "'Inter', 'Segoe UI', sans-serif",
         overflow: "hidden",
         flexShrink: 0,
-        alignSelf: "stretch",  // ← dagdag, stretch to parent height
+        alignSelf: "stretch",
     },
     logoSection: {
         padding: "18px 16px",
@@ -194,6 +231,77 @@ const styles = {
         display: "flex",
         alignItems: "center",
         flexShrink: 0,
+    },
+
+    // Modal styles
+    modalOverlay: {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2000,
+    },
+    modalBox: {
+        backgroundColor: "#fff",
+        borderRadius: "12px",
+        padding: "28px 24px",
+        width: "320px",
+        textAlign: "center",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        boxShadow: "0 10px 40px rgba(0,0,0,0.2)",
+    },
+    modalIconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: "50%",
+        backgroundColor: MAROON,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        margin: "0 auto 14px",
+    },
+    modalTitle: {
+        fontWeight: 700,
+        fontSize: "17px",
+        color: "#111827",
+        marginBottom: "6px",
+    },
+    modalText: {
+        fontSize: "13.5px",
+        color: "#6b7280",
+        marginBottom: "20px",
+    },
+    modalActions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "center",
+    },
+    cancelBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "1px solid #e5e7eb",
+        backgroundColor: "#fff",
+        color: "#374151",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+    },
+    confirmBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: MAROON,
+        color: "#fff",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
     },
 };
 

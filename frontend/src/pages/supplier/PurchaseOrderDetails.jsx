@@ -490,7 +490,7 @@ const PurchaseOrderDetails = () => {
                     <div className="border rounded h-100">
                         <div
                             className="d-flex align-items-center gap-2 px-3 py-3"
-                            style={{ backgroundColor: "#ffffff", color: "#000000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                            style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
                         >
                             <span className="fw-bold">Items</span>
                         </div>
