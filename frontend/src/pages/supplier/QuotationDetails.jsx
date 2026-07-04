@@ -275,20 +275,21 @@ const QuotationDetails = () => {
                                         gap: "6px",
                                         marginTop: "12px",
                                         width: "100%",
-                                        padding: "11px",
+                                        padding: "8px 10px",
                                         borderRadius: "8px",
-                                        background: "transparent",
+                                        background: "#7a1620",
                                         border: "2px solid #7a1620",
-                                        color: "#7a1620",
-                                        fontSize: "14px",
+                                        color: "#fff",
+                                        fontSize: "13px",
                                         fontWeight: 700,
                                         textAlign: "center",
                                         textDecoration: "none",
                                         transition: "background 0.15s",
                                         boxSizing: "border-box",
+                                        minHeight: "36px",
                                     }}
-                                    onMouseEnter={e => { e.currentTarget.style.background = "#fdf0f0"; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
+                                    onMouseEnter={e => { e.currentTarget.style.background = "#5e1018"; }}
+                                    onMouseLeave={e => { e.currentTarget.style.background = "#7a1620"; }}
                                 >
                                     View Status
                                 </Link>

@@ -149,7 +149,7 @@ const UnderReview = () => {
                 .ur-docs-box { margin-top: 12px; background: #f9f8f6; border-radius: 10px; padding: 12px 14px; }
                 .ur-docs-box__title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-soft); margin: 0 0 8px; }
                 .ur-docs-list { list-style: disc; margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-soft); display: flex; flex-direction: column; gap: 4px; }
-                .ur-btn { margin-top: 16px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+                .ur-btn { margin-top: 16px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; min-height: 36px; }
                 .ur-btn:active { transform: translateY(1px); }
                 .ur-btn--primary { background: var(--maroon); color: #fff; }
                 .ur-btn--primary:hover { background: var(--maroon-dark); }

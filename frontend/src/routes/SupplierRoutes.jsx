@@ -86,7 +86,7 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="/documents/:id"
+                path="documents/:id"
                 element={<DocumentDetails />}
             />
 
@@ -158,6 +158,11 @@ const SupplierRoutes = () => {
             <Route
                 path="settings"
                 element={<Settings />}
+            />
+
+            <Route
+                path="*"
+                element={<Navigate to="dashboard" replace />}
             />
 
         </Routes>

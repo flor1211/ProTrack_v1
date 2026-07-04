@@ -1,0 +1,413 @@
+import { useState, useEffect, useRef } from "react";
+import { Modal } from "bootstrap";
+import { X, Pencil, Save } from "lucide-react";
+
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5e1018";
+const BORDER = "#e8e6e1";
+const MUTED = "#6b7280";
+const INK = "#1a1a1a";
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const HoverButton = ({ style, variant = "outline", children, type = "button", ...props }) => {
+    const [hover, setHover] = useState(false);
+    const hoverStyle =
+        variant === "solid"
+            ? { backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }
+            : { backgroundColor: hover ? "#f4f4f4" : style.backgroundColor, border: style.border };
+
+    return (
+        <button
+            type={type}
+            style={{ ...style, ...hoverStyle }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
+
+const SectionLabel = ({ children }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "0 0 14px" }}>
+        <span
+            style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                color: CRIMSON,
+                textTransform: "uppercase",
+            }}
+        >
+            {children}
+        </span>
+        <div style={{ flex: 1, height: "0.5px", backgroundColor: BORDER }} />
+    </div>
+);
+
+const RequiredStar = () => <span style={{ color: CRIMSON, marginLeft: 2 }}>*</span>;
+
+const FormGroup = ({ label, required, children, fullWidth }) => (
+    <div
+        style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "5px",
+            gridColumn: fullWidth ? "1 / -1" : undefined,
+        }}
+    >
+        <label
+            style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                color: MUTED,
+                textTransform: "uppercase",
+            }}
+        >
+            {label}
+            {required && <RequiredStar />}
+        </label>
+        {children}
+    </div>
+);
+
+const inputStyle = {
+    height: "38px",
+    borderRadius: "8px",
+    border: `1px solid ${BORDER}`,
+    padding: "0 10px",
+    fontSize: "14px",
+    color: INK,
+    backgroundColor: "#fff",
+    outline: "none",
+    fontFamily,
+    width: "100%",
+    boxSizing: "border-box",
+};
+
+const textareaStyle = {
+    ...inputStyle,
+    height: "80px",
+    padding: "10px",
+    resize: "none",
+    fontFamily,
+};
+
+const selectStyle = {
+    ...inputStyle,
+    appearance: "auto",
+    cursor: "pointer",
+};
+
+/**
+ * EditCategoryModal
+ *
+ * Props:
+ * - open: boolean
+ * - initialData: { id, category, code, description, status }
+ * - onSave: async (form) => void
+ * - onClose: () => void
+ */
+const EditCategoryModal = ({ open, initialData, onSave, onClose }) => {
+    const [form, setForm] = useState({});
+    const [saving, setSaving] = useState(false);
+    const [success, setSuccess] = useState(false);
+    const [error, setError] = useState("");
+    const bsModalRef = useRef(null);
+
+    useEffect(() => {
+        setForm(initialData || {});
+        setError("");
+    }, [initialData]);
+
+    useEffect(() => {
+        const modalElement = document.getElementById("editCategoryModal");
+        if (!modalElement) return;
+
+        let modal = Modal.getInstance(modalElement);
+        if (!modal) {
+            modal = new Modal(modalElement, { backdrop: true });
+        }
+        bsModalRef.current = modal;
+
+        const handleHidden = () => {
+            if (onClose) onClose();
+        };
+
+        modalElement.addEventListener("hidden.bs.modal", handleHidden);
+
+        if (open) {
+            modal.show();
+        } else {
+            modal.hide();
+        }
+
+        return () => {
+            modalElement.removeEventListener("hidden.bs.modal", handleHidden);
+        };
+    }, [open, onClose]);
+
+    const handleChange = (field) => (e) =>
+        setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+    const closeModal = () => {
+        const modal = bsModalRef.current;
+        if (modal) modal.hide();
+        if (onClose) onClose();
+    };
+
+    const handleSubmit = async () => {
+        if (!form.category?.trim() || !form.code?.trim()) {
+            setError("Category name and object code are required.");
+            return;
+        }
+        setError("");
+        try {
+            setSaving(true);
+            await onSave(form);
+            setSaving(false);
+            setSuccess(true);
+
+            setTimeout(() => {
+                setSuccess(false);
+                closeModal();
+            }, 1000);
+        } catch (err) {
+            console.error(err);
+            setSaving(false);
+            setError("Something went wrong. Please try again.");
+        }
+    };
+
+    return (
+        <div className="modal fade" id="editCategoryModal" tabIndex="-1">
+            <style>{`
+                #editCategoryModal .modal-dialog {
+                    max-width: 560px;
+                    margin: 1.75rem auto;
+                }
+                #editCategoryModal .modal-body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+            `}</style>
+            <div className="modal-dialog">
+                <div
+                    className="modal-content"
+                    style={{
+                        fontFamily,
+                        borderRadius: "16px",
+                        border: "none",
+                        boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+                        maxHeight: "90vh",
+                        display: "flex",
+                        flexDirection: "column",
+                        overflow: "hidden",
+                    }}
+                >
+                    {/* Header */}
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            padding: "24px 28px 0",
+                            flexShrink: 0,
+                        }}
+                    >
+                        <div>
+                            <h2
+                                style={{
+                                    margin: 0,
+                                    fontSize: "17px",
+                                    fontWeight: 700,
+                                    color: CRIMSON,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                }}
+                            >
+                                <Pencil size={16} />
+                                Edit Procurement Category
+                            </h2>
+                            <p style={{ margin: "4px 0 0", fontSize: "13px", color: MUTED }}>
+                                {initialData?.category}
+                            </p>
+                        </div>
+                        <button
+                            data-bs-dismiss="modal"
+                            style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                color: MUTED,
+                                padding: "4px",
+                                borderRadius: "6px",
+                                display: "flex",
+                            }}
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+                    <div
+                        style={{
+                            height: "0.5px",
+                            backgroundColor: BORDER,
+                            margin: "16px 28px 0",
+                            flexShrink: 0,
+                        }}
+                    />
+
+                    <div
+                        className="modal-body"
+                        style={{
+                            padding: "16px 28px 0",
+                            overflowY: "auto",
+                            flex: 1,
+                            scrollbarWidth: "none",
+                            msOverflowStyle: "none",
+                        }}
+                    >
+                        <SectionLabel>Category Details</SectionLabel>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "12px 14px" }}>
+                            <FormGroup label="Category Name" required>
+                                <input
+                                    type="text"
+                                    value={form.category || ""}
+                                    onChange={handleChange("category")}
+                                    placeholder="e.g. Medical Supplies"
+                                    style={inputStyle}
+                                />
+                            </FormGroup>
+                            <FormGroup label="RA 12009 Object Code" required>
+                                <input
+                                    type="text"
+                                    value={form.code || ""}
+                                    onChange={handleChange("code")}
+                                    placeholder="e.g. 230"
+                                    style={inputStyle}
+                                />
+                            </FormGroup>
+                            <FormGroup label="Description">
+                                <textarea
+                                    value={form.description || ""}
+                                    onChange={handleChange("description")}
+                                    placeholder="Brief description of what belongs in this category"
+                                    style={textareaStyle}
+                                />
+                            </FormGroup>
+                            <FormGroup label="Status">
+                                <select
+                                    value={form.status || "Active"}
+                                    onChange={handleChange("status")}
+                                    style={selectStyle}
+                                >
+                                    <option value="Active">Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                </select>
+                            </FormGroup>
+                        </div>
+
+                        {error && (
+                            <div
+                                style={{
+                                    marginTop: "16px",
+                                    backgroundColor: "#fbe8ec",
+                                    border: "1px solid #f0b8c4",
+                                    borderRadius: "8px",
+                                    padding: "10px 12px",
+                                    fontSize: "13px",
+                                    color: CRIMSON,
+                                }}
+                            >
+                                {error}
+                            </div>
+                        )}
+
+                        {success && (
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    backgroundColor: "#dcf0e3",
+                                    border: "1px solid #a3d4b5",
+                                    borderRadius: "8px",
+                                    padding: "10px 12px",
+                                    fontSize: "13px",
+                                    color: "#145c30",
+                                    marginTop: "18px",
+                                }}
+                            >
+                                ✓ Category updated successfully.
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer */}
+                    <div
+                        className="modal-footer"
+                        style={{
+                            display: "flex",
+                            gap: "10px",
+                            justifyContent: "flex-end",
+                            alignItems: "center",
+                            margin: "20px 28px 24px",
+                            paddingTop: "16px",
+                            borderTop: `0.5px solid ${BORDER}`,
+                            flexShrink: 0,
+                        }}
+                    >
+                        <HoverButton
+                            style={{
+                                minWidth: "110px",
+                                height: "40px",
+                                borderRadius: "8px",
+                                border: `1px solid ${BORDER}`,
+                                backgroundColor: "#fff",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                color: INK,
+                                cursor: "pointer",
+                                fontFamily,
+                                padding: "0 16px",
+                            }}
+                            variant="outline"
+                            data-bs-dismiss="modal"
+                        >
+                            Cancel
+                        </HoverButton>
+                        <HoverButton
+                            style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                minWidth: "150px",
+                                height: "40px",
+                                borderRadius: "8px",
+                                border: "none",
+                                backgroundColor: saving || success ? "#c9a0a4" : CRIMSON,
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                color: "#fff",
+                                cursor: saving || success ? "not-allowed" : "pointer",
+                                fontFamily,
+                                transition: "background 0.15s",
+                                padding: "0 16px",
+                            }}
+                            variant="solid"
+                            onClick={handleSubmit}
+                            disabled={saving || success}
+                        >
+                            <Save size={15} />
+                            {saving ? "Saving..." : "Save Changes"}
+                        </HoverButton>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default EditCategoryModal;
