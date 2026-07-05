@@ -4,12 +4,14 @@ from .views import (
     create_fiscal_year,
     list_fiscal_years,
     get_fiscal_year,
+    fiscal_year_details,
     update_fiscal_year,
     activate_fiscal_year,
     get_active_fiscal_year,
 
     create_department_budget,
     list_department_budgets,
+    my_department_budget,
     get_department_budget,
     update_department_budget,
 
@@ -50,14 +52,15 @@ urlpatterns = [
     # Fiscal Year
     path("fiscal-years/create/", create_fiscal_year),
     path("fiscal-years/", list_fiscal_years),
-    path("fiscal-years/<uuid:fiscal_year_id>/", get_fiscal_year),
+    path("fiscal-years/<uuid:fiscal_year_id>/", fiscal_year_details),
     path("fiscal-years/active/", get_active_fiscal_year),
     path("fiscal-years/<uuid:fiscal_year_id>/update/", update_fiscal_year),
     path("fiscal-years/<uuid:fiscal_year_id>/activate/", activate_fiscal_year),
 
     # Department Budget
     path("department-budgets/create/", create_department_budget),
-    path("department-budgets/", list_department_budgets),
+    path("department-budgets/all", list_department_budgets),
+    path("department-budgets/", my_department_budget),
     path("department-budgets/<uuid:budget_id>/", get_department_budget),
     path("department-budgets/<uuid:budget_id>/update/", update_department_budget),
 

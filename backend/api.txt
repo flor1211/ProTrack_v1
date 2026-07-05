@@ -258,6 +258,9 @@ TENANT ADMIN
             ]
         }
 
+7. Get Department Info
+
+
 7. Dashboard Stats
     Endpoint
         GET /api/auth/users/dashboard/
@@ -387,6 +390,14 @@ PROCUREMENT HEAD
             }
         ]
     }
+
+13. Fiscal Year Details
+    Endpoint
+        GET /api/planning/fiscal_years/<id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+
 
 14. Update Fiscal Year
     Endpoint

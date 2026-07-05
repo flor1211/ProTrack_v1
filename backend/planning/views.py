@@ -99,23 +99,47 @@ def list_fiscal_years(request):
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
-def get_fiscal_year(request, fiscal_year_id):
+def fiscal_year_details(request, fiscal_year_id):
 
     try:
-
         fiscal_year = FiscalYear.objects.get(
             id=fiscal_year_id,
             tenant=request.user.tenant
         )
 
     except FiscalYear.DoesNotExist:
-
         return Response(
             {
                 "success": False,
                 "message": "Fiscal Year not found."
-            },
-            status=404
+            }, status=404
+        )
+
+    serializer = FiscalYearDetailsSerializer(
+        fiscal_year
+    )
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def get_fiscal_year(request, fiscal_year_id):
+
+    try:
+        fiscal_year = FiscalYear.objects.get(
+            id=fiscal_year_id,
+            tenant=request.user.tenant
+        )
+
+    except FiscalYear.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Fiscal Year not found."
+            }, status=404
         )
 
     serializer = FiscalYearSerializer(fiscal_year)
@@ -317,6 +341,35 @@ def list_department_budgets(request):
             "data": serializer.data
         }
     )
+
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def my_department_budget(request):
+
+    try:
+
+        budget = DepartmentBudget.objects.get(
+            tenant=request.user.tenant,
+            department=request.user.department,
+            fiscal_year__is_active=True
+        )
+
+    except DepartmentBudget.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "No budget allocation found for your department."
+            },
+            status=404
+        )
+
+    serializer = DepartmentBudgetSerializer(budget)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])

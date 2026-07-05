@@ -478,18 +478,6 @@ def approve_pr(request, pr_id):
             },
             status=400
         )
-
-    budget = ppmp.department_budget
-
-    if pr.total_amount > budget.remaining_budget:
-
-        return Response(
-            {
-                "success": False,
-                "message": "Insufficient Department Budget."
-            },
-            status=400
-        )
     
     pr.status = 'APPROVED'
     pr.approved_at = timezone.now()

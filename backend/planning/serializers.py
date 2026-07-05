@@ -68,6 +68,12 @@ class CreateFiscalYearSerializer(serializers.ModelSerializer):
 
 class DepartmentBudgetSerializer(serializers.ModelSerializer):
 
+
+    department_name = serializers.CharField(
+        source="department.name",
+        read_only=True
+    )
+
     remaining_budget = serializers.ReadOnlyField()
 
     fiscal_year = FiscalYearSerializer(read_only=True)
@@ -79,6 +85,7 @@ class DepartmentBudgetSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "department",
+            "department_name",
             "fiscal_year",
             "allocated_budget",
             "committed_budget",
@@ -151,6 +158,10 @@ class PPMPSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(
         source="department.name",
         read_only=True
+    )
+
+    department_budget = serializers.ReadOnlyField(
+        source="department_budget.allocated_budget"
     )
 
     created_by_name = serializers.SerializerMethodField()

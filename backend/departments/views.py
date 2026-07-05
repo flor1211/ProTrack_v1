@@ -9,6 +9,10 @@ from .models import Department
 from .serializers import DepartmentSerializer
 from .permissions import IsTenantAdmin
 
+from .serializers import (
+    DepartmentDetailsSerializer
+)
+
 @api_view(['POST'])
 @permission_classes([IsTenantAdmin])
 def create_department(request):
@@ -51,4 +55,32 @@ def list_departments(request):
         'success': True,
         'count': departments.count(),
         'data': serializer.data
+    })
+
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def department_details(request, department_id):
+
+    try:
+        department = Department.objects.get(
+            id=department_id,
+            tenant=request.user.tenant
+        )
+
+    except Department.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Department not found."
+            }, status=404
+        )
+
+    serializer = DepartmentDetailsSerializer(
+        department
+    )
+
+    return Response({
+        "success": True,
+        "data": serializer.data
     })
