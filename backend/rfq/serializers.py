@@ -5,7 +5,11 @@ from procurement.models import PurchaseRequestItem
 from .models import (
     RFQ,
     RFQSupplier,
-    Quotation
+    Quotation,
+)
+
+from procurement.models import (
+    PurchaseRequest
 )
 
 class RFQSerializer(serializers.ModelSerializer):
@@ -14,20 +18,75 @@ class RFQSerializer(serializers.ModelSerializer):
         model = RFQ
         fields = '__all__'
 
-class RFQItemSerializer(serializers.ModelSerializer):
+class RFQListSerializer(serializers.ModelSerializer):
+
+    pr_number = serializers.CharField(
+        source="purchase_request.pr_number",
+        read_only=True
+    )
+
+    department_name = serializers.CharField(
+        source="purchase_request.department.name",
+        read_only=True
+    )
+
+    invited_suppliers = serializers.SerializerMethodField()
+
+    quotation_count = serializers.SerializerMethodField()
+
+    awarded_supplier_name = serializers.CharField(
+        source="awarded_supplier.company_name",
+        read_only=True
+    )
 
     class Meta:
+        model = RFQ
+        fields = [
+            "id",
+            "rfq_number",
+            "title",
+            "closing_date",
+            "status",
 
+            "pr_number",
+            "department_name",
+
+            "invited_suppliers",
+            "quotation_count",
+
+            "awarded_amount",
+            "awarded_supplier_name",
+
+            "published_at",
+            "created_at",
+        ]
+
+    def get_invited_suppliers(self, obj):
+        return obj.suppliers.count()
+
+    def get_quotation_count(self, obj):
+        return obj.quotations.count()
+
+class RFQItemSerializer(serializers.ModelSerializer):
+
+    estimated_total = serializers.SerializerMethodField()
+
+    class Meta:
         model = PurchaseRequestItem
-
         fields = [
             'id',
             'item_name',
+            'specification',
             'quantity',
-            'unit'
+            'unit',
+            'unit_cost',
+            'estimated_total',
         ]
 
-class RFQQuotationSerialer(serializers.ModelSerializer):
+    def get_estimated_total(self, obj):
+        return obj.quantity * obj.unit_cost
+
+class RFQQuotationSerializer(serializers.ModelSerializer):
 
     quotation_id = serializers.CharField(source="id")
     supplier_id = serializers.CharField(source="supplier.id")
@@ -50,6 +109,7 @@ class RFQQuotationSerialer(serializers.ModelSerializer):
 
 class RFQSupplierStatusSerializer(serializers.ModelSerializer):
 
+    quotation_id = serializers.SerializerMethodField()
     supplier_id = serializers.CharField(source="supplier.id")
     company_name = serializers.CharField(source="supplier.company_name")
     contact_person = serializers.CharField(source="supplier.contact_person")
@@ -60,6 +120,7 @@ class RFQSupplierStatusSerializer(serializers.ModelSerializer):
 
         model = RFQSupplier
         fields = [
+            "id",
             "supplier_id",
             "company_name",
             "contact_person",
@@ -69,6 +130,7 @@ class RFQSupplierStatusSerializer(serializers.ModelSerializer):
             "viewed_at",
             "responded_at",
             "declined_at",
+            "quotation_id",
             "has_submitted_quotation"
         ]
 
@@ -77,7 +139,41 @@ class RFQSupplierStatusSerializer(serializers.ModelSerializer):
             rfq=obj.rfq,
             supplier=obj.supplier
         ).exists()
-    
+
+    def get_quotation_id(self, obj):
+
+        quotation = Quotation.objects.filter(
+            rfq=obj.rfq,
+            supplier=obj.supplier
+        ).first()
+
+        return quotation.id if quotation else None
+        
+class AvailablePurchaseRequestSerializer(serializers.ModelSerializer):
+
+    department_name = serializers.CharField(
+        source="department.name",
+        read_only=True
+    )
+
+    item_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PurchaseRequest
+        fields = [
+            "id",
+            "pr_number",
+            "purpose",
+            "department_name",
+            "total_amount",
+            "item_count",
+        ]
+
+    def get_item_count(self, obj):
+        return obj.items.count()
+
+
+
 
 
 class InviteSuppliersSerializer(serializers.Serializer):
@@ -85,7 +181,6 @@ class InviteSuppliersSerializer(serializers.Serializer):
     supplier_ids = serializers.ListField(
         child = serializers.UUIDField()
     )
-    
 
 class SupplierRFQSerializer(serializers.ModelSerializer):
 
@@ -115,7 +210,6 @@ class SupplierRFQSerializer(serializers.ModelSerializer):
             'status',
             'invitation_status'
         ]
-
 
 class SubmitQuotationItemSerializer(serializers.Serializer):
 

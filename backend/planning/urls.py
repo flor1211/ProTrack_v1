@@ -1,10 +1,34 @@
 from django.urls import path
 
 from .views import (
+    create_fiscal_year,
+    list_fiscal_years,
+    get_fiscal_year,
+    update_fiscal_year,
+    activate_fiscal_year,
+    get_active_fiscal_year,
+
+    create_department_budget,
+    list_department_budgets,
+    get_department_budget,
+    update_department_budget,
+
+
     create_ppmp,
     list_ppmps,
+    procurement_list_ppmps,
+    # list_submitted_ppmps,
+    list_reviewed_ppmps,
     ppmp_detail,
+    submitted_ppmp_detail,
+    reviewed_ppmp_detail,
+
+
     add_ppmp_items,
+    update_ppmp_item,
+    delete_ppmp_item,
+
+
     submit_ppmp,
     review_ppmp,
     approve_ppmp,
@@ -12,6 +36,7 @@ from .views import (
     resubmit_ppmp,
     create_app,
     list_app,
+    get_current_approved_app,
     app_detail,
     attach_ppmps_to_app,
     submit_app,
@@ -21,16 +46,43 @@ from .views import (
 )
 
 urlpatterns = [
+
+    # Fiscal Year
+    path("fiscal-years/create/", create_fiscal_year),
+    path("fiscal-years/", list_fiscal_years),
+    path("fiscal-years/<uuid:fiscal_year_id>/", get_fiscal_year),
+    path("fiscal-years/active/", get_active_fiscal_year),
+    path("fiscal-years/<uuid:fiscal_year_id>/update/", update_fiscal_year),
+    path("fiscal-years/<uuid:fiscal_year_id>/activate/", activate_fiscal_year),
+
+    # Department Budget
+    path("department-budgets/create/", create_department_budget),
+    path("department-budgets/", list_department_budgets),
+    path("department-budgets/<uuid:budget_id>/", get_department_budget),
+    path("department-budgets/<uuid:budget_id>/update/", update_department_budget),
+
     path('', list_ppmps),
+    path('all/', procurement_list_ppmps),
+    path('reviewed/', list_reviewed_ppmps),
     path('create/', create_ppmp),
     path('<uuid:ppmp_id>/', ppmp_detail),
+    path('<uuid:ppmp_id>/submitted/', submitted_ppmp_detail),
+    path('<uuid:ppmp_id>/reviewed/', reviewed_ppmp_detail),    
+
     path('<uuid:ppmp_id>/items/', add_ppmp_items),
+    path('items/<uuid:item_id>/update/', update_ppmp_item),
+    path('items/<uuid:item_id>/delete/', delete_ppmp_item),
+
+
     path('<uuid:ppmp_id>/submit/', submit_ppmp),
     path('<uuid:ppmp_id>/review/', review_ppmp),
     path('<uuid:ppmp_id>/approve/', approve_ppmp),
     path('<uuid:ppmp_id>/reject/', reject_ppmp),
     path('<uuid:ppmp_id>/resubmit/', resubmit_ppmp),
+
+
     path('apps/', list_app),
+    path('apps/current-approved/', get_current_approved_app),
     path('apps/create/', create_app),
     path('apps/<uuid:app_id>/', app_detail),
     path('apps/<uuid:app_id>/attach-ppmps/', attach_ppmps_to_app),

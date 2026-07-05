@@ -508,6 +508,8 @@ def compliance_report(request, pr_id):
         }
     )
 
+
+
 @api_view(['GET'])
 @permission_classes([CanManagePR])
 def pr_compliance_assessment(request, pr_id):
@@ -552,16 +554,25 @@ def pr_compliance_assessment(request, pr_id):
 
         items.append(
             {
-               'item': c.purchase_request_item.item_name,
-               'procurement_category': c.suggested_procurement_category.name,
-               'item_category': c.suggested_item_category.name,
-               'budget_object': (
-                   c.suggested_budget_object.name
-                   if c.suggested_budget_object
-                   else None
+                'item': c.purchase_request_item.item_name,
+                'quantity': c.purchase_request_item.quantity,
+                'unit': c.purchase_request_item.unit,
+                'unit_cost': c.purchase_request_item.unit_cost,
+                'line_total': (
+                    c.purchase_request_item.quantity *
+                    c.purchase_request_item.unit_cost
+                ),
+                'procurement_category': c.suggested_procurement_category.name,
+                'item_category': c.suggested_item_category.name,
+                'budget_object': (
+                    c.suggested_budget_object.name
+                    if c.suggested_budget_object
+                    else None
                 ),
                 'confidence': c.confidence_score,
-                'compliance_status': c.compliance_status               
+                'compliance_status': c.compliance_status,
+                'reasoning': c.ai_reasoning,
+                'notes': c.compliance_notes           
             }
         )
     
@@ -654,11 +665,24 @@ def pr_compliance_assessment(request, pr_id):
                 'total_items': total_items,
                 'compliant_items': compliant_items,
                 'non_compliant_items': non_compliant_items,
-                'average_confidence': average_confidence
+                'average_confidence': average_confidence,
+                'overall_risk': overall_risk,
+                'recommended_method': recommendation['method'],
+                'bac_recommendation': bac_recommendation['recommendation']
             },
-            'purchase_request': pr.pr_number,
-            'purpose': pr.purpose,
-            'amount': pr.total_amount,
+            'purchase_request': {
+                'id': str(pr.id),
+                'pr_number': pr.pr_number,
+                'department': pr.department.name,
+                'purpose': pr.purpose,
+                'amount': pr.total_amount,
+                'status': pr.status,
+                'approved_by': (
+                    f"{pr.approved_by.first_name} {pr.approved_by.last_name}"
+                    if pr.approved_by else None
+                ),
+                'approved_at': pr.approved_at
+            },
             'items': items,
             'recommended_method': recommendation['method'],
             'overall_risk': overall_risk,
@@ -666,7 +690,17 @@ def pr_compliance_assessment(request, pr_id):
                 'recommendation': bac_recommendation['recommendation'],
                 'reason': bac_recommendation['reason']
             },
-            'findings': findings
+            'findings': findings,
+            'ai_summary': {
+                'assessment':
+                    "The AI analyzed all purchase request items "
+                    "using procurement categorization, "
+                    "budget object mapping and procurement rules.",
+                'decision_support':
+
+                    "This recommendation is advisory only. "
+                    "The BAC remains responsible for the final decision."
+            },
         }
     )
 

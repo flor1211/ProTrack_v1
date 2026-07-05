@@ -11,6 +11,7 @@ class PurchaseRequest(models.Model):
         ('APPROVED', 'Approved'),
         ('BAC_REVIEW', 'BAC Review'),
         ('BAC_RECOMMENDED', 'BAC Recommended'),
+        ('BAC_RETURNED', 'BAC Returned'),
         ('REJECTED', 'Rejected')
     ]
 

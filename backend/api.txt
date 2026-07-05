@@ -330,6 +330,215 @@ TENANT ADMIN
             }
         }
 
+PROCUREMENT HEAD
+
+12. Create Fiscal Year
+    Endpoint
+        POST /api/planning/fiscal-years/create/
+    Headers
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "year": 2027,
+        "start_date": "2027-01-01",
+        "end_date": "2027-12-31",
+        "is_active": true
+    }
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year created successfully.",
+        "data": {
+            "id": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+            "year": 2027,
+            "start_date": "2027-01-01",
+            "end_date": "2027-12-31",
+            "is_active": true,
+            "is_closed": false,
+            "created_at": "2026-07-03T07:09:19.013869Z"
+        }
+    }
+
+13. Get Fiscal Years
+    Endpoint
+        GET /api/planning/fiscal-years/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+                "id": "7cdbdf0c-c2e8-47a2-8d1c-c97d4c4cb1f1",
+                "year": 2027,
+                "start_date": "2027-01-01",
+                "end_date": "2027-12-31",
+                "is_active": true,
+                "is_closed": false
+            },
+            {
+                "id": "12fbbcc5-55b8-47b8-8eb4-f7c2e6ef4f0d",
+                "year": 2026,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31",
+                "is_active": false,
+                "is_closed": true
+            }
+        ]
+    }
+
+14. Update Fiscal Year
+    Endpoint
+       PATCH /api/planning/fiscal-years/<fiscal_year_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "start_date": "2027-01-15",
+            "end_date": "2027-12-31",
+            "is_active": true
+        }
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year updated successfully."
+    }
+
+15. Close Fiscal Year
+    Endpoint
+        PATCH /api/planning/fiscal-years/<fiscal_year_id>/close/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year closed successfully."
+    }
+
+16. Create Department Budget
+    Endpoint
+        POST /api/planning/department-budgets/create/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "department": "1c9e4893-48a4-484b-a242-07f92b180dfe",
+        "fiscal_year": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+        "allocated_budget": 5000000
+    }
+    Response
+    {
+        "success": true,
+        "message": "Department Budget created successfully.",
+        "data": {
+            "id": "9d50d1de-9190-49bc-84c9-56eae8a33c40",
+            "department": "1c9e4893-48a4-484b-a242-07f92b180dfe",
+            "fiscal_year": {
+            "id": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+            "year": 2027,
+            "start_date": "2027-01-01",
+            "end_date": "2027-12-31",
+            "is_active": true,
+            "is_closed": false,
+            "created_at": "2026-07-03T07:09:19.013869Z"
+            },
+            "allocated_budget": "5000000.00",
+            "committed_budget": "0.00",
+            "utilized_budget": "0.00",
+            "remaining_budget": 5000000.0,
+            "status": "DRAFT",
+            "created_at": "2026-07-03T07:18:51.624401Z"
+        }
+    }
+
+17. Get Department budgets
+    Endpoint
+        GET /api/planning/department-budgets/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+                "id": "31c4fd8b-df44-45dd-91b7-fda77e646b13",
+                "department": "College of Informatics and Computing Sciences",
+                "fiscal_year": 2027,
+                "allocated_budget": "5000000.00",
+                "committed_budget": "1250000.00",
+                "utilized_budget": "450000.00",
+                "remaining_budget": "3300000.00",
+                "status": "APPROVED"
+            },
+            {
+                "id": "51dbe67b-ef2d-4b92-bdb4-42044d9ab473",
+                "department": "College of Engineering",
+                "fiscal_year": 2027,
+                "allocated_budget": "7000000.00",
+                "committed_budget": "2500000.00",
+                "utilized_budget": "1200000.00",
+                "remaining_budget": "3300000.00",
+                "status": "APPROVED"
+            }
+        ]
+    }
+
+18. Get Department Budget Details
+    Endpoint
+        GET /api/planning/department-budgets/<budget_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "31c4fd8b-df44-45dd-91b7-fda77e646b13",
+            "department": {
+                "id": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "name": "College of Informatics and Computing Sciences"
+            },
+            "fiscal_year": {
+                "id": "7cdbdf0c-c2e8-47a2-8d1c-c97d4c4cb1f1",
+                "year": 2027
+            },
+            "allocated_budget": "5000000.00",
+            "committed_budget": "1250000.00",
+            "utilized_budget": "450000.00",
+            "remaining_budget": "3300000.00",
+            "status": "APPROVED",
+            "created_at": "2026-07-03T10:15:00Z"
+        }
+    }
+
+19. Update Department Budget
+    Endpoint
+        PATCH /api/planning/department-budgets/<budget_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "allocated_budget": 5500000
+    }
+    Response
+    {
+        "success": true,
+        "message": "Department budget updated successfully."
+    }
+
+20. Close Department Budget
+    Endpoint
+        PATCH /api/planning/department-budgets/<budget_id>/close/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "message": "Department budget closed successfully."
+    }
+
+
 DEPARTMENT HEAD
 
 12. Create PPMP
@@ -337,10 +546,6 @@ DEPARTMENT HEAD
         POST /api/planning/ppmps/create/
     Header
         Bearer  ACCESS_TOKEN
-    Request
-        {
-            "fiscal_year": 2027
-        }
     Response
         {
             "success": true,
@@ -348,6 +553,7 @@ DEPARTMENT HEAD
                 "id": "49275806-d02d-4240-b902-6b16a86413ef",
                 "items": [],
                 "fiscal_year": 2027,
+                "department_budget": "",
                 "status": "DRAFT",
                 "total_budget": "0.00",
                 "remarks": null,
@@ -418,7 +624,9 @@ DEPARTMENT HEAD
     Response
         {
             "success": true,
-            "status": "APPROVED"
+            "status": "APPROVED",
+            "committed_budget": 250000,
+            "remaining_budget": 750000
         }
 
 PROCUREMENT Staff
@@ -668,13 +876,6 @@ DEPARTMENT HEAD
     Header
         Bearer ACCESS_TOKEN
     Request
-        {
-            "item_name": "UPS",
-            "quantity": 3,
-            "unit": "Unit",
-            "unit_cost": 8000
-        }
-
         {
             "ppmp_item_id": "PPMP-ITEM-001",
             "quantity": 10

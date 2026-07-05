@@ -3,6 +3,7 @@ from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
+from django.utils.dateparse import parse_datetime
 
 from auditlogs.utils import create_audit_log
 
@@ -21,14 +22,75 @@ from .models import RFQ, RFQSupplier, Quotation, QuotationItem
 
 from .serializers import (
     RFQSerializer,
+    RFQListSerializer,
+
+    AvailablePurchaseRequestSerializer,
+
+    RFQItemSerializer,
+    RFQQuotationSerializer,
     InviteSuppliersSerializer,
     RFQSupplierStatusSerializer,
     SupplierRFQSerializer,
-    SubmitQuotationSerializer
+    SubmitQuotationSerializer,
+    
 )
 
 from .permissions import IsProcurementHead, IsSupplier, IsBACMember, CanManageRFQ
 
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def rfq_preview(request, pr_id):
+
+    try:
+        pr = PurchaseRequest.objects.get(
+            id=pr_id,
+            tenant=request.user.tenant,
+            status="BAC_RECOMMENDED",
+        )
+
+    except PurchaseRequest.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Request not found."
+            },
+            status=404,
+        )
+
+    if RFQ.objects.filter(purchase_request=pr).exists():
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ already exists for this Purchase Request."
+            },
+            status=400,
+        )
+
+    sequence = (
+        RFQ.objects.filter(
+            tenant=request.user.tenant
+        ).count() + 1
+    )
+
+    return Response({
+        "success": True,
+        "data": {
+            "purchase_request": pr.id,
+            "rfq_number": f"RFQ-{timezone.now().year}-{sequence:05d}",
+            "title": pr.purpose,
+            "description": pr.purpose,
+            "suggested_closing_date": (
+                timezone.now() + timedelta(days=7)
+            ).date(),
+
+            "pr_number": pr.pr_number,
+            "department_name": pr.department.name,
+            "purpose": pr.purpose,
+            "total_amount": pr.total_amount,
+            "item_count": pr.items.count(),
+        }
+    })
 
 @api_view(['POST'])
 @permission_classes([IsProcurementHead])
@@ -60,13 +122,35 @@ def create_rfq(request, pr_id):
             }, status = 400
         )
     
-    sequence = (
+    title = f"RFQ - {pr.pr_number}"
 
+    sequence = (
         RFQ.objects.filter(
             tenant = request.user.tenant
         ).count() + 1
-
     )
+
+    closing_date = request.data.get("closing_date")
+
+    if not closing_date:
+        return Response(
+            {
+                "success": False,
+                "message": "Closing date is required."
+            },
+            status=400
+        )
+    
+    closing_date = parse_datetime(closing_date)
+
+    if closing_date is None:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid closing date."
+            },
+            status=400
+        )
 
     rfq = RFQ.objects.create(
 
@@ -74,11 +158,11 @@ def create_rfq(request, pr_id):
         purchase_request = pr,
         rfq_number = f"RFQ-{timezone.now().year}-{sequence:05d}",
 
-        title = f"RQF for {pr.pr_number}",
+        title = title,
 
         description = pr.purpose,
 
-        closing_date = timezone.now() + timedelta(days=7),
+        closing_date = closing_date,
 
         created_by = request.user
         
@@ -100,6 +184,34 @@ def create_rfq(request, pr_id):
         'data': serializer.data
     })
 
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def available_prs(request):
+
+    purchase_requests = (
+        PurchaseRequest.objects
+        .filter(
+            tenant=request.user.tenant,
+            status="BAC_RECOMMENDED",
+        )
+        .filter(rfq__isnull=True)
+        .select_related("department")
+        .prefetch_related("items")
+        .order_by("-created_at")
+    )
+
+    serializer = AvailablePurchaseRequestSerializer(
+        purchase_requests,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": purchase_requests.count(),
+        "data": serializer.data,
+    })
+
+
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
 def publish_rfq(request, rfq_id):
@@ -117,13 +229,18 @@ def publish_rfq(request, rfq_id):
         return Response(
             {
                 'success': False,
-                'message': 'RFQ not found'
+                'message': 'Draft RFQ not found or has already been published'
             }, status = 404
         )
     
     rfq.status = 'PUBLISHED'
     rfq.published_at = timezone.now()
-    rfq.save()
+    rfq.save(
+        update_fields=[
+            'status',
+            'published_at'
+        ]
+    )
 
     create_audit_log(
         tenant = request.user.tenant,
@@ -136,7 +253,9 @@ def publish_rfq(request, rfq_id):
 
     return Response({
         'success': True,
-        'message': 'RFQ published'
+        'message': 'RFQ published successfully',
+        'status': rfq.status,
+        'published_at': rfq.published_at
     })
     
 @api_view(['PATCH'])
@@ -209,7 +328,7 @@ def list_rfqs(request):
         tenant = request.user.tenant
     )
 
-    serializer = RFQSerializer(
+    serializer = RFQListSerializer(
         rfqs,
         many = True
     )
@@ -229,7 +348,14 @@ def rfq_details_procurement(request, rfq_id):
         rfq = (
             RFQ.objects
             .select_related(
-                "purchase_request"
+                "purchase_request",
+                "purchase_request__department",
+                "created_by",
+            )
+            .prefetch_related(
+                "purchase_request__items",
+                "suppliers__supplier",
+                "quotations__supplier",
             )
             .get(
                 id=rfq_id,
@@ -246,18 +372,15 @@ def rfq_details_procurement(request, rfq_id):
             }, status = 404
         )
     
-    items = []
+    items = RFQItemSerializer(
+        rfq.purchase_request.items.all(),
+        many=True
+    ).data
 
-    for item in rfq.purchase_request.items.all():
-
-        items.append({
-            "id": str(item.id),
-            "item_name": item.item_name,
-            "quantity": item.quantity,
-            "unit": item.unit,
-            "unit_cost": item.unit_cost,
-            "specifications": item.specifications
-        })
+    suppliers = RFQSupplierStatusSerializer(
+        RFQSupplier.objects.filter(rfq=rfq),
+        many=True
+    ).data
 
     invited_suppliers = RFQSupplier.objects.filter(rfq=rfq).count()
     responded_suppliers = RFQSupplier.objects.filter(
@@ -267,6 +390,11 @@ def rfq_details_procurement(request, rfq_id):
 
     quotation_count = Quotation.objects.filter(rfq=rfq).count()
     
+    quotations = RFQQuotationSerializer(
+        Quotation.objects.filter(rfq=rfq),
+        many=True
+    ).data
+
     return Response({
 
         "success": True,
@@ -282,27 +410,50 @@ def rfq_details_procurement(request, rfq_id):
             "purchase_request": {
                 "id": str(rfq.purchase_request.id),
                 "pr_number": rfq.purchase_request.pr_number,
-                "purpose": rfq.purchase_request.purpose
+                "department": rfq.purchase_request.department.name,
+                "purpose": rfq.purchase_request.purpose,
+                "total_amount": rfq.purchase_request.total_amount
             },
             "summary": {
                 "invited_suppliers": invited_suppliers,
                 "responded_suppliers": responded_suppliers,
                 "quotation_count": quotation_count
             },
-            "items": items
+            "items": items,
+            "suppliers": suppliers,
+            "quotations": quotations
         }
     })
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([IsProcurementHead])
-def verified_suppliers(request):
+def verified_suppliers(request, rfq_id):
+
+    try:
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            },
+            status=404
+        )
+
+    invited_supplier_ids = RFQSupplier.objects.filter(
+        rfq=rfq
+    ).values_list("supplier_id", flat=True)
 
     suppliers = SupplierProfile.objects.filter(
-
-        tenant = request.user.tenant,
-
-        verification_status = 'VERIFIED'
+        tenant=request.user.tenant,
+        verification_status="VERIFIED",
+    ).exclude(
+        id__in=invited_supplier_ids
     )
 
     data = []
@@ -310,17 +461,18 @@ def verified_suppliers(request):
     for supplier in suppliers:
 
         data.append({
-            'id': str(supplier.id),
-            'company_name': supplier.company_name,
-            'contact_person':supplier.contact_person,
-            'email': supplier.email
+            "id": str(supplier.id),
+            "company_name": supplier.company_name,
+            "contact_person": supplier.contact_person,
+            "email": supplier.email,
         })
 
     return Response({
-        'success': True,
-        'count': len(data),
-        'data': data
+        "success": True,
+        "count": len(data),
+        "data": data,
     })
+
 
 @api_view(['POST'])
 @permission_classes([IsProcurementHead])
@@ -344,7 +496,7 @@ def invite_suppliers(request, rfq_id):
 
         return Response(
             {
-                'succes': False,
+                'success': False,
                 'message': 'Published RFQ not found'
             }, status = 404
         )
@@ -352,11 +504,8 @@ def invite_suppliers(request, rfq_id):
     invited = []
 
     suppliers = SupplierProfile.objects.filter(
-
         id__in = serializer.validated_data['supplier_ids'],
-
         tenant = request.user.tenant,
-
         verification_status = 'VERIFIED'
 
     )
@@ -369,6 +518,7 @@ def invite_suppliers(request, rfq_id):
                 supplier = supplier
             )
         )
+
 
         if created:
             invited.append(supplier.company_name)
@@ -384,6 +534,7 @@ def invite_suppliers(request, rfq_id):
 
     return Response({
         'success': True,
+        "message": f"{len(invited)} supplier(s) invited successfully.",
         'invited_count': len(invited),
         'invited_suppliers': invited
     })

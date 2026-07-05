@@ -13,7 +13,7 @@ from rest_framework.decorators import (
 
 from rest_framework.response import Response
 
-from planning.models import APP
+from planning.models import APP, PPMP
 
 from .models import (
     PurchaseRequest,
@@ -22,230 +22,396 @@ from .models import (
 
 from .serializers import (
     PurchaseRequestSerializer,
+    PurchaseRequestDetailsSerializer,
     PurchaseRequestItemSerializer,
+    PurchaseRequestListSerializer,
     CreatePRItemSerializer
 )
 
-from .permissions import IsDepartmentHead, IsProcurementStaff, IsProcurementHead, IsBACMember
+from .services import create_and_submit_pr
 
+from .permissions import (
+    IsDepartmentHead,
+    IsProcurementStaff,
+    IsProcurementHead,
+    IsBACMember,
+    CanManagePR
+)
 from compliance.categorization_service import (
     categorize_purchase_request_item
 )
 
 from compliance.models import ItemCategorization
 
-# Generate PR Number (PR-YYYY-00001)
-def generate_pr_number():
 
-    year = datetime.now().year
+# @api_view(['GET'])
+# @permission_classes([IsDepartmentHead])
+# def app_budget_summary(request, app_id):
 
-    count = (
-        PurchaseRequest.objects.count() + 1
-    )
+#     try: 
 
-    return (
-        f"PR-{year}-"
-        f"{str(count).zfill(5)}"
-    )
+#         app = APP.objects.get(
+#             id = app_id,
+#             tenant = request.user.tenant
+#         )
 
-@api_view(['GET'])
-@permission_classes([IsDepartmentHead])
-def app_budget_summary(request, app_id):
+#     except APP.DoesNotExist:
 
-    try: 
-
-        app = APP.objects.get(
-            id = app_id,
-            tenant = request.user.tenant
-        )
-
-    except APP.DoesNotExist:
-
-        return Response(
-            {'error': 'APP not found'}, status = 404
-        )
+#         return Response(
+#             {'error': 'APP not found'}, status = 404
+#         )
     
-    budget = get_remaining_app_budget(app)
+#     budget = get_remaining_app_budget(app)
 
-    return Response({
-        'success': True,
-        **budget
-    })
+#     return Response({
+#         'success': True,
+#         **budget
+#     })
 
-
-@api_view(['POST'])
+@api_view(["GET"])
 @permission_classes([IsDepartmentHead])
-def create_pr(request):
+def list_purchase_requests(request):
 
-    app_id = request.data.get('app_id')
-
-    purpose = request.data.get('purpose')
-
-    try:
-
-        app = APP.objects.get(
-            id = app_id,
-            tenant = request.user.tenant,
-            status = 'APPROVED'
+    purchase_requests = (
+        PurchaseRequest.objects
+        .filter(
+            tenant=request.user.tenant,
+            department=request.user.department,
         )
-
-    except APP.DoesNotExist:
-
-        return Response(
-            {'error': 'Approved APP not found'}, status = 404
+        .select_related(
+            "department",
+            "created_by",
+            "approved_by",
+            "rejected_by",
+            "app",
         )
-    
-    pr = PurchaseRequest.objects.create(
-        tenant = request.user.tenant,
-        department = request.user.department,
-        app = app,
-        created_by = request.user,
-        pr_number = generate_pr_number(),
-        purpose = purpose
+        .order_by("-created_at")
     )
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_REQUEST',
-        action = 'CREATED',
-        record_id = pr.id,
-        description = f'Purchase Request {pr.pr_number} created'
+    serializer = PurchaseRequestListSerializer(
+        purchase_requests,
+        many=True
     )
 
     return Response({
-        'success': True,
-        'data': PurchaseRequestSerializer(pr).data
+        "success": True,
+        "count": purchase_requests.count(),
+        "data": serializer.data,
     })
 
-@api_view(['POST'])
+# @api_view(['POST'])
+# @permission_classes([IsDepartmentHead])
+# def create_pr(request):
+
+#     app_id = request.data.get('app_id')
+
+#     purpose = request.data.get('purpose')
+
+#     try:
+
+#         app = APP.objects.get(
+#             id = app_id,
+#             tenant = request.user.tenant,
+#             status = 'APPROVED'
+#         )
+
+#     except APP.DoesNotExist:
+
+#         return Response(
+#             {'error': 'Approved APP not found'}, status = 404
+#         )
+    
+#     pr = PurchaseRequest.objects.create(
+#         tenant = request.user.tenant,
+#         department = request.user.department,
+#         app = app,
+#         created_by = request.user,
+#         pr_number = generate_pr_number(),
+#         purpose = purpose
+#     )
+
+#     create_audit_log(
+#         tenant = request.user.tenant,
+#         user = request.user,
+#         module = 'PURCHASE_REQUEST',
+#         action = 'CREATED',
+#         record_id = pr.id,
+#         description = f'Purchase Request {pr.pr_number} created'
+#     )
+
+#     return Response({
+#         'success': True,
+#         'data': PurchaseRequestSerializer(pr).data
+#     })
+
+# @api_view(['POST'])
+# @permission_classes([IsDepartmentHead])
+# def add_pr_items(request, pr_id):
+
+#     try:
+
+#         pr = PurchaseRequest.objects.get(
+#             id = pr_id,
+#             created_by = request.user
+#         )
+
+#     except PurchaseRequest.DoesNotExist:
+
+#         return Response(
+#             {'error': 'PR not found'}, status = 404
+#         )
+
+#     serializer = CreatePRItemSerializer(
+#         data = request.data,
+#         context = {
+#             'purchase_request': pr
+#         }
+#     )
+
+#     serializer.is_valid(raise_exception = True)
+
+#     item  = serializer.save(purchase_request = pr)
+
+#     # AI Categorization
+#     try:
+#         categorize_purchase_request_item(item, request.user)
+#     except Exception as e:
+#         print(f"Auto categorization failed: {e}")
+
+
+#     total_amount = sum(
+#         (i.quantity * i.unit_cost)
+#         for i in pr.items.all()
+#     )
+
+#     pr.total_amount = total_amount
+#     pr.save()
+
+#     return Response({
+#         'success': True,
+#         'item': PurchaseRequestItemSerializer(item).data,
+#         'total_amount': pr.total_amount
+#     })
+
+# @api_view(['PATCH'])
+# @permission_classes([IsDepartmentHead])
+# def submit_pr(request, pr_id):
+
+#     try:
+
+#         pr = PurchaseRequest.objects.get(
+#             id = pr_id,
+#             created_by = request.user
+#         )
+
+#     except PurchaseRequest.DoesNotExist:
+
+#         return Response(
+#             {'error': 'PR not found'}, status = 404
+#         )
+    
+#     if pr.status != 'DRAFT':
+
+#         return Response(
+#             {'error': 'Only draft PR can be submitted'}, status = 400
+#         )
+    
+#     if pr.items.count() == 0:
+
+#         return Response(
+#             {'error': 'PR must contain items'}, status = 400
+#         )
+    
+#     if pr.app.status != 'APPROVED':
+
+#         return Response(
+#             {'error': 'Purchase Request must be linked to an approved APP.'}, status = 400
+#         )
+    
+#     if pr.total_amount <= 0:
+
+#         return Response(
+#             {'error': 'PR total amount must be greater than zero.'}, status = 400
+#         )
+    
+#     for item in pr.items.all():
+
+#         categorized = (
+#             ItemCategorization.objects.filter(
+#                 purchase_request_item = item
+#             ).exists()
+#         )
+
+#         if not categorized:
+
+#             return Response(
+#                 {
+#                     'error': (
+#                         f'Item "{item.item_name}" '
+#                         f'has not been categorized.'
+#                     )
+#                 }, status = 400
+#             )
+        
+#     pr.status = 'SUBMITTED'
+#     pr.submitted_at = timezone.now()
+#     pr.save()
+
+#     create_audit_log(
+#         tenant = request.user.tenant,
+#         user = request.user,
+#         module = 'PR',
+#         action = 'SUBMITTED_PR',
+#         record_id = pr_id,
+#         description = f'Submitted {pr.pr_number}'
+#     )
+
+#     return Response({
+#         'success': True,
+#         'status': pr.status
+#     })
+
+@api_view(["POST"])
 @permission_classes([IsDepartmentHead])
-def add_pr_items(request, pr_id):
-
+def create_submit_pr(request):
     try:
 
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            created_by = request.user
+        pr = create_and_submit_pr(
+            user=request.user,
+            app_id=request.data["app_id"],
+            purpose=request.data["purpose"],
+            items=request.data["items"],
         )
 
-    except PurchaseRequest.DoesNotExist:
-
-        return Response(
-            {'error': 'PR not found'}, status = 404
-        )
-
-    serializer = CreatePRItemSerializer(
-        data = request.data,
-        context = {
-            'purchase_request': pr
-        }
-    )
-
-    serializer.is_valid(raise_exception = True)
-
-    item  = serializer.save(purchase_request = pr)
-
-    # AI Categorization
-    try:
-
-        categorize_purchase_request_item(item, request.user)
+        return Response({
+            "success": True,
+            "data": PurchaseRequestSerializer(pr).data
+        })
 
     except Exception as e:
 
-        print(f"Auto categorization failed: {e}")
+        return Response(
+            {"error": str(e)},
+            status=400
+        )
 
-    total_amount = sum(
-        (i.quantity * i.unit_cost)
-        for i in pr.items.all()
-    )
-
-    pr.total_amount = total_amount
-    pr.save()
-
-    return Response({
-        'success': True,
-        'item': PurchaseRequestItemSerializer(item).data,
-        'total_amount': pr.total_amount
-    })
-
-@api_view(['PATCH'])
+@api_view(["GET"])
 @permission_classes([IsDepartmentHead])
-def submit_pr(request, pr_id):
+def get_purchase_request(request, pr_id):
 
     try:
 
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            created_by = request.user
+        purchase_request = (
+            PurchaseRequest.objects
+            .select_related(
+                "tenant",
+                "department",
+                "app",
+                "created_by",
+                "approved_by",
+                "rejected_by",
+            )
+            .prefetch_related(
+                "items",
+            )
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+                department=request.user.department,
+            )
         )
 
     except PurchaseRequest.DoesNotExist:
 
         return Response(
-            {'error': 'PR not found'}, status = 404
-        )
-    
-    if pr.status != 'DRAFT':
-
-        return Response(
-            {'error': 'Only draft PR can be submitted'}, status = 400
-        )
-    
-    if pr.items.count() == 0:
-
-        return Response(
-            {'error': 'PR must contain items'}, status = 400
-        )
-    
-    if pr.app.status != 'APPROVED':
-
-        return Response(
-            {'error': 'Purchase Request must be linked to an approved APP.'}, status = 400
-        )
-    
-    if pr.total_amount <= 0:
-
-        return Response(
-            {'error': 'PR total amount must be greater than zero.'}, status = 400
-        )
-    
-    for item in pr.items.all():
-
-        categorized = (
-            ItemCategorization.objects.filter(
-                purchase_request_item = item
-            ).exists()
+            {
+                "success": False,
+                "message": "Purchase Request not found."
+            },
+            status=404
         )
 
-        if not categorized:
-
-            return Response(
-                {
-                    'error': (
-                        f'Item "{item.item_name}" '
-                        f'has not been categorized.'
-                    )
-                }, status = 400
-            )
-        
-    pr.status = 'SUBMITTED'
-    pr.submitted_at = timezone.now()
-    pr.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PR',
-        action = 'SUBMITTED_PR',
-        record_id = pr_id,
-        description = f'Submitted {pr.pr_number}'
+    serializer = PurchaseRequestDetailsSerializer(
+        purchase_request
     )
 
     return Response({
-        'success': True,
-        'status': pr.status
+        "success": True,
+        "data": serializer.data,
     })
+
+
+
+# Procurement
+
+@api_view(["GET"])
+@permission_classes([CanManagePR])
+def all_purchase_requests(request):
+
+    purchase_requests = (
+        PurchaseRequest.objects
+        .filter(
+            tenant=request.user.tenant,
+        )
+        .order_by("-created_at")
+    )
+
+    serializer = PurchaseRequestListSerializer(
+        purchase_requests,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": purchase_requests.count(),
+        "data": serializer.data,
+    })
+
+@api_view(["GET"])
+@permission_classes([CanManagePR])
+def get_purchase_request_details(request, pr_id):
+
+    try:
+
+        purchase_request = (
+            PurchaseRequest.objects
+            .select_related(
+                "tenant",
+                "department",
+                "app",
+                "created_by",
+                "approved_by",
+                "rejected_by",
+            )
+            .prefetch_related(
+                "items",
+            )
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+            )
+        )
+
+    except PurchaseRequest.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Request not found."
+            },
+            status=404
+        )
+
+    serializer = PurchaseRequestDetailsSerializer(
+        purchase_request
+    )
+
+    return Response({
+        "success": True,
+        "data": serializer.data,
+    })
+
+
 
 @api_view(['PATCH'])
 @permission_classes([IsProcurementStaff])
@@ -299,19 +465,30 @@ def approve_pr(request, pr_id):
         return Response(
             {'error': 'PR not found'}, status = 404
         )
-    
-    budget = get_remaining_app_budget(pr.app)
 
-    if pr.total_amount > budget['remaining_budget']:
+    try:
+        ppmp = pr.app.ppmps.get(
+            department=pr.department
+        )
+    except PPMP.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Department PPMP not found in APP."
+            },
+            status=400
+        )
+
+    budget = ppmp.department_budget
+
+    if pr.total_amount > budget.remaining_budget:
 
         return Response(
             {
-                'error': 'Insufficient APP budget',
-                'app_budget': budget['app_budget'],
-                'used_budget': budget['used_budget'],
-                'remaining_budget': budget['remaining_budget'],
-                'requested_amount': pr.total_amount
-            }, status = 400    
+                "success": False,
+                "message": "Insufficient Department Budget."
+            },
+            status=400
         )
     
     pr.status = 'APPROVED'

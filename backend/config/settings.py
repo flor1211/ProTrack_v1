@@ -156,6 +156,13 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-tenant',
 ]
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://protrack_v1.onrender.com"
+]
+
 AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {

@@ -26,6 +26,7 @@ urlpatterns = [
     path('<uuid:po_id>/reject/', reject_po),
 
     path('my-purchase-orders/', my_purchase_orders),
+    path('my-purchase-orders/<uuid:po_id>/', purchase_order_details),
 
     path('<uuid:po_id>/deliver/', upload_delivery_receipt),
 

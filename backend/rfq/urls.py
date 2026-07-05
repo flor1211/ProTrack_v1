@@ -1,7 +1,11 @@
 from django.urls import path
 
 from .views import (
+    rfq_preview,
     create_rfq,
+
+    available_prs,
+
     publish_rfq,
     close_rfq,
 
@@ -31,12 +35,16 @@ urlpatterns = [
     # RFQ Management
     path('', list_rfqs),
     path('<uuid:rfq_id>/', rfq_details_procurement),
+    path('preview/<uuid:pr_id>/', rfq_preview),
     path('create/<uuid:pr_id>/', create_rfq),
+
+    path('available-prs/', available_prs),
+
     path('<uuid:rfq_id>/publish/', publish_rfq),
     path("<uuid:rfq_id>/close/", close_rfq),
 
     # Supplier Invitation
-    path('verified-suppliers/', verified_suppliers),
+    path('<uuid:rfq_id>/verified-suppliers/', verified_suppliers),
     path('<uuid:rfq_id>/invite-suppliers/', invite_suppliers),
 
     # RFQ Supplier Management
