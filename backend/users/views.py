@@ -4,6 +4,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
+from django.contrib.auth.hashers import (make_password, check_password)
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -11,14 +12,11 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
  
 # -- 
-
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.decorators import permission_classes
 
 
 # -- Activate Account
-
-
 from .models import User
 from .serializers import (
     ActivateAccountSerializer,
@@ -27,7 +25,6 @@ from .serializers import (
 )
 
 # -- Invite User after Account Creation
-
 from departments.models import Department
 from .serializers import InviteUserSerializer
 from .permissions import IsTenantAdmin
@@ -37,9 +34,92 @@ from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
 from .email_service import send_password_reset_email
+from .utils import send_password_reset_code
 from django.core.mail import EmailMultiAlternatives
 
+# -- Google Auth
+from google.oauth2 import id_token
+from google.auth.transport import requests
+
+from django.conf import settings
+
+from .serializers import GoogleLoginSerializer
+
 User = get_user_model()
+
+@api_view(['POST'])
+def google_login(request):
+
+    serializer = GoogleLoginSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    token = serializer.validated_data["id_token"]
+
+    try:
+        id_info = id_token.verify_oauth2_token(
+            token,
+            requests.Request(),
+            settings.GOOGLE_WEB_CLIENT_ID
+)
+
+    except ValueError:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid Google token"
+            }, status = 400
+        )
+    
+    email = id_info.get("email")
+
+    if not email:
+        return Response(
+            {
+                "success": False,
+                "message": "Google account has no email"
+            }, status = 400
+        )
+    
+    try:
+        user = User.objects.get(
+            email__iexact = email
+        )
+    
+    except User.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "No account is associated with this Google account."
+            }, status = 401
+        )
+    
+    if user.role != "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid supplier account'
+            }, status = 400
+        )
+    
+    refresh = RefreshToken.for_user(user)
+
+    return Response(
+        {
+            "success": True,
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            'user': {
+                'id': str(user.id),
+                'username': user.username,
+                'email': user.email,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'role': user.role,
+                'tenant_id': str(user.tenant_id) if user.tenant else None,
+                'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
+            }
+        }
+    )
+
 
 @api_view(['POST'])
 def login_view(request):
@@ -50,7 +130,7 @@ def login_view(request):
     try:
 
         account = User.objects.get(
-            username = username
+            username=username
         )
 
         if not account.is_active:
@@ -78,6 +158,14 @@ def login_view(request):
             }, status = 400
         )
     
+    if user.role == "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': "Invalid username and password"
+            }, status = 400
+        )
+    
     if user.is_invited:
         return Response(
             {
@@ -96,6 +184,89 @@ def login_view(request):
             'id': str(user.id),
             'username': user.username,
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role,
+            'tenant_id': str(user.tenant_id) if user.tenant else None,
+            'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
+        }
+
+    })
+
+@api_view(['POST'])
+def supplier_login_view(request):
+
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    try:
+
+        account = User.objects.get(
+            username = username
+        )
+
+        if not account.is_verified:
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Account is not activated'
+                }, status = 400  
+            )
+
+
+        if not account.is_active:
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Account is deactivated'
+                }, status = 400  
+            )
+        
+    except User.DoesNotExist:
+        pass
+
+    
+    user = authenticate(
+        username = username,
+        password = password
+    )
+
+    if not user:
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid username or password'
+            }, status = 400
+        )
+    
+    if user.role != "SUPPLIER":
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid supplier account'
+            }, status = 400
+        )
+    
+    if user.is_invited:
+        return Response(
+            {
+                'success': False,
+                'message': 'Account not activated'
+            }, status = 400
+        )
+
+    refresh = RefreshToken.for_user(user)
+
+    return Response({
+        'success': True,
+        'access': str(refresh.access_token),
+        'refresh': str(refresh),
+        'user': {
+            'id': str(user.id),
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
             'role': user.role,
             'tenant_id': str(user.tenant_id) if user.tenant else None,
             'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
@@ -108,6 +279,98 @@ def login_view(request):
 def forgot_password(request):
 
     serializer = ForgotPasswordSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    email = serializer.validated_data['email']
+
+    try:
+
+        user = User.objects.get(email=email)
+        if user.role == "SUPPLIER":
+            return Response({
+                'success': True
+            })
+
+        send_password_reset_code(user)
+
+    except User.DoesNotExist:
+    
+        pass
+
+    return Response({
+        'success': True,
+        'message': 'Verificaion code sent successfully'
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def resend_reset_code(request):
+
+    serializer = ForgotPasswordSerializer(data = request.data)
+    serializer.is_valid(raise_exception=True)
+
+    email = serializer.validated_data['email']
+
+    try:
+
+        user = User.objects.get(email = email)
+        send_password_reset_code(user)
+
+    except User.DoesNotExist:
+        pass
+
+    return Response({
+        "success": True,
+        "message": "Verification code resent successfully"
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def verify_reset_code(request):
+
+    try:
+
+        user = User.objects.get(
+            email = request.data["email"]
+        )
+
+    except User.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message':'Invalid code'
+            }, status = 400
+        )
+    
+    if user.password_reset_code_expires_at < timezone.now():
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Code expired'
+            }, status = 400
+        )
+    
+    if not check_password(request.data['code'], user.password_reset_code):
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid verification code'
+            }, status = 400
+        )
+    
+
+    return Response({
+        'success': True,
+        'message': 'Code verified'
+    })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def supplier_forgot_password(request):
+
+    serializer = ForgotPasswordSerializer(data=request.data)
 
     serializer.is_valid(raise_exception=True)
 
@@ -117,121 +380,85 @@ def forgot_password(request):
 
         user = User.objects.get(email=email)
 
-        user.password_reset_token = uuid.uuid4()
+        if user.role != "SUPPLIER":
+            return Response({
+                'success': True
+            })
 
-        user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
-
-        user.save()
-
-        # reset_link = (
-        #     f"https://"
-        #     f"{user.tenant.subdomain}"
-        #     f".protrack.vercel.app"
-        #     f"/supplier/reset-password/"
-        #     f"{user.password_reset_token}"
-        # )
-
-        reset_link = (
-            f"https://localhost:5173"
-            f"/supplier/reset-password/"
-            f"{user.password_reset_token}"
-        )
-
-        email = EmailMultiAlternatives(
-
-            subject='Reset Your ProTrack Password',
-
-            body=(
-                f'Reset your password:\n'
-                f'{reset_link}'
-            ),
-
-            from_email=None,
-
-            to=[user.email]
-        )
-
-        email.attach_alternative(
-            f"""
-            <h2>ProTrack Password Reset</h2>
-
-            <p>
-                You requested a password reset.
-            </p>
-
-            <p>
-                <a href="{reset_link}">
-                    Reset Password
-                </a>
-            </p>
-
-            <p>
-                or click the link below:
-            </p>
-
-            <p>
-                {reset_link}
-            </p>
-
-            <p>
-                This link expires in 1 hour.
-            </p>
-            """,
-            "text/html"
-        )
-
-        email.send()
+        send_password_reset_code(user)
 
     except User.DoesNotExist:
         
         pass
 
     return Response({
-        'success': True
+        'success': True,
+        'message': "Verification code sent successfully"
     })
+
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def reset_password(request):
 
     serializer = ResetPasswordSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
 
-    token = serializer.validated_data['token']
+    # token = serializer.validated_data['token']
 
+    email = serializer.validated_data['email']
+    code = serializer.validated_data['code']
     password = serializer.validated_data['password']
 
     try:
 
-        user = User.objects.get(password_reset_token = token)
+        user = User.objects.get(email = email)
 
     except User.DoesNotExist:
 
         return Response(
             {
                 'success': False,
-                'message': 'Invalid token'
+                'message': 'Invalid req uest'
             }, status = 400
         )
     
-    if (user.password_reset_expires_at < timezone.now()):
+    if not check_password(code, user.password_reset_code):
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid verification code"
+            },
+            status=400
+        )
+    
+    if (user.password_reset_code_expires_at < timezone.now()):
 
         return Response(
             {
                 'success': False,
-                'message': 'Token expired'
+                'message': 'Password reset session expired.'
             }, status = 400
         )
 
+    print("--------------")
+    print(email)
+    print(password)
+
     user.set_password(password)
-    user.password_reset_token = None
-    user.password_reset_expires_at = None
+    
+    print(user.password)
+    print("--------------")
+    
+    # user.password_reset_token = None
+    # user.password_reset_expires_at = None
+    user.password_reset_code = None
+    user.password_reset_code_expires_at = None
     user.save()
 
     return Response({
         'success': True,
-        'message': 'Password reset successful'
+        'message': 'Password reset successfully'
     })
 
 
@@ -311,6 +538,7 @@ def activate_account(request):
 
     user.is_invited = False
     user.is_verified = True
+    user.is_active = True
     user.activated_at = timezone.now()
 
     user.save()

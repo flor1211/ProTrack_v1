@@ -5,10 +5,12 @@ from django.db import models
 class RFQ(models.Model):
 
     STATUS_CHOICES = [
-        ('DRAFT', 'Draft'),
-        ('PUBLISHED', 'Published'),
-        ('CLOSED', 'Closed'),
-        ('AWARDED', 'Awarded')
+        ("DRAFT", "Draft"),
+        ("PUBLISHED", "Published"),
+        ("CLOSED", "Closed"),
+        ("RECOMMENDED", "Recommended"),
+        ("AWARDED", "Awarded"),
+        ("CANCELLED", "Cancelled"),
     ]
 
     id = models.UUIDField(
@@ -82,12 +84,24 @@ class RFQ(models.Model):
 
     awarded_at = models.DateTimeField(null = True, blank = True)
 
+    updated_at = models.DateTimeField(auto_now=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
     def __str__(self):
         return self.rfq_number
 
 class RFQSupplier(models.Model):
+
+    STATUS_CHOICES = [
+        ('INVITED', 'Invited'),
+        ('VIEWED', 'Viewed'),
+        ('RESPONDED', 'Responded'),
+        ('DECLINED', 'Declined'),
+    ]
 
     rfq = models.ForeignKey(
         RFQ,
@@ -100,9 +114,19 @@ class RFQSupplier(models.Model):
         on_delete = models.CASCADE
     )
 
+    status = models.CharField(
+        max_length = 20,
+        choices = STATUS_CHOICES,
+        default = 'INVITED'
+    )
+
     invited_at = models.DateTimeField(auto_now_add=True)
 
-    has_responded = models.BooleanField(default = False)
+    viewed_at = models.DateTimeField(null=True, blank=True)
+
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    declined_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
 
@@ -117,7 +141,8 @@ class Quotation(models.Model):
         ('UNDER_EVALUATION', 'Under Evaluation'),
         ('RECOMMENDED', 'Recommended'),
         ('NOT_RECOMMENDED', 'Not Recommended'),
-        ('AWARDED', 'Awarded')
+        ('AWARDED', 'Awarded'),
+        ('CANCELLED', 'Cancelled'),
     ]
 
     id = models.UUIDField(
@@ -138,9 +163,10 @@ class Quotation(models.Model):
         related_name = 'quotations'
     )
 
-    amount = models.DecimalField(
+    total_amount = models.DecimalField(
         max_digits = 15,
-        decimal_places = 2
+        decimal_places = 2,
+        default=0
     )
 
     remarks = models.TextField(
@@ -191,6 +217,19 @@ class QuotationItem(models.Model):
         on_delete = models.CASCADE
     )
 
+    item_name = models.CharField(
+        max_length=255
+    )
+
+    unit = models.CharField(
+        max_length=30
+    )
+
+    specifications = models.TextField()
+
+
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+
     unit_price = models.DecimalField(
         max_digits = 15,
         decimal_places = 2
@@ -207,10 +246,6 @@ class QuotationItem(models.Model):
         ]
 
     @property
-    def quantity(self):
-        return self.pr_item.quantity
-
-    @property
     def line_total(self):
 
         return (
@@ -224,3 +259,100 @@ class QuotationItem(models.Model):
             f'{self.pr_item.item_name}'
         )
 
+class QuotationEvaluation(models.Model):
+
+    STATUS_CHOICES = [
+        ("DRAFT", "Draft"),
+        ("UNDER_REVIEW", "Under Review"),
+        ("RECOMMENDED", "Recommended"),
+        ("APPROVED", "Approved"),
+        ("REJECTED", "Rejected"),
+    ]
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    tenant = models.ForeignKey(
+        "tenants.Tenant",
+        on_delete=models.CASCADE,
+        related_name="quotation_evaluations"
+    )
+
+    rfq = models.OneToOneField(
+        RFQ,
+        on_delete=models.CASCADE,
+        related_name="evaluation"
+    )
+
+    recommended_quotation = models.ForeignKey(
+        Quotation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recommendations"
+    )
+
+    evaluation_summary = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    recommendation_remarks = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    recommended_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recommended_quotation_evaluations"
+    )
+
+    recommended_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    approved_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_quotation_evaluations"
+    )
+
+    approved_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    approval_remarks = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default="DRAFT"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.rfq.rfq_number} Evaluation"
+    

@@ -15,8 +15,7 @@ class IsProcurementStaff(BasePermission):
             request.user.is_authenticated
             and request.user.role == 'PROCUREMENT_STAFF'
         )
-    
-        
+
 class IsProcurementHead(BasePermission):
 
     def has_permission(self, request, view):
@@ -31,4 +30,16 @@ class IsBACMember(BasePermission):
         return (
             request.user.is_authenticated
             and request.user.role == 'BAC_MEMBER'
+        )
+    
+class CanManagePR(BasePermission):
+
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role in [
+                'PROCUREMENT_STAFF',
+                'PROCUREMENT_HEAD',
+                'BAC_MEMBER'
+            ]
         )

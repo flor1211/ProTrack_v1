@@ -1,0 +1,536 @@
+Department Head
+1. Create PPMP
+    POST  /api/planning/ppmps/create/
+    Body
+        {
+            "fiscal_year": 2027
+        }
+    Response
+        {
+        "success": true,
+        "data": {
+            "id": "1e6f0c55-f60a-436d-81ff-950144129097",
+            "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+            "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+            "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c",
+            "fiscal_year": 2027,
+            "status": "DRAFT",
+            "total_budget": "0.00",
+            "submitted_at": null,
+            "reviewed_at": null,
+            "reviewed_by": null,
+            "reviewed_by_name": null,
+            "approved_at": null,
+            "approved_by": null,
+            "approved_by_name": null,
+            "rejected_at": null,
+            "rejected_by": null,
+            "rejected_by_name": null,
+            "remarks": null,
+            "created_at": "2026-06-29T06:37:22.701025Z",
+            "items": []
+        }
+    }
+
+2. Add PPMP Items
+    POST /api/planning/ppmps/<ppmp_id>/items/
+    Body
+        {
+            "item_name": "Dell OptiPlex Desktop Computer",
+            "description": "Intel Core i7, 16GB RAM, 512GB SSD, 24-inch Monitor",
+            "quantity": 15,
+            "unit": "Unit",
+            "estimated_cost": 42000
+        }
+        {
+            "item_name": "HP LaserJet Pro Printer",
+            "description": "Wireless Monochrome Laser Printer",
+            "quantity": 3,
+            "unit": "Unit",
+            "estimated_cost": 18000
+        }  
+        {
+            "item_name": "APC UPS 650VA",
+            "description": "650VA Uninterruptible Power Supply",
+            "quantity": 15,
+            "unit": "Unit",
+            "estimated_cost": 3500
+        }         
+        {
+            "item_name": "Cisco 24-Port Gigabit Switch",
+            "description": "Managed Network Switch",
+            "quantity": 2,
+            "unit": "Unit",
+            "estimated_cost": 28000
+        }
+        {
+            "item_name": "Cat6 Network Cable",
+            "description": "305-meter UTP Cable",
+            "quantity": 10,
+            "unit": "Box",
+            "estimated_cost": 6500
+        }    
+    Response
+        {
+            "success": true,
+            "item": {
+                "id": "fbd5a0d8-a28c-4727-af3f-0c788bfb2ef2",
+                "line_total": 65000.0,
+                "item_name": "Cat6 Network Cable",
+                "description": "305-meter UTP Cable",
+                "quantity": 10,
+                "unit": "Box",
+                "estimated_cost": "6500.00",
+                "created_at": "2026-06-29T06:39:52.307010Z",
+                "ppmp": "1e6f0c55-f60a-436d-81ff-950144129097"
+            },
+            "total_budget": 857500.0
+        }  
+
+3. Submit PPMP
+    PATCH /api/planning/ppmps/{ppmp_id}/submit/
+    Response
+    {
+        "success": true,
+        "status": "SUBMITTED"
+    }
+
+PROCUREMENT STAFF
+
+4. Review PPMP
+    PATCH /api/planning/ppmps/{ppmp_id}/review/
+    Response
+    {
+        "success": true,
+        "status": "UNDER_REVIEW"
+    }
+
+PROCUREMENT HEAD 
+
+5. Approve PPMP
+   PATCH /api/planning/ppmps/{ppmp_id}/approve/ 
+   Response
+    {
+        "success": true,
+        "status": "APPROVED"
+    }
+
+PROCUREMENT STAFF
+
+6. Create APP
+    POST /api/planning/ppmps/apps/create/    
+    Body
+    {
+        "fiscal_year": 2027
+    }
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "1fad2db9-1a50-4da7-aa8b-b5feaef45bd3",
+            "ppmps": [],
+            "fiscal_year": 2027,
+            "status": "DRAFT",
+            "total_budget": "0.00",
+            "submitted_at": null,
+            "approved_at": null,
+            "rejected_at": null,
+            "remarks": null,
+            "created_at": "2026-06-29T06:44:40.969935Z",
+            "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+            "generated_by": "21c371df-9b2a-49ae-8e71-330354b205f5",
+            "approved_by": null,
+            "rejected_by": null
+        }
+    }
+
+7. Attach PPMP
+    PATCH /api/planning/ppmps/apps/{app_id}/attach-ppmps/
+    Body
+        {
+            "ppmp_ids": [
+                "YOUR_PPMP_ID"
+            ]
+        }
+    Response
+    {
+        "success": true,
+        "attached_ppmps": 1,
+        "total_budget": 857500.0
+    }
+
+8. Submit APP
+    PATCH /api/planning/ppmps/apps/{app_id}/submit/
+    Response
+    {
+        "success": true,
+        "status": "SUBMITTED"
+    }
+
+PROCUREMENT HEAD
+
+9. Approve APP
+    PATCH PATCH /api/planning/ppmps/apps/{app_id}/approve/
+    Response
+    {
+        "success": true,
+        "status": "APPROVED"
+    }
+
+DEPARTMENT HEAD
+
+10. Create Purchase Request
+    POST /api/procurement/create/
+    Body
+    {
+        "app_id": "1fad2db9-1a50-4da7-aa8b-b5feaef45bd3",
+        "purpose": "Procurement of ICT Equipment for the Computer Laboratory"
+    }  
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "19f5f168-efff-4067-bd77-cdb53f17e96d",
+            "items": [],
+            "pr_number": "PR-2026-00001",
+            "purpose": "Procurement of ICT Equipment for the Computer Laboratory",
+            "status": "DRAFT",
+            "total_amount": "0.00",
+            "submitted_at": null,
+            "reviewed_at": null,
+            "approved_at": null,
+            "rejected_at": null,
+            "remarks": null,
+            "bac_reviewed_at": null,
+            "bac_recommendation": null,
+            "bac_remarks": null,
+            "created_at": "2026-06-29T06:51:46.645417Z",
+            "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+            "department": "40c7a75d-cc40-4b93-855e-69e37063d385",
+            "app": "1fad2db9-1a50-4da7-aa8b-b5feaef45bd3",
+            "created_by": "472d6d93-97c5-49a3-9ce6-53dff44cc31c",
+            "reviewed_by": null,
+            "approved_by": null,
+            "rejected_by": null,
+            "bac_reviewed_by": null
+        }
+    }
+
+11. Add Items in Purchase Request
+    POST /api/procurement/<pr_id>/items/
+    Body
+        {
+            "ppmp_item_id": "51301415-3035-4242-a15a-96b8735c7e56",
+            "quantity": 15
+        }
+        {
+            "ppmp_item_id": "87f8c459-5801-41c1-9948-95573ee1c36a",
+            "quantity": 3
+        }
+        {
+            "ppmp_item_id": "d6173ad3-2bba-4072-b961-39353035c8d6",
+            "quantity": 15
+        }
+        {
+            "ppmp_item_id": "a7f206ea-0244-4d7b-afe4-ded82abd4ac3",
+            "quantity": 2
+        }
+        {
+            "ppmp_item_id": "fbd5a0d8-a28c-4727-af3f-0c788bfb2ef2",
+            "quantity": 10
+        }
+    Response
+    {
+        "success": true,
+        "item": {
+            "id": "41717170-97e7-4660-8d8b-ea9baa6635b5",
+            "line_total": 65000.0,
+            "item_name": "Cat6 Network Cable",
+            "quantity": 10,
+            "unit": "Box",
+            "unit_cost": "6500.00",
+            "created_at": "2026-06-29T06:57:41.968286Z",
+            "purchase_request": "19f5f168-efff-4067-bd77-cdb53f17e96d",
+            "ppmp_item": "fbd5a0d8-a28c-4727-af3f-0c788bfb2ef2"
+        },
+        "total_amount": 857500.0
+    }
+
+12. Submit Purchase Request
+    PATCH /api/procurement/<pr_id>/submit/  
+    Response
+    {
+        "success": true,
+        "status": "SUBMITTED"
+    }
+
+PROCUREMENT STAFF
+
+13. Review Purchase Request
+    PATCH /api/procurement/<pr_id>/review/
+    Response
+    {
+        "success": true,
+        "status": "UNDER_REVIEW"
+    }
+
+PROCUREMENT HEAD
+
+14. AI Compliance Assessment
+    GET /api/compliance/pr-assessment/<pr_id>/
+    Response
+    {
+        "success": true,
+        "summary": {
+            "total_items": 5,
+            "compliant_items": 5,
+            "non_compliant_items": 0,
+            "average_confidence": 100.0
+        },
+        "purchase_request": "PR-2026-00001",
+        "purpose": "Procurement of ICT Equipment for the Computer Laboratory",
+        "amount": 857500.0,
+        "items": [
+            {
+            "item": "Dell OptiPlex Desktop Computer",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "budget_object": "Capital Outlay",
+            "confidence": 100.0,
+            "compliance_status": "COMPLIANT"
+            },
+            {
+            "item": "HP LaserJet Pro Printer",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "budget_object": "Capital Outlay",
+            "confidence": 100.0,
+            "compliance_status": "COMPLIANT"
+            },
+            {
+            "item": "APC UPS 650VA",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "budget_object": "Capital Outlay",
+            "confidence": 100.0,
+            "compliance_status": "COMPLIANT"
+            },
+            {
+            "item": "Cisco 24-Port Gigabit Switch",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "budget_object": "Capital Outlay",
+            "confidence": 100.0,
+            "compliance_status": "COMPLIANT"
+            },
+            {
+            "item": "Cat6 Network Cable",
+            "procurement_category": "GOODS",
+            "item_category": "ICT Equipment",
+            "budget_object": "Capital Outlay",
+            "confidence": 100.0,
+            "compliance_status": "COMPLIANT"
+            }
+        ],
+        "recommended_method": "PUBLIC BIDDING",
+        "overall_risk": "LOW",
+        "bac_recommendation": {
+            "recommendation": "RECOMMENDED_APPROVAL",
+            "reason": "All items are compliant and confidence is high."
+        },
+        "findings": []
+    }
+
+
+15. Approve Purchase Request
+    PATCH /api/procurement/<pr_id>/approve/
+    Response
+    {
+        "success": true,
+        "status": "APPROVED"
+    }
+
+16. Send to BAC Member
+    PATCH /api/procurement/pr/<pr_id>/send-to-bac/
+    Response
+        {
+            "success": true,
+            "message": "PR sent to BAC"
+        }
+
+BAC MEMBER
+
+17. BAC recommendation
+    PATCH /api/procurement/<pr_id>/recommend/
+    Response
+    {
+        "success": true,
+        "message": "PR recommended by BAC"
+    }
+
+PROCUREMENT HEAD
+
+18. Create RFQ
+    POST /api/rfq/create/<pr_id>/ 
+    Body
+    {
+        "title": "Procurement of ICT Equipment for Computer Laboratory",
+        "description": "Supply and delivery of ICT equipment for BSU Computer Laboratory",
+        "closing_date": "2026-07-10T17:00:00Z"
+    }
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "description": "Procurement of ICT Equipment for the Computer Laboratory",
+            "closing_date": "2026-07-06T07:28:31.515549Z",
+            "status": "DRAFT",
+            "published_at": null,
+            "awarded_amount": null,
+            "awarded_at": null,
+            "updated_at": "2026-06-29T07:28:31.515936Z",
+            "created_at": "2026-06-29T07:28:31.515939Z",
+            "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+            "purchase_request": "19f5f168-efff-4067-bd77-cdb53f17e96d",
+            "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2",
+            "awarded_supplier": null,
+            "awarded_quotation": null
+        }
+    }
+
+19. Publish RFQ
+    PATCH /api/rfq/<rfq_id>/publish/
+    Response
+    {
+        "success": true,
+        "message": "RFQ published"
+    }
+
+20. View Verified Suppliers
+    GET /api/rfq/verified-suppliers/
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+            "id": "e118ed1b-aaea-46e9-9f60-fb79c3eebf6e",
+            "company_name": "IC Corporation",
+            "contact_person": "Park Saero-yi",
+            "email": "florenciojrrosales0011@gmail.com"
+            },
+            {
+            "id": "ad554bb4-42cd-4fa3-bf94-26aa51f45842",
+            "company_name": "PJS Computers Inc.",
+            "contact_person": "Park Jongseong",
+            "email": "parkjonseong@pjscomputers.com"
+            }
+        ]
+    }
+
+21. Invite Suppliers
+    POST /api/rfq/<rfq_id>/invite-suppliers/
+    Body
+    {
+        "supplier_ids": [
+            "e118ed1b-aaea-46e9-9f60-fb79c3eebf6e",
+            "ad554bb4-42cd-4fa3-bf94-26aa51f45842",
+            "7e6392a8-75e5-4af0-9b44-d94206ddc77e"
+        ]
+    }
+    Response
+    {
+        "success": true,
+        "invited_count": 3,
+        "invited_suppliers": [
+            "IC Corporation",
+            "PJS Computers Inc.",
+            "RP Company"
+        ]
+    }
+
+
+SUPPLIER
+
+22. Supplier Views My RFQs
+    GET /api/rfq/my-rfqs/
+    Response
+    {
+        "success": true,
+        "count": 1,
+        "data": [
+            {
+            "id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "description": "Procurement of ICT Equipment for the Computer Laboratory",
+            "closing_date": "2026-07-06T07:28:31.515549Z",
+            "status": "PUBLISHED",
+            "invitation_status": "INVITED"
+            }
+        ]
+    }
+
+23. Supplier Opens RFQ Details
+    GET /api/rfq/<rfq_id>/details/  
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "description": "Procurement of ICT Equipment for the Computer Laboratory",
+            "closing_date": "2026-07-06T07:28:31.515549Z",
+            "status": "PUBLISHED",
+            "supplier_status": "VIEWED",
+            "has_submitted": false,
+            "can_submit": true,
+            "items": [
+            {
+                "id": "4863041f-940b-4b3d-a58a-bfa4f0473669",
+                "item_name": "Dell OptiPlex Desktop Computer",
+                "description": "Intel Core i7, 16GB RAM, 512GB SSD, 24-inch Monitor",
+                "quantity": 15,
+                "unit": "Unit",
+                "estimated_unit_cost": 42000.0
+            },
+            {
+                "id": "19428b44-30cd-45ce-ab59-b7cd023a9d34",
+                "item_name": "HP LaserJet Pro Printer",
+                "description": "Wireless Monochrome Laser Printer",
+                "quantity": 3,
+                "unit": "Unit",
+                "estimated_unit_cost": 18000.0
+            },
+            {
+                "id": "0ce29986-c5e5-4b77-ba32-f5d0bfc5f3a9",
+                "item_name": "APC UPS 650VA",
+                "description": "650VA Uninterruptible Power Supply",
+                "quantity": 15,
+                "unit": "Unit",
+                "estimated_unit_cost": 3500.0
+            },
+            {
+                "id": "1e67d20d-9035-440e-83af-784226788c32",
+                "item_name": "Cisco 24-Port Gigabit Switch",
+                "description": "Managed Network Switch",
+                "quantity": 2,
+                "unit": "Unit",
+                "estimated_unit_cost": 28000.0
+            },
+            {
+                "id": "41717170-97e7-4660-8d8b-ea9baa6635b5",
+                "item_name": "Cat6 Network Cable",
+                "description": "305-meter UTP Cable",
+                "quantity": 10,
+                "unit": "Box",
+                "estimated_unit_cost": 6500.0
+            }
+            ]
+        }
+    }     
+

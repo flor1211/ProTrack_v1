@@ -1,9 +1,12 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
+import RoleGuard from "../components/auth/RoleGuard";
 
 import Login from "../pages/supplier/auth/Login";
 import ForgotPassword from "../pages/supplier/auth/ForgotPassword";
 import ResetPassword from "../pages/supplier/auth/ResetPassword";
+import PasswordResetSuccess from "../pages/supplier/auth/PasswordResetSuccess";
+import ActivateAccount from "../pages/supplier/auth/ActivateAccount";
 
 import Dashboard from "../pages/supplier/Dashboard";
 import Profile from "../pages/supplier/Profile";
@@ -13,8 +16,9 @@ import Requirements from "../pages/supplier/Requirements";
 import Documents from "../pages/supplier/Documents";
 import DocumentDetails from "../pages/supplier/DocumentDetails";
 
-import RFQInvitations from "../pages/supplier/RFQInvitations";
-import RFQDetails from "../pages/supplier/RFQDetails";
+import RFQList from "../pages/supplier/rfq/pages/RFQList";
+import RFQDetails from "../pages/supplier/rfq/pages/RFQDetails";
+import SubmitQuotation from "../pages/supplier/rfq/pages/SubmitQuotation";
 
 import MyQuotations from "../pages/supplier/MyQuotations";
 import QuotationDetails from "../pages/supplier/QuotationDetails";
@@ -26,11 +30,15 @@ import Accreditation from "../pages/supplier/Accreditation";
 import ViewAccreditation from "../pages/supplier/ViewAccreditation";
 import ViewExpired from "../pages/supplier/ViewExpired";
 
-import PurchaseOrders from "../pages/supplier/PurchaseOrders";
+import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
+import EvaluationHistory from "../pages/supplier/EvaluationHistory";
+
 import Settings from "../pages/supplier/Settings";
+
+import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 const SupplierRoutes = () => {
     return (
@@ -49,11 +57,19 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="reset-password/:token"
+                path="reset-password"
                 element={<ResetPassword />}
             />
 
+            <Route
+                path="password-reset-success"
+                element={<PasswordResetSuccess />}
+            />
 
+            <Route
+                path="activate/:token"
+                element={<ActivateAccount />}
+            />
 
             <Route
                 index
@@ -62,52 +78,102 @@ const SupplierRoutes = () => {
 
             <Route
                 path="dashboard"
-                element={<Dashboard />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Dashboard />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="profile"
-                element={<Profile />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Profile />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="notifications"
-                element={<Notifications />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Notifications />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="requirements"
-                element={<Requirements />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Requirements />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="documents"
-                element={<Documents />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Documents />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="documents/:id"
-                element={<DocumentDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <DocumentDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="rfqs"
-                element={<RFQInvitations />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <RFQList />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="rfqs/:rfqId"
-                element={<RFQDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <RFQDetails />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="rfqs/:rfqId/submit"
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <SubmitQuotation />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="quotations"
-                element={<MyQuotations />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <MyQuotations />
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="quotations/:quotationId"
-                element={<QuotationDetails />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <QuotationDetails />
+                    </RoleGuard>
+                }
             />
 
             <Route
@@ -125,7 +191,7 @@ const SupplierRoutes = () => {
                 element={<NotAwarded />}
             />
 
-                        <Route
+            <Route
                 path="accreditation"
                 element={<Accreditation />}
             />
@@ -141,28 +207,49 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="purchase-orders"
-                element={<PurchaseOrders />}
+                path="po"
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <PurchaseOrderList />
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="purchase-orders/:poId"
-                element={<PurchaseOrderDetails />}
+                path="po/:id"
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <PurchaseOrderDetails />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="delivery-management"
+                element={<DeliveryManagement />}
             />
 
             <Route
                 path="performance"
-                element={<Performance />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Performance />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="evaluation-history"
+                element={<EvaluationHistory />}
             />
 
             <Route
                 path="settings"
-                element={<Settings />}
-            />
-
-            <Route
-                path="*"
-                element={<Navigate to="dashboard" replace />}
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <Settings />
+                    </RoleGuard>
+                }
             />
 
         </Routes>

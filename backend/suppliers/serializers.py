@@ -4,8 +4,10 @@ from .models import (
     SupplierProfile,
     SupplierDocumentRequirement,
     SupplierDocument,
-    SupplierPerformance
+    
 )
+
+from purchaseorders.models import SupplierPerformance
 
 class InviteSupplierSerializer(serializers.Serializer):
 
@@ -168,4 +170,16 @@ class EvaluateSupplierSerializer(serializers.Serializer):
         required = False
     )
 
-    
+
+# Procurement
+
+class ReviewSupplierDocumentSerializer(serializers.Serializer):
+
+    status = serializers.ChoiceField(
+        choices = [
+            'APPROVED',
+            'REJECTED'
+        ]
+    )
+
+    remarks = serializers.CharField(required=False, allow_blank=True)

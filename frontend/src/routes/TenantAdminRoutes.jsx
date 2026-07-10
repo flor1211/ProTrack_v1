@@ -1,80 +1,128 @@
-import { Routes, Route, Navigate } from "react-router-dom";
 
-import Dashboard from "../pages/tenantadmin/Dashboard";
-import Users from "../pages/tenantadmin/Users";
-import Departments from "../pages/tenantadmin/Departments";
-import AuditLogs from "../pages/tenantadmin/AuditLogs";
-import Notifications from "../pages/tenantadmin/Notifications";
-import Profile from "../pages/tenantadmin/Profile";
-import Settings from "../pages/tenantadmin/Settings";
+// import Dashboard from "../pages/tenantadmin/Dashboard";
+// import Users from "../pages/tenantadmin/Users";
+// import Departments from "../pages/tenantadmin/Departments";
+// import AuditLogs from "../pages/tenantadmin/AuditLogs";
+// import Notifications from "../pages/tenantadmin/Notifications";
+// import Profile from "../pages/tenantadmin/Profile";
+// import Settings from "../pages/tenantadmin/Settings";
+
+
+import { Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
+
+import RoleGuard from '../components/auth/RoleGuard';
+
+import Dashboard from '../pages/tenantadmin/Dashboard';
+import FiscalYearList from '../pages/tenantadmin/planning/FiscalYearList';
+import FiscalYearDetails from '../pages/tenantadmin/planning/FiscalYearDetails';
+
+import DepartmentList from '../pages/tenantadmin/departments/DepartmentList';
+import DepartmentDetails from '../pages/tenantadmin/departments/DepartmentDetails';
+
+import DepartmentBudgetList from '../pages/tenantadmin/planning/DepartmentBudgetList';
+import DepartmentBudgetDetails from '../pages/tenantadmin/planning/DepartmentBudgetDetails';
 
 const TenantAdminRoutes = () => {
+
     return (
         <Routes>
 
             <Route
                 index
-                element={<Navigate to="dashboard" replace />}
+                element={
+                    <Navigate to="dashboard" replace />
+                }
             />
 
             <Route
                 path="dashboard"
-                element={<Dashboard />}
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Dashboard />
+
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="users"
-                element={<Users />}
+                path="fy"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <FiscalYearList />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="fy/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <FiscalYearDetails />
+
+                    </RoleGuard>
+                }
             />
 
             <Route
                 path="departments"
-                element={<Departments />}
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <DepartmentList />
+
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="auditlogs"
-                element={<AuditLogs />}
+                path="departments/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <DepartmentDetails />
+
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="notifications"
-                element={<Notifications />}
+                path="budgets"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <DepartmentBudgetList />
+
+                    </RoleGuard>
+                }
             />
 
             <Route
-                path="profile"
-                element={<Profile />}
+                path="budgets/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <DepartmentBudgetDetails />
+
+                    </RoleGuard>
+                }
             />
 
-            <Route
-                path="settings"
-                element={<Settings />}
-            />
-            <Route
-                path="settings/add-document"
-                element={<Settings openModal="add-document" />}
-            />
-            <Route
-                path="settings/edit-document"
-                element={<Settings openModal="edit-document" />}
-            />
-            <Route
-                path="settings/add-category"
-                element={<Settings openModal="add-category" />}
-            />
-            <Route
-                path="settings/edit-category"
-                element={<Settings openModal="edit-category" />}
-            />
 
-            <Route
-                path="*"
-                element={<Navigate to="dashboard" replace />}
-            />
-
-        </Routes>
+        </Routes >
     );
+
 };
 
 export default TenantAdminRoutes;

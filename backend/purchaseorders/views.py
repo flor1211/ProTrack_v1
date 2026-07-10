@@ -1,4 +1,5 @@
 from django.utils import timezone
+from django.db import transaction
 
 from auditlogs.utils import create_audit_log
 
@@ -19,6 +20,8 @@ from .models import PurchaseOrder, PurchaseOrderDocument
 
 from .serializers import (
     PurchaseOrderSerializer,
+    PurchaseOrderListSerializer,
+    PurchaseOrderDetailsSerializer,
     PurchaseOrderDocumentSerializer,
     UploadPODocumentSerializer,
     UploadDeliveryReceiptSerializer
@@ -67,71 +70,34 @@ def generate_po(request, rfq_id):
         ).count() + 1
     )
 
-    po = PurchaseOrder.objects.create(
+    with transaction.atomic():
 
-        tenant = request.user.tenant,
-        rfq = rfq,
-        supplier = rfq.awarded_supplier,
-        amount = rfq.awarded_amount,
-        po_number = f"PO-{timezone.now().year}-{sequence:05d}",
-        created_by = request.user
+        po = PurchaseOrder.objects.create(
 
-    )
+            tenant = request.user.tenant,
+            rfq = rfq,
+            supplier = rfq.awarded_supplier,
+            amount = rfq.awarded_amount,
+            po_number = f"PO-{timezone.now().year}-{sequence:05d}",
+            created_by = request.user
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'GENERATED',
-        record_id = po.id,
-        description = f'Purchase Order {po.po_number} generated'
-    )
+        )
+
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'PURCHASE_ORDER',
+            action = 'GENERATED',
+            record_id = po.id,
+            description = f'Purchase Order {po.po_number} generated'
+        )
 
     serializer = PurchaseOrderSerializer(po)
 
     return Response({
-        'success': True,
-        'data': serializer.data
-    })
-
-@api_view(['POST'])
-@permission_classes([IsProcurementHead])
-def upload_po_document(request, po_id):
-
-    serializer = UploadPODocumentSerializer(data = request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    try:
-
-        po = PurchaseOrder.objects.get(id = po_id)
-
-    except PurchaseOrder.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Order not found'
-            }, status = 404
-        )
-    
-    document = PurchaseOrderDocument.objects.create(
-
-        purchase_order = po,
-
-        document_type = serializer.validated_data['document_type'],
-
-        file_url = serializer.validated_data['file_url'],
-
-        remarks = serializer.validated_data['remarks'],
-
-        uploaded_by = request.user
-
-    )
-
-    return Response({
-        'success': True,
-        'document_id': str(document.id)
+        "success": True,
+        "message": "Purchase Order generated successfully.",
+        "data": serializer.data
     })
 
 @api_view(['GET'])
@@ -161,9 +127,23 @@ def get_po(request, po_id):
 
     try:
 
-        po = PurchaseOrder.objects.get(
-            id = po_id,
-            tenant = request.user.tenant
+        po = (
+            PurchaseOrder.objects
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+                "rfq__purchase_request__department",
+                "supplier",
+                "supplier__user",
+            )
+            .prefetch_related(
+                "documents",
+                "rfq__purchase_request__items",
+            )
+            .get(
+                id=po_id,
+                tenant=request.user.tenant
+            )
         )
 
     except PurchaseOrder.DoesNotExist:
@@ -175,11 +155,49 @@ def get_po(request, po_id):
             }, status = 404
         )
     
-    serializer = PurchaseOrderSerializer(po)
+    serializer = PurchaseOrderDetailsSerializer(po)
 
     return Response({
         'success': True,
-        'data': serializer.data
+        'data': serializer.data,
+    })
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def purchase_order_list(request):
+
+    purchase_orders = (
+
+        PurchaseOrder.objects
+
+        .filter(
+            tenant=request.user.tenant
+        )
+
+        .select_related(
+            "rfq",
+            "rfq__purchase_request",
+            "rfq__purchase_request__department",
+            "supplier",
+        )
+
+        .order_by("-created_at")
+
+    )
+
+    serializer = PurchaseOrderListSerializer(
+        purchase_orders,
+        many=True
+    )
+
+    return Response({
+
+        "success": True,
+
+        "count": purchase_orders.count(),
+
+        "data": serializer.data,
+
     })
 
 @api_view(['PATCH'])
@@ -203,23 +221,29 @@ def issue_po(request, po_id):
             }, status = 404
         )
     
-    po.status = 'ISSUED'
-    po.issued_at = timezone.now()
-    po.save()
+    with transaction.atomic():
+        po.status = 'ISSUED'
+        po.issued_at = timezone.now()
+        po.save(update_fields=[
+            "status",
+            "issued_at"
+        ])
 
-    create_audit_log(
-
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'ISSUED',
-        record_id = po.id,
-        description = f'Purchase Order {po.po_number} issued'
-    )
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'PURCHASE_ORDER',
+            action = 'ISSUED',
+            record_id = po.id,
+            description = f'Purchase Order {po.po_number} issued'
+        )
+    
+    serializer = PurchaseOrderDetailsSerializer(po)
 
     return Response({
         'success': True,
-        'message': 'PO issued successfully'
+        'message': 'PO issued successfully',
+        'data': serializer.data
     })
 
 
@@ -232,7 +256,7 @@ def accept_po(request, po_id):
         po = PurchaseOrder.objects.get(
             id = po_id,
             tenant = request.user.tenant,
-            supplier = supplier_profile,
+            supplier = request.user.supplier_profile,
             status = 'ISSUED'
         )
 
@@ -247,19 +271,24 @@ def accept_po(request, po_id):
     
     supplier_profile = request.user.supplier_profile
 
-    po.status = 'ACCEPTED'
-    po.accepted_at = timezone.now()
-    po.save()
+    with transaction.atomic():
 
-    create_audit_log(
+        po.status = "ACCEPTED"
+        po.accepted_at = timezone.now()
 
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'ACCEPTED',
-        record_id = po.id,
-        description = f'Purchase Order {po.po_number} accepted'
-    )
+        po.save(update_fields=[
+            "status",
+            "accepted_at"
+        ])
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PURCHASE_ORDER",
+            action="ACCEPTED",
+            record_id=po.id,
+            description=f"Purchase Order {po.po_number} accepted"
+        )
 
     return Response({
         'success': True,
@@ -293,18 +322,21 @@ def reject_po(request, po_id):
             }, status = 404
         )
 
-    po.status = 'CANCELLED'
-    po.save()
+    with transaction.atomic():
 
-    create_audit_log(
+        po.status = "CANCELLED"
+        po.save(update_fields=[
+            "status"
+        ])
 
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'REJECTED',
-        record_id = po.id,
-        description = f'Purchase Order {po.po_number} rejected. {remarks}'
-    )
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'PURCHASE_ORDER',
+            action = 'REJECTED',
+            record_id = po.id,
+            description = f'Purchase Order {po.po_number} rejected. {remarks}'
+        )
 
     return Response({
         'success': True,
@@ -330,7 +362,10 @@ def my_purchase_orders(request):
         )
 
     purchase_orders = (
-        PurchaseOrder.objects.filter(supplier = profile)
+        PurchaseOrder.objects.filter(
+            tenant=request.user.tenant,
+            supplier=profile
+        )
         .select_related('rfq')
         .order_by('-created_at')
     )
@@ -343,9 +378,14 @@ def my_purchase_orders(request):
             'id': str(po.id),
             'po_number': po.po_number,
             'rfq_number': po.rfq.rfq_number,
+            'issued_at': po.issued_at,
             'amount': po.amount,
             'status': po.status,
             'issued_at': po.issued_at,
+            'accepted_at': po.accepted_at,
+            'received_at': po.received_at,
+            'delivered_at': po.delivered_at,
+            'completed_at': po.completed_at,
             'created_at': po.created_at
         })
 
@@ -365,10 +405,17 @@ def purchase_order_details(request, po_id):
 
         po = (
             PurchaseOrder.objects
-            .select_related('rfq')
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+            )
+            .prefetch_related(
+                "rfq__purchase_request__items",
+            )
             .get(
-                id = po_id,
-                supplier = profile
+                id=po_id,
+                tenant=request.user.tenant,
+                supplier=profile
             )
         )
 
@@ -417,7 +464,6 @@ def purchase_order_details(request, po_id):
 def upload_delivery_receipt(request, po_id):
 
     serializer = UploadDeliveryReceiptSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
 
     try:
@@ -439,28 +485,30 @@ def upload_delivery_receipt(request, po_id):
             }, status = 404
         )
     
-    po.delivery_receipt_number = serializer.validated_data['delivery_receipt_number']
-    po.delivery_receipt_file = serializer.validated_data['delivery_receipt_file']
-    po.status = 'DELIVERED'
-    po.delivered_at = timezone.now()
-    po.save()
+    with transaction.atomic():
 
-    create_audit_log(
+        po.delivery_receipt_number = serializer.validated_data["delivery_receipt_number"]
+        po.delivery_receipt_file = serializer.validated_data["delivery_receipt_file"]
+        po.status = "DELIVERED"
+        po.delivered_at = timezone.now()
 
-        tenant=request.user.tenant,
+        po.save(update_fields=[
+            "delivery_receipt_number",
+            "delivery_receipt_file",
+            "status",
+            "delivered_at"
+        ])
 
-        user=request.user,
-
-        module='PURCHASE_ORDER',
-
-        action='UPLOADED_DELIVERY_RECEIPT',
-
-        record_id=po.id,
-
-        description=(
-            f'Delivery receipt uploaded for {po.po_number}'
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module='PURCHASE_ORDER',
+            action='UPLOADED_DELIVERY_RECEIPT',
+            record_id=po.id,
+            description=(
+                f'Delivery receipt uploaded for {po.po_number}'
+            )
         )
-    )
 
     return Response({
         'success': True,
@@ -545,32 +593,85 @@ def receive_po(request, po_id):
             }, status = 400
         )
 
-    po.status = 'RECEIVED'
-    po.received_at = timezone.now()
-    po.received_by = request.user
-    po.save()
+    with transaction.atomic():
 
-    create_audit_log(
+        po.status = "RECEIVED"
+        po.received_at = timezone.now()
+        po.received_by = request.user
 
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'RECEIVED',
-        record_id = po.id,
-        description = f'Purchase Order {po.po_number} received'
-    )
+        po.save(update_fields=[
+            "status",
+            "received_at",
+            "received_by"
+        ])
+
+        create_audit_log(
+
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'PURCHASE_ORDER',
+            action = 'RECEIVED',
+            record_id = po.id,
+            description = f'Purchase Order {po.po_number} received'
+        )
 
     return Response({
         'success': True,
         'message': 'PO received successfully'
     })
 
+@api_view(['POST'])
+@permission_classes([IsProcurementHead])
+def upload_po_document(request, po_id):
+
+    serializer = UploadPODocumentSerializer(data = request.data)
+    serializer.is_valid(raise_exception=True)
+    
+    try:
+        po = PurchaseOrder.objects.get(
+            id=po_id,
+            tenant=request.user.tenant
+        )
+    except PurchaseOrder.DoesNotExist:
+
+        return Response(
+            {
+                'success': False,
+                'message': 'Purchase Order not found'
+            }, status = 404
+        )
+    
+    with transaction.atomic():
+
+        document = PurchaseOrderDocument.objects.create(
+            purchase_order=po,
+            document_type=serializer.validated_data["document_type"],
+            file_url=serializer.validated_data["file_url"],
+            remarks=serializer.validated_data["remarks"],
+            uploaded_by=request.user
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PURCHASE_ORDER",
+            action="DOCUMENT_UPLOADED",
+            record_id=po.id,
+            description=f"{serializer.validated_data['document_type']} uploaded for {po.po_number}"
+        )
+
+    return Response({
+        'success': True,
+        'message': 'Document uploaded successfully',
+        'document_id': str(document.id)
+    })
+
+
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
 def complete_po(request, po_id):
 
     try:
-
         po = PurchaseOrder.objects.get(
             id = po_id,
             tenant = request.user.tenant,
@@ -578,7 +679,6 @@ def complete_po(request, po_id):
         )
 
     except PurchaseOrder.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -602,19 +702,26 @@ def complete_po(request, po_id):
             }, status = 400
         )
     
-    po.status = 'COMPLETED'
-    po.completed_at = timezone.now()
-    po.completed_by = request.user
-    po.save()
+    with transaction.atomic():
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PURCHASE_ORDER',
-        action = 'COMPLETED',
-        record_id = po.id,
-        description = f'Procurement completed for Purchase Order {po.po_number}'
-    )
+        po.status = "COMPLETED"
+        po.completed_at = timezone.now()
+        po.completed_by = request.user
+
+        po.save(update_fields=[
+            "status",
+            "completed_at",
+            "completed_by"
+        ])
+
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'PURCHASE_ORDER',
+            action = 'COMPLETED',
+            record_id = po.id,
+            description = f'Procurement completed for Purchase Order {po.po_number}'
+        )
 
     return Response({
         'success': True,

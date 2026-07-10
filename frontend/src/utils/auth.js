@@ -16,6 +16,25 @@ export const getUser = () => {
 
 };
 
+export const getAccessToken = () => {
+
+    return localStorage.getIte('access')
+
+};
+
+export const getRefreshToken = () => {
+
+    return localStorage.getItem('refresh')
+
+};
+
+
+export const isAuthenticated = () => {
+
+    return !!getAccessToken();
+
+};
+
 export const logout = () => {
 
     localStorage.removeItem("access");

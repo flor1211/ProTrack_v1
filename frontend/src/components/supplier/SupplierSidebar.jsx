@@ -1,150 +1,209 @@
+import "./Sidebar.css";
 import { NavLink } from "react-router-dom";
 import {
-    HouseDoor,
-    Building,
-    FileText,
-    Folder,
-    ClipboardCheck,
-    CashStack,
-    BoxSeam,
-    GraphUp,
-    Gear
-} from "react-bootstrap-icons";
+    FaHome,
+    FaBuilding,
+    FaFileAlt,
+    FaClipboardCheck,
+    FaMoneyBillWave,
+    FaBoxOpen,
+    FaCog,
+} from "react-icons/fa";
 
-const SupplierSidebar = () => {
+const SupplierSidebar = ({ user }) => {
 
-    const menuItems = [
+    const menu = [
+
         {
-            name: "Dashboard",
-            path: "/supplier/dashboard",
-            icon: <HouseDoor size={18} />
+            title: "Main",
+            items: [
+                {
+                    label: "Dashboard",
+                    path: "/supplier/dashboard",
+                    icon: FaHome,
+                },
+            ],
         },
+
         {
-            name: "Company Profile",
-            path: "/supplier/profile",
-            icon: <Building size={18} />
+            title: "Supplier",
+            items: [
+                {
+                    label: "Company Profile",
+                    path: "/supplier/profile",
+                    icon: FaBuilding,
+                },
+                {
+                    label: "Accreditation",
+                    path: "/supplier/requirements",
+                    icon: FaFileAlt,
+                },
+            ],
         },
+
         {
-            name: "Requirements",
-            path: "/supplier/requirements",
-            icon: <FileText size={18} />
+            title: "Procurement",
+            items: [
+                {
+                    label: "RFQ Invitations",
+                    path: "/supplier/rfqs",
+                    icon: FaClipboardCheck,
+                },
+                {
+                    label: "My Quotations",
+                    path: "/supplier/quotations",
+                    icon: FaMoneyBillWave,
+                },
+                {
+                    label: "Purchase Orders",
+                    path: "/supplier/po",
+                    icon: FaBoxOpen,
+                },
+            ],
         },
+
         {
-            name: "Documents",
-            path: "/supplier/documents",
-            icon: <Folder size={18} />
+            title: "System",
+            items: [
+                {
+                    label: "Settings",
+                    path: "/supplier/settings",
+                    icon: FaCog,
+                },
+            ],
         },
-        {
-            name: "RFQ Invitations",
-            path: "/supplier/rfqs",
-            icon: <ClipboardCheck size={18} />
-        },
-        {
-            name: "My Quotations",
-            path: "/supplier/quotations",
-            icon: <CashStack size={18} />
-        },
-        {
-            name: "Purchase Orders",
-            path: "/supplier/purchase-orders",
-            icon: <BoxSeam size={18} />
-        },
-        {
-            name: "Performance",
-            path: "/supplier/performance",
-            icon: <GraphUp size={18} />
-        },
-        {
-            name: "Settings",
-            path: "/supplier/settings",
-            icon: <Gear size={18} />
-        }
+
     ];
 
     return (
-        <aside
-            className="bg-dark text-white d-flex flex-column"
-            style={{
-                width: "280px",
-                minWidth: "280px",
-                flexShrink: 0,
-                minHeight: "100vh",
-                overflowY: "auto"
-            }}
-        >
 
-            {/* Logo */}
-            <div className="p-4 border-bottom">
+        <aside className="sidebar">
 
-                <h3 className="fw-bold mb-1">
-                    ProTrack
-                </h3>
+            <div className="sidebar-logo">
 
-                <small className="text-secondary">
-                    Supplier Portal
-                </small>
-
-            </div>
-
-            {/* Supplier Info */}
-            <div className="p-3 border-bottom">
-
-                <div className="fw-semibold">
-                    ABC Trading
+                <div className="logo-icon">
+                    P
                 </div>
 
-                <small className="text-secondary">
-                    Verified Supplier
-                </small>
+                <div>
+
+                    <div className="logo-text">
+                        ProTrack
+                    </div>
+
+                    <div className="logo-sub">
+                        Supplier Portal
+                    </div>
+
+                </div>
 
             </div>
 
-            {/* Navigation */}
-            <div className="p-3 flex-grow-1">
+            <div className="sidebar-content">
 
-                <small
-                    className="text-uppercase text-secondary fw-bold"
-                >
-                    Navigation
-                </small>
+                {
 
-                <div className="mt-3">
+                    menu.map((section) => (
 
-                    {menuItems.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            className={({ isActive }) =>
-                                `d-flex align-items-center gap-3 text-decoration-none p-3 rounded mb-2 transition ${isActive
-                                    ? "bg-primary text-white"
-                                    : "text-light"
-                                }`
+                        <div key={section.title}>
+
+                            <div className="nav-section">
+
+                                {section.title}
+
+                            </div>
+
+                            {
+
+                                section.items.map((item) => {
+
+                                    const Icon = item.icon;
+
+                                    return (
+
+                                        <NavLink
+                                            key={item.path}
+                                            to={item.path}
+                                            className={({ isActive }) =>
+                                                isActive
+                                                    ? "nav-item active"
+                                                    : "nav-item"
+                                            }
+                                        >
+
+                                            <Icon />
+
+                                            <span>
+
+                                                {item.label}
+
+                                            </span>
+
+                                            {
+
+                                                item.badge && (
+
+                                                    <span className="nav-badge">
+
+                                                        {item.badge}
+
+                                                    </span>
+
+                                                )
+
+                                            }
+
+                                        </NavLink>
+
+                                    );
+
+                                })
+
                             }
-                        >
-                            {item.icon}
 
-                            <span>
-                                {item.name}
-                            </span>
+                        </div>
 
-                        </NavLink>
-                    ))}
+                    ))
 
-                </div>
+                }
 
             </div>
 
-            {/* Footer */}
-            <div className="p-3 border-top text-center">
+            <div className="sidebar-footer">
 
-                <small className="text-secondary">
-                    ProTrack v1.0
-                </small>
+                <div className="sidebar-user">
+
+                    <div className="user-av">
+
+                        {(user?.company_name?.[0] ?? "S")}
+
+                    </div>
+
+                    <div className="user-info">
+
+                        <div className="user-name">
+
+                            {user?.company_name}
+                            {user?.first_name} {user?.last_name}
+
+                        </div>
+
+                        <div className="user-role">
+
+                            Verified Supplier
+
+                        </div>
+
+                    </div>
+
+                </div>
 
             </div>
 
         </aside>
+
     );
+
 };
 
 export default SupplierSidebar;

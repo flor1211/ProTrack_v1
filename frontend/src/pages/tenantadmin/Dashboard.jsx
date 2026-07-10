@@ -1,3 +1,4 @@
+
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
 import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
 import {
@@ -558,6 +559,7 @@ const tdStyle = {
     padding: "12px 24px",
     fontSize: 13.5,
     color: textDark,
+
 };
 
 export default Dashboard;

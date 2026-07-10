@@ -43,6 +43,12 @@ class User(AbstractUser):
 
     password_reset_expires_at = models.DateTimeField(null=True, blank=True)
 
+    password_reset_code = models.CharField(max_length=255, null=True, blank=True)
+
+    password_reset_code_expires_at = models.DateTimeField(null=True, blank=True)
+
+    password_reset_attempts = models.PositiveSmallIntegerField(default=0)
+
     activated_at = models.DateTimeField(null = True, blank = True)
 
     created_at = models.DateTimeField(auto_now_add=True)

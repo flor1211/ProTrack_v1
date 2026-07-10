@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import TenantAdminSidebar from "../components/tenantadmin/TenantAdminSidebar";
@@ -41,6 +42,7 @@ const TenantAdminLayout = ({ children }) => {
 
                 <div className="container-fluid p-4">
                     {children}
+
                 </div>
 
             </div>
