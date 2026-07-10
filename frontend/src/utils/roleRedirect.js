@@ -6,16 +6,19 @@ export const getDashboardRoute = (role) => {
             return "/super-admin/dashboard";
 
         case "TENANT_ADMIN":
-            return "/tenant-admin/dashboard";
+            return "/tenant/dashboard";
 
         case "PROCUREMENT_HEAD":
-            return "/procurement/dashboard";
+            return "/head/";
 
         case "PROCUREMENT_STAFF":
-            return "/procurement/dashboard";
+            return "/staff/";
 
         case "DEPARTMENT_HEAD":
             return "/department/dashboard";
+
+        case "BAC_MEMBER":
+            return "/bac/dashboard";
 
         case "SUPPLIER":
             return "/supplier/dashboard";

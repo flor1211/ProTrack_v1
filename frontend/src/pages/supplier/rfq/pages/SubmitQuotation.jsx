@@ -79,40 +79,27 @@ export default function SubmitQuotation() {
 
     // Step 3
     const handleSubmitQuotation = async () => {
-        alert("backend na lang jusko");
-
         try {
 
             setSubmitting(true);
-
             if (!quotationFile) {
                 alert("Please upload your signed quotation");
                 return;
             }
-
-            const fileUrl = await uploadFile(quotationFile, "quotation_dcouments");
-
+            const fileUrl = await uploadFile(quotationFile, "quotation_documents");
             console.log(fileUrl);
-
             const payload = {
-
                 remarks: quotationInfo.remarks,
                 file_url: fileUrl,
                 items: items.map(item => ({
                     pr_item_id: item.id,
                     unit_price: Number(item.unit_price)
                 }))
-
             };
-
             const response = await submitQuotation(rfq.id, payload);
-
             alert("Quotation submitted successfully");
-
             console.log(response.data);
-
             navigate(`/supplier/quotations/${response.data.quotation_id}`);
-
         } catch (error) {
             console.error(error);
             alert(

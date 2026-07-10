@@ -30,7 +30,7 @@ import Accreditation from "../pages/supplier/Accreditation";
 import ViewAccreditation from "../pages/supplier/ViewAccreditation";
 import ViewExpired from "../pages/supplier/ViewExpired";
 
-import PurchaseOrders from "../pages/supplier/PurchaseOrders";
+import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
@@ -207,16 +207,16 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="purchase-orders"
+                path="po"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
-                        <PurchaseOrders />
+                        <PurchaseOrderList />
                     </RoleGuard>
                 }
             />
 
             <Route
-                path="purchase-orders/:poId"
+                path="po/:id"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
                         <PurchaseOrderDetails />

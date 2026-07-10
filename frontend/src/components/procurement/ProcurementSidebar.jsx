@@ -1,107 +1,173 @@
-import "./Sidebar.css";
+import "./Sidebar.css"; import { getCurrentUser } from "../../services/authService";
 import { NavLink } from "react-router-dom";
 
 import {
     FaChartLine,
+    FaClipboardList,
+    FaCalendarAlt,
     FaFileAlt,
     FaFileInvoice,
     FaBoxOpen,
-    FaGavel,
-    FaCalendarAlt,
-    FaClipboardList,
     FaBuilding,
     FaShieldAlt,
     FaChartBar,
     FaHistory,
     FaCog,
+    FaGavel,
+    FaAward
 } from "react-icons/fa";
 
-export default function Sidebar() {
+const Sidebar = ({ user }) => {
+
+    const isHead = user.role === "PROCUREMENT_HEAD";
+    const isStaff = user.role === "PROCUREMENT_STAFF";
+
+
     const menu = [
+
         {
             title: "Main",
             items: [
                 {
                     label: "Dashboard",
-                    path: "/procurement/dashboard",
+                    path: isHead
+                        ? "/head/dashboard"
+                        : "/staff/dashboard",
                     icon: FaChartLine,
-                },
-                {
-                    label: "Purchase Requests",
-                    path: "/procurement/purchase-requests",
-                    icon: FaFileAlt,
-                },
-            ],
-        },
-
-        {
-            title: "Procurement",
-            items: [
-                {
-                    label: "RFQ Management",
-                    path: "/procurement/rfq",
-                    icon: FaFileInvoice,
-                    badge: 8,
-                },
-                {
-                    label: "Purchase Orders",
-                    path: "/procurement/purchase-orders",
-                    icon: FaBoxOpen,
-                },
-                {
-                    label: "BAC Records",
-                    path: "/procurement/bac-records",
-                    icon: FaGavel,
                 },
             ],
         },
 
         {
             title: "Planning",
-            items: [
-                {
-                    label: "PPMP",
-                    path: "/procurement/ppmp",
-                    icon: FaCalendarAlt,
-                },
-                {
-                    label: "APP",
-                    path: "/procurement/app",
-                    icon: FaClipboardList,
-                },
-            ],
+            items: isHead
+                ? [
+                    {
+                        label: "Fiscal Years",
+                        path: "/head/fy",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "Department Budgets",
+                        path: "/head/budgets",
+                        icon: FaClipboardList,
+                    },
+                    {
+                        label: "PPMP",
+                        path: "/head/ppmps",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "APP",
+                        path: "/head/apps",
+                        icon: FaClipboardList,
+                    },
+                ]
+                : [
+                    {
+                        label: "PPMP",
+                        path: "/staff/ppmps",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "APP",
+                        path: "/staff/apps",
+                        icon: FaClipboardList,
+                    },
+                ],
+        },
+
+        {
+            title: "Procurement",
+            items: isHead
+                ? [
+                    {
+                        label: "Purchase Request Approvals",
+                        path: "/head/pr",
+                        icon: FaFileAlt,
+                    },
+                    {
+                        label: "RFQ Management",
+                        path: "/head/rfq",
+                        icon: FaFileInvoice,
+                    },
+                    {
+                        label: "Award Recommendation",
+                        path: "/head/recommendations",
+                        icon: FaGavel,
+                    },
+                    {
+                        label: "Awards",
+                        path: "/head/awarded",
+                        icon: FaAward,
+                    },
+                    {
+                        label: "Purchase Orders",
+                        path: "/head/po",
+                        icon: FaBoxOpen,
+                    },
+                ]
+                : [
+                    {
+                        label: "Purchase Requests",
+                        path: "/staff/pr",
+                        icon: FaFileAlt,
+                    },
+                    // {
+                    //     label: "RFQ Management",
+                    //     path: "/staff/rfq",
+                    //     icon: FaFileInvoice,
+                    // },
+                    // {
+                    //     label: "Purchase Orders",
+                    //     path: "/staff/purchase-orders",
+                    //     icon: FaBoxOpen,
+                    // },
+                ],
         },
 
         {
             title: "Suppliers",
-            items: [
-                {
-                    label: "Supplier Directory",
-                    path: "/procurement/suppliers",
-                    icon: FaBuilding,
-                },
-                {
-                    label: "Document Verification",
-                    path: "/procurement/verification",
-                    icon: FaShieldAlt,
-                },
-            ],
+            items: isHead
+                ? [
+                    {
+                        label: "Supplier",
+                        path: "/head/suppliers",
+                        icon: FaBuilding,
+                    },
+                ]
+                : [
+                    {
+                        label: "Supplier",
+                        path: "/staff/suppliers",
+                        icon: FaBuilding,
+                    },
+                ],
         },
 
         {
             title: "Reports",
-            items: [
-                {
-                    label: "Analytics",
-                    path: "/procurement/analytics",
-                    icon: FaChartBar,
-                },
-                {
-                    label: "Audit Trail",
-                    path: "/procurement/audit-trail",
-                    icon: FaHistory,
-                },
-            ],
+            items: isHead
+                ? [
+                    {
+                        label: "Analytics",
+                        path: "/head/analytics",
+                        icon: FaChartBar,
+                    },
+                    {
+                        label: "Audit Trail",
+                        path: "/head/audit-trail",
+                        icon: FaHistory,
+                    },
+                ]
+                : [
+                    {
+                        label: "Analytics",
+                        path: "/staff/analytics",
+                        icon: FaChartBar,
+                    },
+                ],
+
         },
 
         {
@@ -109,67 +175,147 @@ export default function Sidebar() {
             items: [
                 {
                     label: "Settings",
-                    path: "/procurement/settings",
+                    path: isHead
+                        ? "/head/settings"
+                        : "/staff/settings",
                     icon: FaCog,
                 },
             ],
         },
+
     ];
 
     return (
+
         <aside className="sidebar">
-            {/* Logo */}
+
             <div className="sidebar-logo">
-                <div className="logo-icon">P</div>
+
+                <div className="logo-icon">
+                    P
+                </div>
 
                 <div>
-                    <div className="logo-text">ProTrack</div>
-                    <div className="logo-sub">Procurement System</div>
-                </div>
-            </div>
 
-            {/* Navigation */}
-            <div className="sidebar-content">
-                {menu.map((section) => (
-                    <div key={section.title}>
-                        <div className="nav-section">{section.title}</div>
-
-                        {section.items.map((item) => {
-                            const Icon = item.icon;
-
-                            return (
-                                <NavLink
-                                    key={item.path}
-                                    to={item.path}
-                                    className={({ isActive }) =>
-                                        isActive ? "nav-item active" : "nav-item"
-                                    }
-                                >
-                                    <Icon />
-
-                                    <span>{item.label}</span>
-
-                                    {item.badge && (
-                                        <span className="nav-badge">{item.badge}</span>
-                                    )}
-                                </NavLink>
-                            );
-                        })}
+                    <div className="logo-text">
+                        ProTrack
                     </div>
-                ))}
+
+                    <div className="logo-sub">
+                        Procurement Portal
+                    </div>
+
+                </div>
+
             </div>
 
-            {/* Footer */}
+            <div className="sidebar-content">
+
+                {
+
+                    menu.map((section) => (
+
+                        <div key={section.title}>
+
+                            <div className="nav-section">
+
+                                {section.title}
+
+                            </div>
+
+                            {
+
+                                section.items.map((item) => {
+
+                                    const Icon = item.icon;
+
+                                    return (
+
+                                        <NavLink
+                                            key={item.path}
+                                            to={item.path}
+                                            className={({ isActive }) =>
+                                                isActive
+                                                    ? "nav-item active"
+                                                    : "nav-item"
+                                            }
+                                        >
+
+                                            <Icon />
+
+                                            <span>
+
+                                                {item.label}
+
+                                            </span>
+
+                                            {
+
+                                                item.badge && (
+
+                                                    <span className="nav-badge">
+
+                                                        {item.badge}
+
+                                                    </span>
+
+                                                )
+
+                                            }
+
+                                        </NavLink>
+
+                                    );
+
+                                })
+
+                            }
+
+                        </div>
+
+                    ))
+
+                }
+
+            </div>
+
             <div className="sidebar-footer">
+
                 <div className="sidebar-user">
-                    <div className="user-av">MR</div>
+
+                    <div className="user-av">
+
+                        {(user?.first_name?.[0] ?? "")}
+                        {(user?.last_name?.[0] ?? "")}
+
+                    </div>
 
                     <div className="user-info">
-                        <div className="user-name">Maria Reyes</div>
-                        <div className="user-role">Procurement Officer</div>
+
+                        <div className="user-name">
+
+                            {user?.first_name} {user?.last_name}
+
+                        </div>
+
+                        <div className="user-role">
+
+                            {isHead
+                                ? "Procurement Head"
+                                : "Procurement Staff"}
+
+                        </div>
+
                     </div>
+
                 </div>
+
             </div>
+
         </aside>
+
     );
-}
+
+};
+
+export default Sidebar;

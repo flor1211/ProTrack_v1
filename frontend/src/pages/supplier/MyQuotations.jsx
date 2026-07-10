@@ -143,8 +143,6 @@ const QuotationCard = ({ q }) => {
                     <span style={{
                         display: "inline-block",
                         fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.04em",
-                        backgroundColor: st.bg, color: st.color,
-                        border: `1px solid ${st.border}`,
                         borderRadius: "6px", padding: "3px 9px",
                     }}>
                         {STATUS_LABELS[q.status] || q.status}

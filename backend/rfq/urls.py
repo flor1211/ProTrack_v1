@@ -21,7 +21,7 @@ from .views import (
     rfq_details,
     submit_quotation,
     my_quotations,
-    quotation_details,
+    supplier_quotation_details,
 
     close_rfq,
 
@@ -74,7 +74,7 @@ urlpatterns = [
 
     # Supplier Quotations
     path('supplier/quotations/', my_quotations),
-    path('supplier/quotations/<uuid:quotation_id>/', quotation_details),
+    path('supplier/quotations/<uuid:quotation_id>/', supplier_quotation_details),
 
     # Procurement and BAC Evaluation
     path('<uuid:rfq_id>/close/', close_rfq),

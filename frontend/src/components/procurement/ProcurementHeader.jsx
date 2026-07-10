@@ -1,8 +1,5 @@
-import { getUser } from "../../utils/auth";
 
-const ProcurementHeader = () => {
-
-    const user = getUser();
+const ProcurementHeader = ({ user }) => {
 
     return (
 
@@ -12,19 +9,9 @@ const ProcurementHeader = () => {
 
             <div>
 
-                <h5 className="mb-0">
-
-                    Procurement Portal
-
-                </h5>
-
-            </div>
-
-            <div>
-
                 <span className="fw-semibold">
 
-                    {user?.username}
+                    {user?.first_name}
 
                 </span>
 

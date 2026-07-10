@@ -915,7 +915,7 @@ def my_quotations(request):
 
 @api_view(['GET'])
 @permission_classes([IsSupplier])
-def quotation_details(request, quotation_id):
+def supplier_quotation_details(request, quotation_id):
 
     try:
 
@@ -1583,6 +1583,7 @@ def awarded_rfq_details(request, rfq_id):
                 "evaluation__approved_by",
                 "awarded_supplier",
                 "awarded_quotation",
+                "purchaseorder",
             )
             .prefetch_related(
                 "purchase_request__items",

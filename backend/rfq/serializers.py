@@ -358,7 +358,6 @@ class EvaluationRFQListSerializer(serializers.ModelSerializer):
             "closing_date",
             "status",
             "quotation_count",
-            "summary",
             "recommendation",
         ]
 
@@ -407,6 +406,8 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
 
     award = serializers.SerializerMethodField()
 
+    purchase_order = serializers.SerializerMethodField()
+
     class Meta:
         model = RFQ
         fields = [
@@ -423,6 +424,7 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "quotations",
             "summary",
             "award",
+            "purchase_order"
         ]
 
     def get_purchase_request(self, obj):
@@ -486,6 +488,20 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "approval_remarks": evaluation.approval_remarks,
         }
 
+    def get_purchase_order(self, obj):
+        try:
+            po = obj.purchaseorder
+        except Exception:
+            return {
+                "exists": False
+            }
+
+        return {
+            "exists": True,
+            "id": str(po.id),
+            "po_number": po.po_number,
+            "status": po.status,
+        }
 
 class RecommendSupplierSerializer(serializers.Serializer):
 
