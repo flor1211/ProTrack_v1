@@ -1,4 +1,4 @@
-import ProcurementLayout from "../../layouts/ProcurementLayout";
+import ProcurementLayout from "../../layouts/ProcurementStaffLayout";
 
 const Dashboard = () => {
 

@@ -11,6 +11,7 @@ class PurchaseRequest(models.Model):
         ('APPROVED', 'Approved'),
         ('BAC_REVIEW', 'BAC Review'),
         ('BAC_RECOMMENDED', 'BAC Recommended'),
+        ('BAC_RETURNED', 'BAC Returned'),
         ('REJECTED', 'Rejected')
     ]
 
@@ -135,6 +136,8 @@ class PurchaseRequestItem(models.Model):
 
     item_name = models.CharField(max_length=255)
     
+    specification = models.TextField(blank=True, null=True)
+
     quantity = models.IntegerField()
 
     unit = models.CharField(max_length = 50)

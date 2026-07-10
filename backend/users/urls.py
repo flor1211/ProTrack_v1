@@ -3,6 +3,8 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
+    google_login,
+
     login_view,
     supplier_login_view,
     me_view,
@@ -24,6 +26,8 @@ from .views import (
 urlpatterns = [
 
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+
+    path("google-login/", google_login),
 
     path('login/', login_view),
     path('supplier/login/', supplier_login_view),

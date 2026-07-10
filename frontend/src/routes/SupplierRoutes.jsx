@@ -16,8 +16,9 @@ import Requirements from "../pages/supplier/Requirements";
 import Documents from "../pages/supplier/Documents";
 import DocumentDetails from "../pages/supplier/DocumentDetails";
 
-import RFQInvitations from "../pages/supplier/RFQInvitations";
-import RFQDetails from "../pages/supplier/RFQDetails";
+import RFQList from "../pages/supplier/rfq/pages/RFQList";
+import RFQDetails from "../pages/supplier/rfq/pages/RFQDetails";
+import SubmitQuotation from "../pages/supplier/rfq/pages/SubmitQuotation";
 
 import MyQuotations from "../pages/supplier/MyQuotations";
 import QuotationDetails from "../pages/supplier/QuotationDetails";
@@ -29,7 +30,7 @@ import Accreditation from "../pages/supplier/Accreditation";
 import ViewAccreditation from "../pages/supplier/ViewAccreditation";
 import ViewExpired from "../pages/supplier/ViewExpired";
 
-import PurchaseOrders from "../pages/supplier/PurchaseOrders";
+import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
@@ -64,7 +65,7 @@ const SupplierRoutes = () => {
                 path="password-reset-success"
                 element={<PasswordResetSuccess />}
             />
-                  
+
             <Route
                 path="activate/:token"
                 element={<ActivateAccount />}
@@ -133,7 +134,7 @@ const SupplierRoutes = () => {
                 path="rfqs"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
-                        <RFQInvitations />
+                        <RFQList />
                     </RoleGuard>
                 }
             />
@@ -143,6 +144,16 @@ const SupplierRoutes = () => {
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
                         <RFQDetails />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="rfqs/:rfqId/submit"
+                element={
+                    <RoleGuard allowedRoles={["SUPPLIER"]}>
+                        <SubmitQuotation />
                     </RoleGuard>
                 }
             />
@@ -180,7 +191,7 @@ const SupplierRoutes = () => {
                 element={<NotAwarded />}
             />
 
-                        <Route
+            <Route
                 path="accreditation"
                 element={<Accreditation />}
             />
@@ -196,16 +207,16 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="purchase-orders"
+                path="po"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
-                        <PurchaseOrders />
+                        <PurchaseOrderList />
                     </RoleGuard>
                 }
             />
 
             <Route
-                path="purchase-orders/:poId"
+                path="po/:id"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
                         <PurchaseOrderDetails />

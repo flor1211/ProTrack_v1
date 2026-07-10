@@ -1,316 +1,321 @@
+import "./Sidebar.css"; import { getCurrentUser } from "../../services/authService";
 import { NavLink } from "react-router-dom";
 
 import {
-    FiGrid,
-    FiClipboard,
-    FiFileText,
-    FiShield,
-    FiBarChart2,
-    FiTrendingUp,
-    FiUser,
-    FiUsers,
-    FiPackage,
-    FiLogOut
-} from 'react-icons/fi';
+    FaChartLine,
+    FaClipboardList,
+    FaCalendarAlt,
+    FaFileAlt,
+    FaFileInvoice,
+    FaBoxOpen,
+    FaBuilding,
+    FaShieldAlt,
+    FaChartBar,
+    FaHistory,
+    FaCog,
+    FaGavel,
+    FaAward
+} from "react-icons/fa";
 
-import {
-    FaGear
-} from 'react-icons/fa6';
+const Sidebar = ({ user }) => {
 
-import { BsRobot } from 'react-icons/bs';
+    const isHead = user.role === "PROCUREMENT_HEAD";
+    const isStaff = user.role === "PROCUREMENT_STAFF";
 
-import { getUser } from "../../utils/auth";
 
-import { canManageUsers, canViewAnalytics } from '../../utils/permisions';
+    const menu = [
 
-import { useState } from 'react';
-import { useNavigate } from "react-router-dom";
+        {
+            title: "Main",
+            items: [
+                {
+                    label: "Dashboard",
+                    path: isHead
+                        ? "/head/dashboard"
+                        : "/staff/dashboard",
+                    icon: FaChartLine,
+                },
+            ],
+        },
 
-import LogoutModal from '../auth/LogoutModal';
-import { logout } from '../../utils/auth';
+        {
+            title: "Planning",
+            items: isHead
+                ? [
+                    {
+                        label: "Fiscal Years",
+                        path: "/head/fy",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "Department Budgets",
+                        path: "/head/budgets",
+                        icon: FaClipboardList,
+                    },
+                    {
+                        label: "PPMP",
+                        path: "/head/ppmps",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "APP",
+                        path: "/head/apps",
+                        icon: FaClipboardList,
+                    },
+                ]
+                : [
+                    {
+                        label: "PPMP",
+                        path: "/staff/ppmps",
+                        icon: FaCalendarAlt,
+                    },
+                    {
+                        label: "APP",
+                        path: "/staff/apps",
+                        icon: FaClipboardList,
+                    },
+                ],
+        },
 
-const ProcurementSidebar = () => {
+        {
+            title: "Procurement",
+            items: isHead
+                ? [
+                    {
+                        label: "Purchase Request Approvals",
+                        path: "/head/pr",
+                        icon: FaFileAlt,
+                    },
+                    {
+                        label: "RFQ Management",
+                        path: "/head/rfq",
+                        icon: FaFileInvoice,
+                    },
+                    {
+                        label: "Award Recommendation",
+                        path: "/head/recommendations",
+                        icon: FaGavel,
+                    },
+                    {
+                        label: "Awards",
+                        path: "/head/awarded",
+                        icon: FaAward,
+                    },
+                    {
+                        label: "Purchase Orders",
+                        path: "/head/po",
+                        icon: FaBoxOpen,
+                    },
+                ]
+                : [
+                    {
+                        label: "Purchase Requests",
+                        path: "/staff/pr",
+                        icon: FaFileAlt,
+                    },
+                    // {
+                    //     label: "RFQ Management",
+                    //     path: "/staff/rfq",
+                    //     icon: FaFileInvoice,
+                    // },
+                    // {
+                    //     label: "Purchase Orders",
+                    //     path: "/staff/purchase-orders",
+                    //     icon: FaBoxOpen,
+                    // },
+                ],
+        },
 
-    const user = getUser();
+        {
+            title: "Suppliers",
+            items: isHead
+                ? [
+                    {
+                        label: "Supplier",
+                        path: "/head/suppliers",
+                        icon: FaBuilding,
+                    },
+                ]
+                : [
+                    {
+                        label: "Supplier",
+                        path: "/staff/suppliers",
+                        icon: FaBuilding,
+                    },
+                ],
+        },
 
-    const [showLogout, setShowLogout] = useState(false);
+        {
+            title: "Reports",
+            items: isHead
+                ? [
+                    {
+                        label: "Analytics",
+                        path: "/head/analytics",
+                        icon: FaChartBar,
+                    },
+                    {
+                        label: "Audit Trail",
+                        path: "/head/audit-trail",
+                        icon: FaHistory,
+                    },
+                ]
+                : [
+                    {
+                        label: "Analytics",
+                        path: "/staff/analytics",
+                        icon: FaChartBar,
+                    },
+                ],
 
-    const navigate = useNavigate();
+        },
 
-    const initials = `${user?.first_name?.[0] ?? ""}${user?.last_name?.[0] ?? ""}`;
-    const roleNames = {
+        {
+            title: "System",
+            items: [
+                {
+                    label: "Settings",
+                    path: isHead
+                        ? "/head/settings"
+                        : "/staff/settings",
+                    icon: FaCog,
+                },
+            ],
+        },
 
-        PROCUREMENT_HEAD: "Procurement Head",
-        PROCUREMENT_STAFF: "Procurement Staff"
-
-    };
-    const handleLogout = () => {
-
-        logout();
-        setShowLogout(false);
-        navigate("/login", { replace: true });
-
-    }
+    ];
 
     return (
 
-        <aside
-            className="bg-dark text-white d-flex flex-column"
-            style={{
-                width: 250,
-                minHeight: "100vh"
-            }}
-        >
+        <aside className="sidebar">
 
-            {/* Logo */}
+            <div className="sidebar-logo">
 
-            <div className="p-4 border-bottom border-secondary">
-                <div className="d-flex align-items-center">
+                <div className="logo-icon">
+                    P
+                </div>
 
-                    <div
-                        className="bg-danger rounded me-3 d-flex align-items-center justify-content-center"
-                        style={{
-                            width: 38,
-                            height: 38
-                        }}
-                    >
+                <div>
 
+                    <div className="logo-text">
+                        ProTrack
                     </div>
 
-                    <div>
-
-                        <h5 className="mb-0 fw-bold">
-
-                            BSUProTrack
-
-                        </h5>
-
-                        <small className="text-secondary">
-
-                            Procurement Staff
-
-                        </small>
-
+                    <div className="logo-sub">
+                        Procurement Portal
                     </div>
 
                 </div>
+
             </div>
 
-            {/* Navigation */}
-            <div className="flex-grow-1 px-3">
-
-                <SidebarTitle
-                    title="Overview"
-                />
-
-                <SidebarItem
-                    to="/procurement/dashboard"
-                    icon={<FiGrid />}
-                    label="Dashboard"
-                />
-
-                <SidebarTitle
-                    title="Operations"
-                />
-
-                <SidebarItem
-                    to="/procurement/prs"
-                    icon={<FiClipboard />}
-                    label="PR Management"
-                    badge={6}
-                />
-
-                <SidebarItem
-                    to="/procurement/purchase-orders"
-                    icon={<FiFileText />}
-                    label="Purchase Orders"
-                />
-
-                <SidebarItem
-                    to="/procurement/ppmp"
-                    icon={<FiPackage />}
-                    label="PPMP Review"
-                    badge={2}
-                />
-
-                <SidebarTitle
-                    title="Suppliers"
-                />
-
-                <SidebarItem
-                    to="/procurement/suppliers"
-                    icon={<FiUsers />}
-                    label="Supplier List"
-                />
-
-                <SidebarItem
-                    to="/procurement/pending-documents"
-                    icon={<FiShield />}
-                    label="Documents"
-                    badge={3}
-                />
-
-                <SidebarTitle
-                    title="Intelligence"
-                />
-
-                <SidebarItem
-                    to="/procurement/compliance"
-                    icon={<BsRobot />}
-                    label="AI Compliance"
-                />
+            <div className="sidebar-content">
 
                 {
-                    canViewAnalytics(user) && (
 
-                        <SidebarItem
-                            to="/procurement/analytics"
-                            icon={<FiTrendingUp />}
-                            label="Analytics"
-                        />
+                    menu.map((section) => (
 
-                    )
-                }
+                        <div key={section.title}>
 
-                <SidebarItem
-                    to="/procurement/reports"
-                    icon={<FiBarChart2 />}
-                    label="Reports"
-                />
+                            <div className="nav-section">
 
-                <SidebarTitle
-                    title="Account"
-                />
+                                {section.title}
 
-                <SidebarItem
-                    to="/procurement/profile"
-                    icon={<FiUser />}
-                    label="My Profile"
-                />
+                            </div>
 
-                <SidebarItem
-                    to="/procurement/settings"
-                    icon={<FaGear />}
-                    label="Settings"
-                />
+                            {
 
-            </div>
+                                section.items.map((item) => {
 
-            {/* Footer */}
+                                    const Icon = item.icon;
 
-            <div className="border-top border-secondary p-3">
-                <div className="d-flex align-items-center">
+                                    return (
 
-                    <div
-                        className="rounded-circle bg-danger d-flex align-items-center justify-content-center me-3"
-                        style={{
-                            width: 38,
-                            height: 38
-                        }}
-                    >
-                        {initials}
-                    </div>
+                                        <NavLink
+                                            key={item.path}
+                                            to={item.path}
+                                            className={({ isActive }) =>
+                                                isActive
+                                                    ? "nav-item active"
+                                                    : "nav-item"
+                                            }
+                                        >
 
-                    <div className="flex-grow-1">
+                                            <Icon />
 
-                        <div
-                            className="fw-semibold"
-                        >
-                            {user?.first_name} {user?.last_name}
+                                            <span>
+
+                                                {item.label}
+
+                                            </span>
+
+                                            {
+
+                                                item.badge && (
+
+                                                    <span className="nav-badge">
+
+                                                        {item.badge}
+
+                                                    </span>
+
+                                                )
+
+                                            }
+
+                                        </NavLink>
+
+                                    );
+
+                                })
+
+                            }
+
                         </div>
 
-                        <small>
-                            {roleNames[user.role]}
-                        </small>
+                    ))
+
+                }
+
+            </div>
+
+            <div className="sidebar-footer">
+
+                <div className="sidebar-user">
+
+                    <div className="user-av">
+
+                        {(user?.first_name?.[0] ?? "")}
+                        {(user?.last_name?.[0] ?? "")}
 
                     </div>
 
-                    <button
-                        className="btn btn-link text-light p-0"
-                        onClick={() =>
-                            setShowLogout(true)
-                        }
-                    >
+                    <div className="user-info">
 
-                        <FiLogOut
-                            style={{
-                                cursor: "pointer"
-                            }}
-                        />
+                        <div className="user-name">
 
-                    </button>
+                            {user?.first_name} {user?.last_name}
 
+                        </div>
+
+                        <div className="user-role">
+
+                            {isHead
+                                ? "Procurement Head"
+                                : "Procurement Staff"}
+
+                        </div>
+
+                    </div>
 
                 </div>
-            </div>
 
-            <LogoutModal
-                show={showLogout}
-                onClose={() => setShowLogout(false)}
-                onConfirm={handleLogout}
-            />
+            </div>
 
         </aside>
 
     );
+
 };
 
-const SidebarTitle = ({ title }) => (
-
-    <div
-        className="text-uppercase text-secondary fw-bold small mt-4 mb-2"
-        style={{
-            letterSpacing: 1
-        }}
-    >
-        {title}
-    </div>
-
-);
-
-const SidebarItem = ({
-    to,
-    icon,
-    label,
-    badge
-}) => (
-
-    <NavLink
-        to={to}
-        className={({ isActive }) =>
-            `d-flex align-items-center justify-content-between text-decoration-none px-3 py-2 rounded mb-2 ${isActive
-                ? "bg-danger text-white"
-                : "text-light"
-            }`
-        }
-    >
-
-        <div className="d-flex align-items-center">
-
-            <span className="me-3">
-                {icon}
-            </span>
-
-            <span
-                style={{
-                    fontSize: "14px"
-                }}
-            >
-                {label}
-            </span>
-
-        </div>
-
-        {
-            badge && (
-                <span className="badge rounded-pill bg-danger">
-                    {badge}
-                </span>
-            )
-        }
-
-    </NavLink>
-
-);
-
-export default ProcurementSidebar;
+export default Sidebar;

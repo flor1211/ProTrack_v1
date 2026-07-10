@@ -4,8 +4,14 @@ import { Routes, Route } from 'react-router-dom';
 import RoleGuard from '../components/auth/RoleGuard';
 
 import Dashboard from '../pages/procurement/Dashboard';
-import Suppliers from '../pages/procurement/supplier/Suppliers';
-import SupplierDetails from '../pages/procurement/supplier/SupplierDetails';
+import SubmittedPPMPList from '../pages/procurement-staff/planning/SubmittedPPMPList';
+import PPMPReview from '../pages/procurement-staff/planning/PPMPReview';
+
+import ApprovalPPMPList from '../pages/procurement-head/planning/ReviewedPPMPList';
+import PPMPAprovalDetails from '../pages/procurement-head/planning/PPMPApprovalDetails';
+
+import Suppliers from '../pages/procurement-head/supplier/Suppliers';
+import SupplierDetails from '../pages/procurement-head/supplier/SupplierDetails';
 
 const ProcurementRoutes = () => {
 
@@ -31,6 +37,56 @@ const ProcurementRoutes = () => {
                     </RoleGuard>
                 }
             />
+
+
+            <Route
+                path="ppmps"
+                element={
+                    <RoleGuard
+                        allowedRoles={["PROCUREMENT_STAFF"]}
+                    >
+                        <SubmittedPPMPList />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="ppmps/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["PROCUREMENT_STAFF"]}
+                    >
+                        <PPMPReview />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="ppmps"
+                element={
+                    <RoleGuard
+                        allowedRoles={["PROCUREMENT_HEAD"]}
+                    >
+                        <ApprovalPPMPList />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="ppmps/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["PROCUREMENT_HEAD"]}
+                    >
+                        <PPMPAprovalDetails />
+
+                    </RoleGuard>
+                }
+            />
+
 
 
             <Route

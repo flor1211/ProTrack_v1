@@ -4,8 +4,10 @@ from .models import (
     SupplierProfile,
     SupplierDocumentRequirement,
     SupplierDocument,
-    SupplierPerformance
+    
 )
+
+from purchaseorders.models import SupplierPerformance
 
 class InviteSupplierSerializer(serializers.Serializer):
 

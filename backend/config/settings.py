@@ -20,7 +20,6 @@ load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -33,7 +32,8 @@ DEBUG = os.getenv('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = [
     '.onrender.com',
     'localhost',
-    '127.0.0.1'
+    '127.0.0.1',
+    '192.168.1.3',
 ]
 
 # Application definition
@@ -156,6 +156,13 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-tenant',
 ]
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://protrack_v1.onrender.com"
+]
+
 AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {
@@ -193,3 +200,11 @@ EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL')
+
+GOOGLE_ANDROID_CLIENT_ID = (
+    "834434451336-ehe1cner4jhenpqjcjj8t4nthh425spp.apps.googleusercontent.com"
+)
+
+GOOGLE_WEB_CLIENT_ID = (
+    "834434451336-siigrjbvfoglq6enjeug1ajjrioa7uhi.apps.googleusercontent.com"
+)

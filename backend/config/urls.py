@@ -24,6 +24,7 @@ urlpatterns = [
     path('api/departments/', include('departments.urls')),
     path('api/tenant/', include('tenants.urls')),
     path('api/dashboard/', include('dashboard.urls')),
+    path('api/planning/', include('planning.urls')),
     path('api/planning/ppmps/', include('planning.urls')),
     path('api/procurement/', include('procurement.urls')),
     path('api/rfq/', include('rfq.urls')),
