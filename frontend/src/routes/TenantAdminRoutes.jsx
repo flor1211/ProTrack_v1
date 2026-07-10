@@ -1,3 +1,13 @@
+
+// import Dashboard from "../pages/tenantadmin/Dashboard";
+// import Users from "../pages/tenantadmin/Users";
+// import Departments from "../pages/tenantadmin/Departments";
+// import AuditLogs from "../pages/tenantadmin/AuditLogs";
+// import Notifications from "../pages/tenantadmin/Notifications";
+// import Profile from "../pages/tenantadmin/Profile";
+// import Settings from "../pages/tenantadmin/Settings";
+
+
 import { Navigate } from 'react-router-dom';
 import { Routes, Route } from 'react-router-dom';
 
@@ -16,7 +26,6 @@ import DepartmentBudgetDetails from '../pages/tenantadmin/planning/DepartmentBud
 const TenantAdminRoutes = () => {
 
     return (
-
         <Routes>
 
             <Route
@@ -117,4 +126,3 @@ const TenantAdminRoutes = () => {
 };
 
 export default TenantAdminRoutes;
-

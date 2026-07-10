@@ -133,7 +133,7 @@ const NotAwarded = () => {
                 .na-summary-value { font-weight: 600; margin: 0; color: var(--text); line-height: 1.4; word-break: break-word; }
                 .na-summary-value--amount { font-size: 20px; font-weight: 800; color: var(--maroon); }
                 .na-feedback { font-size: 13px; color: var(--text-soft); line-height: 1.6; margin: 0 0 20px; word-break: break-word; }
-                .na-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+                .na-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; min-height: 36px; }
                 .na-btn:active { transform: translateY(1px); }
                 .na-btn--primary { background: var(--maroon); color: #fff; }
                 .na-btn--primary:hover { background: var(--maroon-dark); }

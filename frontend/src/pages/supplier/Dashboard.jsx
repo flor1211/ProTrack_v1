@@ -12,6 +12,7 @@ import {
     Bell,
     Info,
     ClipboardList,
+    ArrowUpRight,
 } from "lucide-react";
 
 const CRIMSON = "#7a1620";
@@ -19,16 +20,44 @@ const CRIMSON_DARK = "#5c1018";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
-const SUBTLE_BG = "#f6f5f2";
+const SUBTLE_BG = "#ffffff";
 
 const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const summaryCards = [
-    { label: "OPEN RFQS", value: 12, icon: FileText },
-    { label: "CLOSING SOON", value: 5, icon: Clock },
-    { label: "AWARDED RFQS", value: 8, icon: CheckCircle2 },
-    { label: "CLOSED RFQS", value: 3, icon: FolderOpen },
+    {
+        label: "OPEN RFQS",
+        value: "12",
+        icon: FileText,
+        note: "+2 this week",
+        noteColor: MUTED,
+        noteIcon: true,
+    },
+    {
+        label: "CLOSING SOON",
+        value: "5",
+        icon: Clock,
+        note: "Action needed",
+        noteColor: MUTED,
+        noteIcon: false,
+    },
+    {
+        label: "AWARDED RFQS",
+        value: "8",
+        icon: CheckCircle2,
+        note: "This month",
+        noteColor: MUTED,
+        noteIcon: false,
+    },
+    {
+        label: "CLOSED RFQS",
+        value: "3",
+        icon: FolderOpen,
+        note: "No change",
+        noteColor: MUTED,
+        noteIcon: false,
+    },
 ];
 
 const recentRFQs = [
@@ -121,37 +150,43 @@ const styles = {
         marginTop: "28px",
     },
     statCard: {
-        borderRadius: "12px",
+        borderRadius: "10px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
-        padding: "18px 20px",
-        display: "flex",
-        alignItems: "center",
-        gap: "14px",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+        padding: "18px 22px",
     },
-    iconBox: {
-        width: "46px",
-        height: "46px",
-        borderRadius: "10px",
-        backgroundColor: CRIMSON,
+    statCardHeader: {
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
+        gap: "8px",
+        marginBottom: "12px",
+    },
+    statCardLabel: {
+        color: CRIMSON,
+        fontWeight: 700,
+        fontSize: "12px",
+        letterSpacing: "0.4px",
+        textTransform: "uppercase",
+    },
+    statCardBottom: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "10px",
     },
     statValue: {
-        fontSize: "24px",
-        fontWeight: 800,
+        fontSize: "28px",
+        fontWeight: 700,
         color: INK,
         lineHeight: 1.1,
         margin: 0,
     },
-    statLabel: {
-        fontSize: "11px",
-        fontWeight: 700,
-        letterSpacing: "0.04em",
-        color: MUTED,
-        margin: "3px 0 0",
+    statNote: {
+        display: "flex",
+        alignItems: "center",
+        gap: "2px",
+        fontSize: "12px",
+        fontWeight: 600,
     },
 
     /* ---------- Main grid ---------- */
@@ -354,14 +389,18 @@ const Dashboard = () => {
 
                 {/* Summary cards */}
                 <div style={styles.cardGrid}>
-                    {summaryCards.map(({ label, value, icon: Icon }) => (
+                    {summaryCards.map(({ label, value, icon: Icon, note, noteColor, noteIcon }) => (
                         <div key={label} style={styles.statCard}>
-                            <div style={styles.iconBox}>
-                                <Icon size={22} color="#ffffff" strokeWidth={2} />
+                            <div style={styles.statCardHeader}>
+                                <Icon size={18} color={CRIMSON} strokeWidth={2} />
+                                <span style={styles.statCardLabel}>{label}</span>
                             </div>
-                            <div>
+                            <div style={styles.statCardBottom}>
                                 <p style={styles.statValue}>{value}</p>
-                                <p style={styles.statLabel}>{label}</p>
+                                <span style={{ ...styles.statNote, color: noteColor }}>
+                                    {noteIcon && <ArrowUpRight size={13} color={noteColor} />}
+                                    {note}
+                                </span>
                             </div>
                         </div>
                     ))}

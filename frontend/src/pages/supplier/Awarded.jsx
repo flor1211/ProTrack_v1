@@ -166,7 +166,7 @@ const Awarded = () => {
                 .aw-help-box { display: flex; gap: 10px; background: #f9f8f6; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
                 .aw-help-box__icon { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #f0ece8; color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
                 .aw-help-box__text { font-size: 12px; color: var(--text-soft); margin: 0; line-height: 1.5; }
-                .aw-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+                .aw-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; min-height: 36px; }
                 .aw-btn:active { transform: translateY(1px); }
                 .aw-btn--primary { background: var(--maroon); color: #fff; }
                 .aw-btn--primary:hover { background: var(--maroon-dark); }
