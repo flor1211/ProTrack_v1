@@ -270,7 +270,7 @@ const FiscalYearList = () => {
                                                         className="btn btn-sm btn-outline-danger"
                                                         onClick={() =>
                                                             navigate(
-                                                                `/procurement/planning/fiscal-years/${fy.id}`
+                                                                `/head/fy/${fy.id}`
                                                             )
                                                         }
                                                     >

@@ -33,6 +33,149 @@ class FiscalYearSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+class DepartmentBudgetSummarySerializer(serializers.ModelSerializer):
+
+    department = serializers.CharField(
+        source="department.name",
+        read_only=True
+    )
+
+    class Meta:
+
+        model = DepartmentBudget
+
+        fields = [
+
+            "id",
+
+            "department",
+
+            "allocated_budget",
+
+            "committed_budget",
+
+            "utilized_budget",
+
+            "remaining_budget",
+
+            "status"
+
+        ]
+
+
+class FiscalYearDetailsSerializer(serializers.ModelSerializer):
+
+    total_departments = serializers.SerializerMethodField()
+
+    total_allocated_budget = serializers.SerializerMethodField()
+
+    total_committed_budget = serializers.SerializerMethodField()
+
+    total_utilized_budget = serializers.SerializerMethodField()
+
+    total_remaining_budget = serializers.SerializerMethodField()
+
+    department_budgets = serializers.SerializerMethodField()
+
+    class Meta:
+
+        model = FiscalYear
+
+        fields = [
+
+            "id",
+
+            "year",
+
+            "start_date",
+
+            "end_date",
+
+            "is_active",
+
+            "is_closed",
+
+            "total_departments",
+
+            "total_allocated_budget",
+
+            "total_committed_budget",
+
+            "total_utilized_budget",
+
+            "total_remaining_budget",
+
+            "department_budgets"
+
+        ]
+
+    def get_department_budgets(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        ).select_related("department")
+
+        return DepartmentBudgetSummarySerializer(
+            budgets,
+            many=True
+        ).data
+
+    def get_total_departments(self, obj):
+
+        return DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        ).count()
+
+    def get_total_allocated_budget(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        )
+
+        return sum(
+            budget.allocated_budget
+            for budget in budgets
+        )
+
+    def get_total_committed_budget(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        )
+
+        return sum(
+            budget.committed_budget
+            for budget in budgets
+        )
+
+    def get_total_utilized_budget(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        )
+
+        return sum(
+            budget.utilized_budget
+            for budget in budgets
+        )
+
+    def get_total_remaining_budget(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        )
+
+        return sum(
+            budget.remaining_budget
+            for budget in budgets
+        )
+
 
 class CreateFiscalYearSerializer(serializers.ModelSerializer):
 

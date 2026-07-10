@@ -22,6 +22,7 @@ from .models import (
 
 from .serializers import (
     FiscalYearSerializer,
+    FiscalYearDetailsSerializer,
     CreateFiscalYearSerializer,
     DepartmentBudgetSerializer,
     CreateDepartmentBudgetSerializer,
