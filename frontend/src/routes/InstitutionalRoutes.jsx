@@ -4,7 +4,14 @@ import Login from "../pages/auth/Login";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
 
-import ProcurementRoutes from "./ProcurementRoutes";
+import ProcurementHead from "./ProcurementHeadRoutes";
+import ProcurementStaff from "./ProcurementStaffRoutes";
+
+import DepartmentRoutes from "./DepartmentRoutes";
+
+import BACMemberRoutes from "./BACMemberRoutes";
+
+import TenantAdminRoutes from "./TenantAdminRoutes";
 
 const InstitutionalRoutes = () => {
 
@@ -28,8 +35,28 @@ const InstitutionalRoutes = () => {
             />
 
             <Route
-                path="procurement/*"
-                element={<ProcurementRoutes />}
+                path="tenant/*"
+                element={<TenantAdminRoutes />}
+            />
+
+            <Route
+                path="head/*"
+                element={<ProcurementHead />}
+            />
+
+            <Route
+                path="staff/*"
+                element={<ProcurementStaff />}
+            />
+
+            <Route
+                path="bac/*"
+                element={<BACMemberRoutes />}
+            />
+
+            <Route
+                path="department/*"
+                element={<DepartmentRoutes />}
             />
 
         </Routes>

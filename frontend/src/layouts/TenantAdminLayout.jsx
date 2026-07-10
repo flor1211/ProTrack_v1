@@ -41,11 +41,11 @@ const TenantAdminLayout = ({ children }) => {
 
                 <div className="container-fluid p-4">
                     {children}
-                </div>
+                </div >
 
-            </div>
+            </div >
 
-        </div>
+        </div >
     );
 };
 

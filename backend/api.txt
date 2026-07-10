@@ -17,6 +17,8 @@ Authentication APIs
             "user": {
                 "id": "7dabf173-b1a5-48b4-a611-22b386a214c9",
                 "username": "superadmin",
+                "first_name": "Flor",
+                "last_name": "Flor",
                 "email": "admin@protrack.com",
                 "role": "SUPER_ADMIN"
             }
@@ -32,9 +34,37 @@ Authentication APIs
     Response
         {
             'success': True
+            'message': "Verification code sent successfully"
         }
 
-✅3. Reset password
+✅3. Verify OTP
+    Endpoint
+        POST /api/auth/verify-reset-code/
+    Request
+       {
+            "email": "user@example.com",
+            "code": "483921"
+        } 
+    Response
+        {
+            "success": true,
+            "message": "Code verified."
+        } 
+
+✅4. Resend Verification Code
+    Endpoint
+        POST /api/auth/resend-reset-code/
+    Request
+        {
+            "email": "john@example.com"
+        }     
+    Response
+        {
+            "success": true,
+            "message": "Verification code resent successfully."
+        }
+
+3. Reset password - Token based
     Endpoint
         POST /api/auth/reset-password/
     Request
@@ -48,8 +78,23 @@ Authentication APIs
             "message": "Password reset successful"
         }
 
+✅3. Reset password - OTP based
+    Endpoint
+        POST /api/auth/reset-password/
+    Request
+        {
+            "email": "user@example.com",
+            "code": "483921",
+            "password": "newpassword123",
+            "confirm_password": "newpassword123"
+        }
+    Response
+        {
+            "success": true,
+            "message": "Password reset successfully."
+        }
 
-2. Current User
+✅2. Current User
     Endpoint
         GET /api/auth/me/
     Headers
@@ -75,9 +120,6 @@ Authentication APIs
                 "organization_name": "Batangas State University - Lipa"
             }
         }
-
-    
-
 
 ✅ 3. Activate User
     Endpoint
@@ -216,6 +258,9 @@ TENANT ADMIN
             ]
         }
 
+7. Get Department Info
+
+
 7. Dashboard Stats
     Endpoint
         GET /api/auth/users/dashboard/
@@ -288,6 +333,223 @@ TENANT ADMIN
             }
         }
 
+PROCUREMENT HEAD
+
+12. Create Fiscal Year
+    Endpoint
+        POST /api/planning/fiscal-years/create/
+    Headers
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "year": 2027,
+        "start_date": "2027-01-01",
+        "end_date": "2027-12-31",
+        "is_active": true
+    }
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year created successfully.",
+        "data": {
+            "id": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+            "year": 2027,
+            "start_date": "2027-01-01",
+            "end_date": "2027-12-31",
+            "is_active": true,
+            "is_closed": false,
+            "created_at": "2026-07-03T07:09:19.013869Z"
+        }
+    }
+
+13. Get Fiscal Years
+    Endpoint
+        GET /api/planning/fiscal-years/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+                "id": "7cdbdf0c-c2e8-47a2-8d1c-c97d4c4cb1f1",
+                "year": 2027,
+                "start_date": "2027-01-01",
+                "end_date": "2027-12-31",
+                "is_active": true,
+                "is_closed": false
+            },
+            {
+                "id": "12fbbcc5-55b8-47b8-8eb4-f7c2e6ef4f0d",
+                "year": 2026,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31",
+                "is_active": false,
+                "is_closed": true
+            }
+        ]
+    }
+
+13. Fiscal Year Details
+    Endpoint
+        GET /api/planning/fiscal_years/<id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+
+
+14. Update Fiscal Year
+    Endpoint
+       PATCH /api/planning/fiscal-years/<fiscal_year_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+        {
+            "start_date": "2027-01-15",
+            "end_date": "2027-12-31",
+            "is_active": true
+        }
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year updated successfully."
+    }
+
+15. Close Fiscal Year
+    Endpoint
+        PATCH /api/planning/fiscal-years/<fiscal_year_id>/close/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "message": "Fiscal Year closed successfully."
+    }
+
+16. Create Department Budget
+    Endpoint
+        POST /api/planning/department-budgets/create/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "department": "1c9e4893-48a4-484b-a242-07f92b180dfe",
+        "fiscal_year": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+        "allocated_budget": 5000000
+    }
+    Response
+    {
+        "success": true,
+        "message": "Department Budget created successfully.",
+        "data": {
+            "id": "9d50d1de-9190-49bc-84c9-56eae8a33c40",
+            "department": "1c9e4893-48a4-484b-a242-07f92b180dfe",
+            "fiscal_year": {
+            "id": "b0b058e9-f231-4c4f-a035-04c1cbc360c4",
+            "year": 2027,
+            "start_date": "2027-01-01",
+            "end_date": "2027-12-31",
+            "is_active": true,
+            "is_closed": false,
+            "created_at": "2026-07-03T07:09:19.013869Z"
+            },
+            "allocated_budget": "5000000.00",
+            "committed_budget": "0.00",
+            "utilized_budget": "0.00",
+            "remaining_budget": 5000000.0,
+            "status": "DRAFT",
+            "created_at": "2026-07-03T07:18:51.624401Z"
+        }
+    }
+
+17. Get Department budgets
+    Endpoint
+        GET /api/planning/department-budgets/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 2,
+        "data": [
+            {
+                "id": "31c4fd8b-df44-45dd-91b7-fda77e646b13",
+                "department": "College of Informatics and Computing Sciences",
+                "fiscal_year": 2027,
+                "allocated_budget": "5000000.00",
+                "committed_budget": "1250000.00",
+                "utilized_budget": "450000.00",
+                "remaining_budget": "3300000.00",
+                "status": "APPROVED"
+            },
+            {
+                "id": "51dbe67b-ef2d-4b92-bdb4-42044d9ab473",
+                "department": "College of Engineering",
+                "fiscal_year": 2027,
+                "allocated_budget": "7000000.00",
+                "committed_budget": "2500000.00",
+                "utilized_budget": "1200000.00",
+                "remaining_budget": "3300000.00",
+                "status": "APPROVED"
+            }
+        ]
+    }
+
+18. Get Department Budget Details
+    Endpoint
+        GET /api/planning/department-budgets/<budget_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "31c4fd8b-df44-45dd-91b7-fda77e646b13",
+            "department": {
+                "id": "40c7a75d-cc40-4b93-855e-69e37063d385",
+                "name": "College of Informatics and Computing Sciences"
+            },
+            "fiscal_year": {
+                "id": "7cdbdf0c-c2e8-47a2-8d1c-c97d4c4cb1f1",
+                "year": 2027
+            },
+            "allocated_budget": "5000000.00",
+            "committed_budget": "1250000.00",
+            "utilized_budget": "450000.00",
+            "remaining_budget": "3300000.00",
+            "status": "APPROVED",
+            "created_at": "2026-07-03T10:15:00Z"
+        }
+    }
+
+19. Update Department Budget
+    Endpoint
+        PATCH /api/planning/department-budgets/<budget_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "allocated_budget": 5500000
+    }
+    Response
+    {
+        "success": true,
+        "message": "Department budget updated successfully."
+    }
+
+20. Close Department Budget
+    Endpoint
+        PATCH /api/planning/department-budgets/<budget_id>/close/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "message": "Department budget closed successfully."
+    }
+
+
 DEPARTMENT HEAD
 
 12. Create PPMP
@@ -295,10 +557,6 @@ DEPARTMENT HEAD
         POST /api/planning/ppmps/create/
     Header
         Bearer  ACCESS_TOKEN
-    Request
-        {
-            "fiscal_year": 2027
-        }
     Response
         {
             "success": true,
@@ -306,6 +564,7 @@ DEPARTMENT HEAD
                 "id": "49275806-d02d-4240-b902-6b16a86413ef",
                 "items": [],
                 "fiscal_year": 2027,
+                "department_budget": "",
                 "status": "DRAFT",
                 "total_budget": "0.00",
                 "remarks": null,
@@ -376,7 +635,9 @@ DEPARTMENT HEAD
     Response
         {
             "success": true,
-            "status": "APPROVED"
+            "status": "APPROVED",
+            "committed_budget": 250000,
+            "remaining_budget": 750000
         }
 
 PROCUREMENT Staff
@@ -627,13 +888,6 @@ DEPARTMENT HEAD
         Bearer ACCESS_TOKEN
     Request
         {
-            "item_name": "UPS",
-            "quantity": 3,
-            "unit": "Unit",
-            "unit_cost": 8000
-        }
-
-        {
             "ppmp_item_id": "PPMP-ITEM-001",
             "quantity": 10
         }
@@ -675,7 +929,7 @@ DEPARTMENT HEAD
             "status": "UNDER_REVIEW"
         }
 
-26. Approve Purchase Requeset - Procurement Head POV
+26. Approve Purchase Request - Procurement Head POV
     Endpoint
         PATCH /api/procurement/<pr_id>/approve/
     Header
@@ -783,7 +1037,7 @@ DEPARTMENT HEAD
             }
         }
 
-34. Get All RFQ
+34. Get All RFQ - Procurement POV
     Endpoint
         GET /api/rfq/
     Header
@@ -821,6 +1075,53 @@ DEPARTMENT HEAD
                 }
             ]
         }
+
+35. Get RFQ Details - Procurement POV
+    Endpoint
+        GET /api/rfq/<rfq_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "...",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RFQ for PR-2026-00001",
+            "description": "Procurement of ICT Equipment",
+
+            "status": "PUBLISHED",
+
+            "closing_date": "...",
+
+            "published_at": "...",
+
+            "created_at": "...",
+
+            "purchase_request": {
+                "id": "...",
+                "pr_number": "PR-2026-00001",
+                "purpose": "Procurement of ICT Equipment"
+            },
+
+            "summary": {
+                "invited_suppliers": 8,
+                "responded_suppliers": 5,
+                "quotation_count": 5
+            },
+
+            "items": [
+                {
+                    "id": "...",
+                    "item_name": "Laptop",
+                    "quantity": 10,
+                    "unit": "Unit",
+                    "unit_cost": 45000,
+                    "specifications": "Core i7..."
+                }
+            ]
+        }
+    }    
 
 34. Publish RFQ - Procurement Head POV
     Endpoint
@@ -872,7 +1173,46 @@ DEPARTMENT HEAD
             ]
         }
 
-37. Get Suppier RFQs
+37. Get RFQ Supplier Status - Procurement POV
+    Endpoint
+        GET /api/rfq/<rfq_id>/suppliers/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "count": 3,
+            "data": [
+                {
+                    "supplier_id": "...",
+                    "company_name": "CMP Computers Inc.",
+                    "contact_person": "Colleen Perez",
+                    "email": "colleen@cmp.com",
+                    "status": "RESPONDED",
+                    "invited_at": "...",
+                    "viewed_at": "...",
+                    "responded_at": "...",
+                    "declined_at": null,
+                    "has_submitted_quotation": true
+                },
+                {
+                    "supplier_id": "...",
+                    "company_name": "ABC Trading",
+                    "contact_person": "Juan Cruz",
+                    "email": "juan@abc.com",
+                    "status": "VIEWED",
+                    "invited_at": "...",
+                    "viewed_at": "...",
+                    "responded_at": null,
+                    "declined_at": null,
+                    "has_submitted_quotation": false
+                }
+            ]
+        }
+
+    
+
+37. Get Suppier RFQs - Supplier POV
     Endpoint
         GET /api/rfq/my-rfqs/
     Header
@@ -894,6 +1234,69 @@ DEPARTMENT HEAD
         ]
     }
 
+38. Supplier RFQ Detail -  ** ADD REQUIREMENTS AND DOCUMENTS **
+    Endpoint
+        GET /api/rfq/<rfq_id>/details/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "description": "Procurement of ICT Equipment for the Computer Laboratory",
+            "closing_date": "2026-07-06T07:28:31.515549Z",
+            "status": "PUBLISHED",
+            "supplier_status": "VIEWED",
+            "has_submitted": false,
+            "can_submit": true,
+            "items": [
+            {
+                "id": "4863041f-940b-4b3d-a58a-bfa4f0473669",
+                "item_name": "Dell OptiPlex Desktop Computer",
+                "description": "Intel Core i7, 16GB RAM, 512GB SSD, 24-inch Monitor",
+                "quantity": 15,
+                "unit": "Unit",
+                "estimated_unit_cost": 42000.0
+            },
+            {
+                "id": "19428b44-30cd-45ce-ab59-b7cd023a9d34",
+                "item_name": "HP LaserJet Pro Printer",
+                "description": "Wireless Monochrome Laser Printer",
+                "quantity": 3,
+                "unit": "Unit",
+                "estimated_unit_cost": 18000.0
+            },
+            {
+                "id": "0ce29986-c5e5-4b77-ba32-f5d0bfc5f3a9",
+                "item_name": "APC UPS 650VA",
+                "description": "650VA Uninterruptible Power Supply",
+                "quantity": 15,
+                "unit": "Unit",
+                "estimated_unit_cost": 3500.0
+            },
+            {
+                "id": "1e67d20d-9035-440e-83af-784226788c32",
+                "item_name": "Cisco 24-Port Gigabit Switch",
+                "description": "Managed Network Switch",
+                "quantity": 2,
+                "unit": "Unit",
+                "estimated_unit_cost": 28000.0
+            },
+            {
+                "id": "41717170-97e7-4660-8d8b-ea9baa6635b5",
+                "item_name": "Cat6 Network Cable",
+                "description": "305-meter UTP Cable",
+                "quantity": 10,
+                "unit": "Box",
+                "estimated_unit_cost": 6500.0
+            }
+            ]
+        }
+    }
+
 38. Submit Quotation - Supplier POV
     Endpoint
         POST api/rfq/<rfq_id>/submit-quotation/
@@ -901,19 +1304,124 @@ DEPARTMENT HEAD
         Bearer ACCESS_TOKEN
     Request
         {
-            "amount": 450000.00,
-
-            "remarks":
-            "Delivery within 30 days",
-
-            "file_url":
-            "https://supabase-storage-url.pdf"
+            "remarks": "Delivery within 30 calendar days. Prices include delivery and installation.",
+            "file_url": "https://your-supabase-storage-url/quotations/cmp-quotation.pdf",
+            "items": [
+                {
+                    "pr_item_id": "PR_ITEM_UUID_1",
+                    "unit_price": 41500
+                },
+                {
+                    "pr_item_id": "PR_ITEM_UUID_2",
+                    "unit_price": 17500
+                },
+                {
+                    "pr_item_id": "PR_ITEM_UUID_3",
+                    "unit_price": 3400
+                },
+                {
+                    "pr_item_id": "PR_ITEM_UUID_4",
+                    "unit_price": 27500
+                },
+                {
+                    "pr_item_id": "PR_ITEM_UUID_5",
+                    "unit_price": 6200
+                }
+            ]
         }
     Response
         {
             "success": true,
-            "quotation_id": "4a15be6b-e7d3-47c4-8796-aff9b1827b75"
+            "quotation_id": "quotation_uuid"
         }
+
+38. Get My Quotations - Supplier POV
+    Endpoint
+        GET /api/rfq/supplier/quotations/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "count": 1,
+        "data": [
+            {
+            "id": "ff9dd370-8e82-44db-b703-bc924d2e45ea",
+            "rfq_id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001",
+            "total_amount": 1541500.0,
+            "status": "SUBMITTED",
+            "submitted_at": "2026-06-30T05:59:46.378390Z"
+            }
+        ]
+    }
+
+39. Get Quotation Details - Supplier POV
+    Endpoint
+        GET /api/supplier/quotations/<uuid:quotation_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+    {
+        "success": true,
+        "data": {
+            "id": "ff9dd370-8e82-44db-b703-bc924d2e45ea",
+            "rfq": {
+            "id": "6c2b216c-a389-417e-9190-4d3886754207",
+            "rfq_number": "RFQ-2026-00001",
+            "title": "RQF for PR-2026-00001"
+            },
+            "total_amount": 1541500.0,
+            "remarks": "Test pls be okay",
+            "file_url": "https://tobzmgidudfvwjzxurtj.supabase.co/storage/v1/object/public/protrackv2-storage/quotation_dcouments/1782799184861-BSIT%203RD%20YEAR%20OFFICERS.pdf",
+            "status": "SUBMITTED",
+            "submitted_at": "2026-06-30T05:59:46.378390Z",
+            "items": [
+            {
+                "id": "15b56efc-465d-4afd-8e3e-bd20448ae6fc",
+                "item_name": "Dell OptiPlex Desktop Computer",
+                "specifications": "Intel Core i7, 16GB RAM, 512GB SSD, 24-inch Monitor",
+                "quantity": 15.0,
+                "unit": "Unit",
+                "line_total": 675000.0
+            },
+            {
+                "id": "dd50bf46-cffa-4ce1-8a98-32efbab2fb14",
+                "item_name": "HP LaserJet Pro Printer",
+                "specifications": "Wireless Monochrome Laser Printer",
+                "quantity": 3.0,
+                "unit": "Unit",
+                "line_total": 54000.0
+            },
+            {
+                "id": "0a40b7bc-ad4f-43e1-ac35-ba8e3184b092",
+                "item_name": "APC UPS 650VA",
+                "specifications": "650VA Uninterruptible Power Supply",
+                "quantity": 15.0,
+                "unit": "Unit",
+                "line_total": 52500.0
+            },
+            {
+                "id": "3dd2eb14-05ed-45db-b467-cb7cd78c6734",
+                "item_name": "Cisco 24-Port Gigabit Switch",
+                "specifications": "Managed Network Switch",
+                "quantity": 2.0,
+                "unit": "Unit",
+                "line_total": 60000.0
+            },
+            {
+                "id": "27e79713-254b-4dc9-aafa-6b95bb9e16a3",
+                "item_name": "Cat6 Network Cable",
+                "specifications": "305-meter UTP Cable",
+                "quantity": 10.0,
+                "unit": "Box",
+                "line_total": 700000.0
+            }
+            ]
+        }
+    }
+
 
 39. Get All Submitted Quotations - Procurement Head POV
     Endpoint
@@ -921,6 +1429,47 @@ DEPARTMENT HEAD
     Header
         Bearer ACCESS_TOKEN
     Response
+
+40. Get Quotation Details - Procurement
+    Endpoint
+        GET /api/rfq/quotations/<quotation_id>/
+    Header
+        Bearer ACCESS_TOKEN
+    Response
+        {
+            "success": true,
+            "data": {
+                "quotation_id": "...",
+                "rfq": {
+                    "rfq_number": "RFQ-2026-00001",
+                    "title": "Procurement of ICT Equipment"
+                },
+                "supplier": {
+                    "company_name": "CMP Computers Inc.",
+                    "contact_person": "Colleen Perez",
+                    "email": "colleen@cmp.com",
+                    "phone_number": "",
+                    "mobile_number": "09171234567",
+                    "address": "Lipa City",
+                    "verification_status": "VERIFIED"
+                },
+                "remarks": "Delivery within 30 days",
+                "file_url": "https://...",
+                "total_amount": 450000,
+                "status": "SUBMITTED",
+                "submitted_at": "2026-06-30T09:30:00Z",
+                "items": [
+                    {
+                        "item_name": "Laptop",
+                        "specifications": "Core i7, 16GB RAM",
+                        "quantity": 10,
+                        "unit": "Unit",
+                        "unit_price": 45000,
+                        "line_total": 450000
+                    }
+                ]
+            }
+        }
 
 
 BAC MEMBER
@@ -1093,34 +1642,40 @@ PROCUREMENT_HEAD
             "count": 1,
             "data": [
                 {
-                "id": "20480b93-f01b-4f02-8ce8-be875dc9a63e",
-                "po_number": "PO-2026-00001",
-                "amount": "450000.00",
-                "status": "ACCEPTED",
-                "issued_at": "2026-06-02T15:46:09.897738Z",
-                "accepted_at": "2026-06-02T16:06:29.479751Z",
-                "received_at": null,
-                "delivered_at": null,
-                "completed_at": null,
-                "created_at": "2026-06-02T15:39:56.651183Z",
-                "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
-                "rfq": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
-                "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
-                "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
+                    "id": "20480b93-f01b-4f02-8ce8-be875dc9a63e",
+                    "po_number": "PO-2026-00001",
+                    "amount": "450000.00",
+                    "status": "ACCEPTED",
+                    "issued_at": "2026-06-02T15:46:09.897738Z",
+                    "accepted_at": "2026-06-02T16:06:29.479751Z",
+                    "received_at": null,
+                    "delivered_at": null,
+                    "completed_at": null,
+                    "created_at": "2026-06-02T15:39:56.651183Z",
+                    "tenant": "3e942839-5c88-47c4-a458-d61c9d71b70e",
+                    "rfq": "bcfe1ac7-ba90-4f48-84a9-b4b12de769ee",
+                    "supplier": "7e6392a8-75e5-4af0-9b44-d94206ddc77e",
+                    "created_by": "87fdb8ba-6d12-4cdf-bcfd-cb090c1c2ac2"
                 }
             ]
         }
 
-47. Mark Delivered Purchase Order
+47. Mark Delivered Purchase Order - Procurement POV
     Endpoint
         PATCH /api/purchase-orders/{po_id}/deliver/
     Header
         Bearer ACCESS_TOKEN
+    Request
+    {
+        "delivery_receipt_number" : "DR-2027-00001",
+        "delivery_receipt_file"   : "https://tobzmgidudfvwjzxurtj.supabase.co/storage/v1/object/public/protrackv2-storage/supplier_documents/1782719430873-BSIT%203RD%20YEAR%20OFFICERS.pdf"
+    }
     Response
         {
             "success": true,
             "message": "PO marked as delivered"
         }
+
 
 48. Receive Pucharse Order - Department Head POV
     Endpoint
@@ -1133,7 +1688,25 @@ PROCUREMENT_HEAD
             "message": "PO received successfully"
         }
 
-49. Complete Purchase Order
+49. Upload PO Document - Procurement
+    Endpoint
+        POST /api/purchase-orders/<po_id>/documents/upload/
+    Header
+        Bearer ACCESS_TOKEN
+    Request
+    {
+        "file_url": "https://tobzmgidudfvwjzxurtj.supabase.co/storage/v1/object/public/protrackv2-storage/supplier_documents/1782719430873-BSIT%203RD%20YEAR%20OFFICERS.pdf",
+        "document_type": "INSPECTION_REPORT",
+        "remarks": "Verified inspection report"
+    }
+    Response
+        {
+            "success": true,
+            "document_id": "e18bd3cf-22a4-4d97-b186-47d7adf4972d"
+        }
+
+
+50. Complete Purchase Order - Procurement 
     Endpoint
         PATCH /api/purchase-orders/{po_id}/complete/
     Header
@@ -1144,16 +1717,6 @@ PROCUREMENT_HEAD
             "message": "Procurement completed"
         }
 
-50. Upload PO Document
-    Endpoint
-        POST /api/purchase-orders/<po_id>/documents/upload/
-    Header
-        Bearer ACCESS_TOKEN
-    Response
-        {
-            "success": true,
-            "document_id": "e18bd3cf-22a4-4d97-b186-47d7adf4972d"
-        }
 
 
 SUPPLIER
@@ -1298,13 +1861,9 @@ SUPPLIER
         {
             "phone_number": "043-123-4567",
             "mobile_number": "09171234567",
-
             "business_type": "Corporation",
-
             "address": "Lipa City",
-
             "city": "Lipa",
-
             "province": "Batangas"
         } 
     Response
@@ -1427,7 +1986,7 @@ SUPPLIER
 
 ✅ 33. View Document
     Endpoint
-        GET /api/suppliers/documents/me/
+        GET /api/suppliers/documents/<document_id>/
     Header
         Bearer ACCESS_TOKEN
     Response
@@ -1448,7 +2007,7 @@ SUPPLIER
 
 
 
-✅33. Approve Document
+✅33. Approve Document - PROCUREMENT POV
     Endpoint
         PATCH /api/suppliers/documents/<document_id>/approve/
     Header
@@ -1459,7 +2018,7 @@ SUPPLIER
             "message": "Document approved"
         }
 
-✅34. Reject Document
+✅34. Reject Document - PROCUREMENT POV
     Endpoint
         PATCH /api/suppliers/documents/<document_id>/reject/
     Header
@@ -1931,8 +2490,6 @@ ITEM CLASSIFICATION - PROCUREMENT_STAFF
             "findings": [],
             "generated_at": "2026-06-13T15:23:01.204151Z"
         }
-
-
 
 
 #######

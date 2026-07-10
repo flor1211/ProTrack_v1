@@ -1,0 +1,96 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import RoleGuard from "../components/auth/RoleGuard";
+
+import Dashboard from "../pages/procurement-staff/Dashboard";
+
+import PPMPManagementList from "../pages/procurement-staff/planning/PPMPList";
+import PPMPReview from "../pages/procurement-staff/planning/PPMPReview";
+
+import APPList from "../pages/procurement-staff/planning/APPList";
+import APPDetails from "../pages/procurement-staff/planning/APPDetails";
+
+import PRList from '../pages/procurement-staff/procurement/PRList';
+import PRReview from "../pages/procurement-staff/procurement/PRReview";
+
+
+export default function ProcurementStaff() {
+
+    return (
+
+        <Routes>
+
+            <Route
+                index
+                element={<Navigate to="dashboard" replace />}
+            />
+
+            <Route
+                path="dashboard"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <Dashboard />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="ppmps"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <PPMPManagementList />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="ppmps/:id"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <PPMPReview />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="apps"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <APPList />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="apps/:id"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <APPDetails />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="pr"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <PRList />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="pr/:id"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <PRReview />
+                    </RoleGuard>
+                }
+            />
+
+        </Routes>
+
+    );
+
+}

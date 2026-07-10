@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     generate_po,
     get_po,
+    purchase_order_list,
     issue_po,
     accept_po,
     reject_po,
@@ -19,6 +20,7 @@ from .views import (
 urlpatterns = [
 
     path('generate/<uuid:rfq_id>/', generate_po),
+    path('', purchase_order_list),
     path('<uuid:po_id>/', get_po),
     path('<uuid:po_id>/issue/', issue_po),
 
@@ -26,6 +28,7 @@ urlpatterns = [
     path('<uuid:po_id>/reject/', reject_po),
 
     path('my-purchase-orders/', my_purchase_orders),
+    path('my-purchase-orders/<uuid:po_id>/', purchase_order_details),
 
     path('<uuid:po_id>/deliver/', upload_delivery_receipt),
 

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -13,20 +14,81 @@ import {
     BoxArrowRight
 } from "react-bootstrap-icons";
 
-const SupplierSidebar = ({ isOpen = true }) => {
-    const navigate = useNavigate();
-    const [showLogoutModal, setShowLogoutModal] = useState(false);
+import "./Sidebar.css";
+import { NavLink } from "react-router-dom";
+import {
+    FaHome,
+    FaBuilding,
+    FaFileAlt,
+    FaClipboardCheck,
+    FaMoneyBillWave,
+    FaBoxOpen,
+    FaCog,
+} from "react-icons/fa";
 
-    const menuItems = [
-        { name: "Dashboard",       path: "/supplier/dashboard",       icon: <HouseDoor size={17} /> },
-        { name: "Company Profile", path: "/supplier/profile",         icon: <Building size={17} /> },
-        { name: "Requirements",    path: "/supplier/requirements",    icon: <FileEarmarkText size={17} /> },
-        { name: "Documents",       path: "/supplier/documents",       icon: <Folder2Open size={17} /> },
-        { name: "RFQ",             path: "/supplier/rfqs",            icon: <EnvelopeOpen size={17} /> },
-        { name: "My Quotations",   path: "/supplier/quotations",      icon: <ChatSquareQuote size={17} /> },
-        { name: "Purchase Order",  path: "/supplier/purchase-orders", icon: <ClipboardCheck size={17} /> },
-        { name: "Performance",     path: "/supplier/performance",     icon: <GraphUp size={17} /> },
-        { name: "Settings",        path: "/supplier/settings",        icon: <Gear size={17} /> },
+const SupplierSidebar = ({ user }) => {
+
+    const menu = [
+
+        {
+            title: "Main",
+            items: [
+                {
+                    label: "Dashboard",
+                    path: "/supplier/dashboard",
+                    icon: FaHome,
+                },
+            ],
+        },
+
+        {
+            title: "Supplier",
+            items: [
+                {
+                    label: "Company Profile",
+                    path: "/supplier/profile",
+                    icon: FaBuilding,
+                },
+                {
+                    label: "Accreditation",
+                    path: "/supplier/requirements",
+                    icon: FaFileAlt,
+                },
+            ],
+        },
+
+        {
+            title: "Procurement",
+            items: [
+                {
+                    label: "RFQ Invitations",
+                    path: "/supplier/rfqs",
+                    icon: FaClipboardCheck,
+                },
+                {
+                    label: "My Quotations",
+                    path: "/supplier/quotations",
+                    icon: FaMoneyBillWave,
+                },
+                {
+                    label: "Purchase Orders",
+                    path: "/supplier/po",
+                    icon: FaBoxOpen,
+                },
+            ],
+        },
+
+        {
+            title: "System",
+            items: [
+                {
+                    label: "Settings",
+                    path: "/supplier/settings",
+                    icon: FaCog,
+                },
+            ],
+        },
+
     ];
 
     const confirmLogout = () => {
@@ -120,12 +182,13 @@ const SupplierSidebar = ({ isOpen = true }) => {
             )}
         </>
     );
+
 };
 
-const MAROON  = "#3D0000";
+const MAROON = "#3D0000";
 const MAROON2 = "#5a0a0a";
-const ACTIVE  = "#7a1515";
-const TEXT    = "#f0e6e6";
+const ACTIVE = "#7a1515";
+const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {
