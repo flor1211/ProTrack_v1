@@ -23,6 +23,23 @@ from .views import (
     my_quotations,
     quotation_details,
 
+    close_rfq,
+
+    evaluation_rfq_list,
+    evaluation_rfq_details,
+    quotation_details,
+    rfq_comparison,
+    recommend_supplier,
+
+    procurement_head_recommendations,
+    procurement_head_recommendation_details,
+
+    approve_recommendation,
+
+    awarded_rfqs,
+    awarded_rfq_details,
+
+
     rfq_quotations,
     quotation_details_procurement,
     recommend_quotation,
@@ -60,6 +77,23 @@ urlpatterns = [
     path('supplier/quotations/<uuid:quotation_id>/', quotation_details),
 
     # Procurement and BAC Evaluation
+    path('<uuid:rfq_id>/close/', close_rfq),
+
+    path('evaluation/', evaluation_rfq_list),
+    path('evaluation/<uuid:rfq_id>/', evaluation_rfq_details),
+    path('evaluation/quotation/<uuid:quotation_id>/', quotation_details),
+    path('evaluation/<uuid:rfq_id>/comparison/', rfq_comparison),
+
+    path('evaluation/<uuid:rfq_id>/recommend/', recommend_supplier ),
+
+    path('recommendations/', procurement_head_recommendations),
+    path('recommendations/<uuid:rfq_id>/', procurement_head_recommendation_details),
+
+    path('<uuid:rfq_id>/approve/', approve_recommendation),
+
+    path('awarded/', awarded_rfqs),
+    path('awarded/<uuid:rfq_id>/', awarded_rfq_details),
+
     path('<uuid:rfq_id>/quotations/', rfq_quotations),
     path('quotations/<uuid:quotation_id>/', quotation_details_procurement),
     path('quotations/<uuid:quotation_id>/recommend/', recommend_quotation),

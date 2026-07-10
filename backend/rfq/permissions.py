@@ -31,7 +31,8 @@ class CanManageRFQ(BasePermission):
             request.user.is_authenticated
             and request.user.role in [
                 'PROCUREMENT_HEAD',
-                'PROCUREMENT_STAFF'
+                'PROCUREMENT_STAFF',
+                'BAC_MEMBER'
             ]
         )
 

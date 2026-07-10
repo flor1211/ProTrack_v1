@@ -6,6 +6,7 @@ from .models import (
     RFQ,
     RFQSupplier,
     Quotation,
+    QuotationItem
 )
 
 from procurement.models import (
@@ -107,6 +108,103 @@ class RFQQuotationSerializer(serializers.ModelSerializer):
             "submitted_at"
         ]
 
+class QuotationItemSerializer(serializers.ModelSerializer):
+
+    line_total = serializers.SerializerMethodField()
+
+    class Meta:
+        model = QuotationItem
+        fields = [
+            "id",
+            "item_name",
+            "specifications",
+            "quantity",
+            "unit",
+            "unit_price",
+            "line_total",
+        ]
+
+    def get_line_total(self, obj):
+        return obj.line_total
+
+class QuotationDetailsSerializer(serializers.ModelSerializer):
+
+    company_name = serializers.CharField(
+        source="supplier.company_name"
+    )
+
+    contact_person = serializers.CharField(
+        source="supplier.contact_person"
+    )
+
+    email = serializers.EmailField(
+        source="supplier.email"
+    )
+
+    items = QuotationItemSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = Quotation
+        fields = [
+            "id",
+            "company_name",
+            "contact_person",
+            "email",
+            "remarks",
+            "status",
+            "submitted_at",
+            "total_amount",
+            "file_url",
+            "items",
+        ]
+
+class SupplierComparisonSerializer(serializers.ModelSerializer):
+
+    supplier_id = serializers.CharField(source="supplier.id")
+
+    company_name = serializers.CharField(
+        source="supplier.company_name"
+    )
+
+    items = QuotationItemSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+
+        model = Quotation
+
+        fields = [
+            "id",
+            "supplier_id",
+            "company_name",
+            "total_amount",
+            "status",
+            "items",
+        ]
+
+class RFQComparisonSerializer(serializers.ModelSerializer):
+
+    quotations = SupplierComparisonSerializer(
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+
+        model = RFQ
+
+        fields = [
+            "id",
+            "rfq_number",
+            "title",
+            "quotations",
+        ]
+
 class RFQSupplierStatusSerializer(serializers.ModelSerializer):
 
     quotation_id = serializers.SerializerMethodField()
@@ -174,8 +272,6 @@ class AvailablePurchaseRequestSerializer(serializers.ModelSerializer):
 
 
 
-
-
 class InviteSuppliersSerializer(serializers.Serializer):
 
     supplier_ids = serializers.ListField(
@@ -221,7 +317,6 @@ class SubmitQuotationItemSerializer(serializers.Serializer):
         min_value = 0.01
     )
 
-
 class SubmitQuotationSerializer(serializers.Serializer):
 
     remarks = serializers.CharField(
@@ -232,6 +327,279 @@ class SubmitQuotationSerializer(serializers.Serializer):
     file_url = serializers.URLField()
 
     items = SubmitQuotationItemSerializer(many=True, min_length = 1)
+
+
+
+
+
+
+class EvaluationRFQListSerializer(serializers.ModelSerializer):
+
+    pr_number = serializers.CharField(
+        source="purchase_request.pr_number"
+    )
+
+    department_name = serializers.CharField(
+        source="purchase_request.department.name"
+    )
+
+    quotation_count = serializers.SerializerMethodField()
+
+    recommendation = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RFQ
+        fields = [
+            "id",
+            "rfq_number",
+            "title",
+            "pr_number",
+            "department_name",
+            "closing_date",
+            "status",
+            "quotation_count",
+            "summary",
+            "recommendation",
+        ]
+
+    def get_quotation_count(self, obj):
+        return obj.quotations.count()
+    
+    def get_recommendation(self, obj):
+
+        evaluation = getattr(obj, "evaluation", None)
+
+        if not evaluation:
+            return None
+
+        quotation = evaluation.recommended_quotation
+
+        if not quotation:
+            return None
+
+        return {
+            "quotation_id": str(quotation.id),
+            "supplier_id": str(quotation.supplier.id),
+            "company_name": quotation.supplier.company_name,
+            "contact_person": quotation.supplier.contact_person,
+            "email": quotation.supplier.email,
+            "recommended_amount": quotation.total_amount,
+            "recommendation_remarks": evaluation.recommendation_remarks,
+            "evaluation_summary": evaluation.evaluation_summary,
+            "recommended_by": (
+                evaluation.recommended_by.get_full_name()
+                if evaluation.recommended_by
+                else None
+            ),
+            "recommended_at": evaluation.recommended_at,
+            "status": evaluation.status,
+        }
+
+class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
+
+    purchase_request = serializers.SerializerMethodField()
+
+    items = serializers.SerializerMethodField()
+
+    quotations = serializers.SerializerMethodField()
+
+    summary = serializers.SerializerMethodField()
+
+    award = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RFQ
+        fields = [
+            "id",
+            "rfq_number",
+            "title",
+            "description",
+            "status",
+            "closing_date",
+            "published_at",
+            "created_at",
+            "purchase_request",
+            "items",
+            "quotations",
+            "summary",
+            "award",
+        ]
+
+    def get_purchase_request(self, obj):
+
+        pr = obj.purchase_request
+
+        return {
+            "id": str(pr.id),
+            "pr_number": pr.pr_number,
+            "department_name": pr.department.name,
+            "purpose": pr.purpose,
+            "total_amount": pr.total_amount,
+        }
+
+    def get_items(self, obj):
+
+        return RFQItemSerializer(
+            obj.purchase_request.items.all(),
+            many=True
+        ).data
+
+    def get_quotations(self, obj):
+
+        return RFQQuotationSerializer(
+            obj.quotations.all(),
+            many=True
+        ).data
+
+    def get_summary(self, obj):
+
+        return {
+            "quotation_count": obj.quotations.count(),
+            "supplier_count": obj.suppliers.count(),
+        }
+
+    def get_award(self, obj):
+
+        if obj.status != "AWARDED":
+            return None
+
+        evaluation = getattr(obj, "evaluation", None)
+
+        if not evaluation:
+            return None
+
+        quotation = obj.awarded_quotation
+
+        if not quotation:
+            return None
+
+        return {
+            "supplier": quotation.supplier.company_name,
+            "quotation_id": str(quotation.id),
+            "amount": quotation.total_amount,
+            "awarded_at": obj.awarded_at,
+            "approved_by": (
+                evaluation.approved_by.get_full_name()
+                if evaluation.approved_by
+                else None
+            ),
+            "approval_remarks": evaluation.approval_remarks,
+        }
+
+
+class RecommendSupplierSerializer(serializers.Serializer):
+
+    quotation_id = serializers.UUIDField()
+
+    recommendation_remarks = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
+
+
+class ProcurementHeadRecommendationSerializer(serializers.ModelSerializer):
+
+    pr_number = serializers.CharField(
+        source="purchase_request.pr_number",
+        read_only=True
+    )
+
+    department = serializers.CharField(
+        source="purchase_request.department.name",
+        read_only=True
+    )
+
+    recommended_supplier = serializers.SerializerMethodField()
+    recommended_amount = serializers.SerializerMethodField()
+    recommended_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RFQ
+        fields = [
+            "id",
+            "rfq_number",
+            "pr_number",
+            "department",
+            "recommended_supplier",
+            "recommended_amount",
+            "recommended_at",
+            "status",
+        ]
+
+    def get_recommended_supplier(self, obj):
+        evaluation = getattr(obj, "evaluation", None)
+
+        if evaluation and evaluation.recommended_quotation:
+            return evaluation.recommended_quotation.supplier.company_name
+
+        return None
+
+    def get_recommended_amount(self, obj):
+        evaluation = getattr(obj, "evaluation", None)
+
+        if evaluation and evaluation.recommended_quotation:
+            return evaluation.recommended_quotation.total_amount
+
+        return None
+
+    def get_recommended_at(self, obj):
+        evaluation = getattr(obj, "evaluation", None)
+
+        if evaluation:
+            return evaluation.recommended_at
+
+        return None
+    
+
+    
+class ApproveRecommendationSerializer(serializers.Serializer):
+
+    approval_remarks = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=1000,
+    )
+
+
+class AwardedRFQSerializer(serializers.ModelSerializer):
+
+    rfq_number = serializers.CharField(read_only=True)
+
+    pr_number = serializers.CharField(
+        source="purchase_request.pr_number",
+        read_only=True
+    )
+
+    department = serializers.CharField(
+        source="purchase_request.department.name",
+        read_only=True
+    )
+
+    supplier = serializers.CharField(
+        source="awarded_supplier.company_name",
+        read_only=True
+    )
+
+    amount = serializers.DecimalField(
+        source="awarded_amount",
+        max_digits=14,
+        decimal_places=2,
+        read_only=True
+    )
+
+    class Meta:
+        model = RFQ
+        fields = [
+            "id",
+            "rfq_number",
+            "pr_number",
+            "department",
+            "supplier",
+            "amount",
+            "awarded_at",
+            "status",
+        ]
+
 
 
 

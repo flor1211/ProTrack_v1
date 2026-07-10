@@ -18,7 +18,7 @@ from procurement.models import PurchaseRequest
 
 from suppliers.models import SupplierProfile
 
-from .models import RFQ, RFQSupplier, Quotation, QuotationItem
+from .models import RFQ, RFQSupplier, Quotation, QuotationItem, QuotationEvaluation
 
 from .serializers import (
     RFQSerializer,
@@ -33,6 +33,18 @@ from .serializers import (
     SupplierRFQSerializer,
     SubmitQuotationSerializer,
     
+    EvaluationRFQListSerializer,
+    EvaluationRFQDetailsSerializer,
+    RFQComparisonSerializer,
+    RecommendSupplierSerializer,
+
+    ProcurementHeadRecommendationSerializer,
+    
+    ApproveRecommendationSerializer,
+    AwardedRFQSerializer,
+
+    QuotationDetailsSerializer,
+
 )
 
 from .permissions import IsProcurementHead, IsSupplier, IsBACMember, CanManageRFQ
@@ -321,7 +333,7 @@ def close_rfq(request, rfq_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsProcurementHead])
+@permission_classes([CanManageRFQ])
 def list_rfqs(request):
 
     rfqs = RFQ.objects.filter(
@@ -1061,6 +1073,545 @@ def quotation_details_procurement(request, quotation_id):
         }
     })
 
+
+# Action by Procurement Head
+@api_view(["PATCH"])
+@permission_classes([IsProcurementHead])
+def close_rfq(request, rfq_id):
+
+    try:
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant,
+            status="PUBLISHED"
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Published RFQ not found."
+            },
+            status=404
+        )
+    
+    if timezone.now() < rfq.closing_date:
+        return Response(
+            {
+                "success": False,
+                "message": "The RFQ cannot be closed before its closing date."
+            },
+            status=400
+        )
+
+    rfq.status = "CLOSED"
+    rfq.save(update_fields=["status"])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="RFQ",
+        action="CLOSED",
+        record_id=rfq.id,
+        description=f"RFQ {rfq.rfq_number} closed."
+    )
+
+    return Response({
+        "success": True,
+        "message": "RFQ closed successfully."
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsBACMember])
+def evaluation_rfq_list(request):
+
+    rfqs = (
+        RFQ.objects
+        .select_related(
+            "purchase_request",
+            "purchase_request__department"
+        )
+        .filter(
+            tenant=request.user.tenant,
+            status__in=["CLOSED", "RECOMMENDED"]
+        )
+        .order_by("-closing_date")
+    )
+
+    serializer = EvaluationRFQListSerializer(
+        rfqs,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": len(serializer.data),
+        "data": serializer.data,
+    })
+
+@api_view(["GET"])
+@permission_classes([IsBACMember])
+def evaluation_rfq_details(request, rfq_id):
+
+    try:
+
+        rfq = (
+            RFQ.objects
+            .select_related(
+                "purchase_request",
+                "purchase_request__department"
+            )
+            .prefetch_related(
+                "purchase_request__items",
+                "quotations",
+                "suppliers",
+            )
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+                status__in=["CLOSED", "RECOMMENDED"]
+            )
+        )
+
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            },
+            status=404
+        )
+
+    serializer = EvaluationRFQDetailsSerializer(rfq)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
+@api_view(["GET"])
+@permission_classes([CanManageRFQ])
+def quotation_details(request, quotation_id):
+
+    try:
+        quotation = (
+            Quotation.objects
+            .select_related(
+                "supplier",
+                "rfq"
+            )
+            .prefetch_related(
+                "items"
+            )
+            .get(
+                id=quotation_id,
+                rfq__tenant=request.user.tenant
+            )
+        )
+
+    except Quotation.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Quotation not found."
+            },
+            status=404
+        )
+
+    serializer = QuotationDetailsSerializer(quotation)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
+@api_view(["GET"])
+@permission_classes([CanManageRFQ])
+def rfq_comparison(request, rfq_id):
+
+    try:
+
+        rfq = (
+            RFQ.objects
+            .select_related()
+            .prefetch_related(
+                "quotations__supplier",
+                "quotations__items",
+            )
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+            )
+        )
+
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            },
+            status=404
+        )
+
+    serializer = RFQComparisonSerializer(rfq)
+
+    return Response({
+
+        "success": True,
+
+        "data": serializer.data
+
+    })
+
+@api_view(["POST"])
+@permission_classes([IsBACMember])
+def recommend_supplier(request, rfq_id):
+
+    serializer = RecommendSupplierSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    try:
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant,
+            status="CLOSED"
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found."
+            }, status=404
+        )
+
+    try:
+        quotation = Quotation.objects.get(
+            id=serializer.validated_data["quotation_id"],
+            rfq=rfq
+        )
+
+    except Quotation.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Quotation not found."
+            }, status=404
+        )
+
+    with transaction.atomic():
+        
+        evaluation, created = QuotationEvaluation.objects.get_or_create(
+            rfq=rfq,
+            defaults={"tenant": request.user.tenant}
+        )
+
+        evaluation.recommended_quotation = quotation
+        evaluation.recommendation_remarks = serializer.validated_data.get(
+            "recommendation_remarks",
+            ""
+        )
+
+        evaluation.status = "RECOMMENDED"
+        evaluation.recommended_by = request.user
+        evaluation.recommended_at = timezone.now()
+        evaluation.save()
+
+        # Reset all quotations first
+        Quotation.objects.filter(
+            rfq=rfq
+        ).update(
+            status="NOT_RECOMMENDED"
+        )
+
+        # Mark only the selected quotation as recommended
+        quotation.status = "RECOMMENDED"
+        quotation.save(update_fields=["status"])
+
+        # RFQ is now awaiting Procurement Head approval
+        rfq.status = "RECOMMENDED"
+        rfq.save(update_fields=["status"])
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="BAC Evaluation",
+            action="RECOMMENDED",
+            record_id=evaluation.id,
+            description=f"{quotation.supplier.company_name} recommended for RFQ {rfq.rfq_number}"
+        )
+
+        return Response({
+            "success": True,
+            "message": "Supplier successfully recommended."
+        })
+
+
+# Procurement
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def procurement_head_recommendations(request):
+    rfqs = (
+        RFQ.objects.filter(
+            tenant = request.user.tenant,
+            status="RECOMMENDED",
+        )
+        .select_related(
+            "purchase_request",
+            "purchase_request__department",
+            "evaluation",
+            "evaluation__recommended_quotation",
+            "evaluation__recommended_quotation__supplier",
+        )
+        .order_by("-updated_at")
+    )
+
+    print("Request tenant:", request.tenant)
+
+    print(
+        RFQ.objects.filter(status="RECOMMENDED").count()
+    )
+
+    print(
+        RFQ.objects.filter(
+            tenant=request.tenant,
+            status="RECOMMENDED"
+        ).count()
+    )
+
+    serializer = ProcurementHeadRecommendationSerializer(
+        rfqs,
+        many=True
+    )
+
+    return Response ({
+        "success": True,
+        "data": serializer.data
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def procurement_head_recommendation_details(request, rfq_id):
+
+    try:
+
+        rfq = (
+            RFQ.objects
+            .select_related(
+                "purchase_request",
+                "purchase_request__department"
+            )
+            .prefetch_related(
+                "purchase_request__items",
+                "quotations",
+                "suppliers",
+            )
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+                status="RECOMMENDED"
+            )
+        )
+
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Recommendation not found."
+            },
+            status=404
+        )
+
+    serializer = EvaluationRFQDetailsSerializer(rfq)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementHead])
+def approve_recommendation(request, rfq_id):
+
+    serializer = ApproveRecommendationSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    try:
+        rfq = RFQ.objects.select_related(
+            "evaluation",
+            "evaluation__recommended_quotation",
+        ).get(
+            id=rfq_id,
+            tenant=request.user.tenant,
+            status="RECOMMENDED",
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Recommendation not found."
+            }, status=404
+        )
+
+    evaluation = rfq.evaluation
+
+    if evaluation is None:
+        return Response(
+            {
+                "success": False,
+                "message": "Quotation evaluation not found."
+            }, status=400
+        )
+
+    quotation = evaluation.recommended_quotation
+
+    if quotation is None:
+        return Response(
+            {
+                "success": False,
+                "message": "No recommended quotation found."
+            }, status=400
+        )
+    
+    with transaction.atomic():
+
+        # RFQ
+        rfq.status = "AWARDED"
+        rfq.awarded_supplier = quotation.supplier
+        rfq.awarded_quotation = quotation
+        rfq.awarded_amount = quotation.total_amount
+        rfq.awarded_at = timezone.now()
+
+        rfq.save(
+            update_fields=[
+                "status",
+                "awarded_supplier",
+                "awarded_quotation",
+                "awarded_amount",
+                "awarded_at",
+            ]
+        )
+
+        # Evaluation
+        evaluation.status = "APPROVED"
+        evaluation.approved_by = request.user
+        evaluation.approved_at = timezone.now()
+        evaluation.approval_remarks = serializer.validated_data.get(
+            "approval_remarks",
+            ""
+        )
+
+        evaluation.save(
+            update_fields=[
+                "status",
+                "approved_by",
+                "approved_at",
+                "approval_remarks",
+            ]
+        )
+
+        # Quotation
+        quotation.status = "AWARDED"
+
+        quotation.save(
+            update_fields=[
+                "status",
+            ]
+        )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="RFQ",
+        action="AWARDED",
+        description=f"RFQ {rfq.rfq_number} awarded to {quotation.supplier.company_name}",
+    )
+
+    return Response({
+        "success": True,
+        "message": "Recommendation approved successfully."
+    })
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def awarded_rfqs(request):
+
+    rfqs = (
+        RFQ.objects
+        .filter(
+            tenant=request.user.tenant,
+            status="AWARDED",
+        )
+        .select_related(
+            "purchase_request",
+            "purchase_request__department",
+            "awarded_supplier",
+        )
+        .order_by("-awarded_at")
+    )
+
+    serializer = AwardedRFQSerializer(
+        rfqs,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "data": serializer.data,
+    })
+
+@api_view(["GET"])
+@permission_classes([IsProcurementHead])
+def awarded_rfq_details(request, rfq_id):
+
+    try:
+
+        rfq = (
+            RFQ.objects
+            .select_related(
+                "purchase_request",
+                "purchase_request__department",
+                "evaluation",
+                "evaluation__approved_by",
+                "awarded_supplier",
+                "awarded_quotation",
+            )
+            .prefetch_related(
+                "purchase_request__items",
+                "quotations",
+                "suppliers",
+            )
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+                status="AWARDED",
+            )
+        )
+
+    except RFQ.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Awarded RFQ not found."
+            },
+            status=404
+        )
+
+    serializer = EvaluationRFQDetailsSerializer(rfq)
+
+    return Response({
+        "success": True,
+        "data": serializer.data,
+    })
 
 # Action by BAC Member
 @api_view(['PATCH'])
