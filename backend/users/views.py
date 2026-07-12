@@ -21,7 +21,8 @@ from .models import User
 from .serializers import (
     ActivateAccountSerializer,
     ForgotPasswordSerializer,
-    ResetPasswordSerializer
+    ResetPasswordSerializer,
+    ChangePasswordSerializer,
 )
 
 # -- Invite User after Account Creation
@@ -460,6 +461,63 @@ def reset_password(request):
         'success': True,
         'message': 'Password reset successfully'
     })
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def change_password(request):
+    serializer = ChangePasswordSerializer(
+        data=request.data,
+        context={"request": request}
+    )
+
+    if not serializer.is_valid():
+        errors = serializer.errors
+
+        # Handle incorrect current password
+        if "current_password" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["current_password"][0],
+                }, status= 400,
+            )
+
+        # Handle validation errors (weak password, same password, etc.)
+        if "new_password" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["new_password"][0],
+                }, status=400
+            )
+
+        # Handle non-field validation errors
+        if "non_field_errors" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["non_field_errors"][0],
+                }, status=400
+            )
+
+        return Response(
+            {
+                "success": False,
+                "message": "Validation failed.",
+                "errors": errors,
+            }, status=400
+        )
+
+    user = request.user
+    user.set_password(serializer.validated_data["new_password"])
+    user.save()
+
+    return Response(
+        {
+            "success": True,
+            "message": "Password changed successfully.",
+        }, status=200
+    )
 
 
 @api_view(['GET'])

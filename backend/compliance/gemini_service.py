@@ -4,7 +4,9 @@ import google.generativeai as genai
 
 from django.conf import settings
 
-from .services import build_ngpa_context
+from .services import (
+    build_ngpa_context,
+)
 
 from .models import (
     ProcurementCategory,

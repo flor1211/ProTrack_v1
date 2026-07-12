@@ -14,6 +14,7 @@ from .views import (
     dashboard_stats,
     activate_user,
     deactivate_user,
+    change_password,
 
     forgot_password,
     resend_reset_code,
@@ -32,6 +33,7 @@ urlpatterns = [
     path('login/', login_view),
     path('supplier/login/', supplier_login_view),
     path('me/', me_view),
+    path("change-password/", change_password),
     path('activate/', activate_account),
     path('invite/', invite_user),
     path('users/', list_users),

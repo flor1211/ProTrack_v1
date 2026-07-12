@@ -14,7 +14,10 @@ from .views import (
     recommend_method,
     compliance_report,
 
-    pr_compliance_assessment
+    pr_compliance_assessment,
+
+    # Chatbot
+    ai_chat,
     
 )
 
@@ -30,5 +33,9 @@ urlpatterns = [
     path('recommend-method/<uuid:pr_id>/', recommend_method),
     path('report/<uuid:pr_id>/', compliance_report),
 
-    path('pr-assessment/<uuid:pr_id>/', pr_compliance_assessment)
+    path('pr-assessment/<uuid:pr_id>/', pr_compliance_assessment),
+
+
+    # Chatbot
+    path('ai/chat/', ai_chat),
 ]

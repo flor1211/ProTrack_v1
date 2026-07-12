@@ -603,36 +603,36 @@ def update_profile(request):
         'message': 'Profile updated successfully'
     })
 
-@api_view(['PATCH'])
-@permission_classes([IsSupplier])
-def update_profile(request):
+# @api_view(['PATCH'])
+# @permission_classes([IsSupplier])
+# def update_profile(request):
 
-    try:
+#     try:
 
-        profile = SupplierProfile.objects.get(
-            user = request.user
-        )
+#         profile = SupplierProfile.objects.get(
+#             user = request.user
+#         )
 
-    except SupplierProfile.DoesNotExist:
+#     except SupplierProfile.DoesNotExist:
 
-        return Response(
-            {'error': 'Profile not found'}, status = 404
-        )
+#         return Response(
+#             {'error': 'Profile not found'}, status = 404
+#         )
     
-    serializer = SupplierProfileSerializer(
-        profile,
-        data = request.data,
-        partial = True
-    )
+#     serializer = SupplierProfileSerializer(
+#         profile,
+#         data = request.data,
+#         partial = True
+#     )
 
-    serializer.is_valid(raise_exception = True)
+#     serializer.is_valid(raise_exception = True)
 
-    serializer.save()
+#     serializer.save()
 
-    return Response({
-        'success': True,
-        'data': serializer.data
-    })
+#     return Response({
+#         'success': True,
+#         'data': serializer.data
+#     })
 
 
 @api_view(['PATCH'])

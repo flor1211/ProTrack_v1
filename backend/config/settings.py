@@ -189,6 +189,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Integrations
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+GEMINI_CHAT_API_KEY = os.getenv('GEMINI_CHAT_API_KEY')
 RESEND_API_KEY = os.getenv('RESEND_API_KEY')
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'

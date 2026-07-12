@@ -324,7 +324,7 @@ def reject_po(request, po_id):
 
     with transaction.atomic():
 
-        po.status = "CANCELLED"
+        po.status = "REJECTED"
         po.save(update_fields=[
             "status"
         ])

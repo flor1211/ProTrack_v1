@@ -13,7 +13,7 @@ class PurchaseOrder(models.Model):
         ('DELIVERED', 'Delivered'),
         ('RECEIVED', 'Received'),
         ('COMPLETED', 'Completed'),
-        ('CANCELLED', 'Cancelled')
+        ('REJECTED', 'Rejected')
     ]
 
     id = models.UUIDField(
