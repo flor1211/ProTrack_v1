@@ -47,3 +47,17 @@ export const rejectPurchaseOrder = async (poId) => {
     );
     return response.data;
 };
+
+export const startDelivery = async (poId) => {
+    const response = await api.patch(
+        `/purchase-orders/${poId}/start-delivery/`
+    );
+    return response.data;
+}
+
+export const deliverPurchaseOrder = async (poId, data) => {
+    const response = await api.patch(
+        `/purchase-orders/${poId}/deliver/`, data
+    );
+    return response.data;
+};

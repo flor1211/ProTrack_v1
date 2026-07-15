@@ -7,10 +7,17 @@ import PageHeader from "../../components/supplier/SupplierPageHeader";
 import AcceptPOModal from "../../components/supplier/modals/AcceptPOModal";
 import RejectPOModal from "../../components/supplier/modals/RejectPOModal";
 
+import StartDeliveryModal from "../../components/purchaseorders/modals/StartDeliveryModal";
+import DeliverItemsModal from "../../components/purchaseorders/modals/DeliverItemsModal";
+
+import { uploadFile } from "../../services/uploadService";
+
 import {
     getPurchaseOrderDetails,
     acceptPurchaseOrder,
-    rejectPurchaseOrder
+    rejectPurchaseOrder,
+    startDelivery,
+    deliverPurchaseOrder
 
 } from "../../services/purchaseOrderService";
 
@@ -45,7 +52,6 @@ const statusStyles = {
     },
 };
 
-
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -57,10 +63,19 @@ const PurchaseOrderDetails = () => {
     const [showAcceptModal, setShowAcceptModal] = useState(false);
     const [acceptLoading, setAcceptLoading] = useState(false);
 
-
     // Reject flow
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectLoading, setRejectLoading] = useState(false);
+
+    // Start Delivery
+    const [startDeliveryLoading, setStartDeliveryLoading] = useState(false);
+    const [showStartDeliveryModal, setShowStartDeliveryModal] = useState(false);
+
+    // Upload Delivery Receipt
+    const [showDeliverModal, setShowDeliverModal] = useState(false);
+    const [deliverLoading, setDeliverLoading] = useState(false);
+
+
 
     useEffect(() => {
         fetchPurchaseOrder();
@@ -77,7 +92,6 @@ const PurchaseOrderDetails = () => {
             setLoading(false);
         }
     };
-
 
     if (loading) {
         return (
@@ -136,6 +150,53 @@ const PurchaseOrderDetails = () => {
             console.error(error);
         } finally {
             setRejectLoading(false);
+        }
+    };
+
+    const handleStartDelivery = async () => {
+        try {
+            setStartDeliveryLoading(true);
+            const response = await startDelivery(
+                purchaseOrder.id
+            );
+            alert(response.message);
+            setShowStartDeliveryModal(false);
+            await fetchPurchaseOrder();
+        } catch (error) {
+            console.error(error);
+            alert(
+                error.response?.data?.message ??
+                "Unable to start delivery."
+            );
+        } finally {
+            setStartDeliveryLoading(false);
+        }
+    };
+
+    const handleDeliverItems = async ({ referenceNumber, file, remarks }) => {
+        try {
+            setDeliverLoading(true);
+            const fileUrl = await uploadFile(file, "delivery_receipts");
+            await deliverPurchaseOrder(
+                purchaseOrder.id,
+                {
+                    delivery_receipt_number: referenceNumber,
+                    delivery_receipt_url: fileUrl,
+                    remarks,
+                }
+            );
+            alert("Delivery completed successfully.");
+            setShowDeliverModal(false);
+            await fetchPurchaseOrder();
+
+        } catch (error) {
+            console.error(error);
+            alert(
+                error.response?.data?.message ||
+                "Unable to complete delivery."
+            );
+        } finally {
+            setDeliverLoading(false);
         }
     };
 
@@ -355,8 +416,9 @@ const PurchaseOrderDetails = () => {
                                             backgroundColor: "#8B0000",
                                             color: "#fff",
                                         }}
+                                        onClick={() => setShowStartDeliveryModal(true)}
                                     >
-                                        Upload Delivery Receipt
+                                        Start Delivery
                                     </button>
 
                                 </div>
@@ -366,26 +428,49 @@ const PurchaseOrderDetails = () => {
                         </div>
 
                     )}
+                    {purchaseOrder.status === "DELIVERY_IN_PROGRESS" && (
+                        <div className="card shadow-sm mt-4">
+                            <div className="card-body">
+                                <h5 className="fw-bold">
+                                    Delivery In Progress
+                                </h5>
+
+                                <p className="text-muted">
+                                    Your delivery is currently in progress.
+                                    Once the items have been successfully delivered,
+                                    upload the Delivery Receipt to notify the procurement office.
+                                </p>
+
+                                <div className="text-end">
+                                    <button
+                                        className="btn"
+                                        style={{
+                                            backgroundColor: "#8B0000",
+                                            color: "#fff",
+                                        }}
+                                        onClick={() => setShowDeliverModal(true)}
+                                    >
+                                        Deliver Items
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {purchaseOrder.status === "DELIVERED" && (
-
-                        <div className="alert alert-warning mt-4">
-
+                        <div className="alert alert-success mt-4">
                             <h6 className="fw-bold mb-1">
-
-                                Delivery Submitted
-
+                                Delivery Completed
                             </h6>
 
                             <p className="mb-0">
-
-                                Your delivery has been submitted successfully.
-                                Please wait for the department to receive and inspect the items.
-
+                                Your Delivery Receipt has been submitted successfully.
+                                The procurement office and requesting department have been notified.
+                                Please wait for the department to receive and inspect the delivered items.
                             </p>
-
                         </div>
-
                     )}
+
                     {purchaseOrder.status === "RECEIVED" && (
 
                         <div className="alert alert-info mt-4">
@@ -463,6 +548,22 @@ const PurchaseOrderDetails = () => {
                 loading={rejectLoading}
                 onClose={() => setShowRejectModal(false)}
                 onConfirm={handleRejectPO}
+            />
+
+            <StartDeliveryModal
+                show={showStartDeliveryModal}
+                purchaseOrder={purchaseOrder}
+                loading={startDeliveryLoading}
+                onClose={() => setShowStartDeliveryModal(false)}
+                onConfirm={handleStartDelivery}
+            />
+
+            <DeliverItemsModal
+                show={showDeliverModal}
+                purchaseOrder={purchaseOrder}
+                loading={deliverLoading}
+                onClose={() => setShowDeliverModal(false)}
+                onConfirm={handleDeliverItems}
             />
 
         </SupplierLayout>

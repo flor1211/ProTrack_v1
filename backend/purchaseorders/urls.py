@@ -9,7 +9,8 @@ from .views import (
     reject_po,
     my_purchase_orders,
     purchase_order_details,
-    upload_delivery_receipt,
+    start_delivery,
+    deliver_purchase_order,
     receive_po,
     complete_po,
 
@@ -30,7 +31,8 @@ urlpatterns = [
     path('my-purchase-orders/', my_purchase_orders),
     path('my-purchase-orders/<uuid:po_id>/', purchase_order_details),
 
-    path('<uuid:po_id>/deliver/', upload_delivery_receipt),
+    path('<uuid:po_id>/start-delivery/', start_delivery),
+    path('<uuid:po_id>/deliver/', deliver_purchase_order),
 
     path('<uuid:po_id>/receive/', receive_po),
 

@@ -24,7 +24,8 @@ from .serializers import (
     PurchaseOrderDetailsSerializer,
     PurchaseOrderDocumentSerializer,
     UploadPODocumentSerializer,
-    UploadDeliveryReceiptSerializer
+    # UploadDeliveryReceiptSerializer,
+    DeliverPurchaseOrderSerializer,
 )
 
 from .permissions import (
@@ -459,62 +460,138 @@ def purchase_order_details(request, po_id):
         }
     })
 
-@api_view(['PATCH'])
-@permission_classes([IsSupplier])
-def upload_delivery_receipt(request, po_id):
 
-    serializer = UploadDeliveryReceiptSerializer(data=request.data)
+@api_view(["PATCH"])
+@permission_classes([IsSupplier])
+def start_delivery(request, po_id):
+
+    try:
+        po = PurchaseOrder.objects.get(
+            id=po_id,
+            tenant=request.user.tenant,
+            supplier=request.user.supplier_profile,
+        )
+
+    except PurchaseOrder.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Order not found."
+            }, status=404
+        )
+
+    if po.status != "ACCEPTED":
+        return Response(
+            {
+                "success": False,
+                "message": "Only accepted purchase orders can start delivery."
+            }, status=400
+        )
+
+    with transaction.atomic():
+        po.status = "DELIVERY_IN_PROGRESS"
+        po.delivery_started_at = timezone.now()
+        po.save()
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PURCHASE_ORDER",
+            action="DELIVERY_STARTED",
+            record_id=po.id,
+            description=f"Supplier started delivery for {po.po_number}"
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Delivery has been started.",
+            "data": {
+                "status": po.status,
+                "delivery_started_at": po.delivery_started_at,
+            }
+        }
+    )
+
+
+from django.db import transaction
+from django.utils import timezone
+
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+
+@api_view(["PATCH"])
+@permission_classes([IsSupplier])
+def deliver_purchase_order(request, po_id):
+
+    serializer = DeliverPurchaseOrderSerializer(
+        data=request.data
+    )
+
     serializer.is_valid(raise_exception=True)
 
     try:
 
         po = PurchaseOrder.objects.get(
-
-            id = po_id,
-            supplier = request.user.supplier_profile,
-            status = 'ACCEPTED'
-
+            id=po_id,
+            tenant=request.user.tenant,
+            supplier=request.user.supplier_profile
         )
 
     except PurchaseOrder.DoesNotExist:
 
         return Response(
             {
-                'success': False,
-                'message': 'Accepted PO not found'
-            }, status = 404
+                "success": False,
+                "message": "Purchase Order not found."
+            }, status=404
         )
-    
+
+    if po.status != "DELIVERY_IN_PROGRESS":
+        return Response(
+            {
+                "success": False,
+                "message": "Only purchase orders that are currently in delivery can be marked as delivered."
+            }, status=400
+        )
+
     with transaction.atomic():
 
-        po.delivery_receipt_number = serializer.validated_data["delivery_receipt_number"]
-        po.delivery_receipt_file = serializer.validated_data["delivery_receipt_file"]
+
+        delivery_receipt = PurchaseOrderDocument.objects.create(
+            purchase_order=po,
+            document_type="DELIVERY_RECEIPT",
+            reference_number=serializer.validated_data["delivery_receipt_number"],
+            file_url=serializer.validated_data["delivery_receipt_url"],
+            remarks=serializer.validated_data["remarks"],
+            uploaded_by=request.user,
+        )
+
         po.status = "DELIVERED"
         po.delivered_at = timezone.now()
-
-        po.save(update_fields=[
-            "delivery_receipt_number",
-            "delivery_receipt_file",
-            "status",
-            "delivered_at"
-        ])
+        po.save()
 
         create_audit_log(
             tenant=request.user.tenant,
             user=request.user,
-            module='PURCHASE_ORDER',
-            action='UPLOADED_DELIVERY_RECEIPT',
+            module="PURCHASE_ORDER",
+            action="DELIVERED",
             record_id=po.id,
-            description=(
-                f'Delivery receipt uploaded for {po.po_number}'
-            )
+            description=f"Supplier completed delivery for Purchase Order {po.po_number}"
         )
 
-    return Response({
-        'success': True,
-        'message': 'Delivery receipt uploaded',
-        'status': po.status
-    })
+    return Response(
+        {
+            "success": True,
+            "message": "Delivery completed successfully.",
+            "data": {
+                "purchase_order_id": str(po.id),
+                "status": po.status,
+                "delivery_receipt_number": delivery_receipt.reference_number,
+                "delivery_receipt_file": delivery_receipt.file_url,
+                "delivered_at": po.delivered_at,
+            }
+        }
+    )
 
 # @api_view(['PATCH'])
 # @permission_classes([IsProcurementHead])
