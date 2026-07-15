@@ -1,3 +1,110 @@
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so table, inputs,
+   selects, and buttons all render the SAME typeface as PPMPManagementList. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    modalHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: `1px solid ${BORDER}`,
+        padding: "14px 18px",
+    },
+    modalTitle: {
+        margin: 0,
+        fontWeight: 700,
+        color: CRIMSON,
+        fontFamily,
+        fontSize: "17px",
+    },
+    sectionCard: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        marginBottom: "12px",
+        overflow: "hidden",
+    },
+    sectionHeader: {
+        padding: "10px 16px",
+        borderBottom: `1px solid ${BORDER}`,
+        fontWeight: 700,
+        color: CRIMSON,
+        fontFamily,
+        fontSize: "13.5px",
+    },
+    sectionBody: {
+        padding: "14px 16px",
+    },
+    infoLabel: {
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.04em",
+        color: MUTED,
+        textTransform: "uppercase",
+        margin: "0 0 4px 0",
+        fontFamily,
+    },
+    infoValue: {
+        fontSize: "14px",
+        fontWeight: 600,
+        color: INK,
+        margin: 0,
+        fontFamily,
+    },
+    outlineBtn: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "8px",
+        backgroundColor: "#FFFFFF",
+        color: CRIMSON,
+        border: `1px solid ${CRIMSON}`,
+        borderRadius: "8px",
+        padding: "8px 16px",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+        fontFamily,
+        textDecoration: "none",
+    },
+};
+
+/* ---------- Icons ---------- */
+const IconClose = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 6L18 18M18 6L6 18" stroke="#8B0000" strokeWidth="2.3" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconPdf = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="3" width="14" height="18" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M9 12h6M9 15.5h6M9 8.5h3" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+/* ---------- Status badge helper (pastel pill, same pattern as EvaluationDetails) ---------- */
+const quotationStatusBadge = (status) => {
+    switch (status) {
+        case "SUBMITTED":
+            return { label: "Submitted", bg: "#E3F0FF", color: "#1560BD" };
+        case "UNDER_EVALUATION":
+            return { label: "Under Evaluation", bg: "#FFF3CD", color: "#8A6D00" };
+        case "RECOMMENDED":
+            return { label: "Recommended", bg: "#E6F4EA", color: "#1E7E34" };
+        case "AWARDED":
+            return { label: "Awarded", bg: "#E6F4EA", color: "#1E7E34" };
+        case "NOT_RECOMMENDED":
+            return { label: "Not Recommended", bg: "#EAEAEA", color: "#555555" };
+        default:
+            return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
+    }
+};
+
 const ViewQuotationModal = ({
     show,
     onClose,
@@ -21,6 +128,8 @@ const ViewQuotationModal = ({
         });
     };
 
+    const statusBadge = quotationStatusBadge(quotation.status);
+
     return (
         <div
             className="modal fade show d-block"
@@ -28,65 +137,64 @@ const ViewQuotationModal = ({
                 backgroundColor: "rgba(0,0,0,.5)"
             }}
         >
-            <div className="modal-dialog modal-xl modal-dialog-scrollable">
+            <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style={{ maxWidth: "850px" }}>
 
-                <div className="modal-content">
+                <div className="modal-content" style={{ fontFamily }}>
 
-                    <div className="modal-header">
+                    <div
+                        className="modal-header"
+                        style={styles.modalHeader}
+                    >
 
-                        <h5 className="modal-title">
+                        <h5 style={styles.modalTitle}>
                             Quotation Details
                         </h5>
 
                         <button
-                            className="btn-close"
+                            type="button"
                             onClick={onClose}
-                        ></button>
+                            style={{
+                                background: "none",
+                                border: "none",
+                                padding: "6px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                            }}
+                        >
+                            <IconClose />
+                        </button>
 
                     </div>
 
-                    <div className="modal-body">
+                    <div className="modal-body" style={{ backgroundColor: "#FAFAFA" }}>
 
                         {/* Supplier Information */}
 
-                        <div className="card border-0 shadow-sm mb-4">
+                        <div style={styles.sectionCard}>
 
-                            <div className="card-header bg-light fw-semibold">
+                            <div style={styles.sectionHeader}>
                                 Supplier Information
                             </div>
 
-                            <div className="card-body">
+                            <div style={styles.sectionBody}>
 
-                                <div className="row">
+                                <div className="row g-3">
 
                                     <div className="col-md-4">
-                                        <small className="text-muted">
-                                            Company
-                                        </small>
-
-                                        <div className="fw-semibold">
-                                            {quotation.company_name}
-                                        </div>
+                                        <p style={styles.infoLabel}>Company</p>
+                                        <p style={styles.infoValue}>{quotation.company_name}</p>
                                     </div>
 
                                     <div className="col-md-4">
-                                        <small className="text-muted">
-                                            Contact Person
-                                        </small>
-
-                                        <div className="fw-semibold">
-                                            {quotation.contact_person}
-                                        </div>
+                                        <p style={styles.infoLabel}>Contact Person</p>
+                                        <p style={styles.infoValue}>{quotation.contact_person}</p>
                                     </div>
 
                                     <div className="col-md-4">
-                                        <small className="text-muted">
-                                            Email
-                                        </small>
-
-                                        <div className="fw-semibold">
-                                            {quotation.email}
-                                        </div>
+                                        <p style={styles.infoLabel}>Email</p>
+                                        <p style={styles.infoValue}>{quotation.email}</p>
                                     </div>
 
                                 </div>
@@ -97,50 +205,47 @@ const ViewQuotationModal = ({
 
                         {/* Summary */}
 
-                        <div className="card border-0 shadow-sm mb-4">
+                        <div style={styles.sectionCard}>
 
-                            <div className="card-header bg-light fw-semibold">
+                            <div style={styles.sectionHeader}>
                                 Quotation Summary
                             </div>
 
-                            <div className="card-body">
+                            <div style={styles.sectionBody}>
 
-                                <div className="row">
+                                <div className="row g-3">
 
                                     <div className="col-md-3">
-                                        <small className="text-muted">
-                                            Submitted
-                                        </small>
-
-                                        <div className="fw-semibold">
+                                        <p style={styles.infoLabel}>Submitted</p>
+                                        <p style={styles.infoValue}>
                                             {formatDate(
                                                 quotation.submitted_at
                                             )}
-                                        </div>
+                                        </p>
                                     </div>
 
                                     <div className="col-md-3">
-                                        <small className="text-muted">
-                                            Status
-                                        </small>
-
-                                        <div>
-                                            <span className="badge bg-primary">
-                                                {quotation.status}
-                                            </span>
-                                        </div>
+                                        <p style={styles.infoLabel}>Status</p>
+                                        <span
+                                            className="badge rounded-pill px-3 py-2"
+                                            style={{
+                                                backgroundColor: statusBadge.bg,
+                                                color: statusBadge.color,
+                                                fontWeight: 600,
+                                                fontSize: "0.75rem",
+                                            }}
+                                        >
+                                            {statusBadge.label}
+                                        </span>
                                     </div>
 
                                     <div className="col-md-3">
-                                        <small className="text-muted">
-                                            Total Amount
-                                        </small>
-
-                                        <div className="fw-bold text-success">
+                                        <p style={styles.infoLabel}>Total Amount</p>
+                                        <p style={{ ...styles.infoValue, fontWeight: 700, color: CRIMSON, fontSize: "15px" }}>
                                             {formatCurrency(
                                                 quotation.total_amount
                                             )}
-                                        </div>
+                                        </p>
                                     </div>
 
                                 </div>
@@ -151,13 +256,13 @@ const ViewQuotationModal = ({
 
                         {/* Remarks */}
 
-                        <div className="card border-0 shadow-sm mb-4">
+                        <div style={styles.sectionCard}>
 
-                            <div className="card-header bg-light fw-semibold">
+                            <div style={styles.sectionHeader}>
                                 Supplier Remarks
                             </div>
 
-                            <div className="card-body">
+                            <div style={{ ...styles.sectionBody, fontSize: "14px", color: "#3A3A3A", fontFamily }}>
 
                                 {quotation.remarks || "-"}
 
@@ -167,22 +272,21 @@ const ViewQuotationModal = ({
 
                         {/* Document */}
 
-                        <div className="card border-0 shadow-sm mb-4">
+                        <div style={styles.sectionCard}>
 
-                            <div className="card-header bg-light fw-semibold">
+                            <div style={styles.sectionHeader}>
                                 Quotation Document
                             </div>
 
-                            <div className="card-body">
+                            <div style={styles.sectionBody}>
 
                                 <a
                                     href={quotation.file_url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="btn btn-outline-primary"
+                                    style={styles.outlineBtn}
                                 >
-                                    <i className="bi bi-file-earmark-pdf me-2"></i>
-
+                                    <IconPdf />
                                     View Uploaded Quotation
                                 </a>
 
@@ -192,33 +296,29 @@ const ViewQuotationModal = ({
 
                         {/* Items */}
 
-                        <div className="card border-0 shadow-sm">
+                        <div style={{ ...styles.sectionCard, marginBottom: 0 }}>
 
-                            <div className="card-header bg-light fw-semibold">
+                            <div style={styles.sectionHeader}>
                                 Quotation Items
                             </div>
 
                             <div className="table-responsive">
 
-                                <table className="table table-hover align-middle mb-0">
+                                <table className="table align-middle mb-0">
 
-                                    <thead className="table-light">
+                                    <thead>
 
-                                        <tr>
+                                        <tr style={{ backgroundColor: CRIMSON }}>
 
-                                            <th>Item</th>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Item</th>
 
-                                            <th>Quantity</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Quantity</th>
 
-                                            <th>Unit</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit</th>
 
-                                            <th className="text-end">
-                                                Unit Price
-                                            </th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit Price</th>
 
-                                            <th className="text-end">
-                                                Line Total
-                                            </th>
+                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Line Total</th>
 
                                         </tr>
 
@@ -230,11 +330,11 @@ const ViewQuotationModal = ({
 
                                             <tr key={item.id}>
 
-                                                <td>
+                                                <td className="ps-3">
 
-                                                    <strong>
+                                                    <div className="fw-semibold">
                                                         {item.item_name}
-                                                    </strong>
+                                                    </div>
 
                                                     <div className="small text-muted">
                                                         {item.specifications}
@@ -242,21 +342,21 @@ const ViewQuotationModal = ({
 
                                                 </td>
 
-                                                <td>
+                                                <td className="text-center">
                                                     {item.quantity}
                                                 </td>
 
-                                                <td>
+                                                <td className="text-center">
                                                     {item.unit}
                                                 </td>
 
-                                                <td className="text-end">
+                                                <td className="text-center">
                                                     {formatCurrency(
                                                         item.unit_price
                                                     )}
                                                 </td>
 
-                                                <td className="text-end fw-semibold">
+                                                <td className="text-center fw-semibold pe-3">
                                                     {formatCurrency(
                                                         item.line_total
                                                     )}
@@ -273,17 +373,6 @@ const ViewQuotationModal = ({
                             </div>
 
                         </div>
-
-                    </div>
-
-                    <div className="modal-footer">
-
-                        <button
-                            className="btn btn-secondary"
-                            onClick={onClose}
-                        >
-                            Close
-                        </button>
 
                     </div>
 
