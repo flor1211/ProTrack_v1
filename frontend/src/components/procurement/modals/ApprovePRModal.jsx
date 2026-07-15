@@ -1,8 +1,122 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Modal, Button } from "react-bootstrap";
+import { X, CheckCircle2 } from "lucide-react";
 
 import { approvePurchaseRequest } from "../../../services/procurementService";
+
+const CRIMSON = "#7a1620";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e5e7eb";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const styles = {
+    overlay: {
+        position: "fixed",
+        inset: 0,
+        backgroundColor: "rgba(17,17,17,0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 1050,
+        fontFamily,
+    },
+    modal: {
+        width: "480px",
+        maxWidth: "90vw",
+        backgroundColor: "#ffffff",
+        borderRadius: "16px",
+        boxShadow: "0 12px 32px rgba(17,17,17,0.18)",
+        overflow: "hidden",
+    },
+    header: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "20px 24px",
+        borderBottom: `1px solid ${BORDER}`,
+    },
+    title: {
+        fontSize: "20px",
+        fontWeight: 700,
+        color: CRIMSON,
+        margin: 0,
+    },
+    closeBtn: {
+        border: "none",
+        background: "none",
+        cursor: "pointer",
+        color: MUTED,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "4px",
+    },
+    body: {
+        padding: "24px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "20px",
+    },
+    infoBox: {
+        backgroundColor: "#eef7f0",
+        border: "1px solid #bfe3c6",
+        borderRadius: "12px",
+        padding: "16px",
+    },
+    infoTitleRow: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+    },
+    infoTitle: {
+        fontSize: "14.5px",
+        fontWeight: 700,
+        color: "#1e7a34",
+        margin: 0,
+    },
+    infoDesc: {
+        fontSize: "13.5px",
+        color: "#1e7a34",
+        margin: "10px 0 0",
+    },
+    confirmText: {
+        fontSize: "14px",
+        color: INK,
+        margin: 0,
+    },
+    footer: {
+        display: "flex",
+        justifyContent: "flex-end",
+        gap: "12px",
+        padding: "20px 24px",
+        borderTop: `1px solid ${BORDER}`,
+    },
+    cancelBtn: {
+        border: `1px solid ${BORDER}`,
+        borderRadius: "8px",
+        backgroundColor: "#ffffff",
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: INK,
+        cursor: "pointer",
+        fontFamily,
+    },
+    approveBtn: {
+        border: "none",
+        borderRadius: "8px",
+        backgroundColor: CRIMSON,
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+    },
+};
 
 const ApprovePRModal = ({
     show,
@@ -12,6 +126,8 @@ const ApprovePRModal = ({
     const navigate = useNavigate();
 
     const [loading, setLoading] = useState(false);
+
+    if (!show) return null;
 
     const handleApprove = async () => {
         try {
@@ -31,42 +147,89 @@ const ApprovePRModal = ({
     };
 
     return (
-        <Modal show={show} onHide={onHide} centered>
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    Approve Purchase Request
-                </Modal.Title>
-            </Modal.Header>
 
-            <Modal.Body>
-                <p className="mb-0">
-                    Are you sure you want to approve this Purchase Request?
-                </p>
+        <div style={styles.overlay}>
 
-                <small className="text-muted">
-                    Once approved, this Purchase Request will proceed to the BAC
-                    process.
-                </small>
-            </Modal.Body>
+            <div style={styles.modal}>
 
-            <Modal.Footer>
-                <Button
-                    variant="secondary"
-                    onClick={onHide}
-                    disabled={loading}
-                >
-                    Cancel
-                </Button>
+                <div style={styles.header}>
 
-                <Button
-                    variant="success"
-                    onClick={handleApprove}
-                    disabled={loading}
-                >
-                    {loading ? "Approving..." : "Approve Purchase Request"}
-                </Button>
-            </Modal.Footer>
-        </Modal>
+                    <h5 style={styles.title}>
+                        Approve Purchase Request
+                    </h5>
+
+                    <button
+                        type="button"
+                        style={styles.closeBtn}
+                        onClick={onHide}
+                        disabled={loading}
+                    >
+                        <X size={20} />
+                    </button>
+
+                </div>
+
+                <div style={styles.body}>
+
+                    <div style={styles.infoBox}>
+
+                        <div style={styles.infoTitleRow}>
+
+                            <CheckCircle2
+                                size={17}
+                                color="#1e7a34"
+                            />
+
+                            <p style={styles.infoTitle}>
+                                Ready for BAC Process
+                            </p>
+
+                        </div>
+
+                        <p style={styles.infoDesc}>
+                            Once approved, this Purchase Request will proceed to the BAC process.
+                        </p>
+
+                    </div>
+
+                    <p style={styles.confirmText}>
+                        Are you sure you want to approve this Purchase Request?
+                    </p>
+
+                </div>
+
+                <div style={styles.footer}>
+
+                    <button
+                        style={styles.cancelBtn}
+                        onClick={onHide}
+                        disabled={loading}
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        style={{
+                            ...styles.approveBtn,
+                            opacity: loading ? 0.7 : 1,
+                            cursor: loading ? "default" : "pointer",
+                        }}
+                        disabled={loading}
+                        onClick={handleApprove}
+                    >
+                        {
+                            loading
+                                ? "Approving..."
+                                : "Approve Purchase Request"
+                        }
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
     );
 };
 
