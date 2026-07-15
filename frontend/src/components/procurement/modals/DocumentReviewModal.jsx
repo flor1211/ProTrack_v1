@@ -1,24 +1,256 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
-import { getDocumentDetails } from '../../../services/procurementSupplierService'
+import { getDocumentDetails } from "../../../services/procurementSupplierService";
 
-import ApproveDocumentModal from './ApproveDocumentModal'
-import RejectDocumentModal from './RejectDocumentModal'
+import ApproveDocumentModal from "./ApproveDocumentModal";
+import RejectDocumentModal from "./RejectDocumentModal";
 
-const DocumentReviewModal = ({
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5e1018";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
 
-    supplierId,
-    documentId,
-    show,
-    onClose,
-    onUpdated
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-}) => {
+const styles = {
+    overlay: {
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily,
+    },
+    modal: {
+        backgroundColor: "#ffffff",
+        borderRadius: "16px",
+        width: "100%",
+        maxWidth: "960px",
+        margin: "0 16px",
+        padding: "24px",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+        maxHeight: "88vh",
+        display: "flex",
+        flexDirection: "column",
+    },
+    header: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        marginBottom: "20px",
+        flexShrink: 0,
+    },
+    title: {
+        margin: 0,
+        fontSize: "17px",
+        fontWeight: 700,
+        color: CRIMSON,
+    },
+    subtitle: {
+        margin: "4px 0 0",
+        fontSize: "12.5px",
+        color: MUTED,
+    },
+    closeBtn: {
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        color: MUTED,
+        padding: "4px",
+        borderRadius: "6px",
+        display: "flex",
+        flexShrink: 0,
+    },
+    divider: {
+        height: "0.5px",
+        backgroundColor: BORDER,
+        margin: "0 0 18px",
+        flexShrink: 0,
+    },
+    body: {
+        display: "flex",
+        gap: "20px",
+        overflowY: "auto",
+        flex: 1,
+        minHeight: 0,
+    },
+    previewCol: {
+        flex: "1 1 75%",
+        minWidth: 0,
+    },
+    previewFrame: {
+        width: "100%",
+        height: "550px",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        display: "block",
+    },
+    previewImage: {
+        width: "100%",
+        borderRadius: "10px",
+        border: `1px solid ${BORDER}`,
+        display: "block",
+    },
+    detailsCol: {
+        flex: "1 1 25%",
+        minWidth: "220px",
+    },
+    field: {
+        marginBottom: "14px",
+    },
+    label: {
+        display: "block",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.05em",
+        color: MUTED,
+        marginBottom: "6px",
+        textTransform: "uppercase",
+    },
+    value: {
+        fontSize: "14px",
+        color: INK,
+        fontWeight: 600,
+    },
+    statusPill: {
+        display: "inline-block",
+        padding: "4px 12px",
+        borderRadius: "20px",
+        fontSize: "11.5px",
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.3px",
+        backgroundColor: "#fff4da",
+        color: "#b8860b",
+    },
+    remarksBox: {
+        backgroundColor: "#fdf3e7",
+        border: "1px solid #f0dcb8",
+        borderRadius: "8px",
+        padding: "10px 12px",
+        fontSize: "12.5px",
+        color: "#7a5a13",
+        lineHeight: 1.5,
+    },
+    remarksTitle: {
+        fontWeight: 700,
+        marginBottom: "6px",
+        display: "block",
+    },
+    actions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "flex-end",
+        alignItems: "center",
+        marginTop: "18px",
+        flexShrink: 0,
+    },
+    cancelBtn: {
+        minWidth: "110px",
+        height: "40px",
+        borderRadius: "8px",
+        border: `1.5px solid ${CRIMSON}`,
+        backgroundColor: "#ffffff",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: CRIMSON,
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+        textDecoration: "none",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    downloadBtn: {
+        minWidth: "110px",
+        height: "40px",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: CRIMSON,
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+        textDecoration: "none",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    rejectBtn: {
+        minWidth: "110px",
+        height: "40px",
+        borderRadius: "8px",
+        border: "1px solid #C0392B",
+        backgroundColor: "#ffffff",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#C0392B",
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+    approveBtn: {
+        minWidth: "140px",
+        height: "40px",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: CRIMSON,
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+};
 
+const HoverButton = ({ style, variant = "outline", children, type = "button", ...props }) => {
+    const [hover, setHover] = useState(false);
+
+    const hoverStyle =
+        variant === "solid"
+            ? { backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }
+            : { backgroundColor: hover ? "#f4f4f4" : style.backgroundColor, border: style.border };
+
+    return (
+        <button
+            type={type}
+            style={{ ...style, ...hoverStyle }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
+
+const HoverLink = ({ style, children, ...props }) => {
+    const [hover, setHover] = useState(false);
+
+    return (
+        <a
+            style={{ ...style, backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </a>
+    );
+};
+
+const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated }) => {
     const [document, setDocument] = useState(null);
-
     const [showApprove, setShowApprove] = useState(false);
-
     const [showReject, setShowReject] = useState(false);
 
     useEffect(() => {
@@ -28,392 +260,148 @@ const DocumentReviewModal = ({
     }, [show, documentId]);
 
     const loadDocument = async () => {
-
         try {
-
             const response = await getDocumentDetails(supplierId, documentId);
             setDocument(response.data);
-
         } catch (error) {
-
             console.error(error);
-
         }
-
     };
 
-    if (!show) return null
+    if (!show) {
+        return null;
+    }
 
-    if (!document) return null
+    if (!document) {
+        return null;
+    }
 
-    const isPdf = document.file_url.toLowerCase().includes(".pdf")
+    const isPdf = document.file_url.toLowerCase().includes(".pdf");
 
     return (
-
         <>
-
             <div
-                className="modal fade show"
-                style={{
-                    display: "block",
-                    backgroundColor: "rgba(0,0,0,.5)"
-                }}
+                style={styles.overlay}
+                onClick={(e) => e.target === e.currentTarget && onClose()}
             >
-
-                <div className="modal-dialog modal-xl">
-
-                    <div className="modal-content">
-
-                        <div className="modal-header">
-
-                            <div>
-
-                                <h4>
-
-                                    Document Review
-
-                                </h4>
-
-                                <small
-                                    className="text-muted"
-                                >
-
-                                    {
-
-                                        document.requirement_name
-
-                                    }
-
-                                </small>
-
-                            </div>
-
-                            <button
-
-                                className="btn-close"
-
-                                onClick={onClose}
-
-                            />
-
+                <div style={styles.modal}>
+                    <div style={styles.header}>
+                        <div>
+                            <h2 style={styles.title}>Document Review</h2>
+                            <p style={styles.subtitle}>{document.requirement_name}</p>
                         </div>
 
-                        <div className="modal-body">
-
-                            <div className="row">
-
-                                <div className="col-lg-8">
-
-                                    {
-
-                                        isPdf ? (
-
-                                            <iframe
-
-                                                src={
-                                                    document.file_url
-                                                }
-
-                                                style={{
-
-                                                    width: "100%",
-                                                    height: "550px",
-                                                    border: "none"
-
-                                                }}
-
-                                            />
-
-                                        ) : (
-
-                                            <img
-
-                                                src={
-                                                    document.file_url
-                                                }
-
-                                                className="img-fluid"
-
-                                            />
-
-                                        )
-
-                                    }
-
-                                </div>
-
-                                <div className="col-lg-4">
-
-                                    <table className="table">
-
-                                        <tbody>
-
-                                            <tr>
-
-                                                <th>
-
-                                                    Supplier
-
-                                                </th>
-
-                                                <td>
-
-                                                    {
-
-                                                        document.supplier_name
-
-                                                    }
-
-                                                </td>
-
-                                            </tr>
-
-                                            <tr>
-
-                                                <th>
-
-                                                    Requirement
-
-                                                </th>
-
-                                                <td>
-
-                                                    {
-
-                                                        document.requirement_name
-
-                                                    }
-
-                                                </td>
-
-                                            </tr>
-
-                                            <tr>
-
-                                                <th>
-
-                                                    Document #
-
-                                                </th>
-
-                                                <td>
-
-                                                    {
-
-                                                        document.document_number
-
-                                                    }
-
-                                                </td>
-
-                                            </tr>
-
-                                            <tr>
-
-                                                <th>
-
-                                                    Status
-
-                                                </th>
-
-                                                <td>
-
-                                                    {
-
-                                                        document.status
-
-                                                    }
-
-                                                </td>
-
-                                            </tr>
-
-                                            <tr>
-
-                                                <th>
-
-                                                    Uploaded
-
-                                                </th>
-
-                                                <td>
-
-                                                    {
-
-                                                        new Date(
-
-                                                            document.uploaded_at
-
-                                                        ).toLocaleString()
-
-                                                    }
-
-                                                </td>
-
-                                            </tr>
-
-                                        </tbody>
-
-                                    </table>
-
-                                    {
-
-                                        document.remarks && (
-
-                                            <div
-                                                className="alert alert-warning"
-                                            >
-
-                                                <strong>
-
-                                                    Previous Remarks
-
-                                                </strong>
-
-                                                <hr />
-
-                                                {
-
-                                                    document.remarks
-
-                                                }
-
-                                            </div>
-
-                                        )
-
-                                    }
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div className="modal-footer">
-
-                            <button
-
-                                className="btn btn-secondary"
-
-                                onClick={onClose}
-
-                            >
-
-                                Close
-
-                            </button>
-
-                            <a
-
-                                href={
-                                    document.file_url
-                                }
-
-                                target="_blank"
-
-                                rel="noreferrer"
-
-                                className="btn btn-outline-secondary"
-
-                            >
-
-                                Download
-
-                            </a>
-
-                            {
-
-                                document.status === "PENDING" && (
-
-                                    <>
-
-                                        <button
-
-                                            className="btn btn-outline-danger"
-
-                                            onClick={() =>
-                                                setShowReject(true)
-                                            }
-
-                                        >
-
-                                            Reject
-
-                                        </button>
-
-                                        <button
-
-                                            className="btn btn-success"
-
-                                            onClick={() =>
-                                                setShowApprove(true)
-                                            }
-
-                                        >
-
-                                            Approve
-
-                                        </button>
-
-                                    </>
-
-                                )
-
-                            }
-
-                        </div>
-
+                        <button type="button" style={styles.closeBtn} onClick={onClose}>
+                            <X size={18} />
+                        </button>
                     </div>
 
-                </div>
+                    <div style={styles.divider} />
 
+                    <div style={styles.body}>
+                        <div style={styles.previewCol}>
+                            {isPdf ? (
+                                <iframe src={document.file_url} style={styles.previewFrame} title="document-preview" />
+                            ) : (
+                                <img src={document.file_url} style={styles.previewImage} alt="document-preview" />
+                            )}
+                        </div>
+
+                        <div style={styles.detailsCol}>
+                            <div style={styles.field}>
+                                <label style={styles.label}>Supplier</label>
+                                <div style={styles.value}>{document.supplier_name}</div>
+                            </div>
+
+                            <div style={styles.field}>
+                                <label style={styles.label}>Requirement</label>
+                                <div style={styles.value}>{document.requirement_name}</div>
+                            </div>
+
+                            <div style={styles.field}>
+                                <label style={styles.label}>Document #</label>
+                                <div style={styles.value}>{document.document_number}</div>
+                            </div>
+
+                            <div style={styles.field}>
+                                <label style={styles.label}>Status</label>
+                                <span style={styles.statusPill}>{document.status}</span>
+                            </div>
+
+                            <div style={styles.field}>
+                                <label style={styles.label}>Uploaded</label>
+                                <div style={styles.value}>
+                                    {new Date(document.uploaded_at).toLocaleString()}
+                                </div>
+                            </div>
+
+                            {document.remarks ? (
+                                <div style={styles.remarksBox}>
+                                    <span style={styles.remarksTitle}>Previous Remarks</span>
+                                    {document.remarks}
+                                </div>
+                            ) : null}
+                        </div>
+                    </div>
+
+                    <div style={styles.actions}>
+                        <HoverButton style={styles.cancelBtn} variant="outline" onClick={onClose}>
+                            Close
+                        </HoverButton>
+
+                        <HoverLink
+                            href={document.file_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={styles.downloadBtn}
+                        >
+                            Download
+                        </HoverLink>
+
+                        {document.status === "PENDING" ? (
+                            <>
+                                <HoverButton
+                                    style={styles.rejectBtn}
+                                    variant="outline"
+                                    onClick={() => setShowReject(true)}
+                                >
+                                    Reject
+                                </HoverButton>
+
+                                <HoverButton
+                                    style={styles.approveBtn}
+                                    variant="solid"
+                                    onClick={() => setShowApprove(true)}
+                                >
+                                    Approve
+                                </HoverButton>
+                            </>
+                        ) : null}
+                    </div>
+                </div>
             </div>
 
             <ApproveDocumentModal
-
                 show={showApprove}
-
                 document={document}
-
-                onClose={() =>
-                    setShowApprove(false)
-                }
-
+                onClose={() => setShowApprove(false)}
                 onUpdated={() => {
-
                     loadDocument();
-
                     onUpdated();
-
                 }}
-
             />
 
             <RejectDocumentModal
-
                 show={showReject}
-
                 document={document}
-
-                onClose={() =>
-                    setShowReject(false)
-                }
-
+                onClose={() => setShowReject(false)}
                 onUpdated={() => {
-
                     loadDocument();
-
                     onUpdated();
-
                 }}
-
             />
-
         </>
-
     );
-
 };
 
 export default DocumentReviewModal;

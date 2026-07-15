@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+    Building2,
+    Wallet,
+    Clock,
+    CheckCircle2,
+    Pencil,
+    XCircle,
+    ArrowLeft,
+} from "lucide-react";
 
 import TenantAdminLayout from '../../../layouts/TenantAdminLayout';
-import PageHeader from '../../../components/tenantadmin/TenantPageHeader';
 
 import EditFiscalYearModal from '../../../components/tenantadmin/modals/EditFiscalYearModal';
 import CloseFiscalYearModal from '../../../components/tenantadmin/modals/CloseFiscalYearModal';
@@ -12,9 +20,247 @@ import {
     getFiscalYearDetails
 } from "../../../services/planningService";
 
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5c1018";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const statusStyles = {
+    Closed: { bg: "#e5e7eb", color: "#374151" },
+    Active: { bg: "#dcf0e3", color: "#145c30" },
+    Inactive: { bg: "#fef3cd", color: "#7a5c0a" },
+};
+
+const styles = {
+    page: {
+        fontFamily,
+    },
+
+    /* ---------- Top bar (back button + title + actions) ---------- */
+    topBar: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: "24px",
+    },
+    topLeft: {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+    },
+    backBtn: {
+        width: "34px",
+        height: "34px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        flexShrink: 0,
+    },
+    pageTitle: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        margin: 0,
+    },
+    pageSubtitle: {
+        fontSize: "14px",
+        color: MUTED,
+        margin: "6px 0 0",
+    },
+    topActions: {
+        display: "flex",
+        gap: "10px",
+    },
+
+    /* ---------- Buttons ---------- */
+    actionBtn: {
+        border: "none",
+        borderRadius: "8px",
+        backgroundColor: CRIMSON,
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+    },
+    outlineBtn: {
+        border: `1px solid ${CRIMSON}`,
+        borderRadius: "8px",
+        backgroundColor: "#ffffff",
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: CRIMSON,
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+    },
+
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "11.5px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
+    },
+    statValue: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+    },
+    statSubtext: {
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: "6px 0 0",
+    },
+
+    /* ---------- Panel (shared: FY info + table) ---------- */
+    panel: {
+        borderRadius: "14px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        boxShadow: "0 1px 3px rgba(17,17,17,0.04), 0 1px 2px rgba(17,17,17,0.03)",
+        marginTop: "24px",
+    },
+    panelHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: `1px solid ${BORDER}`,
+        padding: "16px 24px",
+    },
+    panelTitle: {
+        fontSize: "16px",
+        fontWeight: 700,
+        color: CRIMSON,
+        margin: 0,
+    },
+    panelBody: {
+        padding: "24px",
+    },
+
+    /* ---------- Fiscal Year Info grid ---------- */
+    infoGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "20px",
+    },
+    infoLabel: {
+        fontSize: "11.5px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: MUTED,
+        margin: "0 0 6px",
+        textTransform: "uppercase",
+    },
+    infoValue: {
+        fontSize: "17px",
+        fontWeight: 700,
+        color: INK,
+        margin: 0,
+    },
+
+    /* ---------- Table ---------- */
+    table: {
+        width: "100%",
+        borderCollapse: "collapse",
+        textAlign: "left",
+    },
+    thRow: {
+        backgroundColor: CRIMSON,
+    },
+    th: {
+        padding: "12px 24px",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: "#ffffff",
+    },
+    td: {
+        padding: "16px 24px",
+        borderBottom: "1px solid #f1efe9",
+        color: "#374151",
+        fontSize: "14px",
+        verticalAlign: "top",
+    },
+    deptLabel: {
+        margin: 0,
+        fontWeight: 700,
+        color: INK,
+        fontSize: "14px",
+    },
+    badge: {
+        display: "inline-block",
+        borderRadius: "10px",
+        padding: "4px 12px",
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.02em",
+        whiteSpace: "nowrap",
+    },
+    emptyState: {
+        textAlign: "center",
+        padding: "48px 0",
+        color: MUTED,
+        fontSize: "14px",
+    },
+};
+
+const StatusBadge = ({ status }) => {
+    const s = statusStyles[status] || { bg: "#dcf0e3", color: "#145c30" };
+    return (
+        <span style={{ ...styles.badge, backgroundColor: s.bg, color: s.color }}>
+            {status}
+        </span>
+    );
+};
+
 const FiscalYearDetails = () => {
 
     const { id } = useParams();
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
     const [fiscalYear, setFiscalYear] = useState(null);
     const [showEditModal, setShowEditModal] = useState(false);
@@ -51,10 +297,25 @@ const FiscalYearDetails = () => {
 
             <TenantAdminLayout>
 
-                <PageHeader
-                    title="Fiscal Year Details"
-                    subtitle="Loading..."
-                />
+                <div style={styles.page}>
+
+                    <div style={styles.topBar}>
+                        <div style={styles.topLeft}>
+                            <button
+                                type="button"
+                                style={styles.backBtn}
+                                onClick={() => navigate("/tenant/fy")}
+                            >
+                                <ArrowLeft size={16} color={CRIMSON} />
+                            </button>
+                            <div>
+                                <h1 style={styles.pageTitle}>Fiscal Year Details</h1>
+                                <p style={styles.pageSubtitle}>Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
 
             </TenantAdminLayout>
 
@@ -66,249 +327,168 @@ const FiscalYearDetails = () => {
 
         <TenantAdminLayout>
 
-            <PageHeader
-                title={`Fiscal Year ${fiscalYear.year}`}
-                subtitle="Manage procurement planning period."
-                actionButton={
-                    <>
+            <div style={styles.page}>
+
+                {/* Top bar */}
+                <div style={styles.topBar}>
+
+                    <div style={styles.topLeft}>
+
+                        <button
+                            type="button"
+                            style={styles.backBtn}
+                            onClick={() => navigate("/tenant/fy")}
+                            aria-label="Back to Fiscal Years"
+                        >
+                            <ArrowLeft size={16} color={CRIMSON} />
+                        </button>
+
+                        <div>
+                            <h1 style={styles.pageTitle}>
+                                Fiscal Year {fiscalYear.year}
+                            </h1>
+                            <p style={styles.pageSubtitle}>
+                                Manage procurement planning period.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div style={styles.topActions}>
+
                         {!fiscalYear.is_closed && (
                             <button
-                                className="btn btn-warning me-2"
+                                style={styles.outlineBtn}
                                 onClick={() => setShowEditModal(true)}
                             >
+                                <Pencil size={13} />
                                 Edit Fiscal Year
                             </button>
                         )}
 
                         {fiscalYear.is_active && (
                             <button
-                                className="btn btn-outline-danger"
+                                style={styles.actionBtn}
                                 onClick={() => setShowCloseModal(true)}
                             >
+                                <XCircle size={13} />
                                 Close Fiscal Year
                             </button>
                         )}
-                    </>
-                }
-            />
-
-            {/* Fiscal Year Information */}
-
-            <div className="card border-0 shadow-sm mb-4">
-
-                <div className="card-header bg-white">
-
-                    <h5 className="mb-0">
-
-                        Fiscal Year Information
-
-                    </h5>
-
-                </div>
-
-                <div className="card-body">
-
-                    <div className="row">
-
-                        <div className="col-md-3">
-
-                            <small className="text-muted">
-
-                                Fiscal Year
-
-                            </small>
-
-                            <h5>
-
-                                {fiscalYear.year}
-
-                            </h5>
-
-                        </div>
-
-                        <div className="col-md-3">
-
-                            <small className="text-muted">
-
-                                Start Date
-
-                            </small>
-
-                            <h5>
-
-                                {new Date(
-                                    fiscalYear.start_date
-                                ).toLocaleDateString()}
-
-                            </h5>
-
-                        </div>
-
-                        <div className="col-md-3">
-
-                            <small className="text-muted">
-
-                                End Date
-
-                            </small>
-
-                            <h5>
-
-                                {new Date(
-                                    fiscalYear.end_date
-                                ).toLocaleDateString()}
-
-                            </h5>
-
-                        </div>
-
-                        <div className="col-md-3">
-
-                            <small className="text-muted">
-
-                                Status
-
-                            </small>
-
-                            <br />
-
-                            {
-
-                                fiscalYear.is_closed ?
-
-                                    <span className="badge bg-secondary">
-
-                                        Closed
-
-                                    </span>
-
-                                    :
-
-                                    fiscalYear.is_active ?
-
-                                        <span className="badge bg-success">
-
-                                            Active
-
-                                        </span>
-
-                                        :
-
-                                        <span className="badge bg-warning text-dark">
-
-                                            Inactive
-
-                                        </span>
-
-                            }
-
-                        </div>
 
                     </div>
 
                 </div>
 
-            </div>
+                {/* KPI cards */}
+                <div style={styles.cardGrid}>
 
-            {/* Summary */}
-
-            <div className="row mb-4">
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3>
-
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Building2 size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>DEPARTMENTS</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
                                 {fiscalYear.total_departments}
-
-                            </h3>
-
-                            <small>
-
-                                Departments
-
-                            </small>
-
+                            </p>
                         </div>
-
+                        <p style={styles.statSubtext}>With budget allocations</p>
                     </div>
 
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3 className="text-primary">
-
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Wallet size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>ALLOCATED BUDGET</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
                                 ₱{Number(
                                     fiscalYear.total_allocated_budget
                                 ).toLocaleString()}
-
-                            </h3>
-
-                            <small>
-
-                                Allocated Budget
-
-                            </small>
-
+                            </p>
                         </div>
-
+                        <p style={styles.statSubtext}>Total planned budget</p>
                     </div>
 
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3 className="text-warning">
-
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Clock size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>COMMITTED BUDGET</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
                                 ₱{Number(
                                     fiscalYear.total_committed_budget
                                 ).toLocaleString()}
-
-                            </h3>
-
-                            <small>
-
-                                Committed Budget
-
-                            </small>
-
+                            </p>
                         </div>
-
+                        <p style={styles.statSubtext}>Already in use</p>
                     </div>
 
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3 className="text-success">
-
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <CheckCircle2 size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>REMAINING BUDGET</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
                                 ₱{Number(
                                     fiscalYear.total_remaining_budget
                                 ).toLocaleString()}
+                            </p>
+                        </div>
+                        <p style={styles.statSubtext}>Available to commit</p>
+                    </div>
 
-                            </h3>
+                </div>
 
-                            <small>
+                {/* Fiscal Year Information */}
+                <div style={styles.panel}>
 
-                                Remaining Budget
+                    <div style={styles.panelHeader}>
+                        <h2 style={styles.panelTitle}>Fiscal Year Information</h2>
+                    </div>
 
-                            </small>
+                    <div style={styles.panelBody}>
+
+                        <div style={styles.infoGrid}>
+
+                            <div>
+                                <p style={styles.infoLabel}>Fiscal Year</p>
+                                <p style={styles.infoValue}>{fiscalYear.year}</p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Start Date</p>
+                                <p style={styles.infoValue}>
+                                    {new Date(
+                                        fiscalYear.start_date
+                                    ).toLocaleDateString()}
+                                </p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>End Date</p>
+                                <p style={styles.infoValue}>
+                                    {new Date(
+                                        fiscalYear.end_date
+                                    ).toLocaleDateString()}
+                                </p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Status</p>
+                                <StatusBadge
+                                    status={
+                                        fiscalYear.is_closed
+                                            ? "Closed"
+                                            : fiscalYear.is_active
+                                                ? "Active"
+                                                : "Inactive"
+                                    }
+                                />
+                            </div>
 
                         </div>
 
@@ -316,97 +496,78 @@ const FiscalYearDetails = () => {
 
                 </div>
 
-            </div>
+                {/* Department Budgets */}
+                <div style={styles.panel}>
 
-            {/* Department Budgets */}
+                    <div style={styles.panelHeader}>
+                        <h2 style={styles.panelTitle}>Department Budget Allocation</h2>
+                    </div>
 
-            <div className="card border-0 shadow-sm">
+                    <div style={{ overflowX: "auto" }}>
 
-                <div className="card-header bg-white">
-
-                    <h5 className="mb-0">
-
-                        Department Budget Allocation
-
-                    </h5>
-
-                </div>
-
-                <div className="card-body">
-
-                    <div className="table-responsive">
-
-                        <table className="table align-middle">
+                        <table style={styles.table}>
 
                             <thead>
-
-                                <tr>
-
-                                    <th>Department</th>
-
-                                    <th>Allocated</th>
-
-                                    <th>Committed</th>
-
-                                    <th>Remaining</th>
-
-                                    <th>Status</th>
-
+                                <tr style={styles.thRow}>
+                                    <th style={styles.th}>DEPARTMENT</th>
+                                    <th style={styles.th}>ALLOCATED</th>
+                                    <th style={styles.th}>COMMITTED</th>
+                                    <th style={styles.th}>REMAINING</th>
+                                    <th style={styles.th}>STATUS</th>
                                 </tr>
-
                             </thead>
 
                             <tbody>
 
                                 {
 
-                                    fiscalYear.department_budgets.map((budget) => (
+                                    fiscalYear.department_budgets.length === 0 ?
 
-                                        <tr key={budget.id}>
+                                        (
+                                            <tr>
+                                                <td colSpan="5" style={styles.emptyState}>
+                                                    No department budgets found.
+                                                </td>
+                                            </tr>
+                                        )
 
-                                            <td>
+                                        :
 
-                                                {budget.department}
+                                        fiscalYear.department_budgets.map((budget) => (
 
-                                            </td>
+                                            <tr key={budget.id}>
 
-                                            <td>
+                                                <td style={styles.td}>
+                                                    <p style={styles.deptLabel}>
+                                                        {budget.department}
+                                                    </p>
+                                                </td>
 
-                                                ₱{Number(
-                                                    budget.allocated_budget
-                                                ).toLocaleString()}
+                                                <td style={styles.td}>
+                                                    ₱{Number(
+                                                        budget.allocated_budget
+                                                    ).toLocaleString()}
+                                                </td>
 
-                                            </td>
+                                                <td style={styles.td}>
+                                                    ₱{Number(
+                                                        budget.committed_budget
+                                                    ).toLocaleString()}
+                                                </td>
 
-                                            <td>
+                                                <td style={styles.td}>
+                                                    ₱{Number(
+                                                        budget.remaining_budget
+                                                    ).toLocaleString()}
+                                                </td>
 
-                                                ₱{Number(
-                                                    budget.committed_budget
-                                                ).toLocaleString()}
+                                                <td style={styles.td}>
+                                                    <StatusBadge status={budget.status} />
+                                                </td>
 
-                                            </td>
+                                            </tr>
 
-                                            <td>
-
-                                                ₱{Number(
-                                                    budget.remaining_budget
-                                                ).toLocaleString()}
-
-                                            </td>
-
-                                            <td>
-
-                                                <span className="badge bg-success">
-
-                                                    {budget.status}
-
-                                                </span>
-
-                                            </td>
-
-                                        </tr>
-
-                                    ))
+                                        ))
 
                                 }
 

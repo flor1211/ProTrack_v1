@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from "react";
+
 const InformationStep = ({
     formData,
     setFormData,
@@ -8,6 +10,37 @@ const InformationStep = ({
         remaining: 0,
     },
 }) => {
+
+    // Measures the real rendered height of the Request Information card so
+    // the Budget Summary card can be locked to match it exactly, without
+    // ever resizing Request Information itself. (Same technique used in
+    // PurchaseRequestDetails.)
+    const requestInfoCardRef = useRef(null);
+
+    const [requestInfoHeight, setRequestInfoHeight] = useState(null);
+
+    useLayoutEffect(() => {
+
+        const measure = () => {
+
+            if (requestInfoCardRef.current) {
+
+                setRequestInfoHeight(
+                    requestInfoCardRef.current.offsetHeight
+                );
+
+            }
+
+        };
+
+        measure();
+
+        window.addEventListener("resize", measure);
+
+        return () => window.removeEventListener("resize", measure);
+
+    }, [formData, approvedApp]);
+
     const handleChange = (e) => {
         setFormData({
             ...formData,
@@ -23,30 +56,145 @@ const InformationStep = ({
         });
     };
 
+    // shared style tokens (matches Purchase Request Details page)
+    const maroon = "#7A1620";
+
+    const cardStyle = {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        overflow: "hidden",
+    };
+
+    const cardHeaderStyle = {
+        padding: "16px 20px",
+        borderBottom: "1px solid #F0F0F0",
+    };
+
+    const cardTitleStyle = {
+        margin: 0,
+        fontWeight: 700,
+        color: maroon,
+        fontSize: "16px",
+    };
+
+    const fieldLabelStyle = {
+        fontSize: "14px",
+        color: "#2B2B2B",
+        fontWeight: 600,
+        display: "block",
+        marginBottom: "10px",
+    };
+
+    const inputStyle = {
+        width: "100%",
+        border: "1px solid #E3E3E3",
+        borderRadius: "8px",
+        padding: "12px 16px",
+        fontSize: "15px",
+        color: "#2B2B2B",
+        fontWeight: 600,
+        backgroundColor: "#FAFAFA",
+        outline: "none",
+        boxSizing: "border-box",
+    };
+
+    const textareaStyle = {
+        width: "100%",
+        border: "1px solid #E3E3E3",
+        borderRadius: "8px",
+        padding: "14px 16px",
+        fontSize: "15px",
+        color: "#3A3A3A",
+        fontWeight: 400,
+        backgroundColor: "#FFFFFF",
+        outline: "none",
+        boxSizing: "border-box",
+        resize: "vertical",
+        minHeight: "230px",
+        fontFamily: "inherit",
+    };
+
+    const budgetLabelStyle = {
+        fontSize: "13px",
+        color: "#7A7A7A",
+        fontWeight: 500,
+        display: "block",
+        marginBottom: "5px",
+    };
+
+    // Matches PurchaseRequestDetails' APP Budget Summary box style exactly:
+    // equal-height, centered content, flex:1 so they split the card evenly.
+    const budgetBoxStyle = {
+        border: "1px solid #F0F0F0",
+        borderRadius: "10px",
+        padding: "8px 12px",
+        flex: 1,
+        minHeight: 0,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+    };
+
+    const remainingColor =
+        Number(budgetSummary.remaining) >= 0 ? "#1E8E4C" : "#7A1620";
+
     return (
-        <div className="row g-4">
-            {/* Left */}
-            <div className="col-lg-8">
 
-                <div className="card shadow-sm border-0 h-100">
+        <div
+            style={{
+                display: "flex",
+                gap: "20px",
+                flexWrap: "wrap",
+                alignItems: "flex-start",
+            }}
+        >
 
-                    <div className="card-header bg-white">
-                        <h5 className="mb-0">
+            {/* ===================================== */}
+            {/* Request Information */}
+            {/* ===================================== */}
+
+            <div style={{ flex: "1 1 620px", minWidth: "320px" }}>
+
+                <div ref={requestInfoCardRef} style={cardStyle}>
+
+                    <div
+                        style={{
+                            ...cardHeaderStyle,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                        }}
+                    >
+
+                        <h5 style={cardTitleStyle}>
                             Request Information
                         </h5>
+
+                        <span
+                            style={{
+                                fontSize: "12px",
+                                color: "#C0392B",
+                                fontWeight: 600,
+                            }}
+                        >
+                            * Required Fields
+                        </span>
+
                     </div>
 
-                    <div className="card-body">
+                    <div style={{ padding: "24px" }}>
 
-                        <div className="mb-4">
+                        <div style={{ marginBottom: "22px" }}>
 
-                            <label className="form-label fw-semibold">
+                            <label style={fieldLabelStyle}>
                                 Approved APP
-                                <span className="text-danger ms-1">*</span>
+                                <span style={{ color: "#C0392B", marginLeft: "4px" }}>*</span>
                             </label>
 
                             <input
-                                className="form-control"
+                                style={inputStyle}
                                 value={
                                     approvedApp?.fiscal_year
                                         ? `FY ${approvedApp.fiscal_year}`
@@ -55,21 +203,27 @@ const InformationStep = ({
                                 readOnly
                             />
 
-                            <div className="form-text">
-                                Only approved APPs are available.
+                            <div
+                                style={{
+                                    fontSize: "12px",
+                                    color: "#9A9A9A",
+                                    marginTop: "6px",
+                                }}
+                            >
+                                Only approved APPs are available for selection.
                             </div>
 
                         </div>
 
                         <div>
 
-                            <label className="form-label fw-semibold">
+                            <label style={fieldLabelStyle}>
                                 Purpose
-                                <span className="text-danger ms-1">*</span>
+                                <span style={{ color: "#C0392B", marginLeft: "4px" }}>*</span>
                             </label>
 
                             <textarea
-                                className="form-control"
+                                style={textareaStyle}
                                 rows="6"
                                 name="purpose"
                                 placeholder="Enter the purpose of this Purchase Request..."
@@ -85,60 +239,84 @@ const InformationStep = ({
 
             </div>
 
-            {/* Right */}
+            {/* ===================================== */}
+            {/* Budget Summary */}
+            {/* ===================================== */}
 
-            <div className="col-lg-4">
+            <div style={{ flex: "1 1 280px", minWidth: "260px" }}>
 
-                <div className="card shadow-sm border-0">
+                <div style={cardStyle}>
 
-                    <div className="card-header bg-white">
+                    <div style={cardHeaderStyle}>
 
-                        <h5 className="mb-0">
+                        <h5 style={cardTitleStyle}>
                             Budget Summary
                         </h5>
 
                     </div>
 
-                    <div className="card-body">
+                    <div
+                        style={{
+                            padding: "14px",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "12px",
+                        }}
+                    >
 
-                        <div className="border rounded p-3 mb-3">
+                        <div style={budgetBoxStyle}>
 
-                            <small className="text-muted d-block">
+                            <span style={{ ...budgetLabelStyle, fontSize: "12px", marginBottom: "3px" }}>
                                 Allocated Budget
-                            </small>
+                            </span>
 
-                            <h4 className="fw-bold text-dark mt-2 mb-0">
-                                {formatCurrency(
-                                    budgetSummary.allocated
-                                )}
+                            <h4
+                                style={{
+                                    fontWeight: 700,
+                                    margin: 0,
+                                    fontSize: "16px",   /* was 14px */
+                                    color: "#2B2B2B",
+                                }}
+                            >
+                                {formatCurrency(budgetSummary.allocated)}
                             </h4>
 
                         </div>
 
-                        <div className="border rounded p-3 mb-3">
+                        <div style={budgetBoxStyle}>
 
-                            <small className="text-muted d-block">
+                            <span style={{ ...budgetLabelStyle, fontSize: "11px", marginBottom: "2px" }}>
                                 Committed Budget
-                            </small>
+                            </span>
 
-                            <h4 className="fw-bold text-warning mt-2 mb-0">
-                                {formatCurrency(
-                                    budgetSummary.committed
-                                )}
+                            <h4
+                                style={{
+                                    fontWeight: 700,
+                                    margin: 0,
+                                    fontSize: "14px",
+                                    color: "#2B2B2B",
+                                }}
+                            >
+                                {formatCurrency(budgetSummary.committed)}
                             </h4>
 
                         </div>
 
-                        <div className="border rounded p-3">
+                        <div style={budgetBoxStyle}>
 
-                            <small className="text-muted d-block">
+                            <span style={{ ...budgetLabelStyle, fontSize: "11px", marginBottom: "2px" }}>
                                 Remaining Budget
-                            </small>
+                            </span>
 
-                            <h4 className="fw-bold text-success mt-2 mb-0">
-                                {formatCurrency(
-                                    budgetSummary.remaining
-                                )}
+                            <h4
+                                style={{
+                                    fontWeight: 700,
+                                    margin: 0,
+                                    fontSize: "14px",
+                                    color: remainingColor,
+                                }}
+                            >
+                                {formatCurrency(budgetSummary.remaining)}
                             </h4>
 
                         </div>
@@ -150,7 +328,9 @@ const InformationStep = ({
             </div>
 
         </div>
+
     );
+
 };
 
 export default InformationStep;

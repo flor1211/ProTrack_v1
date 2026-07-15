@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+    Building2,
+    Wallet,
+    FileText,
+    Users,
+    Pencil,
+    XCircle,
+    ArrowLeft,
+} from "lucide-react";
 
 import TenantAdminLayout from "../../../layouts/TenantAdminLayout";
-import PageHeader from "../../../components/tenantadmin/TenantPageHeader";
 
 import EditDepartmentModal from "../../../components/tenantadmin/modals/EditDepartmentModal";
 // import DeactivateDepartmentModal from "../../../components/tenantadmin/modals/DeactivateDepartmentModal";
@@ -10,6 +18,242 @@ import EditDepartmentModal from "../../../components/tenantadmin/modals/EditDepa
 import {
     getDepartmentDetails
 } from "../../../services/planningService";
+
+/* ---------- Design tokens (matches Fiscal Year List styling) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const statusStyles = {
+    Active: { bg: "#E6F4EA", color: "#1E7E34" },
+    Inactive: { bg: "#EAEAEA", color: "#555555" },
+};
+
+const styles = {
+    page: {
+        fontFamily,
+    },
+
+    /* ---------- Top bar ---------- */
+    topBar: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: "24px",
+        flexWrap: "wrap",
+        gap: "12px",
+    },
+    topLeft: {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+    },
+    backBtn: {
+        width: "40px",
+        height: "40px",
+        borderRadius: "10px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        flexShrink: 0,
+    },
+    pageTitle: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        margin: 0,
+        fontFamily,
+    },
+    pageSubtitle: {
+        fontSize: "14px",
+        color: MUTED,
+        margin: "6px 0 0",
+        fontFamily,
+    },
+    topActions: {
+        display: "flex",
+        gap: "10px",
+    },
+
+    /* ---------- Buttons (match Export List / Create Fiscal Year sizing) ---------- */
+    actionBtn: {
+        height: "40px",
+        border: "none",
+        borderRadius: "6px",
+        backgroundColor: CRIMSON,
+        padding: "0 18px",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    outlineBtn: {
+        height: "40px",
+        border: `1px solid ${CRIMSON}`,
+        borderRadius: "6px",
+        backgroundColor: "#ffffff",
+        padding: "0 18px",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: CRIMSON,
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
+    },
+    statValue: {
+        fontSize: "28px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: "6px 0 0",
+        fontFamily,
+    },
+
+    /* ---------- Panel ---------- */
+    panel: {
+        borderRadius: "14px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    },
+    panelHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: `1px solid ${BORDER}`,
+        padding: "16px 24px",
+    },
+    panelTitle: {
+        fontSize: "16px",
+        fontWeight: 700,
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    panelBody: {
+        padding: "24px",
+    },
+
+    /* ---------- Row layout for Info + Head panels ---------- */
+    detailRow: {
+        display: "grid",
+        gridTemplateColumns: "7fr 3fr",
+        gap: "16px",
+        marginTop: "24px",
+        alignItems: "start",
+    },
+
+    /* ---------- Info grid ---------- */
+    infoGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(2, 1fr)",
+        gap: "20px",
+    },
+    infoLabel: {
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: MUTED,
+        margin: "0 0 6px",
+        textTransform: "uppercase",
+        fontFamily,
+    },
+    infoValue: {
+        fontSize: "14px",
+        fontWeight: 600,
+        color: INK,
+        margin: 0,
+        fontFamily,
+    },
+    infoValueBold: {
+        fontSize: "17px",
+        fontWeight: 700,
+        color: INK,
+        margin: 0,
+        fontFamily,
+    },
+    infoText: {
+        fontSize: "14px",
+        fontWeight: 400,
+        color: "#374151",
+        margin: 0,
+        lineHeight: 1.5,
+        fontFamily,
+    },
+
+    badge: {
+        display: "inline-block",
+        borderRadius: "10px",
+        padding: "4px 12px",
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.02em",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+};
+
+const StatusBadge = ({ status }) => {
+    const s = statusStyles[status] || { bg: "#f0f0f0", color: MUTED };
+    return (
+        <span style={{ ...styles.badge, backgroundColor: s.bg, color: s.color }}>
+            {status}
+        </span>
+    );
+};
 
 const DepartmentDetails = () => {
 
@@ -57,10 +301,25 @@ const DepartmentDetails = () => {
 
             <TenantAdminLayout>
 
-                <PageHeader
-                    title="Department Details"
-                    subtitle="Loading..."
-                />
+                <div style={styles.page}>
+
+                    <div style={styles.topBar}>
+                        <div style={styles.topLeft}>
+                            <button
+                                type="button"
+                                style={styles.backBtn}
+                                onClick={() => navigate("/tenant/departments")}
+                            >
+                                <ArrowLeft size={16} color={CRIMSON} />
+                            </button>
+                            <div>
+                                <h1 style={styles.pageTitle}>Department Details</h1>
+                                <p style={styles.pageSubtitle}>Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
 
             </TenantAdminLayout>
 
@@ -72,145 +331,224 @@ const DepartmentDetails = () => {
 
         <TenantAdminLayout>
 
-            <PageHeader
-                title={department.name}
-                subtitle="Department Information"
+            <div style={styles.page}>
 
-                actionButton={
+                {/* Top bar */}
+                <div style={styles.topBar}>
 
-                    department.is_active && (
+                    <div style={styles.topLeft}>
 
                         <button
-                            className="btn btn-danger"
-                            onClick={() =>
-                                setShowEditModal(true)
-                            }
+                            type="button"
+                            style={styles.backBtn}
+                            onClick={() => navigate("/tenant/departments")}
+                            aria-label="Back to Departments"
                         >
-
-                            Edit Department
-
+                            <ArrowLeft size={16} color={CRIMSON} />
                         </button>
 
-                    )
+                        <div>
+                            <h1 style={styles.pageTitle}>
+                                {department.name}
+                            </h1>
+                            <p style={styles.pageSubtitle}>
+                                Department Information
+                            </p>
+                        </div>
 
-                }
+                    </div>
 
-            />
+                    {department.is_active && (
 
-            {/* Department Information */}
+                        <div style={styles.topActions}>
 
-            <div className="card border-0 shadow-sm mb-4">
+                            <button
+                                style={styles.outlineBtn}
+                                onClick={() => setShowEditModal(true)}
+                            >
+                                <Pencil size={14} />
+                                Edit Department
+                            </button>
 
-                <div className="card-header bg-white">
+                            <button
+                                style={styles.actionBtn}
+                                onClick={() => setShowDeactivateModal(true)}
+                            >
+                                <XCircle size={14} />
+                                Deactivate Department
+                            </button>
 
-                    <h5 className="mb-0">
+                        </div>
 
-                        Department Information
-
-                    </h5>
+                    )}
 
                 </div>
 
-                <div className="card-body">
+                {/* KPI cards */}
+                <div style={styles.cardGrid}>
 
-                    <div className="row">
-
-                        <div className="col-md-6 mb-3">
-
-                            <small className="text-muted">
-
-                                Department Name
-
-                            </small>
-
-                            <h5>
-
-                                {department.name}
-
-                            </h5>
-
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Users size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>USERS</p>
                         </div>
-
-                        <div className="col-md-6 mb-3">
-
-                            <small className="text-muted">
-
-                                Status
-
-                            </small>
-
-                            <br />
-
-                            <span
-                                className={
-                                    department.is_active
-                                        ? "badge bg-success"
-                                        : "badge bg-secondary"
-                                }
-                            >
-
-                                {
-
-                                    department.is_active
-
-                                        ? "Active"
-
-                                        : "Inactive"
-
-                                }
-
-                            </span>
-
-                        </div>
-
-                        <div className="col-md-12 mb-3">
-
-                            <small className="text-muted">
-
-                                Description
-
-                            </small>
-
-                            <p className="mb-0">
-
-                                {
-
-                                    department.description ||
-
-                                    "No description provided."
-
-                                }
-
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {department.total_users}
                             </p>
+                        </div>
+                        <p style={styles.statSubtext}>Assigned to department</p>
+                    </div>
+
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Wallet size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>ALLOCATED BUDGET</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                ₱{Number(
+                                    department.active_budget
+                                ).toLocaleString()}
+                            </p>
+                        </div>
+                        <p style={styles.statSubtext}>Current fiscal year</p>
+                    </div>
+
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <Wallet size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>REMAINING BUDGET</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                ₱{Number(
+                                    department.remaining_budget
+                                ).toLocaleString()}
+                            </p>
+                        </div>
+                        <p style={styles.statSubtext}>Available to commit</p>
+                    </div>
+
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <FileText size={16} color={CRIMSON} strokeWidth={2} />
+                            <p style={styles.statLabel}>PURCHASE REQUESTS</p>
+                        </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {department.total_purchase_requests}
+                            </p>
+                        </div>
+                        <p style={styles.statSubtext}>Total submitted</p>
+                    </div>
+
+                </div>
+
+                {/* Department Information + Department Head */}
+                <div style={styles.detailRow}>
+
+                    <div style={styles.panel}>
+
+                        <div style={styles.panelHeader}>
+                            <h2 style={styles.panelTitle}>Department Information</h2>
+                        </div>
+
+                        <div style={styles.panelBody}>
+
+                            <div style={styles.infoGrid}>
+
+                                <div>
+                                    <p style={styles.infoLabel}>Department Name</p>
+                                    <p style={styles.infoValue}>{department.name}</p>
+                                </div>
+
+                                <div>
+                                    <p style={styles.infoLabel}>Status</p>
+                                    <StatusBadge
+                                        status={
+                                            department.is_active
+                                                ? "Active"
+                                                : "Inactive"
+                                        }
+                                    />
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <p style={styles.infoLabel}>Description</p>
+                                    <p style={styles.infoText}>
+                                        {
+                                            department.description ||
+                                            "No description provided."
+                                        }
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p style={styles.infoLabel}>Created</p>
+                                    <p style={styles.infoValue}>
+                                        {
+                                            new Date(
+                                                department.created_at
+                                            ).toLocaleDateString(
+                                                "en-PH",
+                                                {
+                                                    year: "numeric",
+                                                    month: "long",
+                                                    day: "numeric"
+                                                }
+                                            )
+                                        }
+                                    </p>
+                                </div>
+
+                            </div>
 
                         </div>
 
-                        <div className="col-md-6">
+                    </div>
 
-                            <small className="text-muted">
+                    <div style={styles.panel}>
 
-                                Created
+                        <div style={styles.panelHeader}>
+                            <h2 style={styles.panelTitle}>Department Head</h2>
+                        </div>
 
-                            </small>
+                        <div style={styles.panelBody}>
 
-                            <h6>
+                            {
 
-                                {
+                                department.department_head ?
 
-                                    new Date(
-                                        department.created_at
-                                    ).toLocaleDateString(
-                                        "en-PH",
-                                        {
-                                            year: "numeric",
-                                            month: "long",
-                                            day: "numeric"
-                                        }
+                                    (
+                                        <div>
+
+                                            <div style={{ marginBottom: "16px" }}>
+                                                <p style={styles.infoLabel}>Name</p>
+                                                <p style={styles.infoValue}>
+                                                    {department.department_head.name}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>Email</p>
+                                                <p style={styles.infoValue}>
+                                                    {department.department_head.email}
+                                                </p>
+                                            </div>
+
+                                        </div>
                                     )
 
-                                }
+                                    :
 
-                            </h6>
+                                    (
+                                        <p style={styles.infoText}>
+                                            No Department Head assigned.
+                                        </p>
+                                    )
+
+                            }
 
                         </div>
 
@@ -218,167 +556,30 @@ const DepartmentDetails = () => {
 
                 </div>
 
-            </div>
+                {/* Procurement Activity */}
+                <div style={{ ...styles.panel, marginTop: "24px" }}>
 
-            {/* Department Head */}
+                    <div style={styles.panelHeader}>
+                        <h2 style={styles.panelTitle}>Procurement Activity</h2>
+                    </div>
 
-            <div className="card border-0 shadow-sm mb-4">
+                    <div style={styles.panelBody}>
 
-                <div className="card-header bg-white">
+                        <div style={styles.infoGrid}>
 
-                    <h5 className="mb-0">
-
-                        Department Head
-
-                    </h5>
-
-                </div>
-
-                <div className="card-body">
-
-                    {
-
-                        department.department_head ?
-
-                            <>
-
-                                <h5>
-
-                                    {department.department_head.name}
-
-                                </h5>
-
-                                <p className="mb-0 text-muted">
-
-                                    {department.department_head.email}
-
+                            <div>
+                                <p style={styles.infoLabel}>PPMPs</p>
+                                <p style={styles.infoValueBold}>
+                                    {department.total_ppmps}
                                 </p>
+                            </div>
 
-                            </>
-
-                            :
-
-                            <p className="text-muted mb-0">
-
-                                No Department Head assigned.
-
-                            </p>
-
-                    }
-
-                </div>
-
-            </div>
-
-            {/* Summary */}
-
-            <div className="row mb-4">
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3>
-
-                                {department.total_users}
-
-                            </h3>
-
-                            <small>
-
-                                Users
-
-                            </small>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3 className="text-primary">
-
-                                ₱
-
-                                {
-
-                                    Number(
-                                        department.active_budget
-                                    ).toLocaleString()
-
-                                }
-
-                            </h3>
-
-                            <small>
-
-                                Allocated Budget
-
-                            </small>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3 className="text-success">
-
-                                ₱
-
-                                {
-
-                                    Number(
-                                        department.remaining_budget
-                                    ).toLocaleString()
-
-                                }
-
-                            </h3>
-
-                            <small>
-
-                                Remaining Budget
-
-                            </small>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div className="col-md-3">
-
-                    <div className="card border-0 shadow-sm">
-
-                        <div className="card-body text-center">
-
-                            <h3>
-
-                                {department.total_purchase_requests}
-
-                            </h3>
-
-                            <small>
-
-                                Purchase Requests
-
-                            </small>
+                            <div>
+                                <p style={styles.infoLabel}>Purchase Requests</p>
+                                <p style={styles.infoValueBold}>
+                                    {department.total_purchase_requests}
+                                </p>
+                            </div>
 
                         </div>
 
@@ -387,83 +588,6 @@ const DepartmentDetails = () => {
                 </div>
 
             </div>
-
-            {/* Procurement Activity */}
-
-            <div className="card border-0 shadow-sm">
-
-                <div className="card-header bg-white">
-
-                    <h5 className="mb-0">
-
-                        Procurement Activity
-
-                    </h5>
-
-                </div>
-
-                <div className="card-body">
-
-                    <div className="row">
-
-                        <div className="col-md-6 text-center">
-
-                            <h2>
-
-                                {department.total_ppmps}
-
-                            </h2>
-
-                            <small>
-
-                                PPMPs
-
-                            </small>
-
-                        </div>
-
-                        <div className="col-md-6 text-center">
-
-                            <h2>
-
-                                {department.total_purchase_requests}
-
-                            </h2>
-
-                            <small>
-
-                                Purchase Requests
-
-                            </small>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            {
-
-                department.is_active &&
-
-                <div className="text-end mt-4">
-
-                    <button
-                        className="btn btn-outline-danger"
-                        onClick={() =>
-                            setShowDeactivateModal(true)
-                        }
-                    >
-
-                        Deactivate Department
-
-                    </button>
-
-                </div>
-
-            }
 
             <EditDepartmentModal
 
