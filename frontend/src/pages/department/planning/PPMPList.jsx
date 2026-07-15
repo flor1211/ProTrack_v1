@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
@@ -6,6 +6,177 @@ import PageHeader from "../../../components/department/PageHeader";
 import CreatePPMPModal from "../../../components/department/modals/CreatePPMPModal";
 
 import { getPPMPs } from "../../../services/planningService";
+
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const MUTED = "#8A8A8A";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    /* ---------- Search / Filter bar ---------- */
+    searchBar: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        padding: "16px 20px",
+        marginBottom: "16px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "wrap",
+    },
+    searchInputWrap: {
+        position: "relative",
+        flex: "1 1 260px",
+        maxWidth: "340px",
+    },
+    searchIcon: {
+        position: "absolute",
+        left: "14px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        color: "#9A9A9A",
+        pointerEvents: "none",
+    },
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    select: {
+        height: "40px",
+        minWidth: "180px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+        cursor: "pointer",
+    },
+    dateFieldWrap: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    dateLabel: {
+        fontSize: "13px",
+        color: MUTED,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+    dateInput: {
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    exportBtn: {
+        marginLeft: "auto",
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+
+    /* Matched to the same red-button pattern as exportBtn */
+    viewDetailsBtn: {
+        height: "34px",
+        borderRadius: "8px",
+        border: "none",
+        padding: "0.35rem 1.0rem",
+        fontSize: "0.75rem",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        width: "120px",
+        fontFamily,
+    },
+};
+
+const IconSearch = () => (
+    <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+);
+
+const IconDownload = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+/* ---------- Only 3 colors, based on status meaning ---------- */
+// GREEN  = positive / final approval
+// RED    = negative / rejected
+// YELLOW = anything still pending / no decision yet (draft, submitted, under review)
+const STATUS_COLORS = {
+    GREEN: { bg: "#E6F4EA", color: "#1E7E34" },
+    RED: { bg: "#FBE7E7", color: "#8B0000" },
+    YELLOW: { bg: "#FFF3CD", color: "#8A6D00" },
+};
+
+const getStatusColor = (status) => {
+    switch (status) {
+        case "APPROVED":
+            return STATUS_COLORS.GREEN;
+
+        case "REJECTED":
+            return STATUS_COLORS.RED;
+
+        case "DRAFT":
+        case "SUBMITTED":
+        case "UNDER_REVIEW":
+        default:
+            return STATUS_COLORS.YELLOW; // wala pang final decision
+
+    }
+};
+
+const statusOptions = ["ALL", "DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED"];
 
 const PPMPList = () => {
 
@@ -16,9 +187,20 @@ const PPMPList = () => {
 
     const [showCreateModal, setShowCreateModal] = useState(false);
 
+    const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 10;
+
     useEffect(() => {
         loadPPMPs();
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, statusFilter, dateFrom, dateTo]);
 
     const loadPPMPs = async () => {
 
@@ -39,28 +221,60 @@ const PPMPList = () => {
 
     };
 
-    const getStatusBadge = (status) => {
+    const handleExport = () => {
+        if (ppmps.length === 0) return;
 
-        switch (status) {
+        const headers = ["Fiscal Year", "Status", "Department Budget", "Total Budget", "Remaining Budget", "Date Created"];
 
-            case "APPROVED":
-                return "success";
+        const rows = ppmps.map((ppmp) => [
+            `FY ${ppmp.fiscal_year}`,
+            ppmp.status,
+            ppmp.department_budget,
+            ppmp.total_budget,
+            ppmp.department_budget - ppmp.total_budget,
+            new Date(ppmp.created_at).toLocaleDateString(),
+        ]);
 
-            case "SUBMITTED":
-                return "primary";
+        const csvContent = [headers, ...rows]
+            .map((row) => row.map((cell) => `"${cell}"`).join(","))
+            .join("\n");
 
-            case "UNDER_REVIEW":
-                return "warning";
-
-            case "REJECTED":
-                return "danger";
-
-            default:
-                return "secondary";
-
-        }
-
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `ppmps-${Date.now()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
+
+    const filteredPPMPs = useMemo(() => {
+        const keyword = search.toLowerCase();
+
+        return ppmps.filter((ppmp) => {
+            const matchesStatus =
+                statusFilter === "ALL" || ppmp.status === statusFilter;
+
+            const matchesSearch =
+                keyword.length === 0 ||
+                `fy ${ppmp.fiscal_year}`.toLowerCase().includes(keyword) ||
+                ppmp.status?.toLowerCase().includes(keyword);
+
+            const matchesDateFrom =
+                !dateFrom || new Date(ppmp.created_at) >= new Date(dateFrom);
+
+            const matchesDateTo =
+                !dateTo || new Date(ppmp.created_at) <= new Date(dateTo);
+
+            return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
+        });
+    }, [ppmps, search, statusFilter, dateFrom, dateTo]);
+
+    const pageCount = Math.max(1, Math.ceil(filteredPPMPs.length / pageSize));
+    const safePage = Math.min(currentPage, pageCount);
+    const visiblePPMPs = filteredPPMPs.slice((safePage - 1) * pageSize, safePage * pageSize);
 
     return (
 
@@ -69,56 +283,162 @@ const PPMPList = () => {
             <PageHeader
                 title="Project Procurement Management Plan"
                 subtitle="Manage your department procurement plans."
-                buttonText="Create PPMP"
+                buttonText="+ Create PPMP"
                 onButtonClick={() => setShowCreateModal(true)}
             />
 
-            <div className="card shadow-sm border-0">
+            {/* Search / filters bar */}
+            <div style={styles.searchBar}>
 
-                <div className="card-body">
+                <div style={styles.searchInputWrap}>
+                    <span style={styles.searchIcon}>
+                        <IconSearch />
+                    </span>
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search by fiscal year or status..."
+                        style={styles.searchInput}
+                    />
+                </div>
 
-                    <div className="table-responsive">
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    style={styles.select}
+                >
+                    {statusOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                            {opt === "ALL" ? "All Status" : opt}
+                        </option>
+                    ))}
+                </select>
 
-                        <table className="table align-middle">
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>From</span>
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
 
-                            <thead>
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>To</span>
+                    <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
 
-                                <tr>
+                <button
+                    style={styles.exportBtn}
+                    onClick={handleExport}
+                    disabled={ppmps.length === 0}
+                >
+                    <IconDownload />
+                    Export List
+                </button>
 
-                                    <th>Fiscal Year</th>
+            </div>
 
-                                    <th>Status</th>
+            <div className="border rounded">
 
-                                    <th>Total Budget</th>
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">All PPMPs</span>
+                </div>
 
-                                    <th>Date Created</th>
+                <div className="table-responsive">
 
-                                    <th width="150">
-                                        Action
-                                    </th>
+                    <table className="table align-middle mb-0">
 
-                                </tr>
+                        <thead>
 
-                            </thead>
+                            <tr style={{ backgroundColor: "#8B0000" }}>
 
-                            <tbody>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>
+                                    Fiscal Year
+                                </th>
 
-                                {
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Department Budget
+                                </th>
 
-                                    loading ?
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Total Budget
+                                </th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Remaining Budget
+                                </th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Date Created
+                                </th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Status
+                                </th>
+
+                                <th
+                                    width="150"
+                                    className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white"
+                                    style={{ backgroundColor: "#8B0000" }}
+                                >
+                                    Action
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {
+
+                                loading ?
+
+                                    (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="7"
+                                                className="text-center py-5"
+                                            >
+
+                                                <div
+                                                    className="spinner-border"
+                                                    style={{ color: "#8B0000" }}
+                                                />
+
+                                            </td>
+
+                                        </tr>
+
+                                    )
+
+                                    :
+
+                                    visiblePPMPs.length === 0 ?
 
                                         (
 
                                             <tr>
 
                                                 <td
-                                                    colSpan="5"
-                                                    className="text-center py-5"
+                                                    colSpan="7"
+                                                    className="text-center py-4 text-muted"
                                                 >
 
-                                                    <div
-                                                        className="spinner-border text-danger"
-                                                    />
+                                                    No PPMP found.
 
                                                 </td>
 
@@ -128,98 +448,130 @@ const PPMPList = () => {
 
                                         :
 
-                                        ppmps.length === 0 ?
+                                        visiblePPMPs.map((ppmp) => (
 
-                                            (
+                                            <tr key={ppmp.id}>
 
-                                                <tr>
+                                                <td className="ps-3 fw-bold">
 
-                                                    <td
-                                                        colSpan="5"
-                                                        className="text-center py-5"
+                                                    FY {ppmp.fiscal_year}
+
+                                                </td>
+
+                                                <td className="fw-bold text-center">
+
+                                                    ₱{Number(
+                                                        ppmp.department_budget
+                                                    ).toLocaleString()}
+
+                                                </td>
+
+                                                <td className="fw-bold text-center">
+
+                                                    ₱{Number(
+                                                        ppmp.total_budget
+                                                    ).toLocaleString()}
+
+                                                </td>
+
+                                                <td className="fw-bold text-center">
+
+                                                    ₱{Number(
+                                                        ppmp.department_budget - ppmp.total_budget
+                                                    ).toLocaleString()}
+
+                                                </td>
+
+                                                <td className="text-center">
+
+                                                    {
+                                                        new Date(
+                                                            ppmp.created_at
+                                                        ).toLocaleDateString()
+                                                    }
+
+                                                </td>
+
+                                                <td className="text-center">
+
+                                                    <span
+                                                        className="badge rounded-pill px-3 py-2"
+                                                        style={{
+                                                            backgroundColor: getStatusColor(ppmp.status).bg,
+                                                            color: getStatusColor(ppmp.status).color,
+                                                            fontWeight: 600,
+                                                            fontSize: "0.75rem",
+                                                        }}
                                                     >
 
-                                                        No PPMP found.
+                                                        {ppmp.status}
 
-                                                    </td>
+                                                    </span>
 
-                                                </tr>
+                                                </td>
 
-                                            )
+                                                <td className="text-center" style={{ paddingRight: "0.75rem" }}>
 
-                                            :
-
-                                            ppmps.map((ppmp) => (
-
-                                                <tr key={ppmp.id}>
-
-                                                    <td>
-
-                                                        FY {ppmp.fiscal_year}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={`badge bg-${getStatusBadge(ppmp.status)}`}
-                                                        >
-
-                                                            {ppmp.status}
-
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        ₱{Number(
-                                                            ppmp.total_budget
-                                                        ).toLocaleString()}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        {
-                                                            new Date(
-                                                                ppmp.created_at
-                                                            ).toLocaleDateString()
+                                                    <button
+                                                        className="btn btn-sm"
+                                                        onClick={() =>
+                                                            navigate(
+                                                                `/department/ppmps/${ppmp.id}`
+                                                            )
                                                         }
+                                                        style={styles.viewDetailsBtn}
+                                                    >
 
-                                                    </td>
+                                                    View Details
 
-                                                    <td>
+                                                    </button>
 
-                                                        <button
-                                                            className="btn btn-sm btn-outline-primary"
-                                                            onClick={() =>
-                                                                navigate(
-                                                                    `/department/ppmps/${ppmp.id}`
-                                                                )
-                                                            }
-                                                        >
+                                                </td>
 
-                                                            View
+                                            </tr>
 
-                                                        </button>
+                                        ))
 
-                                                    </td>
+                            }
 
-                                                </tr>
+                        </tbody>
 
-                                            ))
-
-                                }
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
+                    </table>
 
                 </div>
 
+            </div>
+
+            {/* Footer / pagination */}
+            <div className="d-flex justify-content-between align-items-center mt-3">
+                <span className="small text-muted">
+                    Showing {filteredPPMPs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredPPMPs.length)} of {filteredPPMPs.length} PPMPs
+                </span>
+                <nav>
+                    <ul className="pagination pagination-sm mb-0">
+                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
+                            </button>
+                        </li>
+                        {Array.from({ length: pageCount }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                <button
+                                    className="page-link"
+                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                ›
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
             </div>
 
             <CreatePPMPModal

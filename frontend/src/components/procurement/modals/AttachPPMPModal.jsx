@@ -1,7 +1,107 @@
 import { useState } from "react";
-import { Modal, Button } from "react-bootstrap";
+import { Modal } from "react-bootstrap";
 
 import { attachPPMPs } from "../../../services/planningService";
+
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    header: {
+        border: "none",
+        padding: "20px 24px 0",
+    },
+    title: {
+        fontSize: "1.15rem",
+        fontWeight: 700,
+        color: CRIMSON,
+        fontFamily,
+    },
+    body: {
+        padding: "16px 24px 24px",
+        fontFamily,
+    },
+    infoBox: {
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        backgroundColor: "#FAFAF8",
+        padding: "16px 18px",
+        marginBottom: "16px",
+    },
+    infoTitle: {
+        fontSize: "13px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        textTransform: "uppercase",
+        marginBottom: "8px",
+    },
+    infoText: {
+        fontSize: "14px",
+        color: INK,
+        lineHeight: 1.5,
+        margin: 0,
+    },
+    warningBox: {
+        border: "1px solid #F3D9A4",
+        borderRadius: "10px",
+        backgroundColor: "#FFF8EA",
+        padding: "14px 16px",
+    },
+    warningTitle: {
+        fontSize: "13px",
+        fontWeight: 700,
+        color: "#8A6D00",
+        marginBottom: "6px",
+    },
+    warningText: {
+        fontSize: "13px",
+        color: "#6B5A1E",
+        lineHeight: 1.5,
+        margin: 0,
+    },
+    footer: {
+        border: "none",
+        padding: "0 24px 24px",
+        gap: "10px",
+    },
+    cancelBtn: {
+        height: "40px",
+        borderRadius: "8px",
+        border: "1px solid #D1D5DB",
+        backgroundColor: "#fff",
+        color: "#3A3A3A",
+        fontWeight: 600,
+        fontSize: "14px",
+        padding: "0 18px",
+        fontFamily,
+    },
+    attachBtn: {
+        height: "40px",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: CRIMSON,
+        color: "#fff",
+        fontWeight: 600,
+        fontSize: "14px",
+        padding: "0 18px",
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        fontFamily,
+    },
+};
+
+const IconLink = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 15l6-6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
+        <path d="M11 7l1-1a3.5 3.5 0 015 5l-1 1M13 17l-1 1a3.5 3.5 0 01-5-5l1-1" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
 
 const AttachPPMPModal = ({
     show,
@@ -53,90 +153,61 @@ const AttachPPMPModal = ({
             keyboard={!loading}
         >
 
-            <Modal.Header closeButton={!loading}>
-
-                <Modal.Title>
-
+            <Modal.Header closeButton={!loading} style={styles.header}>
+                <Modal.Title style={styles.title}>
                     Attach Approved PPMPs
-
                 </Modal.Title>
-
             </Modal.Header>
 
-            <Modal.Body>
+            <Modal.Body style={styles.body}>
 
-                <div className="alert alert-light border">
-
-                    <h5 className="mb-3">
-
+                <div style={styles.infoBox}>
+                    <div style={styles.infoTitle}>
                         Annual Procurement Plan
-
-                    </h5>
-
-                    <p className="mb-0">
-
-                        This will automatically attach
-                        all <strong>APPROVED</strong> PPMPs
-                        for the same Fiscal Year and Tenant
-                        to this Annual Procurement Plan.
-
+                    </div>
+                    <p style={styles.infoText}>
+                        This will automatically attach all <strong>APPROVED</strong> PPMPs for the same Fiscal Year and Tenant to this Annual Procurement Plan.
                     </p>
-
                 </div>
 
-                <div className="alert alert-warning mb-0">
-
-                    <strong>Reminder</strong>
-
-                    <hr />
-
-                    Only PPMPs with an
-                    <strong> APPROVED </strong>
-                    status will be attached.
-
+                <div style={styles.warningBox}>
+                    <div style={styles.warningTitle}>Reminder</div>
+                    <p style={styles.warningText}>
+                        Only PPMPs with an <strong>APPROVED</strong> status will be attached.
+                    </p>
                 </div>
 
             </Modal.Body>
 
-            <Modal.Footer>
+            <Modal.Footer style={styles.footer}>
 
-                <Button
-                    variant="secondary"
+                <button
+                    type="button"
+                    style={{ ...styles.cancelBtn, opacity: loading ? 0.6 : 1, cursor: loading ? "not-allowed" : "pointer" }}
                     onClick={onHide}
                     disabled={loading}
                 >
                     Cancel
-                </Button>
+                </button>
 
-                <Button
-                    variant="danger"
+                <button
+                    type="button"
+                    style={{ ...styles.attachBtn, opacity: loading ? 0.6 : 1, cursor: loading ? "not-allowed" : "pointer" }}
                     onClick={handleAttach}
                     disabled={loading}
                 >
-
                     {loading ? (
-
                         <>
-
-                            <span className="spinner-border spinner-border-sm me-2"></span>
-
+                            <span className="spinner-border spinner-border-sm" role="status" />
                             Attaching...
-
                         </>
-
                     ) : (
-
                         <>
-
-                            <i className="bi bi-link-45deg me-2"></i>
-
+                            <IconLink />
                             Attach PPMPs
-
                         </>
-
                     )}
-
-                </Button>
+                </button>
 
             </Modal.Footer>
 

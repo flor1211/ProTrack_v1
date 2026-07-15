@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
-import PageHeader from "../../../components/department/PageHeader";
 
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
 import SubmitPPMPModal from "../../../components/department/modals/SubmitPPMPModal";
@@ -11,6 +10,14 @@ import {
     getPPMPDetails,
     deletePPMPItem
 } from "../../../services/planningService";
+
+const statusStyles = {
+    APPROVED: { bg: "#E6F4EA", color: "#1E7E34" },
+    SUBMITTED: { bg: "#E7F1FF", color: "#0D6EFD" },
+    UNDER_REVIEW: { bg: "#FFF3CD", color: "#8A6D00" },
+    REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
+};
 
 const PPMPDetails = () => {
 
@@ -24,6 +31,9 @@ const PPMPDetails = () => {
     const [showSubmitModal, setShowSubmitModal] = useState(false);
 
     const [selectedItem, setSelectedItem] = useState(null);
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 10;
 
     useEffect(() => {
         loadPPMP();
@@ -102,7 +112,8 @@ const PPMPDetails = () => {
                 <div className="p-5 text-center">
 
                     <div
-                        className="spinner-border text-danger"
+                        className="spinner-border"
+                        style={{ color: "#8B0000" }}
                     />
 
                 </div>
@@ -113,76 +124,109 @@ const PPMPDetails = () => {
 
     }
 
+    const badge = statusStyles[ppmp.status] || statusStyles.DRAFT;
+
+    const pageCount = Math.max(1, Math.ceil(ppmp.items.length / pageSize));
+    const safePage = Math.min(currentPage, pageCount);
+    const visibleItems = ppmp.items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
     return (
 
         <DepartmentLayout>
 
-            <PageHeader
-                title="PPMP Details"
-                subtitle={`Fiscal Year ${ppmp.fiscal_year}`}
-            />
+            {/* Header with back button beside title/subtitle */}
+            <div className="d-flex align-items-center gap-3 mb-4">
+
+                <button
+                    type="button"
+                    onClick={() => navigate(-1)}
+                    style={{
+                        background: "none",
+                        border: "1px solid #D1D5DB",
+                        borderRadius: 6,
+                        width: 34,
+                        height: 34,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        cursor: "pointer",
+                        flexShrink: 0,
+                    }}
+                >
+                    <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                </button>
+
+                <div>
+                    <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329" }}>
+                        Project Procurement Management Plan Details
+                    </h4>
+                    <p className="mb-0 text-muted" style={{ fontSize: "0.88rem" }}>
+                        Manage your department procurement plans.
+                    </p>
+                </div>
+
+            </div>
 
             {/* Information */}
 
-            <div className="card shadow-sm border-0 mb-4">
+            <div className="border rounded mb-4">
 
-                <div className="card-header bg-white">
-
-                    <h5 className="mb-0">
-
-                        General Information
-
-                    </h5>
-
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">General Information</span>
                 </div>
 
-                <div className="card-body">
+                <div className="p-4">
 
                     <div className="row">
 
                         <div className="col-md-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Fiscal Year
+                            </div>
 
-                            </small>
-
-                            <h6>
+                            <div className="fw-semibold">
 
                                 FY {ppmp.fiscal_year}
 
-                            </h6>
+                            </div>
 
                         </div>
 
                         <div className="col-md-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Department
+                            </div>
 
-                            </small>
-
-                            <h6>
+                            <div className="fw-semibold">
 
                                 {ppmp.department_name}
 
-                            </h6>
+                            </div>
 
                         </div>
 
                         <div className="col-md-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Status
+                            </div>
 
-                            </small>
-
-                            <br />
-
-                            <span className="badge bg-secondary">
+                            <span
+                                className="badge rounded-pill px-3 py-2"
+                                style={{
+                                    backgroundColor: badge.bg,
+                                    color: badge.color,
+                                    fontWeight: 600,
+                                    fontSize: "0.75rem",
+                                }}
+                            >
 
                                 {ppmp.status}
 
@@ -192,49 +236,43 @@ const PPMPDetails = () => {
 
                         <div className="col-md-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Department Budget
+                            </div>
 
-                            </small>
-
-                            <h5>
+                            <div className="fw-bold" style={{ fontSize: "1.1rem", color: "#1F2329" }}>
 
                                 ₱{Number(ppmp.department_budget).toLocaleString()}
 
-                            </h5>
+                            </div>
 
                         </div>
 
-                        <div className="col-md-3">
+                        <div className="col-md-3 mt-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Total Amount
+                            </div>
 
-                            </small>
-
-                            <h5 className="text-danger">
+                            <div className="fw-bold" style={{ fontSize: "1.1rem", color: "#8B0000" }}>
 
                                 ₱{Number(ppmp.total_budget).toLocaleString()}
 
-                            </h5>
+                            </div>
 
                         </div>
 
-                        <div className="col-md-3">
+                        <div className="col-md-3 mt-3">
 
-                            <small className="text-muted">
-
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: "#000000" }}>
                                 Remaining Budget
+                            </div>
 
-                            </small>
-
-                            <h5 className="text-primary">
+                            <div className="fw-bold" style={{ fontSize: "1.1rem", color: "#1E7E34" }}>
 
                                 ₱{Number(ppmp.department_budget - ppmp.total_budget).toLocaleString()}
 
-                            </h5>
+                            </div>
 
                         </div>
 
@@ -246,23 +284,23 @@ const PPMPDetails = () => {
 
             {/* Items */}
 
-            <div className="card shadow-sm border-0">
+            <div className="border rounded">
 
-                <div className="card-header bg-white d-flex justify-content-between align-items-center">
+                <div
+                    className="d-flex justify-content-between align-items-center px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
 
-                    <h5 className="mb-0">
-
-                        PPMP Items
-
-                    </h5>
+                    <span className="fw-bold">PPMP Items</span>
 
                     {
 
                         ppmp.status === "DRAFT" && (
 
                             <button
-                                className="btn btn-danger"
+                                className="btn d-flex align-items-center gap-2"
                                 onClick={handleAdd}
+                                style={{ backgroundColor: "#8B0000", color: "#fff" }}
                             >
 
                                 + Add Item
@@ -275,177 +313,219 @@ const PPMPDetails = () => {
 
                 </div>
 
-                <div className="card-body">
+                <div className="table-responsive">
 
-                    <div className="table-responsive">
+                    <table className="table align-middle mb-0">
 
-                        <table className="table table-hover">
+                        <thead>
 
-                            <thead>
+                            <tr style={{ backgroundColor: "#8B0000" }}>
 
-                                <tr>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", width: "15%" }}>Item</th>
 
-                                    <th>Item</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", width: "60%" }}>Description</th>
 
-                                    <th>Description</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Qty</th>
 
-                                    <th>Qty</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Unit</th>
 
-                                    <th>Unit</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%", whiteSpace: "nowrap" }}>Unit Cost</th>
 
-                                    <th>Unit Cost</th>
-
-                                    <th>Total</th>
-
-                                    {
-
-                                        ppmp.status === "DRAFT" && (
-
-                                            <th width="170">
-
-                                                Action
-
-                                            </th>
-
-                                        )
-
-                                    }
-
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
+                                <th className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Total</th>
 
                                 {
 
-                                    ppmp.items.length === 0 ?
+                                    ppmp.status === "DRAFT" && (
 
-                                        (
+                                        <th
+                                            width="170"
+                                            className="text-uppercase small fw-semibold py-3 text-end pe-3 text-white"
+                                            style={{ backgroundColor: "#8B0000" }}
+                                        >
 
-                                            <tr>
+                                            Action
 
-                                                <td
-                                                    colSpan="7"
-                                                    className="text-center py-5"
-                                                >
+                                        </th>
 
-                                                    No items added.
-
-                                                </td>
-
-                                            </tr>
-
-                                        )
-
-                                        :
-
-                                        ppmp.items.map(item => (
-
-                                            <tr key={item.id}>
-
-                                                <td>
-
-                                                    {item.item_name}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {item.description}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {item.quantity}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {item.unit}
-
-                                                </td>
-
-                                                <td>
-
-                                                    ₱{Number(item.estimated_cost).toLocaleString()}
-
-                                                </td>
-
-                                                <td>
-
-                                                    ₱{Number(item.line_total).toLocaleString()}
-
-                                                </td>
-
-                                                {
-
-                                                    ppmp.status === "DRAFT" && (
-
-                                                        <td>
-
-                                                            <button
-                                                                className="btn btn-outline-primary btn-sm me-2"
-                                                                onClick={() => handleEdit(item)}
-                                                            >
-
-                                                                Edit
-
-                                                            </button>
-
-                                                            <button
-                                                                className="btn btn-outline-danger btn-sm"
-                                                                onClick={() => handleDelete(item.id)}
-                                                            >
-
-                                                                Delete
-
-                                                            </button>
-
-                                                        </td>
-
-                                                    )
-
-                                                }
-
-                                            </tr>
-
-                                        ))
+                                    )
 
                                 }
 
-                            </tbody>
+                            </tr>
 
-                        </table>
+                        </thead>
 
-                    </div>
+                        <tbody>
+
+                            {
+
+                                visibleItems.length === 0 ?
+
+                                    (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="7"
+                                                className="text-center py-4 text-muted"
+                                            >
+
+                                                No items added.
+
+                                            </td>
+
+                                        </tr>
+
+                                    )
+
+                                    :
+
+                                    visibleItems.map(item => (
+
+                                        <tr key={item.id}>
+
+                                            <td className="ps-3 fw-semibold">
+
+                                                {item.item_name}
+
+                                            </td>
+
+                                            <td>
+
+                                                {item.description}
+
+                                            </td>
+
+                                            <td className="text-center">
+
+                                                {item.quantity}
+
+                                            </td>
+
+                                            <td className="text-center">
+
+                                                {item.unit}
+
+                                            </td>
+
+                                            <td className="text-center">
+
+                                                ₱{Number(item.estimated_cost).toLocaleString()}
+
+                                            </td>
+
+                                            <td className="fw-bold text-center pe-3">
+
+                                                ₱{Number(item.line_total).toLocaleString()}
+
+                                            </td>
+
+                                            {
+
+                                                ppmp.status === "DRAFT" && (
+
+                                                    <td className="text-end" style={{ paddingRight: "0.75rem" }}>
+
+                                                        <button
+                                                            className="btn btn-sm me-2"
+                                                            onClick={() => handleEdit(item)}
+                                                            style={{
+                                                                border: "1px solid #8B0000",
+                                                                color: "#8B0000",
+                                                                backgroundColor: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 0.7rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+
+                                                            Edit
+
+                                                        </button>
+
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() => handleDelete(item.id)}
+                                                            style={{
+                                                                border: "1px solid #B00020",
+                                                                color: "#B00020",
+                                                                backgroundColor: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 0.7rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+
+                                                            Delete
+
+                                                        </button>
+
+                                                    </td>
+
+                                                )
+
+                                            }
+
+                                        </tr>
+
+                                    ))
+
+                            }
+
+                        </tbody>
+
+                    </table>
 
                 </div>
 
             </div>
 
+            {/* Footer / pagination */}
+            <div className="d-flex justify-content-between align-items-center mt-3">
+                <span className="small text-muted">
+                    Showing {ppmp.items.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, ppmp.items.length)} of {ppmp.items.length} items
+                </span>
+                <nav>
+                    <ul className="pagination pagination-sm mb-0">
+                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
+                            </button>
+                        </li>
+                        {Array.from({ length: pageCount }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                <button
+                                    className="page-link"
+                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                ›
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
             {/* Bottom Buttons */}
 
-            <div className="mt-4 d-flex justify-content-between">
-
-                <button
-                    className="btn btn-light"
-                    onClick={() => navigate(-1)}
-                >
-
-                    Back
-
-                </button>
+            <div className="mt-4 d-flex justify-content-end">
 
                 {
 
                     ppmp.status === "DRAFT" && (
 
                         <button
-                            className="btn btn-success"
+                            className="btn px-4"
                             onClick={() => setShowSubmitModal(true)}
+                            style={{ backgroundColor: "#8B0000", color: "#fff" }}
                         >
 
                             Submit PPMP
