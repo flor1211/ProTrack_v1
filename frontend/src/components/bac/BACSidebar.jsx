@@ -1,198 +1,346 @@
-import "./Sidebar.css"; import { getCurrentUser } from "../../services/authService";
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate, NavLink } from "react-router-dom";
 
 import {
     FaChartLine,
-    FaClipboardList,
-    FaCalendarAlt,
     FaFileAlt,
     FaFileInvoice,
     FaBoxOpen,
-    FaBuilding,
-    FaShieldAlt,
-    FaChartBar,
-    FaHistory,
     FaCog,
-    FaGavel,
+    FaSignOutAlt,
 } from "react-icons/fa";
 
-const Sidebar = ({ user }) => {
+const Sidebar = ({ user, isOpen = true }) => {
+    const navigate = useNavigate();
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menu = [
-
         {
             title: "Main",
             items: [
-                {
-                    label: "Dashboard",
-                    path: "/bac/dashboard",
-                    icon: FaChartLine,
-                },
+                { label: "Dashboard", path: "/bac/dashboard", icon: FaChartLine },
             ],
         },
-
         {
             title: "Procurement",
             items: [
-                {
-                    label: "Purchase Requests",
-                    path: "/bac/pr",
-                    icon: FaFileAlt,
-                },
-                {
-                    label: "Evaluation Management",
-                    path: "/bac/evaluation",
-                    icon: FaFileInvoice,
-                },
-                {
-                    label: "Purchase Orders",
-                    path: "/bac/purchase-orders",
-                    icon: FaBoxOpen,
-                },
+                { label: "Purchase Requests", path: "/bac/pr", icon: FaFileAlt },
+                { label: "Evaluation Management", path: "/bac/evaluation", icon: FaFileInvoice },
+                { label: "Purchase Orders", path: "/bac/purchase-orders", icon: FaBoxOpen },
             ],
         },
         {
             title: "System",
             items: [
-                {
-                    label: "Settings",
-                    path: "/bac/settings",
-                    icon: FaCog,
-                },
+                { label: "Settings", path: "/bac/settings", icon: FaCog },
             ],
         },
-
     ];
 
+    const confirmLogout = () => {
+        localStorage.clear();
+        navigate("/login", { replace: true });
+    };
+
     return (
+        <>
+            <aside style={{
+                ...styles.sidebar,
+                width: isOpen ? "240px" : "0px",
+                minWidth: isOpen ? "240px" : "0px",
+                overflow: "hidden",
+                transition: "width 0.25s ease, min-width 0.25s ease",
+            }}>
 
-        <aside className="sidebar">
-
-            <div className="sidebar-logo">
-
-                <div className="logo-icon">
-                    P
+                {/* Logo */}
+                <div style={styles.logoSection}>
+                    <img
+                        src="/protrack-logo-v2.png"
+                        alt="ProTrack"
+                        style={{ height: "55px", objectFit: "contain" }}
+                    />
                 </div>
 
-                <div>
+                {/* Nav */}
+                <nav style={styles.nav}>
+                    {menu.map((section) => (
+                        <div key={section.title} style={styles.section}>
+                            <div style={styles.sectionLabel}>{section.title}</div>
 
-                    <div className="logo-text">
-                        ProTrack
-                    </div>
+                            {section.items.map((item) => {
+                                const Icon = item.icon;
 
-                    <div className="logo-sub">
-                        BAC Member Portal
-                    </div>
+                                return (
+                                    <NavLink
+                                        key={item.path}
+                                        to={item.path}
+                                        style={({ isActive }) => ({
+                                            ...styles.navItem,
+                                            ...(isActive ? styles.navItemActive : {}),
+                                        })}
+                                    >
+                                        <span style={styles.navIcon}><Icon size={17} /></span>
+                                        <span>{item.label}</span>
 
-                </div>
-
-            </div>
-
-            <div className="sidebar-content">
-
-                {
-
-                    menu.map((section) => (
-
-                        <div key={section.title}>
-
-                            <div className="nav-section">
-
-                                {section.title}
-
-                            </div>
-
-                            {
-
-                                section.items.map((item) => {
-
-                                    const Icon = item.icon;
-
-                                    return (
-
-                                        <NavLink
-                                            key={item.path}
-                                            to={item.path}
-                                            className={({ isActive }) =>
-                                                isActive
-                                                    ? "nav-item active"
-                                                    : "nav-item"
-                                            }
-                                        >
-
-                                            <Icon />
-
-                                            <span>
-
-                                                {item.label}
-
-                                            </span>
-
-                                            {
-
-                                                item.badge && (
-
-                                                    <span className="nav-badge">
-
-                                                        {item.badge}
-
-                                                    </span>
-
-                                                )
-
-                                            }
-
-                                        </NavLink>
-
-                                    );
-
-                                })
-
-                            }
-
+                                        {item.badge && (
+                                            <span style={styles.navBadge}>{item.badge}</span>
+                                        )}
+                                    </NavLink>
+                                );
+                            })}
                         </div>
+                    ))}
+                </nav>
 
-                    ))
-
-                }
-
-            </div>
-
-            <div className="sidebar-footer">
-
-                <div className="sidebar-user">
-
-                    <div className="user-av">
-
+                {/* User Footer */}
+                <div style={styles.footer}>
+                    <div style={styles.avatar}>
                         {(user?.first_name?.[0] ?? "")}
                         {(user?.last_name?.[0] ?? "")}
-
                     </div>
-
-                    <div className="user-info">
-
-                        <div className="user-name">
-
+                    <div style={styles.userInfo}>
+                        <div style={styles.userName}>
                             {user?.first_name} {user?.last_name}
-
                         </div>
-
-                        <div className="user-role">
-
-                            BAC Member
-
-                        </div>
-
+                        <div style={styles.userRole}>BAC Member</div>
                     </div>
-
+                    <button
+                        onClick={() => setShowLogoutModal(true)}
+                        style={styles.logoutBtn}
+                        title="Logout"
+                    >
+                        <FaSignOutAlt size={16} />
+                    </button>
                 </div>
 
-            </div>
+            </aside>
 
-        </aside>
-
+            {/* Logout confirmation modal */}
+            {showLogoutModal && (
+                <div style={modalStyles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
+                    <div style={modalStyles.modalBox} onClick={(e) => e.stopPropagation()}>
+                        <div style={modalStyles.modalIconWrap}>
+                            <FaSignOutAlt size={20} color="#fff" />
+                        </div>
+                        <h5 style={modalStyles.modalTitle}>Confirm Logout</h5>
+                        <p style={modalStyles.modalText}>
+                            Are you sure you want to log out?
+                        </p>
+                        <div style={modalStyles.modalActions}>
+                            <button
+                                style={modalStyles.cancelBtn}
+                                onClick={() => setShowLogoutModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                style={modalStyles.confirmBtn}
+                                onClick={confirmLogout}
+                            >
+                                Log Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
+};
 
+const MAROON  = "#3D0000";
+const MAROON2 = "#5a0a0a";
+const ACTIVE  = "#7a1515";
+const TEXT    = "#f0e6e6";
+const SUBTEXT = "#b08080";
+
+const styles = {
+    sidebar: {
+        width: "240px",
+        minWidth: "240px",
+        height: "100%",
+        minHeight: "100vh",
+        position: "sticky",
+        top: 0,
+        backgroundColor: MAROON,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        overflow: "hidden",
+        flexShrink: 0,
+        alignSelf: "stretch",
+    },
+    logoSection: {
+        padding: "18px 16px",
+        borderBottom: `1px solid ${MAROON2}`,
+        display: "flex",
+        alignItems: "center",
+    },
+    nav: {
+        flex: 1,
+        padding: "16px 10px",
+        overflowY: "auto",
+        scrollbarWidth: "none",
+    },
+    section: {
+        marginBottom: "18px",
+    },
+    sectionLabel: {
+        color: SUBTEXT,
+        fontSize: "10px",
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        paddingLeft: "8px",
+        marginBottom: "8px",
+    },
+    navItem: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "9px 12px",
+        borderRadius: "8px",
+        color: TEXT,
+        textDecoration: "none",
+        fontSize: "13.5px",
+        marginBottom: "2px",
+        transition: "background 0.15s",
+        cursor: "pointer",
+    },
+    navItemActive: {
+        backgroundColor: ACTIVE,
+        fontWeight: 600,
+    },
+    navIcon: {
+        opacity: 0.85,
+        display: "flex",
+        alignItems: "center",
+    },
+    navBadge: {
+        marginLeft: "auto",
+        backgroundColor: ACTIVE,
+        color: TEXT,
+        fontSize: "10.5px",
+        fontWeight: 700,
+        borderRadius: "10px",
+        padding: "1px 7px",
+    },
+    footer: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "14px",
+        borderTop: `1px solid ${MAROON2}`,
+    },
+    avatar: {
+        width: 34,
+        height: 34,
+        borderRadius: "50%",
+        backgroundColor: ACTIVE,
+        color: TEXT,
+        fontWeight: 700,
+        fontSize: "13px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+    },
+    userInfo: {
+        flex: 1,
+        minWidth: 0,
+    },
+    userName: {
+        color: TEXT,
+        fontSize: "12.5px",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    },
+    userRole: {
+        color: SUBTEXT,
+        fontSize: "11px",
+    },
+    logoutBtn: {
+        background: "none",
+        border: "none",
+        color: SUBTEXT,
+        cursor: "pointer",
+        padding: "4px",
+        display: "flex",
+        alignItems: "center",
+        flexShrink: 0,
+    },
+};
+
+const modalStyles = {
+    modalOverlay: {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2000,
+    },
+    modalBox: {
+        backgroundColor: "#fff",
+        borderRadius: "12px",
+        padding: "28px 24px",
+        width: "320px",
+        textAlign: "center",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        boxShadow: "0 10px 40px rgba(0,0,0,0.2)",
+    },
+    modalIconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: "50%",
+        backgroundColor: MAROON,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        margin: "0 auto 14px",
+    },
+    modalTitle: {
+        fontWeight: 700,
+        fontSize: "17px",
+        color: "#111827",
+        marginBottom: "6px",
+    },
+    modalText: {
+        fontSize: "13.5px",
+        color: "#6b7280",
+        marginBottom: "20px",
+    },
+    modalActions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "center",
+    },
+    cancelBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "1px solid #e5e7eb",
+        backgroundColor: "#fff",
+        color: "#374151",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+    },
+    confirmBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: MAROON,
+        color: "#fff",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+    },
 };
 
 export default Sidebar;

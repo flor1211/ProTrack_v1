@@ -1,8 +1,9 @@
 import ProcurementSidebar from "../components/procurement/ProcurementSidebar";
 import ProcurementHeader from "../components/procurement/ProcurementHeader";
 
-import { getCurrentUser } from "../services/authService";
 import { useState, useEffect } from "react";
+
+import { getCurrentUser } from "../services/authService";
 
 const ProcurementHeadLayout = ({ children }) => {
 
@@ -26,15 +27,19 @@ const ProcurementHeadLayout = ({ children }) => {
 
     const user = JSON.parse(localStorage.getItem("user"));
 
+    const [isOpen, setIsOpen] = useState(true);
+
+    const toggleSidebar = () => setIsOpen((prev) => !prev);
+
     return (
 
         <div className="d-flex">
 
-            <ProcurementSidebar user={user} />
+            <ProcurementSidebar user={user} isOpen={isOpen} />
 
             <div className="flex-grow-1">
 
-                <ProcurementHeader user={user} />
+                <ProcurementHeader user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="p-4">
 

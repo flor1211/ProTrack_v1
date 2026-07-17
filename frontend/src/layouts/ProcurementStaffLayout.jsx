@@ -27,15 +27,19 @@ const ProcurementStaffLayout = ({ children }) => {
 
     const user = JSON.parse(localStorage.getItem("user"));
 
+    const [isOpen, setIsOpen] = useState(true);
+
+    const toggleSidebar = () => setIsOpen((prev) => !prev);
+
     return (
 
         <div className="d-flex">
 
-            <ProcurementSidebar user={user} />
+            <ProcurementSidebar user={user} isOpen={isOpen} />
 
             <div className="flex-grow-1">
 
-                <ProcurementHeader user={user} />
+                <ProcurementHeader user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="p-4">
 

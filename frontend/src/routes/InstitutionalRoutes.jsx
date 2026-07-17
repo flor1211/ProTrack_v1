@@ -3,6 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import Login from "../pages/auth/Login";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
+import PasswordResetSuccess from "../pages/auth/PasswordResetSuccess";
 
 import ProcurementHead from "./ProcurementHeadRoutes";
 import ProcurementStaff from "./ProcurementStaffRoutes";
@@ -30,8 +31,13 @@ const InstitutionalRoutes = () => {
             />
 
             <Route
-                path="reset-password/:token"
+                path="reset-password"
                 element={<ResetPassword />}
+            />
+
+            <Route
+                path="password-reset-success"
+                element={<PasswordResetSuccess />}
             />
 
             <Route
