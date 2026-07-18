@@ -21,6 +21,12 @@ def notify_supplier(
     a push notification to all active devices.
     """
 
+    print("===================================")
+    print("notify_supplier() CALLED")
+    print(f"Supplier: {supplier.email}")
+    print(f"Title: {title}")
+    print("===================================")
+
     # Initialize Firebase once
     initialize_firebase()
 
@@ -33,11 +39,15 @@ def notify_supplier(
         reference_id=reference_id,
     )
 
+    print("Notification saved to database.")
+
     # Get all active device tokens
     device_tokens = DeviceToken.objects.filter(
         user=supplier,
         is_active=True,
     )
+
+    print(f"Found {device_tokens.count()} active device(s).")
 
     if not device_tokens.exists():
         logger.info(
@@ -46,6 +56,9 @@ def notify_supplier(
         return
 
     for device in device_tokens:
+
+        print(f"Sending to token: {device.token[:30]}...")
+                                   
         try:
             firebase_message = messaging.Message(
                 token=device.token,
@@ -65,12 +78,15 @@ def notify_supplier(
 
             response = messaging.send(firebase_message)
 
+            print("Firebase Response:", response)  
+
             logger.info(
                 f"Notification sent successfully to device "
                 f"{device.id}. Response: {response}"
             )
 
         except Exception as e:
+            print("Firebase Error:", e)
             logger.exception(
                 f"Failed to send notification to device "
                 f"{device.id}: {e}"

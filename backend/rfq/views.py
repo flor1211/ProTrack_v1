@@ -546,7 +546,7 @@ def invite_suppliers(request, rfq_id):
 
             notify_supplier(
                 supplier=supplier.user,
-                title="📢 New RFQ Invitation",
+                title="New RFQ Invitation",
                 message=(
                     f"You have been invited to submit a quotation for "
                     f"{rfq.rfq_number}."

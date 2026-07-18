@@ -4,8 +4,11 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from .permissions import IsSupplier
-from .models import DeviceToken
-from .serializers import DeviceTokenSerializer
+from .models import DeviceToken, Notification
+from .serializers import (
+    DeviceTokenSerializer,
+    NotificationSerializer
+)
 
 
 @api_view(["POST"])
@@ -46,3 +49,21 @@ def register_device_token(request):
             },
         }
     )
+
+@api_view(["GET"])
+@permission_classes([IsSupplier])
+def my_notifications(request):
+    notifications = Notification.objects.filter(
+        recipient=request.user
+    ).order_by("-created_at")
+
+    serializer = NotificationSerializer(
+        notifications,
+        many=True,
+    )
+
+    return Response({
+        "success": True,
+        "count": notifications.count(),
+        "data": serializer.data,
+    })
