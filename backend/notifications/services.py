@@ -1,7 +1,14 @@
+import logging
+
 from firebase_admin import messaging
 
-from .firebase import *
+from .firebase import initialize_firebase
 from .models import DeviceToken, Notification
+
+logger = logging.getLogger(__name__)
+
+# Initialize Firebase once
+initialize_firebase()
 
 
 def notify_supplier(
@@ -13,9 +20,8 @@ def notify_supplier(
     reference_id=None,
 ):
     """
-    Save notification to the database
-    and send a push notification
-    to all active devices.
+    Save a notification to the database and send
+    a push notification to all active devices.
     """
 
     # Save notification history
@@ -27,19 +33,20 @@ def notify_supplier(
         reference_id=reference_id,
     )
 
-    # Get active device tokens
+    # Get all active device tokens
     device_tokens = DeviceToken.objects.filter(
         user=supplier,
         is_active=True,
     )
 
     if not device_tokens.exists():
+        logger.info(
+            f"No active devices found for user {supplier.id}."
+        )
         return
 
     for device in device_tokens:
-
         try:
-
             firebase_message = messaging.Message(
                 token=device.token,
                 notification=messaging.Notification(
@@ -50,15 +57,21 @@ def notify_supplier(
                     "type": notification_type,
                     "reference_id": (
                         str(reference_id)
-                        if reference_id
+                        if reference_id is not None
                         else ""
                     ),
                 },
             )
 
-            messaging.send(firebase_message)
+            response = messaging.send(firebase_message)
 
-        except Exception:
-            # Deactivate invalid tokens
-            device.is_active = False
-            device.save(update_fields=["is_active"])
+            logger.info(
+                f"Notification sent successfully to device "
+                f"{device.id}. Response: {response}"
+            )
+
+        except Exception as e:
+            logger.exception(
+                f"Failed to send notification to device "
+                f"{device.id}: {e}"
+            )
