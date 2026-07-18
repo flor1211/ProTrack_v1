@@ -7,9 +7,6 @@ from .models import DeviceToken, Notification
 
 logger = logging.getLogger(__name__)
 
-# Initialize Firebase once
-initialize_firebase()
-
 
 def notify_supplier(
     *,
@@ -23,6 +20,9 @@ def notify_supplier(
     Save a notification to the database and send
     a push notification to all active devices.
     """
+
+    # Initialize Firebase once
+    initialize_firebase()
 
     # Save notification history
     Notification.objects.create(
