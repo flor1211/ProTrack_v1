@@ -34,5 +34,6 @@ urlpatterns = [
     path('api/', include('tenants.urls')),
 
     path('api/compliance/', include('compliance.urls')),
+    path('api/notifications/', include('notifications.urls')),
 
 ]

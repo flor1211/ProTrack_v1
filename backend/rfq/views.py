@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
 from auditlogs.utils import create_audit_log
+from notifications.services import notify_supplier
 
 from rest_framework.decorators import (
     api_view,
@@ -531,17 +532,27 @@ def invite_suppliers(request, rfq_id):
             )
         )
 
-
         if created:
             invited.append(supplier.company_name)
 
             create_audit_log(
-                tenant = request.user.tenant,
-                user = request.user,
-                module = 'RFQ',
-                action = 'SUPPLIER_INVITED',
-                record_id = rfq.id,
-                description = f'{supplier.company_name} invited to RFQ {rfq.rfq_number}'
+                tenant=request.user.tenant,
+                user=request.user,
+                module="RFQ",
+                action="SUPPLIER_INVITED",
+                record_id=rfq.id,
+                description=f"{supplier.company_name} invited to RFQ {rfq.rfq_number}",
+            )
+
+            notify_supplier(
+                supplier=supplier.user,
+                title="📢 New RFQ Invitation",
+                message=(
+                    f"You have been invited to submit a quotation for "
+                    f"{rfq.rfq_number}."
+                ),
+                notification_type="RFQ_INVITATION",
+                reference_id=rfq.id,
             )
 
     return Response({

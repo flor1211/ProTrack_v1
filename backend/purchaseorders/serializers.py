@@ -103,6 +103,7 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "created_at",
             "issued_at",
             "accepted_at",
+            "delivery_started_at",
             "delivered_at",
             "received_at",
             "completed_at",
@@ -138,6 +139,7 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "generated_at": obj.created_at,
             "issued_at": obj.issued_at,
             "accepted_at": obj.accepted_at,
+            "delivery_started_at": obj.delivery_started_at,
             "delivered_at": obj.delivered_at,
             "received_at": obj.received_at,
             "completed_at": obj.completed_at,
@@ -161,7 +163,6 @@ class PurchaseOrderDocumentSerializer(serializers.ModelSerializer):
             "remarks",
             "uploaded_at"
         ]
-
 
 
 class UploadPODocumentSerializer(serializers.Serializer):
