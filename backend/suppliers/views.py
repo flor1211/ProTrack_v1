@@ -4,6 +4,8 @@ from django.db.models import Count
 
 from auditlogs.utils import create_audit_log
 
+from notifications.services import notify_supplier
+
 from rest_framework.decorators import (
     api_view,
     permission_classes
@@ -942,9 +944,34 @@ def approve_document(request, document_id):
 
     update_supplier_verification(document.supplier)
 
+    notify_supplier(
+        supplier=document.supplier.user,
+        title="Document Approved",
+        message=(
+            f"Your {document.document_type.replace('_', ' ').title()} "
+            "has been approved."
+        ),
+        notification_type="DOCUMENT_APPROVED",
+        reference_id=document.id,
+    )
+
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="SUPPLIER_DOCUMENT",
+        action="APPROVED",
+        record_id=document.id,
+        description=(
+            f"Approved supplier document "
+            f"'{document.requirement.name}' "
+            f"submitted by {document.supplier.company_name}."
+        ),
+    )
+
     return Response({
-        'success': True,
-        'message': 'Document approved'
+        "success": True,
+        "message": "Document approved"
     })
 
 @api_view(['PATCH'])
@@ -976,6 +1003,31 @@ def reject_document(request, document_id):
     document.save()
 
     update_supplier_verification(document.supplier)
+
+    notify_supplier(
+        supplier=document.supplier.user,
+        title="Document Rejected",
+        message=(
+            f"Your {document.document_type.replace('_', ' ').title()} "
+            f"was rejected.\nReason: {remarks}"
+        ),
+        notification_type="DOCUMENT_REJECTED",
+        reference_id=document.id,
+    )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="SUPPLIER_DOCUMENT",
+        action="REJECTED",
+        record_id=document.id,
+        description=(
+            f"Rejected supplier document "
+            f"'{document.requirement.name}' "
+            f"submitted by {document.supplier.company_name}. "
+            f"Remarks: {remarks}"
+        ),
+    )
 
     return Response({
         'success': True,

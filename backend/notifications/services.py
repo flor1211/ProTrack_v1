@@ -62,9 +62,13 @@ def notify_supplier(
         try:
             firebase_message = messaging.Message(
                 token=device.token,
+
+                notification=messaging.Notification(
+                    title=title,
+                    body=message,
+                ),
+
                 data={
-                    "title": title,
-                    "body": message,
                     "type": notification_type,
                     "reference_id": (
                         str(reference_id)
@@ -72,8 +76,12 @@ def notify_supplier(
                         else ""
                     ),
                 },
+
+                android=messaging.AndroidConfig(
+                    priority="high",
+                ),
             )
-            
+
             response = messaging.send(firebase_message)
 
             print("Firebase Response:", response)  

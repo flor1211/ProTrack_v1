@@ -12,6 +12,8 @@ from rest_framework.permissions import IsAuthenticated
 
 from rest_framework.response import Response
 
+from notifications.services import notify_supplier
+
 from rfq.models import RFQ
 
 from suppliers.models import SupplierProfile
@@ -237,6 +239,17 @@ def issue_po(request, po_id):
             action = 'ISSUED',
             record_id = po.id,
             description = f'Purchase Order {po.po_number} issued'
+        )
+
+        notify_supplier(
+            supplier=po.supplier.user,
+            title="Purchase Order Issued",
+            message=(
+                f"Your Purchase Order {po.po_number} "
+                "has been issued. Please review and respond."
+            ),
+            notification_type="PURCHASE_ORDER_ISSUED",
+            reference_id=po.id,
         )
     
     serializer = PurchaseOrderDetailsSerializer(po)
@@ -691,6 +704,19 @@ def receive_po(request, po_id):
             record_id = po.id,
             description = f'Purchase Order {po.po_number} received'
         )
+
+        notify_supplier(
+            supplier=po.supplier.user,
+            title="Delivery Received",
+            message=(
+                f"Your delivery for Purchase Order "
+                f"{po.po_number} has been received."
+            ),
+            notification_type="DELIVERY_RECEIVED",
+            reference_id=po.id,
+        )
+
+        
 
     return Response({
         'success': True,
