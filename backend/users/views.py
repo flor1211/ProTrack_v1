@@ -35,7 +35,7 @@ from .permissions import IsTenantAdmin
 from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
-from .email_service import send_password_reset_email
+# from .email_service import send_password_reset_email
 from .utils import send_password_reset_email, generate_password_reset_code
 from django.core.mail import EmailMultiAlternatives
 
