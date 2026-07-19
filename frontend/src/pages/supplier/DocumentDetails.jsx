@@ -75,37 +75,23 @@ const DocumentDetails = () => {
             .includes(".pdf");
 
 
-    const handleUpdateDocument = async ({
-        documentNumber, file
-    }) => {
+    const handleUpdateDocument = async ({ documentNumber, expirationDate, file }) => {
 
         try {
-
             console.log("Uploading document...");
-
             const fileUrl = await uploadFile(file, "supplier_documents");
-
             await updateDocument(
-
                 document.id,
-
                 {
-                    document_number:
-                        documentNumber,
-
-                    file_url:
-                        fileUrl
+                    document_number: documentNumber,
+                    expiration_date: expirationDate,
+                    file_url: fileUrl
                 }
-
             );
-
             alert("Document updated successfully")
-
             await loadDocument();
-
         } catch (error) {
             console.error(error);
-
             alert(error.response?.data?.message || "Upload failed");
         }
 

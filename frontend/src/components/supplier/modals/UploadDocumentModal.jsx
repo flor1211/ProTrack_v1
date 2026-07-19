@@ -11,6 +11,13 @@ const UploadDocumentModal = ({
     const [expirationDate, setExpirationDate] = useState("");
     const [file, setFile] = useState(null);
 
+    const selectedRequirement = requirements.find(
+        (item) => item.id === requirementId
+    );
+
+    const requiresExpirationDate =
+        selectedRequirement?.requires_expiration_date;
+
     const handleSubmit = async () => {
 
         if (!requirementId || !file) {
@@ -175,37 +182,37 @@ const UploadDocumentModal = ({
 
                         </div>
 
-                        {
-                            requiresExpirationDate && (
-                                <div className="mb-3">
+                        {/* {
+                            requiresExpirationDate && ( */}
+                        <div className="mb-3">
 
-                                    <label>
-                                        Expiration Date
-                                    </label>
+                            <label>
+                                Expiration Date
+                            </label>
 
-                                    <input
-                                        type="date"
-                                        className="form-control"
-                                        value={expirationDate}
-                                        min={
-                                            new Date()
-                                                .toISOString()
-                                                .split("T")[0]
-                                        }
-                                        onChange={(e) =>
-                                            setExpirationDate(
-                                                e.target.value
-                                            )
-                                        }
-                                    />
+                            <input
+                                type="date"
+                                className="form-control"
+                                value={expirationDate}
+                                min={
+                                    new Date()
+                                        .toISOString()
+                                        .split("T")[0]
+                                }
+                                onChange={(e) =>
+                                    setExpirationDate(
+                                        e.target.value
+                                    )
+                                }
+                            />
 
-                                    <small className="text-muted">
-                                        Select the expiration date of this document.
-                                    </small>
+                            <small className="text-muted">
+                                Select the expiration date of this document.
+                            </small>
 
-                                </div>
-                            )
-                        }
+                        </div>
+                        {/* )
+                        } */}
 
                         <div className="mb-3">
 
