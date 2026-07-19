@@ -1,5 +1,9 @@
 import uuid
 import random
+import resend
+from django.conf import settings
+
+resend.api_key = settings.RESEND_API_KEY
 
 from datetime import timedelta
 
@@ -43,6 +47,7 @@ def generate_password_reset_code(user):
 
     return 
 
+## using SMTP -- currently not using (bawal sa free tier ng Render)
 def send_password_reset_email(user, code):
     print("=== EMAIL THREAD STARTED ===")
 
