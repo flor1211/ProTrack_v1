@@ -948,7 +948,7 @@ def approve_document(request, document_id):
         supplier=document.supplier.user,
         title="Document Approved",
         message=(
-            f"Your {document.document_type.replace('_', ' ').title()} "
+            f"Your {document.requirement.name.replace('_', ' ').title()} "
             "has been approved."
         ),
         notification_type="DOCUMENT_APPROVED",
@@ -1008,7 +1008,7 @@ def reject_document(request, document_id):
         supplier=document.supplier.user,
         title="Document Rejected",
         message=(
-            f"Your {document.document_type.replace('_', ' ').title()} "
+            f"Your {document.requirement.name.replace('_', ' ').title()} "
             f"was rejected.\nReason: {remarks}"
         ),
         notification_type="DOCUMENT_REJECTED",

@@ -1,7 +1,9 @@
 from rest_framework import serializers
 
 from .models import (
-    BudgetClassification
+    BudgetClassification,
+    AIConversation,
+    AIMessage,
 )
 
 class BudgetClassificationSerializer(serializers.ModelSerializer):
@@ -22,9 +24,31 @@ class AIChatSerializer(serializers.Serializer):
     rfq_id = serializers.UUIDField(
         required=False,
         allow_null=True
-    )
+    )   
 
-    history = serializers.ListField(
-        required=False,
-        default=list,
-    )
+
+class AIMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AIMessage
+        fields = [
+            "id",
+            "role",
+            "message",
+            "created_at",
+        ]
+
+
+class AIConversationSerializer(serializers.ModelSerializer):
+
+    messages = AIMessageSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = AIConversation
+        fields = [
+            "id",
+            "messages",
+            "created_at",
+            "updated_at",
+        ]
+
+

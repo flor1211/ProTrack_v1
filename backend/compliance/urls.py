@@ -18,6 +18,8 @@ from .views import (
 
     # Chatbot
     ai_chat,
+    ai_chat_history,
+    clear_ai_chat,
     
 )
 
@@ -38,4 +40,7 @@ urlpatterns = [
 
     # Chatbot
     path('ai/chat/', ai_chat),
+    path('ai/chat/history/', ai_chat_history),
+    path('ai/chat/clear/', clear_ai_chat),      
+    
 ]

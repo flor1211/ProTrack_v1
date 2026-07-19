@@ -1560,7 +1560,7 @@ def approve_recommendation(request, rfq_id):
                 "A Purchase Order will be issued soon."
             ),
             notification_type="QUOTATION_AWARDED",
-            reference_id=quotation.rfq.id,
+            reference_id=quotation.id,
         )
 
         # Remaining quotations
@@ -1611,7 +1611,7 @@ def approve_recommendation(request, rfq_id):
 
                 ),
                 notification_type="QUOTATION_NOT_SELECTED",
-                reference_id=rfq.id,
+                reference_id=quotation.id,
             )
 
 
@@ -1831,7 +1831,7 @@ def award_supplier(request, quotation_id):
         ).exclude(
             id = quotation_id
         ).update(
-            status = "NOT_RECOMMENDED",
+            status = "not hello",
             evaluated_at = timezone.now(),
             evaluated_by = request.user
         )

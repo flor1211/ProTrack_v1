@@ -73,6 +73,16 @@ from .services import build_rfq_context
 from .procurement_chat_service import chat_with_procurement_ai
 from rfq.models import RFQ, RFQSupplier
 
+from .models import (
+    AIConversation,
+    AIMessage
+)
+
+from .serializers import (
+    AIChatSerializer,
+    AIMessageSerializer
+)
+
 
 @api_view(['POST'])
 @permission_classes([IsProcurementStaff])
@@ -726,18 +736,27 @@ def ai_chat(request):
             {
                 "success": False,
                 "errors": serializer.errors
-            }, status=400
+            },
+            status=400
         )
 
     message = serializer.validated_data["message"]
     rfq_id = serializer.validated_data.get("rfq_id")
-    history = serializer.validated_data.get("history", [])
+
+    # Get or create the supplier's conversation
+    conversation, created = AIConversation.objects.get_or_create(
+        supplier=request.user,
+        defaults={
+            "tenant": request.user.tenant
+        }
+    )
 
     rfq_context = None
 
     if rfq_id:
 
         try:
+
             invitation = RFQSupplier.objects.select_related(
                 "rfq",
                 "rfq__purchase_request"
@@ -749,34 +768,127 @@ def ai_chat(request):
             rfq = invitation.rfq
 
             rfq_context = build_rfq_context(rfq)
-        except RFQ.DoesNotExist:
+
+        except RFQSupplier.DoesNotExist:
+
             return Response(
                 {
                     "success": False,
                     "message": "RFQ not found."
-                }, status=404
+                },
+                status=404
             )
 
     try:
+
+        # Save user's message
+        AIMessage.objects.create(
+            conversation=conversation,
+            role="user",
+            message=message,
+            rfq_id=rfq_id if rfq_id else None,
+        )
+
+        # Load the last 10 messages
+        recent_messages = (
+            conversation.messages
+            .order_by("-created_at")[:10]
+        )
+
+        history = []
+
+        for msg in reversed(recent_messages):
+
+            history.append({
+                "role": msg.role,
+                "content": msg.message,
+            })
+
+        # Generate AI response
         reply = chat_with_procurement_ai(
             message=message,
             rfq_context=rfq_context,
             history=history,
         )
 
+        # Save AI response
+        AIMessage.objects.create(
+            conversation=conversation,
+            role="assistant",
+            message=reply,
+            rfq_id=rfq_id if rfq_id else None,
+        )
+
         return Response(
             {
                 "success": True,
-                "reply": reply
+                "reply": reply,
             }
         )
 
-
     except Exception as e:
+
         traceback.print_exc()
 
+        return Response(
+            {
+                "success": False,
+                "error_type": type(e).__name__,
+                "message": str(e),
+            },
+            status=500
+        )
+    
+@api_view(["GET"])
+@permission_classes([IsSupplier])
+def ai_chat_history(request):
+
+    conversation, created = AIConversation.objects.get_or_create(
+        supplier=request.user,
+        defaults={
+            "tenant": request.user.tenant
+        }
+    )
+
+    messages = (
+        conversation.messages
+        .order_by("-created_at")[:50]
+    )
+
+    messages = reversed(messages)
+
+    serializer = AIMessageSerializer(messages, many=True)
+
+    return Response({
+        "success": True,
+        "conversation": {
+            "id": conversation.id,
+            "messages": serializer.data,
+            "created_at": conversation.created_at,
+            "updated_at": conversation.updated_at,
+        }
+    })
+
+@api_view(["DELETE"])
+@permission_classes([IsSupplier])
+def clear_ai_chat(request):
+
+    try:
+
+        conversation = AIConversation.objects.get(
+            supplier=request.user
+        )
+
+        conversation.messages.all().delete()
+
         return Response({
-            "success": False,
-            "error_type": type(e).__name__,
-            "message": str(e)
-        }, status=500)
+            "success": True,
+            "message": "Conversation cleared successfully."
+        })
+
+    except AIConversation.DoesNotExist:
+
+        return Response({
+            "success": True,
+            "message": "No conversation found."
+        })

@@ -2,6 +2,10 @@ import uuid
 
 from django.db import models
 
+from tenants.models import Tenant
+from users.models import User
+from rfq.models import RFQ
+
 class ProcurementCategory(models.Model):
 
     id = models.UUIDField(
@@ -343,3 +347,55 @@ class ProcurementKnowledgeBase(models.Model):
     def __str__(self):
         return self.title
     
+# AI Message
+
+class AIConversation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="ai_conversations"
+    )
+
+    supplier = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="ai_conversation"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+class AIMessage(models.Model):
+
+    ROLE_CHOICES = (
+        ("user", "User"),
+        ("assistant", "Assistant"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    conversation = models.ForeignKey(
+        AIConversation,
+        on_delete=models.CASCADE,
+        related_name="messages"
+    )
+
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+
+    message = models.TextField()
+
+    rfq = models.ForeignKey(
+        RFQ,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+
