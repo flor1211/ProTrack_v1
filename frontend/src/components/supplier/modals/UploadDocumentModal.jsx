@@ -6,38 +6,44 @@ const UploadDocumentModal = ({
     onSubmit
 }) => {
 
-    const [requirementId,
-        setRequirementId] = useState("");
-
-    const [documentNumber,
-        setDocumentNumber] = useState("");
-
-    const [file,
-        setFile] = useState(null);
+    const [requirementId, setRequirementId] = useState("");
+    const [documentNumber, setDocumentNumber] = useState("");
+    const [expirationDate, setExpirationDate] = useState("");
+    const [file, setFile] = useState(null);
 
     const handleSubmit = async () => {
 
+        if (!requirementId || !file) {
+            alert("Please complete all required fields.");
+            return;
+        }
+
         if (
-            !requirementId ||
-            !documentNumber ||
-            !file
+            selectedRequirement?.document_number_label &&
+            !documentNumber
         ) {
+            alert("Please enter the document number.");
+            return;
+        }
 
-            alert(
-                "Please complete all fields"
-            );
-
+        if (
+            requiresExpirationDate &&
+            !expirationDate
+        ) {
+            alert("Please select the expiration date.");
             return;
         }
 
         await onSubmit({
             requirementId,
             documentNumber,
+            expirationDate,
             file
         });
 
         setRequirementId("");
         setDocumentNumber("");
+        setExpirationDate("");
         setFile(null);
 
         const modalElement =
@@ -168,6 +174,38 @@ const UploadDocumentModal = ({
                             />
 
                         </div>
+
+                        {
+                            requiresExpirationDate && (
+                                <div className="mb-3">
+
+                                    <label>
+                                        Expiration Date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        className="form-control"
+                                        value={expirationDate}
+                                        min={
+                                            new Date()
+                                                .toISOString()
+                                                .split("T")[0]
+                                        }
+                                        onChange={(e) =>
+                                            setExpirationDate(
+                                                e.target.value
+                                            )
+                                        }
+                                    />
+
+                                    <small className="text-muted">
+                                        Select the expiration date of this document.
+                                    </small>
+
+                                </div>
+                            )
+                        }
 
                         <div className="mb-3">
 

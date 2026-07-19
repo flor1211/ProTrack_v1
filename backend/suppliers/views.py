@@ -713,18 +713,19 @@ def upload_document(request):
 
     if existing:
 
-        existing.document_number = (
-            serializer.validated_data.get(
-                'document_number'
-            )
+        existing.document_number = serializer.validated_data.get(
+            'document_number'
         )
 
-        existing.file_url = (
-            serializer.validated_data['file_url']
+        existing.expiration_date = serializer.validated_data.get(
+            'expiration_date'
         )
+
+        existing.file_url = serializer.validated_data['file_url']
 
         existing.status = 'PENDING'
-
+        existing.reviewed_at = None
+        existing.reviewed_by = None
         existing.remarks = None
 
         existing.save()
@@ -737,14 +738,18 @@ def upload_document(request):
 
     document = SupplierDocument.objects.create(
 
-        supplier = profile,
-        requirement = requirement,
+        supplier=profile,
+        requirement=requirement,
 
-        document_number = serializer.validated_data.get(
+        document_number=serializer.validated_data.get(
             'document_number'
         ),
 
-        file_url = serializer.validated_data['file_url']
+        expiration_date=serializer.validated_data.get(
+            'expiration_date'
+        ),
+
+        file_url=serializer.validated_data['file_url']
 
     )
 
@@ -789,12 +794,22 @@ def update_document(request, document_id):
             },status=404
         )
 
-    document.document_number = (serializer.validated_data['document_number'])
+    document.document_number = serializer.validated_data.get(
+        'document_number',
+        document.document_number
+    )
 
-    document.file_url = (serializer.validated_data['file_url'])
+    document.expiration_date = serializer.validated_data.get(
+        'expiration_date',
+        document.expiration_date
+    )
+
+    document.file_url = serializer.validated_data.get(
+        'file_url',
+        document.file_url
+    )
 
     # Reset review process
-
     document.status = 'PENDING'
     document.reviewed_at = None
     document.reviewed_by = None
