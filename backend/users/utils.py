@@ -8,7 +8,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.mail import EmailMultiAlternatives
 
 
-def send_password_reset_code(user):
+def generate_password_reset_code(user):
 
     # Token based
     # user.password_reset_token = uuid.uuid4()
@@ -41,6 +41,10 @@ def send_password_reset_code(user):
         ]
     )
 
+    return 
+
+def send_password_reset_email(user, code):
+    
     body = (
         "You requested to reset your ProTrack password.\n\n"
         f"Verification Code: {code}\n\n"

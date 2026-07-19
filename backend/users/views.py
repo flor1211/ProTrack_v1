@@ -1,4 +1,5 @@
 import uuid
+from threading import Thread
 
 from django.utils import timezone
 from datetime import timedelta
@@ -35,7 +36,7 @@ from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
 from .email_service import send_password_reset_email
-from .utils import send_password_reset_code
+from .utils import send_password_reset_code, generate_password_reset_code
 from django.core.mail import EmailMultiAlternatives
 
 # -- Google Auth
@@ -314,7 +315,13 @@ def resend_reset_code(request):
     try:
 
         user = User.objects.get(email = email)
-        send_password_reset_code(user)
+        code = generate_password_reset_code(user)
+
+        Thread(
+            target=send_password_reset_email,
+            args=(user, code),
+            daemon=True,
+        ).start()
 
     except User.DoesNotExist:
         pass
