@@ -2,6 +2,7 @@ import uuid
 import random
 import resend
 from django.conf import settings
+import traceback
 
 resend.api_key = settings.RESEND_API_KEY
 

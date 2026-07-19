@@ -35,9 +35,10 @@ from .permissions import IsTenantAdmin
 from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
-from .email_service import send_password_reset_email
-from .utils import generate_password_reset_code
-# from .utils import send_password_reset_email
+# from .resend_service import send_password_reset_email # resend
+from .brevo_service import send_password_reset_email # brevo
+from .utils import generate_password_reset_code 
+# from .utils import send_password_reset_email #smtp
 from django.core.mail import EmailMultiAlternatives
 
 # -- Google Auth
@@ -399,7 +400,8 @@ def supplier_forgot_password(request):
                 'success': True
             })
 
-        send_password_reset_code(user)
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
 
     except User.DoesNotExist:
         
