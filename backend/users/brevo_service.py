@@ -13,63 +13,54 @@ api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
 def send_password_reset_email(user, code):
 
     html = f"""
-    <div
-        style="
-            max-width:600px;
-            margin:auto;
-            font-family:Arial,sans-serif;
-            padding:20px;
-        "
-    >
+            <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
 
-        <h2 style="color:#dc3545;">
-            ProTrack Password Reset
-        </h2>
+                <h2 style="color:#dc3545;">
+                    ProTrack Password Reset
+                </h2>
 
-        <p>
-            We received a request to reset your password.
-        </p>
+                <p>
+                    We received a request to reset your password.
+                </p>
 
-        <p>
-            Use the verification code below:
-        </p>
+                <p>
+                    Use the verification code below:
+                </p>
 
-        <div
-            style="
-                background:#f8f9fa;
-                padding:20px;
-                text-align:center;
-                border-radius:8px;
-                margin:20px 0;
-            "
-        >
+                <div
+                    style="
+                        background:#f8f9fa;
+                        padding:20px;
+                        text-align:center;
+                        border-radius:8px;
+                        margin:20px 0;
+                    "
+                >
 
-            <span
-                style="
-                    font-size:36px;
-                    font-weight:bold;
-                    letter-spacing:8px;
-                    color:#dc3545;
-                "
-            >
-                {code}
-            </span>
+                    <span
+                        style="
+                            font-size:36px;
+                            font-weight:bold;
+                            letter-spacing:8px;
+                            color:#dc3545;
+                        "
+                    >
+                        {code}
+                    </span>
 
-        </div>
+                </div>
 
-        <p>
-            This code expires in
-            <strong>10 minutes</strong>.
-        </p>
+                <p>
+                    This verification code will expire in
+                    <strong>10 minutes</strong>.
+                </p>
 
-        <hr>
+                <p>
+                    If you did not request this, you may safely ignore this email.
+                </p>
 
-        <small>
-            Powered by ProTrack
-        </small>
-
-    </div>
-    """
+            </div>
+        """
 
     email = sib_api_v3_sdk.SendSmtpEmail(
 
