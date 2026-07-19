@@ -315,13 +315,17 @@ def resend_reset_code(request):
     try:
 
         user = User.objects.get(email = email)
-        code = generate_password_reset_code(user)
 
-        Thread(
-            target=send_password_reset_email,
-            args=(user, code),
-            daemon=True,
-        ).start()
+        print("Generating code...")
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
+
+        # Thread(
+        #     target=send_password_reset_email,
+        #     args=(user, code),
+        #     daemon=False,
+        # ).start()
+        print("Returning response...")
 
     except User.DoesNotExist:
         pass

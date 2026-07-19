@@ -44,71 +44,80 @@ def generate_password_reset_code(user):
     return 
 
 def send_password_reset_email(user, code):
-    
-    body = (
-        "You requested to reset your ProTrack password.\n\n"
-        f"Verification Code: {code}\n\n"
-        "This code will expire in 10 minutes."
-    )
+    print("=== EMAIL THREAD STARTED ===")
 
-    email = EmailMultiAlternatives(
-        subject="ProTrack Password Reset",
-        body=body,
-        from_email=None,
-        to=[user.email],
-    )
+    try:
 
-    email.attach_alternative(
-        f"""
-        <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
+        body = (
+            "You requested to reset your ProTrack password.\n\n"
+            f"Verification Code: {code}\n\n"
+            "This code will expire in 10 minutes."
+        )
 
-            <h2 style="color:#dc3545;">
-                ProTrack Password Reset
-            </h2>
+        email = EmailMultiAlternatives(
+            subject="ProTrack Password Reset",
+            body=body,
+            from_email=None,
+            to=[user.email],
+        )
 
-            <p>
-                We received a request to reset your password.
-            </p>
+        email.attach_alternative(
+            f"""
+            <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
 
-            <p>
-                Use the verification code below:
-            </p>
+                <h2 style="color:#dc3545;">
+                    ProTrack Password Reset
+                </h2>
 
-            <div
-                style="
-                    background:#f8f9fa;
-                    padding:20px;
-                    text-align:center;
-                    border-radius:8px;
-                    margin:20px 0;
-                "
-            >
+                <p>
+                    We received a request to reset your password.
+                </p>
 
-                <span
+                <p>
+                    Use the verification code below:
+                </p>
+
+                <div
                     style="
-                        font-size:36px;
-                        font-weight:bold;
-                        letter-spacing:8px;
-                        color:#dc3545;
+                        background:#f8f9fa;
+                        padding:20px;
+                        text-align:center;
+                        border-radius:8px;
+                        margin:20px 0;
                     "
                 >
-                    {code}
-                </span>
+
+                    <span
+                        style="
+                            font-size:36px;
+                            font-weight:bold;
+                            letter-spacing:8px;
+                            color:#dc3545;
+                        "
+                    >
+                        {code}
+                    </span>
+
+                </div>
+
+                <p>
+                    This verification code will expire in
+                    <strong>10 minutes</strong>.
+                </p>
+
+                <p>
+                    If you did not request this, you may safely ignore this email.
+                </p>
 
             </div>
+            """,
+            "text/html",
+        )
+        print("Sending email...")
+        email.send(fail_silently=False)
+        print("Email sent successfully!")
+    
+    except Exception as e:
+        print("EMAIL ERROR:", e)
+        traceback.print_exc()
 
-            <p>
-                This verification code will expire in
-                <strong>10 minutes</strong>.
-            </p>
-
-            <p>
-                If you did not request this, you may safely ignore this email.
-            </p>
-
-        </div>
-        """,
-        "text/html",
-    )
-
-    email.send()
