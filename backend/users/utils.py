@@ -46,7 +46,7 @@ def generate_password_reset_code(user):
         ]
     )
 
-    return 
+    return code
 
 ## using SMTP -- currently not using (bawal sa free tier ng Render)
 def send_password_reset_email(user, code):
