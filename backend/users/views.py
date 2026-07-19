@@ -291,8 +291,9 @@ def forgot_password(request):
             return Response({
                 'success': True
             })
-
-        send_password_reset_code(user)
+        
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
 
     except User.DoesNotExist:
     
@@ -775,3 +776,24 @@ def deactivate_user(request, user_id):
         'success': True
     })
 
+import socket
+
+@api_view(["GET"])
+def smtp_test(request):
+    try:
+        sock = socket.create_connection(
+            ("smtp.gmail.com", 587),
+            timeout=10,
+        )
+        sock.close()
+
+        return Response({
+            "success": True,
+            "message": "Successfully connected to Gmail SMTP."
+        })
+
+    except Exception as e:
+        return Response({
+            "success": False,
+            "error": str(e)
+        }, status=500)

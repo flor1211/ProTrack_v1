@@ -22,6 +22,8 @@ from .views import (
     supplier_forgot_password,
     reset_password,
 
+    smtp_test,
+
 )
 
 urlpatterns = [
@@ -46,4 +48,6 @@ urlpatterns = [
     path('verify-reset-code/', verify_reset_code),
     path('supplier/forgot-password/', supplier_forgot_password),
     path('reset-password/', reset_password),
+
+    path("smtp-test/", smtp_test),
 ]
