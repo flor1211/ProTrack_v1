@@ -350,22 +350,35 @@ class ProcurementKnowledgeBase(models.Model):
 # AI Message
 
 class AIConversation(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    supplier = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="ai_conversations",
+    )
 
     tenant = models.ForeignKey(
         Tenant,
         on_delete=models.CASCADE,
-        related_name="ai_conversations"
     )
 
-    supplier = models.OneToOneField(
-        User,
+    rfq = models.ForeignKey(
+        RFQ,
         on_delete=models.CASCADE,
-        related_name="ai_conversation"
+        null=True,
+        blank=True,
+        related_name="ai_conversations",
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("supplier", "rfq")
+
+    def __str__(self):
+        if self.rfq:
+            return f"{self.supplier.email} - {self.rfq.rfq_number}"
+        return f"{self.supplier.email} - General AI"
 
 class AIMessage(models.Model):
 
