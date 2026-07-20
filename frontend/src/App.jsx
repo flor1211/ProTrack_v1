@@ -13,15 +13,15 @@ function App() {
     <BrowserRouter>
 
       <Routes>
-        <Route
+        {/* <Route
           path="/"
           element={<Navigate to="/supplier/dashboard" replace />}
-        />
+        /> */}
 
         {/* Supplier Portal */}
 
         <Route
-          path="supplier/*"
+          path="/supplier/*"
           element={<SupplierRoutes />}
         />
 
