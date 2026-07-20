@@ -31,7 +31,7 @@ const InstitutionalRoutes = () => {
             />
 
             <Route
-                path="reset-password"
+                path="reset-password/:token"
                 element={<ResetPassword />}
             />
 
