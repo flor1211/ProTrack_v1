@@ -1,26 +1,46 @@
-import Sidebar from '../components/tenantadmin/TenantSidebar';
-import PageHeader from '../components/tenantadmin/TenantPageHeader';
 
-import { getCurrentUser } from "../services/authService";
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import TenantAdminSidebar from "../components/tenantadmin/TenantAdminSidebar";
+import TenantAdminTopBar from "../components/tenantadmin/TenantAdminTopbar";
 
 const TenantAdminLayout = ({ children }) => {
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const location = useLocation();
 
+    useEffect(() => {
+        setSidebarOpen(false);
+    }, [location]);
 
-    const user = JSON.parse(localStorage.getItem("user"));
+    const toggleSidebar = () => {
+        setSidebarOpen((prev) => !prev);
+    };
+
+    const closeSidebar = () => {
+        setSidebarOpen(false);
+    };
 
     return (
+        <div className="d-flex flex-column flex-md-row vh-100">
 
-        <div className="d-flex">
+            <TenantAdminSidebar
+                isOpen={sidebarOpen}
+                onClose={closeSidebar}
+            />
 
-            <Sidebar user={user} />
+            {sidebarOpen && (
+                <div
+                    className="d-md-none position-fixed top-0 start-0 w-100 h-100"
+                    style={{ backgroundColor: "rgba(0,0,0,0.4)", zIndex: 1040 }}
+                    onClick={closeSidebar}
+                />
+            )}
 
-            <div className="flex-grow-1">
+            <div className="flex-grow-1" style={{ minWidth: 0, overflowX: "hidden" }}>
 
-                <PageHeader user={user} />
+                <TenantAdminTopBar onToggleSidebar={toggleSidebar} />
 
-                <div className="p-4">
-
+                <div className="container-fluid p-4">
                     {children}
 
                 </div>
@@ -28,7 +48,6 @@ const TenantAdminLayout = ({ children }) => {
             </div>
 
         </div>
-
     );
 };
 

@@ -252,9 +252,6 @@ const SupplierRoutes = () => {
                 }
             />
 
-
-
-
         </Routes>
     );
 };

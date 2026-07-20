@@ -172,10 +172,12 @@ const QuotationCard = ({ q }) => {
                 {/* Action */}
                 <div
                     style={{
-                        paddingLeft: "20px",
-                        borderLeft: `1px solid ${BORDER}`,
-                        display: "flex",
-                        justifyContent: "flex-end"
+                        textDecoration: "none", display: "inline-flex",
+                        alignItems: "center", justifyContent: "center", gap: "6px",
+                        fontSize: "12px", fontWeight: 700, color: "#fff",
+                        fontFamily, padding: "8px 12px", borderRadius: "8px",
+                        backgroundColor: CRIMSON, border: `1.5px solid ${CRIMSON}`,
+                        whiteSpace: "nowrap", minHeight: "34px",
                     }}
                 >
                     <Link
