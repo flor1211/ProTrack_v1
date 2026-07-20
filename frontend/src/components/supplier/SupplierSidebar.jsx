@@ -15,7 +15,6 @@ import {
 } from "react-bootstrap-icons";
 
 import "./Sidebar.css";
-import { NavLink } from "react-router-dom";
 import {
     FaHome,
     FaBuilding,
@@ -26,7 +25,9 @@ import {
     FaCog,
 } from "react-icons/fa";
 
-const SupplierSidebar = ({ user }) => {
+const SupplierSidebar = ({ user, isOpen }) => {
+
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menu = [
 
@@ -119,18 +120,30 @@ const SupplierSidebar = ({ user }) => {
                 <nav style={styles.nav}>
                     <div style={styles.sectionLabel}>OVERVIEW</div>
 
-                    {menuItems.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            style={({ isActive }) => ({
-                                ...styles.navItem,
-                                ...(isActive ? styles.navItemActive : {}),
+                    {menu.map((section) => (
+                        <div key={section.title}>
+                            <div style={styles.sectionLabel}>{section.title}</div>
+
+                            {section.items.map((item) => {
+                                const Icon = item.icon;
+
+                                return (
+                                    <NavLink
+                                        key={item.path}
+                                        to={item.path}
+                                        style={({ isActive }) => ({
+                                            ...styles.navItem,
+                                            ...(isActive ? styles.navItemActive : {}),
+                                        })}
+                                    >
+                                        <span style={styles.navIcon}>
+                                            <Icon size={16} />
+                                        </span>
+                                        <span>{item.label}</span>
+                                    </NavLink>
+                                );
                             })}
-                        >
-                            <span style={styles.navIcon}>{item.icon}</span>
-                            <span>{item.name}</span>
-                        </NavLink>
+                        </div>
                     ))}
                 </nav>
 
