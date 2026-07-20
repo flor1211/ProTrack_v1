@@ -1,11 +1,182 @@
 import { useEffect, useState } from "react";
-import { Modal, Button, Form } from "react-bootstrap";
+import { X } from "lucide-react";
 
 import {
     getDepartments,
     getFiscalYears,
     createDepartmentBudget,
 } from "../../../services/planningService";
+
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5e1018";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const styles = {
+    overlay: {
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily,
+    },
+    modal: {
+        backgroundColor: "#ffffff",
+        borderRadius: "16px",
+        width: "100%",
+        maxWidth: "440px",
+        margin: "0 16px",
+        padding: "24px",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+    },
+    header: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: "20px",
+    },
+    title: {
+        margin: 0,
+        fontSize: "17px",
+        fontWeight: 700,
+        color: CRIMSON,
+    },
+    closeBtn: {
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        color: MUTED,
+        padding: "4px",
+        borderRadius: "6px",
+        display: "flex",
+    },
+    divider: {
+        height: "0.5px",
+        backgroundColor: BORDER,
+        margin: "0 0 14px",
+    },
+    field: {
+        marginBottom: "14px",
+    },
+    label: {
+        display: "block",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.05em",
+        color: MUTED,
+        marginBottom: "6px",
+        textTransform: "uppercase",
+    },
+    input: {
+        width: "100%",
+        height: "38px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 10px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        fontFamily,
+        boxSizing: "border-box",
+    },
+    select: {
+        width: "100%",
+        height: "38px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 10px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        fontFamily,
+        boxSizing: "border-box",
+        backgroundColor: "#ffffff",
+        cursor: "pointer",
+    },
+    amountWrap: {
+        position: "relative",
+    },
+    amountPrefix: {
+        position: "absolute",
+        left: "10px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        fontSize: "14px",
+        color: MUTED,
+        pointerEvents: "none",
+    },
+    amountInput: {
+        paddingLeft: "26px",
+    },
+    infoBox: {
+        backgroundColor: "#e6f1fb",
+        border: "1px solid #b5d4f4",
+        borderRadius: "8px",
+        padding: "10px 12px",
+        fontSize: "12.5px",
+        color: "#0c447c",
+        lineHeight: 1.5,
+    },
+    actions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "flex-end",
+        alignItems: "center",
+        marginTop: "18px",
+    },
+    cancelBtn: {
+        minWidth: "110px",
+        height: "40px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: INK,
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+    createBtn: {
+        minWidth: "140px",
+        height: "40px",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: CRIMSON,
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+};
+
+const HoverButton = ({ style, variant = "outline", children, type = "button", ...props }) => {
+    const [hover, setHover] = useState(false);
+    const hoverStyle = variant === "solid"
+        ? { backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }
+        : { backgroundColor: hover ? "#f4f4f4" : style.backgroundColor, border: style.border };
+
+    return (
+        <button
+            type={type}
+            style={{ ...style, ...hoverStyle }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
 
 const AllocateBudgetModal = ({
     show,
@@ -91,30 +262,45 @@ const AllocateBudgetModal = ({
         handleClose();
     };
 
+    if (!show) return null;
+
     return (
-        <Modal
-            show={show}
-            onHide={handleModalClose}
-            centered
+
+        <div
+            style={styles.overlay}
+            onClick={(e) => e.target === e.currentTarget && handleModalClose()}
         >
 
-            <Form onSubmit={handleSubmit}>
+            <div style={styles.modal}>
 
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        Allocate Department Budget
-                    </Modal.Title>
-                </Modal.Header>
+                <form onSubmit={handleSubmit}>
 
-                <Modal.Body>
+                    <div style={styles.header}>
 
-                    <Form.Group className="mb-3">
+                        <h2 style={styles.title}>
+                            Allocate Department Budget
+                        </h2>
 
-                        <Form.Label>
+                        <button
+                            type="button"
+                            style={styles.closeBtn}
+                            onClick={handleModalClose}
+                        >
+                            <X size={18} />
+                        </button>
+
+                    </div>
+
+                    <div style={styles.divider} />
+
+                    <div style={styles.field}>
+
+                        <label style={styles.label}>
                             Department
-                        </Form.Label>
+                        </label>
 
-                        <Form.Select
+                        <select
+                            style={styles.select}
                             name="department"
                             value={formData.department}
                             onChange={handleChange}
@@ -135,17 +321,18 @@ const AllocateBudgetModal = ({
 
                             ))}
 
-                        </Form.Select>
+                        </select>
 
-                    </Form.Group>
+                    </div>
 
-                    <Form.Group className="mb-3">
+                    <div style={styles.field}>
 
-                        <Form.Label>
+                        <label style={styles.label}>
                             Fiscal Year
-                        </Form.Label>
+                        </label>
 
-                        <Form.Select
+                        <select
+                            style={styles.select}
                             name="fiscal_year"
                             value={formData.fiscal_year}
                             onChange={handleChange}
@@ -166,53 +353,80 @@ const AllocateBudgetModal = ({
 
                             ))}
 
-                        </Form.Select>
+                        </select>
 
-                    </Form.Group>
+                    </div>
 
-                    <Form.Group>
+                    <div style={{ ...styles.field, marginBottom: "16px" }}>
 
-                        <Form.Label>
+                        <label style={styles.label}>
                             Allocated Budget
-                        </Form.Label>
+                        </label>
 
-                        <Form.Control
-                            type="number"
-                            name="allocated_budget"
-                            value={formData.allocated_budget}
-                            onChange={handleChange}
-                            placeholder="Enter allocated budget"
-                            required
-                        />
+                        <div style={styles.amountWrap}>
 
-                    </Form.Group>
+                            <span style={styles.amountPrefix}>
+                                ₱
+                            </span>
 
-                </Modal.Body>
+                            <input
+                                type="number"
+                                style={{ ...styles.input, ...styles.amountInput }}
+                                name="allocated_budget"
+                                value={formData.allocated_budget}
+                                onChange={handleChange}
+                                placeholder="Enter allocated budget"
+                                min="0"
+                                step="0.01"
+                                required
+                            />
 
-                <Modal.Footer>
+                        </div>
 
-                    <Button
-                        variant="secondary"
-                        onClick={handleModalClose}
-                    >
-                        Cancel
-                    </Button>
+                    </div>
 
-                    <Button
-                        variant="primary"
-                        type="submit"
-                        disabled={loading}
-                    >
-                        {loading
-                            ? "Allocating..."
-                            : "Allocate Budget"}
-                    </Button>
+                    <div style={styles.infoBox}>
+                        The allocated amount will be tracked against the
+                        selected department's expenses for the chosen
+                        fiscal year.
+                    </div>
 
-                </Modal.Footer>
+                    <div style={styles.actions}>
 
-            </Form>
+                        <HoverButton
+                            type="button"
+                            style={styles.cancelBtn}
+                            variant="outline"
+                            onClick={handleModalClose}
+                        >
+                            Cancel
+                        </HoverButton>
 
-        </Modal>
+                        <HoverButton
+                            type="submit"
+                            style={{
+                                ...styles.createBtn,
+                                backgroundColor: loading ? "#c9a0a4" : CRIMSON,
+                                cursor: loading ? "not-allowed" : "pointer",
+                            }}
+                            variant="solid"
+                            disabled={loading}
+                        >
+                            {
+                                loading
+                                    ? "Allocating..."
+                                    : "Allocate Budget"
+                            }
+                        </HoverButton>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
     );
 };
 

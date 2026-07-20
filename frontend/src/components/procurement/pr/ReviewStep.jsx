@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from "react";
+
 const ReviewStep = ({
     formData,
     approvedApp,
@@ -6,7 +8,35 @@ const ReviewStep = ({
     setConfirmed,
 }) => {
 
-    const app = approvedApp;
+    // Measures the real rendered height of the PR Summary card so the
+    // Budget Summary card can be locked to match it exactly, without
+    // ever resizing PR Summary itself. (Same technique used in
+    // PurchaseRequestDetails.)
+    const prSummaryCardRef = useRef(null);
+
+    const [prSummaryHeight, setPrSummaryHeight] = useState(null);
+
+    useLayoutEffect(() => {
+
+        const measure = () => {
+
+            if (prSummaryCardRef.current) {
+
+                setPrSummaryHeight(
+                    prSummaryCardRef.current.offsetHeight
+                );
+
+            }
+
+        };
+
+        measure();
+
+        window.addEventListener("resize", measure);
+
+        return () => window.removeEventListener("resize", measure);
+
+    }, [formData, approvedApp, selectedItems]);
 
     const formatCurrency = (amount) =>
         Number(amount || 0).toLocaleString("en-PH", {
@@ -15,204 +45,216 @@ const ReviewStep = ({
         });
 
     const grandTotal = selectedItems.reduce(
-        (sum, item) =>
-            sum + item.quantity * item.unit_cost,
+        (sum, item) => sum + item.quantity * item.unit_cost,
         0
     );
 
-    const allocatedBudget = Number(
-        approvedApp?.total_budget || 0
-    );
+    const allocatedBudget = Number(approvedApp?.total_budget || 0);
 
     const purchaseRequestTotal = grandTotal;
 
-    const remainingBudget =
-        allocatedBudget - purchaseRequestTotal;
+    const remainingBudget = allocatedBudget - purchaseRequestTotal;
+
+    // shared style tokens (matches Purchase Request Details page)
+    const maroon = "#7A1620";
+
+    const cardStyle = {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        overflow: "hidden",
+    };
+
+    const cardHeaderStyle = {
+        padding: "16px 20px",
+        borderBottom: "1px solid #F0F0F0",
+    };
+
+    const cardTitleStyle = {
+        margin: 0,
+        fontWeight: 700,
+        color: maroon,
+        fontSize: "16px",
+    };
+
+    const labelStyle = {
+        fontSize: "13px",
+        color: "#7A7A7A",
+        fontWeight: 500,
+        display: "block",
+        marginBottom: "5px",
+    };
+
+    const valueStyle = {
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#2B2B2B",
+    };
+
+    const thStyle = {
+        padding: "14px 18px",
+        textAlign: "left",
+        color: "#FFFFFF",
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        whiteSpace: "nowrap",
+    };
+
+    const tdStyle = {
+        padding: "14px 18px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        verticalAlign: "middle",
+        borderBottom: "1px solid #F5F5F5",
+    };
+
+    const budgetBoxStyle = {
+        border: "1px solid #F0F0F0",
+        borderRadius: "10px",
+        padding: "10px 12px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+    };
 
     return (
-        <div className="row g-4">
+        <div>
 
-            {/* Summary */}
+            <div
+                style={{
+                    display: "flex",
+                    gap: "20px",
+                    flexWrap: "wrap",
+                    alignItems: "flex-start",
+                }}
+            >
 
-            <div className="col-lg-8">
+                {/* ===================================== */}
+                {/* Purchase Request Summary */}
+                {/* ===================================== */}
 
-                <div className="card shadow-sm border-0">
+                <div style={{ flex: "1 1 calc(50% - 10px)", minWidth: "320px" }}>
 
-                    <div className="card-header bg-white">
+                    <div ref={prSummaryCardRef} style={cardStyle}>
 
-                        <h5 className="mb-0">
-                            Purchase Request Summary
-                        </h5>
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>Purchase Request Summary</h5>
+                        </div>
+
+                        <div style={{ padding: "16px 18px" }}>
+
+                            <div
+                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
+                                }}
+                            >
+
+                                <div>
+                                    <span style={labelStyle}>Approved APP</span>
+                                    <div style={valueStyle}>
+                                        FY {approvedApp?.fiscal_year}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Total Items</span>
+                                    <div style={valueStyle}>
+                                        {selectedItems.length}
+                                    </div>
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>Purpose</span>
+                                    <div
+                                        style={{
+                                            fontSize: "14px",
+                                            color: "#3A3A3A",
+                                            lineHeight: 1.6,
+                                            minHeight: "48px",
+                                        }}
+                                    >
+                                        {formData.purpose || "-"}
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </div>
 
                     </div>
 
-                    <div className="card-body">
+                </div>
 
-                        <div className="row mb-4">
+                {/* ===================================== */}
+                {/* Budget Summary */}
+                {/* ===================================== */}
 
-                            <div className="col-md-6">
+                <div style={{ flex: "1 1 calc(50% - 10px)", minWidth: "260px" }}>
 
-                                <small className="text-muted">
-                                    Approved APP
-                                </small>
+                    <div
+                        style={{
+                            ...cardStyle,
+                            display: "flex",
+                            flexDirection: "column",
+                            height: prSummaryHeight ? `${prSummaryHeight}px` : "auto",
+                        }}
+                    >
 
-                                <div className="fw-semibold mt-1">
-                                    FY {approvedApp?.fiscal_year}
-                                </div>
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>Budget Summary</h5>
+                        </div>
 
+                        <div
+                            style={{
+                                padding: "16px 18px",
+                                display: "grid",
+                                gridTemplateColumns: "1fr 1fr",
+                                gap: "12px",
+                                flex: 1,
+                                minHeight: 0,
+                            }}
+                        >
+
+                            <div style={budgetBoxStyle}>
+                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                    Allocated Budget
+                                </span>
+                                <h4 style={{ fontWeight: 700, margin: 0, fontSize: "14px", color: "#2B2B2B" }}>
+                                    {formatCurrency(allocatedBudget)}
+                                </h4>
                             </div>
 
-                            <div className="col-md-6">
+                            <div style={budgetBoxStyle}>
+                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                    Purchase Request Total
+                                </span>
+                                <h4 style={{ fontWeight: 700, margin: 0, fontSize: "14px", color: "#2B2B2B" }}>
+                                    {formatCurrency(purchaseRequestTotal)}
+                                </h4>
+                            </div>
 
-                                <small className="text-muted">
-                                    Total Items
-                                </small>
-
-                                <div className="fw-semibold mt-1">
-
-                                    {selectedItems.length}
-
-                                </div>
-
+                            <div style={budgetBoxStyle}>
+                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                    Remaining Budget
+                                </span>
+                                <h4
+                                    style={{
+                                        fontWeight: 700,
+                                        margin: 0,
+                                        fontSize: "14px",
+                                        color: remainingBudget >= 0 ? "#1E8E4C" : "#C0392B",
+                                    }}
+                                >
+                                    {formatCurrency(remainingBudget)}
+                                </h4>
                             </div>
 
                         </div>
-
-                        <div className="mb-4">
-
-                            <small className="text-muted">
-
-                                Purpose
-
-                            </small>
-
-                            <div className="mt-1">
-
-                                {formData.purpose || "-"}
-
-                            </div>
-
-                        </div>
-
-                        <hr />
-
-                        <h6 className="mb-3">
-
-                            Procurement Items
-
-                        </h6>
-
-                        {selectedItems.length === 0 ? (
-
-                            <div className="text-center py-5">
-
-                                <i className="bi bi-cart-x fs-1 text-secondary"></i>
-
-                                <h6 className="mt-3">
-                                    No Procurement Items
-                                </h6>
-
-                                <p className="text-muted mb-0">
-                                    No procurement items have been selected
-                                    for this Purchase Request.
-                                </p>
-
-                            </div>
-
-                        ) : (
-
-                            <div className="table-responsive">
-
-                                <table className="table align-middle">
-
-                                    <thead className="table-light">
-
-                                        <tr>
-
-                                            <th>Item</th>
-
-                                            <th>Quantity</th>
-
-                                            <th>Unit</th>
-
-                                            <th className="text-end">
-                                                Unit Cost
-                                            </th>
-
-                                            <th className="text-end">
-                                                Total
-                                            </th>
-
-                                        </tr>
-
-                                    </thead>
-
-                                    <tbody>
-
-                                        {selectedItems.map((item) => (
-
-                                            <tr
-                                                key={item.ppmp_item_id}
-                                            >
-
-                                                <td>
-
-                                                    <strong>
-
-                                                        {item.item_name}
-
-                                                    </strong>
-
-                                                    <br />
-
-                                                    <small className="text-muted">
-
-                                                        {item.specification}
-
-                                                    </small>
-
-                                                </td>
-
-                                                <td>
-
-                                                    {item.quantity}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {item.unit}
-
-                                                </td>
-
-                                                <td className="text-end">
-
-                                                    {formatCurrency(
-                                                        item.unit_cost
-                                                    )}
-
-                                                </td>
-
-                                                <td className="text-end fw-semibold">
-
-                                                    {formatCurrency(
-                                                        item.quantity *
-                                                        item.unit_cost
-                                                    )}
-
-                                                </td>
-
-                                            </tr>
-
-                                        ))}
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-
-                        )}
 
                     </div>
 
@@ -220,111 +262,192 @@ const ReviewStep = ({
 
             </div>
 
-            {/* Right */}
+            {/* ===================================== */}
+            {/* Procurement Items */}
+            {/* ===================================== */}
 
-            <div className="col-lg-4">
-                <div className="card shadow-sm border-0 mb-3">
+            <div style={{ ...cardStyle, marginTop: "20px" }}>
 
-                    <div className="card-header bg-white">
+                <div
+                    style={{
+                        ...cardHeaderStyle,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                    }}
+                >
 
-                        <h6 className="mb-0">
-                            Budget Summary
-                        </h6>
+                    <h5 style={cardTitleStyle}>Procurement Items</h5>
 
-                    </div>
-
-                    <div className="card-body">
-
-                        <div className="d-flex justify-content-between mb-3">
-
-                            <span className="text-muted">
-                                Allocated Budget
-                            </span>
-
-                            <strong>
-                                {formatCurrency(allocatedBudget)}
-                            </strong>
-
-                        </div>
-
-                        <div className="d-flex justify-content-between mb-3">
-
-                            <span className="text-muted">
-                                Purchase Request Total
-                            </span>
-
-                            <strong className="text-danger">
-                                {formatCurrency(purchaseRequestTotal)}
-                            </strong>
-
-                        </div>
-
-                        <hr />
-
-                        <div className="d-flex justify-content-between">
-
-                            <span className="fw-semibold">
-                                Remaining Budget
-                            </span>
-
-                            <strong
-                                className={
-                                    remainingBudget >= 0
-                                        ? "text-success"
-                                        : "text-danger"
-                                }
-                            >
-                                {formatCurrency(remainingBudget)}
-                            </strong>
-
-                        </div>
-
-                    </div>
+                    <span
+                        style={{
+                            display: "inline-block",
+                            padding: "5px 14px",
+                            borderRadius: "20px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.3px",
+                            backgroundColor: maroon,
+                            color: "#FFFFFF",
+                        }}
+                    >
+                        {selectedItems.length} Item{selectedItems.length !== 1 ? "s" : ""}
+                    </span>
 
                 </div>
 
-                <div className="card shadow-sm border-0">
+                <div>
 
-                    <div className="card-body">
+                    {selectedItems.length === 0 ? (
 
-                        <h6>
-                            Certification
-                        </h6>
+                        <div
+                            style={{
+                                textAlign: "center",
+                                padding: "40px 0",
+                                color: "#9A9A9A",
+                                fontSize: "14px",
+                            }}
+                        >
+                            No procurement items have been selected for this Purchase Request.
+                        </div>
 
-                        <p className="text-muted small">
+                    ) : (
 
-                            By checking the box below, you certify
-                            that all information provided in this
-                            Purchase Request is complete, accurate,
-                            and complies with the approved APP.
+                        <div style={{ overflowX: "auto" }}>
 
-                        </p>
+                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
 
-                        <div className="form-check">
+                                <thead>
+                                    <tr style={{ backgroundColor: maroon }}>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "15%" }}>Item</th>
+                                        <th style={{ ...thStyle, width: "45%" }}>Specification</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Qty</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>Unit Cost</th>
+                                        <th style={{ ...thStyle, textAlign: "center", paddingRight: "18px", width: "12%" }}>Total</th>
+                                    </tr>
+                                </thead>
 
-                            <input
-                                className="form-check-input"
-                                type="checkbox"
-                                id="confirm"
-                                checked={confirmed}
-                                onChange={(e) =>
-                                    setConfirmed(e.target.checked)
-                                }
-                            />
+                                <tbody>
+                                    {selectedItems.map((item) => (
+                                        <tr key={item.ppmp_item_id}>
+                                            <td style={{ ...tdStyle, paddingLeft: "18px", fontWeight: 600, color: "#2B2B2B" }}>
+                                                {item.item_name}
+                                            </td>
+                                            <td style={tdStyle}>
+                                                {item.specification}
+                                            </td>
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.quantity}
+                                            </td>
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.unit}
+                                            </td>
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {formatCurrency(item.unit_cost)}
+                                            </td>
+                                            <td style={{ ...tdStyle, textAlign: "center", paddingRight: "18px", fontWeight: 700, color: "#2B2B2B" }}>
+                                                {formatCurrency(item.quantity * item.unit_cost)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
 
-                            <label
-                                className="form-check-label"
-                                htmlFor="confirm"
-                            >
-                                I certify that the information
-                                provided is true and correct.
-                            </label>
+                                <tfoot>
+                                    <tr style={{ borderTop: "2px solid #F0F0F0" }}>
+                                        <td
+                                            colSpan="5"
+                                            style={{
+                                                padding: "16px 18px",
+                                                textAlign: "right",
+                                                fontWeight: 700,
+                                                fontSize: "15px",
+                                                color: "#2B2B2B",
+                                            }}
+                                        >
+                                            Grand Total
+                                        </td>
+                                        <td
+                                            style={{
+                                                padding: "16px 18px",
+                                                textAlign: "center",
+                                                fontWeight: 700,
+                                                fontSize: "18px",
+                                                color: maroon,
+                                            }}
+                                        >
+                                            {formatCurrency(grandTotal)}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+
+                            </table>
 
                         </div>
 
-                    </div>
+                    )}
 
                 </div>
+
+            </div>
+
+            {/* ===================================== */}
+            {/* Certification */}
+            {/* ===================================== */}
+
+            <div style={{ ...cardStyle, marginTop: "20px" }}>
+
+                <div style={cardHeaderStyle}>
+                    <h5 style={cardTitleStyle}>Certification</h5>
+                </div>
+
+                <div style={{ padding: "20px" }}>
+
+                    <p
+                        style={{
+                            color: "#6B6B6B",
+                            fontSize: "13px",
+                            lineHeight: 1.6,
+                            margin: 0,
+                            marginBottom: "16px",
+                        }}
+                    >
+                        By checking the box below, you certify that all information provided in this
+                        Purchase Request is complete, accurate, and complies with the approved APP.
+                    </p>
+
+                    <label
+                        style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "10px",
+                            cursor: "pointer",
+                        }}
+                    >
+
+                        <input
+                            type="checkbox"
+                            checked={confirmed}
+                            onChange={(e) => setConfirmed(e.target.checked)}
+                            style={{
+                                marginTop: "2px",
+                                width: "16px",
+                                height: "16px",
+                                accentColor: maroon,
+                                cursor: "pointer",
+                                flexShrink: 0,
+                            }}
+                        />
+
+                        <span style={{ fontSize: "14px", color: "#2B2B2B", fontWeight: 500 }}>
+                            I certify that the information provided is true and correct.
+                        </span>
+
+                    </label>
+
+                </div>
+
             </div>
 
         </div>

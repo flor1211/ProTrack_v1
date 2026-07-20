@@ -4,6 +4,8 @@ from django.db.models import Count
 
 from auditlogs.utils import create_audit_log
 
+from notifications.services import notify_supplier
+
 from rest_framework.decorators import (
     api_view,
     permission_classes
@@ -603,36 +605,36 @@ def update_profile(request):
         'message': 'Profile updated successfully'
     })
 
-@api_view(['PATCH'])
-@permission_classes([IsSupplier])
-def update_profile(request):
+# @api_view(['PATCH'])
+# @permission_classes([IsSupplier])
+# def update_profile(request):
 
-    try:
+#     try:
 
-        profile = SupplierProfile.objects.get(
-            user = request.user
-        )
+#         profile = SupplierProfile.objects.get(
+#             user = request.user
+#         )
 
-    except SupplierProfile.DoesNotExist:
+#     except SupplierProfile.DoesNotExist:
 
-        return Response(
-            {'error': 'Profile not found'}, status = 404
-        )
+#         return Response(
+#             {'error': 'Profile not found'}, status = 404
+#         )
     
-    serializer = SupplierProfileSerializer(
-        profile,
-        data = request.data,
-        partial = True
-    )
+#     serializer = SupplierProfileSerializer(
+#         profile,
+#         data = request.data,
+#         partial = True
+#     )
 
-    serializer.is_valid(raise_exception = True)
+#     serializer.is_valid(raise_exception = True)
 
-    serializer.save()
+#     serializer.save()
 
-    return Response({
-        'success': True,
-        'data': serializer.data
-    })
+#     return Response({
+#         'success': True,
+#         'data': serializer.data
+#     })
 
 
 @api_view(['PATCH'])
@@ -711,18 +713,19 @@ def upload_document(request):
 
     if existing:
 
-        existing.document_number = (
-            serializer.validated_data.get(
-                'document_number'
-            )
+        existing.document_number = serializer.validated_data.get(
+            'document_number'
         )
 
-        existing.file_url = (
-            serializer.validated_data['file_url']
+        existing.expiration_date = serializer.validated_data.get(
+            'expiration_date'
         )
+
+        existing.file_url = serializer.validated_data['file_url']
 
         existing.status = 'PENDING'
-
+        existing.reviewed_at = None
+        existing.reviewed_by = None
         existing.remarks = None
 
         existing.save()
@@ -735,14 +738,18 @@ def upload_document(request):
 
     document = SupplierDocument.objects.create(
 
-        supplier = profile,
-        requirement = requirement,
+        supplier=profile,
+        requirement=requirement,
 
-        document_number = serializer.validated_data.get(
+        document_number=serializer.validated_data.get(
             'document_number'
         ),
 
-        file_url = serializer.validated_data['file_url']
+        expiration_date=serializer.validated_data.get(
+            'expiration_date'
+        ),
+
+        file_url=serializer.validated_data['file_url']
 
     )
 
@@ -787,12 +794,22 @@ def update_document(request, document_id):
             },status=404
         )
 
-    document.document_number = (serializer.validated_data['document_number'])
+    document.document_number = serializer.validated_data.get(
+        'document_number',
+        document.document_number
+    )
 
-    document.file_url = (serializer.validated_data['file_url'])
+    document.expiration_date = serializer.validated_data.get(
+        'expiration_date',
+        document.expiration_date
+    )
+
+    document.file_url = serializer.validated_data.get(
+        'file_url',
+        document.file_url
+    )
 
     # Reset review process
-
     document.status = 'PENDING'
     document.reviewed_at = None
     document.reviewed_by = None
@@ -942,9 +959,34 @@ def approve_document(request, document_id):
 
     update_supplier_verification(document.supplier)
 
+    notify_supplier(
+        supplier=document.supplier.user,
+        title="Document Approved",
+        message=(
+            f"Your {document.requirement.name.replace('_', ' ').title()} "
+            "has been approved."
+        ),
+        notification_type="DOCUMENT_APPROVED",
+        reference_id=document.id,
+    )
+
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="SUPPLIER_DOCUMENT",
+        action="APPROVED",
+        record_id=document.id,
+        description=(
+            f"Approved supplier document "
+            f"'{document.requirement.name}' "
+            f"submitted by {document.supplier.company_name}."
+        ),
+    )
+
     return Response({
-        'success': True,
-        'message': 'Document approved'
+        "success": True,
+        "message": "Document approved"
     })
 
 @api_view(['PATCH'])
@@ -976,6 +1018,31 @@ def reject_document(request, document_id):
     document.save()
 
     update_supplier_verification(document.supplier)
+
+    notify_supplier(
+        supplier=document.supplier.user,
+        title="Document Rejected",
+        message=(
+            f"Your {document.requirement.name.replace('_', ' ').title()} "
+            f"was rejected.\nReason: {remarks}"
+        ),
+        notification_type="DOCUMENT_REJECTED",
+        reference_id=document.id,
+    )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="SUPPLIER_DOCUMENT",
+        action="REJECTED",
+        record_id=document.id,
+        description=(
+            f"Rejected supplier document "
+            f"'{document.requirement.name}' "
+            f"submitted by {document.supplier.company_name}. "
+            f"Remarks: {remarks}"
+        ),
+    )
 
     return Response({
         'success': True,

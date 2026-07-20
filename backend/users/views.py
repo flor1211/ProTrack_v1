@@ -1,4 +1,5 @@
 import uuid
+from threading import Thread
 
 from django.utils import timezone
 from datetime import timedelta
@@ -21,7 +22,8 @@ from .models import User
 from .serializers import (
     ActivateAccountSerializer,
     ForgotPasswordSerializer,
-    ResetPasswordSerializer
+    ResetPasswordSerializer,
+    ChangePasswordSerializer,
 )
 
 # -- Invite User after Account Creation
@@ -33,8 +35,10 @@ from .permissions import IsTenantAdmin
 from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
-from .email_service import send_password_reset_email
-from .utils import send_password_reset_code
+# from .resend_service import send_password_reset_email # resend
+from .brevo_service import send_password_reset_email # brevo
+from .utils import generate_password_reset_code 
+# from .utils import send_password_reset_email #smtp
 from django.core.mail import EmailMultiAlternatives
 
 # -- Google Auth
@@ -289,8 +293,9 @@ def forgot_password(request):
             return Response({
                 'success': True
             })
-
-        send_password_reset_code(user)
+        
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
 
     except User.DoesNotExist:
     
@@ -313,7 +318,17 @@ def resend_reset_code(request):
     try:
 
         user = User.objects.get(email = email)
-        send_password_reset_code(user)
+
+        print("Generating code...")
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
+
+        # Thread(
+        #     target=send_password_reset_email,
+        #     args=(user, code),
+        #     daemon=False,
+        # ).start()
+        print("Returning response...")
 
     except User.DoesNotExist:
         pass
@@ -385,7 +400,8 @@ def supplier_forgot_password(request):
                 'success': True
             })
 
-        send_password_reset_code(user)
+        code = generate_password_reset_code(user)
+        send_password_reset_email(user, code)
 
     except User.DoesNotExist:
         
@@ -460,6 +476,63 @@ def reset_password(request):
         'success': True,
         'message': 'Password reset successfully'
     })
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def change_password(request):
+    serializer = ChangePasswordSerializer(
+        data=request.data,
+        context={"request": request}
+    )
+
+    if not serializer.is_valid():
+        errors = serializer.errors
+
+        # Handle incorrect current password
+        if "current_password" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["current_password"][0],
+                }, status= 400,
+            )
+
+        # Handle validation errors (weak password, same password, etc.)
+        if "new_password" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["new_password"][0],
+                }, status=400
+            )
+
+        # Handle non-field validation errors
+        if "non_field_errors" in errors:
+            return Response(
+                {
+                    "success": False,
+                    "message": errors["non_field_errors"][0],
+                }, status=400
+            )
+
+        return Response(
+            {
+                "success": False,
+                "message": "Validation failed.",
+                "errors": errors,
+            }, status=400
+        )
+
+    user = request.user
+    user.set_password(serializer.validated_data["new_password"])
+    user.save()
+
+    return Response(
+        {
+            "success": True,
+            "message": "Password changed successfully.",
+        }, status=200
+    )
 
 
 @api_view(['GET'])
@@ -706,3 +779,24 @@ def deactivate_user(request, user_id):
         'success': True
     })
 
+import socket
+
+@api_view(["GET"])
+def smtp_test(request):
+    try:
+        sock = socket.create_connection(
+            ("smtp.gmail.com", 587),
+            timeout=10,
+        )
+        sock.close()
+
+        return Response({
+            "success": True,
+            "message": "Successfully connected to Gmail SMTP."
+        })
+
+    except Exception as e:
+        return Response({
+            "success": False,
+            "error": str(e)
+        }, status=500)

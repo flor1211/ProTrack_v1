@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
@@ -6,14 +6,287 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 
 import { getAllPurchaseRequests } from "../../../services/procurementService";
 
+/* ---------- Design tokens (matches Award Recommendation List styling) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(3, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+    },
+    statValue: {
+        fontSize: "28px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: 0,
+        fontFamily,
+    },
+
+    /* ---------- Search / Filter bar (matches RFQ List) ---------- */
+    searchBar: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        padding: "16px 20px",
+        marginBottom: "16px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "nowrap",
+        overflowX: "auto",
+    },
+    searchInputWrap: {
+        position: "relative",
+        flex: "0 1 260px",
+        maxWidth: "340px",
+    },
+    searchIcon: {
+        position: "absolute",
+        left: "14px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        color: "#9A9A9A",
+        pointerEvents: "none",
+    },
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    select: {
+        height: "40px",
+        minWidth: "160px",
+        flexShrink: 0,
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+        cursor: "pointer",
+    },
+    dateFieldWrap: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    dateLabel: {
+        fontSize: "13px",
+        color: MUTED,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+    dateInput: {
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    exportBtn: {
+        marginLeft: "auto",
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+
+    /* ---------- Panel header ---------- */
+    panelHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "14px 20px",
+        backgroundColor: "#ffffff",
+        borderRadius: "0.375rem 0.375rem 0 0",
+        borderBottom: `1px solid ${BORDER}`,
+        flexWrap: "wrap",
+        gap: "12px",
+    },
+    panelTitle: {
+        fontWeight: 700,
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+
+    /* ---------- Row subtext (more visible now) ---------- */
+    rowSubtext: {
+        fontSize: "12px",
+        color: "#6B6B6B",
+        fontWeight: 500,
+        marginTop: "2px",
+        fontFamily,
+    },
+};
+
+const IconClipboard = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconWallet = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
+        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000"/>
+    </svg>
+);
+
+const IconClock = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconSearch = () => (
+    <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+);
+
+const IconDownload = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const badgeColors = {
+    success: { bg: "#E3F6E8", color: "#1E8E4C" },
+    danger: { bg: "#FCE6E6", color: "#C0392B" },
+    warning: { bg: "#FFF4DA", color: "#B8860B" },
+    info: { bg: "#E0F3F8", color: "#1E86A8" },
+    dark: { bg: "#F1F1F1", color: "#555555" },
+};
+
+const ITEMS_PER_PAGE = 6;
+
+// Simple CSV export helper
+const exportToCSV = (rows, filename) => {
+    if (!rows.length) return;
+
+    const headers = Object.keys(rows[0]);
+    const csvLines = [
+        headers.join(","),
+        ...rows.map((row) =>
+            headers
+                .map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`)
+                .join(",")
+        ),
+    ];
+
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
 const PurchaseRequestList = () => {
     const [purchaseRequests, setPurchaseRequests] = useState([]);
     const [statusFilter, setStatusFilter] = useState("ALL");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         fetchPurchaseRequests();
     }, []);
+
+    // Reset to page 1 whenever the filter or search changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [statusFilter, searchQuery, dateFrom, dateTo]);
 
     const fetchPurchaseRequests = async () => {
         try {
@@ -54,158 +327,400 @@ const PurchaseRequestList = () => {
         });
     };
 
-    const filteredPurchaseRequests =
+    // Filter by status first
+    const statusFilteredRequests =
         statusFilter === "ALL"
             ? purchaseRequests
             : purchaseRequests.filter(
                 (pr) => pr.status === statusFilter
             );
 
+    // Then filter by search query (PR number, department, purpose)
+    const searchFilteredRequests = statusFilteredRequests.filter((pr) => {
+        if (!searchQuery.trim()) return true;
+        const query = searchQuery.toLowerCase();
+        return (
+            pr.pr_number?.toLowerCase().includes(query) ||
+            pr.department_name?.toLowerCase().includes(query) ||
+            pr.purpose?.toLowerCase().includes(query)
+        );
+    });
+
+    // Then filter by submitted date range
+    const filteredPurchaseRequests = searchFilteredRequests.filter((pr) => {
+        const submitted = pr.submitted_at ? new Date(pr.submitted_at) : null;
+
+        const matchesFrom = !dateFrom || (submitted && submitted >= new Date(dateFrom));
+        const matchesTo = !dateTo || (submitted && submitted <= new Date(dateTo));
+
+        return matchesFrom && matchesTo;
+    });
+
+    // Pagination
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredPurchaseRequests.length / ITEMS_PER_PAGE)
+    );
+    const safePage = Math.min(currentPage, totalPages);
+    const paginatedPurchaseRequests = filteredPurchaseRequests.slice(
+        (safePage - 1) * ITEMS_PER_PAGE,
+        safePage * ITEMS_PER_PAGE
+    );
+
+    const totalPRs = purchaseRequests.length;
+
+    const totalAmount = purchaseRequests.reduce(
+        (sum, pr) => sum + Number(pr.total_amount || 0),
+        0
+    );
+
+    const pendingApproval = purchaseRequests.filter(
+        (pr) => pr.status === "UNDER_REVIEW"
+    ).length;
+
     const getStatusBadge = (status) => {
         switch (status) {
             case "APPROVED":
                 return "success";
-
             case "REJECTED":
                 return "danger";
-
             case "BAC_REVIEW":
                 return "warning";
-
             case "BAC_RETURNED":
                 return "warning";
-
             case "BAC_REJECTED":
                 return "danger";
-
             case "BAC_RECOMMENDED":
                 return "success";
+            case "UNDER_REVIEW":
+                return "info";
             default:
                 return "dark";
         }
     };
 
+    const renderStatusBadge = (status) => {
+        const variant = getStatusBadge(status);
+        const { bg, color } = badgeColors[variant];
+
+        return (
+            <span
+                className="badge rounded-pill px-3 py-2"
+                style={{
+                    backgroundColor: bg,
+                    color: color,
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.3px",
+                }}
+            >
+                {status.replaceAll("_", " ")}
+            </span>
+        );
+    };
+
+    const handleExport = () => {
+        const rows = filteredPurchaseRequests.map((pr) => ({
+            "PR Number": pr.pr_number,
+            "Department": pr.department_name,
+            "Purpose": pr.purpose,
+            "Total Amount": formatCurrency(pr.total_amount),
+            "Submitted Date": pr.submitted_at ? formatDate(pr.submitted_at) : "-",
+            "Status": pr.status,
+        }));
+        exportToCSV(rows, `purchase_requests_${Date.now()}.csv`);
+    };
+
     return (
+
         <ProcurementHeadLayout>
+
             <ProcurementPageHeader
                 title="Purchase Request Approval"
                 subtitle="Approve or reject Purchase Requests reviewed by Procurement Staff."
             />
 
-            <div className="card shadow-sm border-0">
-                <div className="card-body">
+            {/* KPI cards */}
+            <div style={styles.cardGrid}>
 
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-
-                        <div>
-                            <label className="form-label fw-semibold mb-1">
-                                Filter by Status
-                            </label>
-
-                            <select
-                                className="form-select"
-                                style={{ width: "220px" }}
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                            >
-                                <option value="ALL">All Status</option>
-                                <option value="APPROVED">Approved</option>
-                                <option value="REJECTED">Rejected</option>
-                                <option value="BAC_REVIEW">Forwarded to BAC</option>
-                                <option value="BAC_RETURNED">Rejected by BAC</option>
-                                <option value="BAC_REJECTED">Returned by BAC</option>
-                                <option value="BAC_RECOMMENDED">Recommended by BAC</option>
-                            </select>
-                        </div>
-
-                        <div className="text-muted">
-                            Showing <strong>{filteredPurchaseRequests.length}</strong> Purchase Request
-                            {filteredPurchaseRequests.length !== 1 && "s"}
-                        </div>
-
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClipboard />
+                        <p style={styles.statLabel}>TOTAL PURCHASE REQUESTS</p>
                     </div>
-                    {loading ? (
-                        <div className="text-center py-5">
-                            <div
-                                className="spinner-border text-primary"
-                                role="status"
-                            >
-                                <span className="visually-hidden">
-                                    Loading...
-                                </span>
-                            </div>
-                        </div>
-                    ) : filteredPurchaseRequests.length === 0 ? (
-                        <div className="text-center py-5 text-muted">
-                            No Purchase Request awaiting approval.
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <table className="table table-hover align-middle">
-                                <thead className="table-light">
-                                    <tr>
-                                        <th>PR Number</th>
-                                        <th>Department</th>
-                                        <th>Purpose</th>
-                                        <th className="text-end">
-                                            Total Amount
-                                        </th>
-                                        <th>Submitted Date</th>
-                                        <th>Status</th>
-                                        <th width="120">Action</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {filteredPurchaseRequests.map((pr) => (
-                                        <tr key={pr.id}>
-                                            <td>
-                                                <strong>{pr.pr_number}</strong>
-                                            </td>
-
-                                            <td>{pr.department_name}</td>
-
-                                            <td>{pr.purpose}</td>
-
-                                            <td className="text-end">
-                                                {formatCurrency(
-                                                    pr.total_amount
-                                                )}
-                                            </td>
-
-                                            <td>
-                                                {pr.submitted_at
-                                                    ? formatDate(
-                                                        pr.submitted_at
-                                                    )
-                                                    : "-"}
-                                            </td>
-
-                                            <td>
-                                                <span
-                                                    className={`badge bg-${getStatusBadge(pr.status)}`}
-                                                >
-                                                    {pr.status.replace("_", " ")}
-                                                </span>
-                                            </td>
-
-                                            <td>
-                                                <Link
-                                                    to={`/head/pr/${pr.id}`}
-                                                    className="btn btn-outline-primary btn-sm"
-                                                >
-                                                    <i class="bi bi-eye"> </i>
-                                                    View
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{totalPRs}</p>
+                        <p style={styles.statSubtext}>All records</p>
+                    </div>
                 </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconWallet />
+                        <p style={styles.statLabel}>TOTAL AMOUNT</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>
+                            ₱{totalAmount.toLocaleString("en-PH", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                            })}
+                        </p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClock />
+                        <p style={styles.statLabel}>PENDING APPROVAL</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{pendingApproval}</p>
+                        <p style={styles.statSubtext}>Awaiting decision</p>
+                    </div>
+                </div>
+
             </div>
+
+            {/* Search / filters bar */}
+            <div style={styles.searchBar}>
+
+                <div style={styles.searchInputWrap}>
+                    <span style={styles.searchIcon}>
+                        <IconSearch />
+                    </span>
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search by PR number, department, or purpose..."
+                        style={styles.searchInput}
+                    />
+                </div>
+
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    style={styles.select}
+                >
+                    <option value="ALL">All Status</option>
+                    <option value="UNDER_REVIEW">Under Review</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="BAC_REVIEW">Forwarded to BAC</option>
+                    <option value="BAC_RETURNED">Rejected by BAC</option>
+                    <option value="BAC_REJECTED">Returned by BAC</option>
+                    <option value="BAC_RECOMMENDED">Recommended by BAC</option>
+                </select>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>From</span>
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>To</span>
+                    <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <button
+                    style={styles.exportBtn}
+                    onClick={handleExport}
+                >
+                    <IconDownload />
+                    Export List
+                </button>
+
+            </div>
+
+            <div className="border rounded">
+
+                <div style={styles.panelHeader}>
+                    <span style={styles.panelTitle}>Purchase Request List</span>
+                </div>
+
+                <div className="table-responsive">
+
+                    <table className="table align-middle mb-0">
+
+                        <thead>
+
+                            <tr style={{ backgroundColor: "#8B0000" }}>
+
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>PR Number</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Department</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Purpose</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Total Amount</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Submitted Date</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "10px" }}>Status</th>
+
+                                <th
+                                    width="100"
+                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                    style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingLeft: "10px" }}
+                                >
+                                    Action
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {
+
+                                loading ?
+
+                                    (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="7"
+                                                className="text-center py-5"
+                                            >
+
+                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
+
+                                            </td>
+
+                                        </tr>
+
+                                    )
+
+                                    :
+
+                                    paginatedPurchaseRequests.length === 0 ?
+
+                                        (
+                                            <tr>
+                                                <td colSpan="7" className="text-center py-4 text-muted">
+                                                    No Purchase Request awaiting approval.
+                                                </td>
+                                            </tr>
+                                        )
+
+                                        :
+
+                                        paginatedPurchaseRequests.map((pr) => (
+
+                                            <tr key={pr.id}>
+
+                                                <td className="ps-3" style={{ whiteSpace: "nowrap" }}>
+                                                    <strong style={{ color: "#2B2B2B" }}>
+                                                        {pr.pr_number}
+                                                    </strong>
+                                                    <div style={styles.rowSubtext}>
+                                                        Purchase Request
+                                                    </div>
+                                                </td>
+
+                                                <td>
+                                                    {pr.department_name}
+                                                </td>
+
+                                                <td style={{ fontSize: "13px" }}>
+                                                    {pr.purpose}
+                                                </td>
+
+                                                <td className="text-end fw-semibold" style={{ whiteSpace: "nowrap" }}>
+                                                    {formatCurrency(pr.total_amount)}
+                                                </td>
+
+                                                <td style={{ whiteSpace: "nowrap" }}>
+                                                    {pr.submitted_at
+                                                        ? formatDate(pr.submitted_at)
+                                                        : "-"}
+                                                </td>
+
+                                                <td className="text-center" style={{ paddingRight: "10px" }}>
+                                                    {renderStatusBadge(pr.status)}
+                                                </td>
+
+                                                <td className="text-center" style={{ paddingLeft: "10px" }}>
+
+                                                    <Link
+                                                        to={`/head/pr/${pr.id}`}
+                                                        style={{
+                                                            backgroundColor: "#8B0000",
+                                                            color: "#fff",
+                                                            borderRadius: "6px",
+                                                            padding: "0.35rem 0.9rem",
+                                                            fontSize: "0.8rem",
+                                                            fontWeight: 600,
+                                                            whiteSpace: "nowrap",
+                                                            display: "inline-flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            textDecoration: "none",
+                                                        }}
+                                                    >
+                                                        View
+                                                    </Link>
+
+                                                </td>
+
+                                            </tr>
+
+                                        ))
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div className="d-flex justify-content-between align-items-center mt-3">
+                <span className="small text-muted">
+                    Showing {filteredPurchaseRequests.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(safePage * ITEMS_PER_PAGE, filteredPurchaseRequests.length)} of {filteredPurchaseRequests.length} Purchase Requests
+                </span>
+                <nav>
+                    <ul className="pagination pagination-sm mb-0">
+                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
+                            </button>
+                        </li>
+                        {Array.from({ length: totalPages }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                <button
+                                    className="page-link"
+                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                        <li className={`page-item ${safePage === totalPages ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}>
+                                ›
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
         </ProcurementHeadLayout>
     );
 };

@@ -189,7 +189,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Integrations
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+GEMINI_CHAT_API_KEY = os.getenv('GEMINI_CHAT_API_KEY')
 RESEND_API_KEY = os.getenv('RESEND_API_KEY')
+
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL")
+BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "ProTrack")
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.getenv('EMAIL_HOST')

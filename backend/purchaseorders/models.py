@@ -10,10 +10,11 @@ class PurchaseOrder(models.Model):
         ('DRAFT', 'Draft'),
         ('ISSUED', 'Issued'),
         ('ACCEPTED', 'Accepted'),
+        ('DELIVERY_IN_PROGRESS', 'Delivery In Progress'),
         ('DELIVERED', 'Delivered'),
         ('RECEIVED', 'Received'),
         ('COMPLETED', 'Completed'),
-        ('CANCELLED', 'Cancelled')
+        ('REJECTED', 'Rejected'),
     ]
 
     id = models.UUIDField(
@@ -57,28 +58,8 @@ class PurchaseOrder(models.Model):
 
     issued_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    delivery_started_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
-    
-    delivery_receipt_number = models.CharField(
-        max_length = 100,
-        blank = True,
-        null = True
-    )
-
-    delivery_receipt_file = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    inspection_remarks = models.TextField(
-        blank = True,
-        null = True
-    )
-
-    inspection_report_file = models.TextField(
-        blank=True,
-        null=True
-    )
 
     received_at = models.DateTimeField(null=True, blank=True)
     
@@ -135,6 +116,10 @@ class PurchaseOrderDocument(models.Model):
         PurchaseOrder,
         on_delete = models.CASCADE,
         related_name = 'documents'
+    )
+
+    reference_number = models.CharField(
+        max_length = 50,
     )
 
     document_type = models.CharField(

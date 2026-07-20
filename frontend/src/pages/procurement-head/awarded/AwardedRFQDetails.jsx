@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import {
+    Building2,
+    MailCheck,
+    FileCheck2,
+    FileText,
+    Eye,
+} from "lucide-react";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
-import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import ViewQuotationModal from "../../../components/bac/modals/ViewQuotationModal";
 import {
@@ -13,6 +19,174 @@ import {
 import { getAwardedRFQDetails } from '../../../services/procurementService';
 
 import { generatePurchaseOrder } from "../../../services/purchaseOrderService";
+
+const CRIMSON = "#7A1620";
+const BORDER = "#F0F0F0";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+/* -------------------------------------------------- */
+/* Shared style tokens (mirrors AwardRecommendationDetails) */
+/* -------------------------------------------------- */
+
+const cardStyle = {
+    backgroundColor: "#FFFFFF",
+    borderRadius: "14px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: `1px solid ${BORDER}`,
+    overflow: "hidden",
+};
+
+const cardHeaderStyle = {
+    padding: "12px 18px",
+    borderBottom: `1px solid ${BORDER}`,
+};
+
+const cardTitleStyle = {
+    margin: 0,
+    fontWeight: 700,
+    color: CRIMSON,
+    fontSize: "15px",
+};
+
+const labelStyle = {
+    fontSize: "12px",
+    color: "#7A7A7A",
+    fontWeight: 500,
+    display: "block",
+    marginBottom: "4px",
+};
+
+const valueStyle = {
+    fontSize: "14px",
+    fontWeight: 600,
+    color: "#2B2B2B",
+};
+
+/* KPI card styles - same visual language as AwardRecommendationDetails */
+const styles = {
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+        gap: "16px",
+        marginTop: "16px",
+        marginBottom: "16px",
+        width: "100%",
+        boxSizing: "border-box",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "14px 16px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+    },
+    statValue: {
+        fontSize: "24px",
+        fontWeight: 800,
+        color: "#1a1a1a",
+        lineHeight: 1.2,
+        margin: 0,
+    },
+    statSubtext: {
+        fontSize: "12.5px",
+        color: "#6b7280",
+        margin: 0,
+    },
+};
+
+/* Variant -> color palette (mirrors AwardRecommendationDetails' variantColors) */
+const variantColors = {
+    secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
+    primary: { bg: "#E0F3F8", color: "#1E86A8" },
+    warning: { bg: "#FFF4DA", color: "#B8860B" },
+    info: { bg: "#FDE9D7", color: "#9A4B0E" },
+    success: { bg: "#E3F6E8", color: "#1E8E4C" },
+    danger: { bg: "#FCE6E6", color: "#C0392B" },
+    dark: { bg: "#F1F1F1", color: "#555555" },
+};
+
+const renderPill = (label, variant, size = "md") => {
+    const colors = variantColors[variant] || variantColors.dark;
+    return (
+        <span
+            style={{
+                display: "inline-block",
+                padding: size === "lg" ? "7px 16px" : "5px 14px",
+                borderRadius: "20px",
+                fontSize: size === "lg" ? "13px" : "12px",
+                fontWeight: 700,
+                letterSpacing: "0.3px",
+                textTransform: "uppercase",
+                backgroundColor: colors.bg,
+                color: colors.color,
+                whiteSpace: "nowrap",
+            }}
+        >
+            {label}
+        </span>
+    );
+};
+
+/* Tabs */
+const tabBarStyle = {
+    display: "flex",
+    gap: "4px",
+    borderBottom: `1px solid ${BORDER}`,
+    marginBottom: "16px",
+    flexWrap: "wrap",
+};
+
+const tabBtnStyle = (active) => ({
+    background: "none",
+    border: "none",
+    borderBottom: active ? `2px solid ${CRIMSON}` : "2px solid transparent",
+    padding: "10px 16px",
+    fontSize: "13.5px",
+    fontWeight: 700,
+    color: active ? CRIMSON : "#6B6B6B",
+    cursor: "pointer",
+    fontFamily,
+    marginBottom: "-1px",
+});
+
+/* Both actions (View / Generate Purchase Order) now share the same
+   maroon-bg / white-text treatment so they read as one consistent
+   action button in the card header. */
+const primaryBtnStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+    backgroundColor: CRIMSON,
+    color: "#FFFFFF",
+    border: "none",
+    borderRadius: "8px",
+    padding: "9px 16px",
+    fontWeight: 700,
+    fontSize: "12.5px",
+    cursor: "pointer",
+    fontFamily,
+    whiteSpace: "nowrap",
+    flexShrink: 0,
+};
 
 const AwardedRFQDetails = () => {
 
@@ -31,6 +205,71 @@ const AwardedRFQDetails = () => {
 
     const [generatingPO, setGeneratingPO] = useState(false);
 
+    // Back button + title row, mirrors AwardRecommendationDetails
+    const PageTitleRow = ({ subtitle }) => (
+
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "20px",
+            }}
+        >
+
+            <button
+                type="button"
+                onClick={() => navigate(-1)}
+                style={{
+                    background: "none",
+                    border: "1px solid #D1D5DB",
+                    borderRadius: "6px",
+                    width: "34px",
+                    height: "34px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                }}
+            >
+                <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </button>
+
+            <div>
+
+                <h4
+                    style={{
+                        margin: 0,
+                        fontWeight: 700,
+                        fontSize: "1.4rem",
+                        color: "#1F2329",
+                    }}
+                >
+
+                    Awarded RFQ
+
+                </h4>
+
+                <p
+                    style={{
+                        margin: 0,
+                        color: "#6B6B6B",
+                        fontSize: "0.88rem",
+                    }}
+                >
+
+                    {subtitle}
+
+                </p>
+
+            </div>
+
+        </div>
+
+    );
 
     useEffect(() => {
         fetchRFQ();
@@ -122,8 +361,8 @@ const AwardedRFQDetails = () => {
     if (loading) {
         return (
             <ProcurementHeadLayout>
-                <div className="text-center py-5">
-                    <div className="spinner-border text-danger" />
+                <div style={{ textAlign: "center", padding: "80px 0" }}>
+                    <div className="spinner-border" style={{ color: CRIMSON }} />
                 </div>
             </ProcurementHeadLayout>
         );
@@ -202,208 +441,192 @@ const AwardedRFQDetails = () => {
 
     return (
         <ProcurementHeadLayout>
-            <ProcurementPageHeader
-                title="Awarded RFQ"
-                subtitle="View awarded procurement details and generate the Purchase Order."
-            />
 
-            <div className="card border-0 shadow-sm mb-4">
-                <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-start">
+            <PageTitleRow subtitle="View awarded procurement details and generate the Purchase Order." />
+
+            {/* ========================= */}
+            {/* RFQ Number Header */}
+            {/* ========================= */}
+
+            <div style={{ ...cardStyle, marginTop: "16px" }}>
+
+                <div style={{ padding: "18px 20px" }}>
+
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            flexWrap: "wrap",
+                            gap: "12px",
+                        }}
+                    >
+
                         <div>
-                            <div className="d-flex align-items-center mb-2">
-                                <h3 className="fw-bold mb-0 me-3">
-                                    {rfq.rfq_number}
-                                </h3>
 
-                                <span
-                                    className={`badge bg-${getStatusBadge(rfq.status)}`}
-                                >
-                                    {rfq.status.replaceAll("_", " ")}
-                                </span>
-                            </div>
+                            <h3
+                                style={{
+                                    fontWeight: 700,
+                                    margin: 0,
+                                    marginBottom: "4px",
+                                    color: "#2B2B2B",
+                                    fontSize: "22px",
+                                }}
+                            >
+                                {rfq.rfq_number}
+                            </h3>
 
-                            <h5 className="text-muted">
+                            <div style={{ color: "#6B6B6B", fontSize: "14px" }}>
                                 {rfq.title}
-                            </h5>
+                            </div>
+
                         </div>
+
+                        {renderPill(rfq.status.replaceAll("_", " "), getStatusBadge(rfq.status), "lg")}
+
                     </div>
 
-                    <hr />
-
-                    <div className="row">
-                        <div className="col-md-3">
-                            <small className="text-muted">
-                                Purchase Request
-                            </small>
-
-                            <div className="fw-semibold">
-                                {rfq.purchase_request.pr_number}
-                            </div>
-                        </div>
-
-                        <div className="col-md-3">
-                            <small className="text-muted">
-                                Department
-                            </small>
-
-                            <div className="fw-semibold">
-                                {rfq.purchase_request.department_name}
-                            </div>
-                        </div>
-
-                        <div className="col-md-3">
-                            <small className="text-muted">
-                                Closing Date
-                            </small>
-
-                            <div className="fw-semibold">
-                                {formatDate(
-                                    rfq.closing_date
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="col-md-3">
-                            <small className="text-muted">
-                                Quotations
-                            </small>
-
-                            <div className="fw-semibold">
-                                {rfq.summary.quotation_count}
-                            </div>
-                        </div>
-                    </div>
                 </div>
+
             </div>
 
-            <ul className="nav nav-tabs mb-4">
+            {/* ========================= */}
+            {/* KPI cards */}
+            {/* ========================= */}
 
-                <li className="nav-item">
+            <div style={styles.cardGrid}>
 
-                    <button
-                        className={`nav-link ${activeTab === "overview"
-                            ? "active"
-                            : ""
-                            }`}
-                        onClick={() =>
-                            setActiveTab("overview")
-                        }
-                    >
-                        Overview
-                    </button>
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <Building2 size={16} color={CRIMSON} strokeWidth={2} />
+                        <p style={styles.statLabel}>INVITED SUPPLIERS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{rfq.summary.supplier_count}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Suppliers invited</p>
+                </div>
 
-                </li>
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <MailCheck size={16} color={CRIMSON} strokeWidth={2} />
+                        <p style={styles.statLabel}>QUOTATIONS RECEIVED</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{rfq.summary.quotation_count}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Submitted so far</p>
+                </div>
 
-                <li className="nav-item">
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <FileCheck2 size={16} color={CRIMSON} strokeWidth={2} />
+                        <p style={styles.statLabel}>STATUS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>
+                            {rfq.status === "CLOSED"
+                                ? "READY FOR EVALUATION"
+                                : rfq.status.replaceAll("_", " ")}
+                        </p>
+                    </div>
+                    <p style={styles.statSubtext}>Current stage</p>
+                </div>
 
-                    <button
-                        className={`nav-link ${activeTab === "items"
-                            ? "active"
-                            : ""
-                            }`}
-                        onClick={() =>
-                            setActiveTab("items")
-                        }
-                    >
-                        Procurement Items
-                    </button>
+            </div>
 
-                </li>
+            {/* ========================= */}
+            {/* Tabs */}
+            {/* ========================= */}
 
-                <li className="nav-item">
+            <div style={tabBarStyle}>
 
-                    <button
-                        className={`nav-link ${activeTab === "quotations"
-                            ? "active"
-                            : ""
-                            }`}
-                        onClick={() =>
-                            setActiveTab("quotations")
-                        }
-                    >
-                        Submitted Quotations
-                    </button>
+                <button
+                    style={tabBtnStyle(activeTab === "overview")}
+                    onClick={() => setActiveTab("overview")}
+                >
+                    Overview
+                </button>
 
-                </li>
+                <button
+                    style={tabBtnStyle(activeTab === "items")}
+                    onClick={() => setActiveTab("items")}
+                >
+                    Procurement Items
+                </button>
 
-                <li className="nav-item">
+                <button
+                    style={tabBtnStyle(activeTab === "quotations")}
+                    onClick={() => setActiveTab("quotations")}
+                >
+                    Submitted Quotations
+                </button>
 
-                    <button
-                        className={`nav-link ${activeTab === "comparison"
-                            ? "active"
-                            : ""
-                            }`}
-                        onClick={() =>
-                            setActiveTab("comparison")
-                        }
-                    >
-                        Comparison
-                    </button>
+                <button
+                    style={tabBtnStyle(activeTab === "comparison")}
+                    onClick={() => setActiveTab("comparison")}
+                >
+                    Comparison
+                </button>
 
-                </li>
+                <button
+                    style={tabBtnStyle(activeTab === "recommendation")}
+                    onClick={() => setActiveTab("recommendation")}
+                >
+                    Awarded Information
+                </button>
 
-                <li className="nav-item">
+            </div>
 
-                    <button
-                        className={`nav-link ${activeTab === "recommendation"
-                            ? "active"
-                            : ""
-                            }`}
-                        onClick={() =>
-                            setActiveTab("recommendation")
-                        }
-                    >
-                        Awarded Information
-                    </button>
-
-                </li>
-
-            </ul>
+            {/* ========================= */}
+            {/* Overview: RFQ Info + PR Info */}
+            {/* ========================= */}
 
             {activeTab === "overview" && (
 
                 <>
-                    {/* RFQ Information */}
-                    <div className="card shadow-sm border-0 mb-4">
 
-                        <div className="card-header bg-white">
-                            <h5 className="mb-0">RFQ Information</h5>
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>RFQ Information</h5>
                         </div>
 
-                        <div className="card-body">
+                        <div style={{ padding: "16px 18px" }}>
 
-                            <div className="row g-4">
+                            <div
+                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
+                                }}
+                            >
 
-                                <div className="col-md-6">
-                                    <label className="text-muted">RFQ Number</label>
-                                    <div className="fw-semibold">
-                                        {rfq.rfq_number}
+                                <div>
+                                    <span style={labelStyle}>RFQ Number</span>
+                                    <div style={valueStyle}>{rfq.rfq_number}</div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Status</span>
+                                    <div>{renderPill(rfq.status.replaceAll("_", " "), getStatusBadge(rfq.status))}</div>
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>Title</span>
+                                    <div style={{ fontSize: "14px", color: "#3A3A3A" }}>
+                                        {rfq.title}
                                     </div>
                                 </div>
 
-                                <div className="col-md-6">
-                                    <label className="text-muted">Status</label>
-                                    <div>
-                                        <span className={`badge bg-${getStatusBadge(rfq.status)}`}>
-                                            {rfq.status.replaceAll("_", " ")}
-                                        </span>
-                                    </div>
+                                <div>
+                                    <span style={labelStyle}>Closing Date</span>
+                                    <div style={valueStyle}>{formatDate(rfq.closing_date)}</div>
                                 </div>
 
-                                <div className="col-md-12">
-                                    <label className="text-muted">Title</label>
-                                    <div>{rfq.title}</div>
-                                </div>
-
-                                <div className="col-md-6">
-                                    <label className="text-muted">Closing Date</label>
-                                    <div>{formatDate(rfq.closing_date)}</div>
-                                </div>
-
-                                <div className="col-md-6">
-                                    <label className="text-muted">Published Date</label>
-                                    <div>{formatDate(rfq.published_at)}</div>
+                                <div>
+                                    <span style={labelStyle}>Published Date</span>
+                                    <div style={valueStyle}>{formatDate(rfq.published_at)}</div>
                                 </div>
 
                             </div>
@@ -412,107 +635,44 @@ const AwardedRFQDetails = () => {
 
                     </div>
 
-                    {/* Purchase Request Information */}
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
 
-                    <div className="card shadow-sm border-0 mb-4">
-
-                        <div className="card-header bg-white">
-                            <h5 className="mb-0">Purchase Request Information</h5>
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>Purchase Request Information</h5>
                         </div>
 
-                        <div className="card-body">
+                        <div style={{ padding: "16px 18px" }}>
 
-                            <div className="row g-4">
+                            <div
+                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
+                                }}
+                            >
 
-                                <div className="col-md-6">
-                                    <label className="text-muted">PR Number</label>
-                                    <div>{rfq.purchase_request.pr_number}</div>
+                                <div>
+                                    <span style={labelStyle}>PR Number</span>
+                                    <div style={valueStyle}>{rfq.purchase_request.pr_number}</div>
                                 </div>
 
-                                <div className="col-md-6">
-                                    <label className="text-muted">Department</label>
-                                    <div>{rfq.purchase_request.department}</div>
+                                <div>
+                                    <span style={labelStyle}>Department</span>
+                                    <div style={valueStyle}>{rfq.purchase_request.department}</div>
                                 </div>
 
-                                <div className="col-md-12">
-                                    <label className="text-muted">Purpose</label>
-                                    <div>{rfq.purchase_request.purpose}</div>
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>Purpose</span>
+                                    <div style={{ fontSize: "14px", color: "#3A3A3A" }}>
+                                        {rfq.purchase_request.purpose}
+                                    </div>
                                 </div>
 
-                                <div className="col-md-6">
-                                    <label className="text-muted">Total Budget</label>
-                                    <div className="fw-semibold">
+                                <div>
+                                    <span style={labelStyle}>Total Budget</span>
+                                    <div style={{ ...valueStyle, color: CRIMSON }}>
                                         {formatCurrency(rfq.purchase_request.total_amount)}
                                     </div>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {/* Summary */}
-
-                    <div className="row">
-
-                        <div className="col-md-4">
-
-                            <div className="card border-0 shadow-sm">
-
-                                <div className="card-body text-center">
-
-                                    <i className="bi bi-buildings fs-2 text-primary"></i>
-
-                                    <h2>{rfq.summary.supplier_count}</h2>
-
-                                    <p className="text-muted mb-0">
-                                        Invited Suppliers
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div className="col-md-4">
-
-                            <div className="card border-0 shadow-sm">
-
-                                <div className="card-body text-center">
-
-                                    <i className="bi bi-envelope-check fs-2 text-success"></i>
-
-                                    <h2>{rfq.summary.quotation_count}</h2>
-
-                                    <p className="text-muted mb-0">
-                                        Quotation Received
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div className="col-md-4">
-
-                            <div className="card border-0 shadow-sm">
-
-                                <div className="card-body text-center">
-
-                                    <i className="bi bi-file-earmark-text fs-2 text-warning"></i>
-
-                                    <h2>{rfq.status === "CLOSED"
-                                        ? "READY FOR EVALUATION"
-                                        : rfq.status.replaceAll("_", " ")
-                                    }</h2>
-
-                                    <p className="text-muted mb-0">
-                                        Recommendation Status
-                                    </p>
-
                                 </div>
 
                             </div>
@@ -525,86 +685,195 @@ const AwardedRFQDetails = () => {
 
             )}
 
+            {/* ========================= */}
+            {/* Procurement Items */}
+            {/* ========================= */}
+
             {activeTab === "items" && (
 
-                <div className="card shadow-sm border-0">
+                <div style={{ ...cardStyle, marginBottom: "16px" }}>
 
-                    <div className="card-header bg-white d-flex justify-content-between align-items-center">
-
-                        <h5 className="mb-0">
-                            Procurement Items
-                        </h5>
-
-                        <span className="text-muted">
+                    <div
+                        style={{
+                            ...cardHeaderStyle,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                        }}
+                    >
+                        <h5 style={cardTitleStyle}>Procurement Items</h5>
+                        <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
                             {rfq.items.length} Items
                         </span>
-
                     </div>
 
-                    <div className="card-body p-0">
+                    <div className="table-responsive">
 
-                        <div className="table-responsive">
+                        <table className="table align-middle mb-0">
 
-                            <table className="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr style={{ backgroundColor: "#8B0000" }}>
+                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>#</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Item Name</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Specifications</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Unit</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Quantity</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Estimated Unit Cost</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "18px" }}>Estimated Total</th>
+                                </tr>
+                            </thead>
 
-                                <thead className="table-light">
+                            <tbody>
 
-                                    <tr>
+                                {rfq.items.map((item, index) => (
 
-                                        <th width="60">#</th>
+                                    <tr key={item.id}>
 
-                                        <th>Item Name</th>
+                                        <td className="ps-3">{index + 1}</td>
 
-                                        <th>Specifications</th>
+                                        <td className="fw-semibold" style={{ color: "#2B2B2B" }}>
+                                            {item.item_name}
+                                        </td>
 
-                                        <th>Unit</th>
+                                        <td>{item.specification}</td>
 
-                                        <th className="text-center">
-                                            Quantity
-                                        </th>
+                                        <td>{item.unit}</td>
 
-                                        <th className="text-end">
-                                            Estimated Unit Cost
-                                        </th>
+                                        <td className="text-center">{item.quantity}</td>
 
-                                        <th className="text-end">
-                                            Estimated Total
-                                        </th>
+                                        <td className="text-end">
+                                            {formatCurrency(item.unit_cost)}
+                                        </td>
+
+                                        <td className="text-end fw-bold" style={{ color: "#2B2B2B", paddingRight: "18px" }}>
+                                            {formatCurrency(item.estimated_total)}
+                                        </td>
 
                                     </tr>
 
+                                ))}
+
+                            </tbody>
+
+                            <tfoot>
+
+                                <tr style={{ borderTop: "2px solid #F0F0F0" }}>
+
+                                    <td
+                                        colSpan="6"
+                                        style={{
+                                            padding: "16px 18px",
+                                            textAlign: "right",
+                                            fontWeight: 700,
+                                            fontSize: "14px",
+                                            color: "#8B0000",
+                                        }}
+                                    >
+                                        Grand Total
+                                    </td>
+
+                                    <td
+                                        className="text-end"
+                                        style={{
+                                            padding: "16px 18px",
+                                            fontWeight: 700,
+                                            fontSize: "15px",
+                                            color: "#8B0000",
+                                        }}
+                                    >
+                                        {formatCurrency(grandTotal)}
+                                    </td>
+
+                                </tr>
+
+                            </tfoot>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            )}
+
+            {/* ========================= */}
+            {/* Quotations */}
+            {/* ========================= */}
+
+            {activeTab === "quotations" && (
+
+                <div style={{ ...cardStyle, marginBottom: "16px" }}>
+
+                    <div style={cardHeaderStyle}>
+                        <h5 style={cardTitleStyle}>Submitted Quotations</h5>
+                    </div>
+
+                    {rfq.quotations.length === 0 ? (
+
+                        <div style={{ textAlign: "center", padding: "48px 0", color: "#9A9A9A" }}>
+                            <FileCheck2 size={36} strokeWidth={1.5} style={{ marginBottom: "12px" }} />
+                            <h6 style={{ fontWeight: 700, color: "#3A3A3A", marginBottom: "4px" }}>
+                                No quotations submitted yet.
+                            </h6>
+                            <p style={{ margin: 0, fontSize: "13px" }}>
+                                Invited suppliers will appear here once they submit their quotations.
+                            </p>
+                        </div>
+
+                    ) : (
+
+                        <div className="table-responsive">
+
+                            <table className="table align-middle mb-0">
+
+                                <thead>
+                                    <tr style={{ backgroundColor: "#8B0000" }}>
+                                        <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Supplier</th>
+                                        <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Email</th>
+                                        <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Total Amount</th>
+                                        <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Submitted</th>
+                                        <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Status</th>
+                                        <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "18px" }}>Action</th>
+                                    </tr>
                                 </thead>
 
                                 <tbody>
 
-                                    {rfq.items.map((item, index) => (
+                                    {rfq.quotations.map((quotation) => (
 
-                                        <tr key={item.id}>
+                                        <tr key={quotation.quotation_id}>
 
-                                            <td>{index + 1}</td>
-
-                                            <td className="fw-semibold">
-                                                {item.item_name}
+                                            <td className="ps-3 fw-semibold" style={{ color: "#2B2B2B" }}>
+                                                {quotation.company_name}
                                             </td>
 
                                             <td>
-                                                {item.specification}
-                                            </td>
-
-                                            <td>
-                                                {item.unit}
-                                            </td>
-
-                                            <td className="text-center">
-                                                {item.quantity}
-                                            </td>
-
-                                            <td className="text-end">
-                                                {formatCurrency(item.unit_cost)}
+                                                {quotation.email}
                                             </td>
 
                                             <td className="text-end fw-semibold">
-                                                {formatCurrency(item.estimated_total)}
+                                                {formatCurrency(quotation.total_amount)}
+                                            </td>
+
+                                            <td>{formatDate(quotation.submitted_at)}</td>
+
+                                            <td>
+                                                {renderPill(quotation.status.replaceAll("_", " "), getQuotationBadge(quotation.status))}
+                                            </td>
+
+                                            <td className="text-center" style={{ paddingRight: "18px" }}>
+                                                <button
+                                                    style={{
+                                                        ...primaryBtnStyle,
+                                                        padding: "6px 12px",
+                                                        fontSize: "11.5px",
+                                                        gap: "6px",
+                                                    }}
+                                                    onClick={() => handleViewQuotation(quotation.quotation_id)}
+                                                    disabled={loadingQuotation}
+                                                >
+                                                    View
+                                                </button>
                                             </td>
 
                                         </tr>
@@ -613,220 +882,68 @@ const AwardedRFQDetails = () => {
 
                                 </tbody>
 
-                                <tfoot>
-
-                                    <tr>
-
-                                        <th
-                                            colSpan="6"
-                                            className="text-end text-danger"
-                                        >
-                                            Grand Total
-                                        </th>
-
-                                        <th className="text-end text-danger">
-                                            {formatCurrency(grandTotal)}
-                                        </th>
-
-                                    </tr>
-
-                                </tfoot>
-
                             </table>
 
                         </div>
 
-                    </div>
+                    )}
 
                 </div>
 
             )}
 
-            {activeTab === "quotations" && (
-
-                <div className="card shadow-sm border-0">
-
-                    <div className="card-header bg-white">
-
-                        <h5 className="mb-0">
-                            Submitted Quotations
-                        </h5>
-
-                    </div>
-
-                    <div className="card-body p-0">
-
-                        {rfq.quotations.length === 0 ? (
-
-                            <div className="text-center py-5">
-
-                                <i className="bi bi-file-earmark-text fs-1 text-muted"></i>
-
-                                <h5 className="mt-3">
-                                    No quotations submitted yet.
-                                </h5>
-
-                                <p className="text-muted mb-0">
-                                    Invited suppliers will appear here once they submit their quotations.
-                                </p>
-
-                            </div>
-
-                        ) : (
-
-                            <div className="table-responsive">
-
-                                <table className="table table-hover align-middle mb-0">
-
-                                    <thead className="table-light">
-
-                                        <tr>
-
-                                            <th>Supplier</th>
-
-                                            <th className="text-end">
-                                                Total Amount
-                                            </th>
-
-                                            <th>Submitted</th>
-
-                                            <th>Status</th>
-
-                                            <th width="120">
-                                                Action
-                                            </th>
-
-                                        </tr>
-
-                                    </thead>
-
-                                    <tbody>
-
-                                        {rfq.quotations.map((quotation) => (
-
-                                            <tr key={quotation.quotation_id}>
-
-                                                <td>
-
-                                                    <div className="fw-semibold">
-                                                        {quotation.company_name}
-                                                    </div>
-
-                                                    <small className="text-muted">
-                                                        {quotation.email}
-                                                    </small>
-
-                                                </td>
-
-                                                <td className="text-end">
-                                                    {formatCurrency(
-                                                        quotation.total_amount
-                                                    )}
-                                                </td>
-
-                                                <td>
-                                                    {formatDate(
-                                                        quotation.submitted_at
-                                                    )}
-                                                </td>
-
-                                                <td>
-
-                                                    <span
-                                                        className={`badge bg-${getQuotationBadge(
-                                                            quotation.status
-                                                        )}`}
-                                                    >
-                                                        {quotation.status.replaceAll("_", " ")}
-                                                    </span>
-
-                                                </td>
-
-                                                <td>
-                                                    <button
-                                                        className="btn btn-outline-primary btn-sm"
-                                                        onClick={() =>
-                                                            handleViewQuotation(
-                                                                quotation.quotation_id
-                                                            )
-                                                        }
-                                                        disabled={loadingQuotation}
-                                                    >
-                                                        <i className="bi bi-eye me-1"></i>
-
-                                                        View
-                                                    </button>
-
-                                                </td>
-
-                                            </tr>
-
-                                        ))}
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-
-                        )}
-
-                    </div>
-
-                </div>
-
-            )}
+            {/* ========================= */}
+            {/* Comparison */}
+            {/* ========================= */}
 
             {activeTab === "comparison" && (
 
-                <div className="card shadow-sm border-0">
+                <div style={{ ...cardStyle, marginBottom: "16px" }}>
 
-                    <div className="card-body">
+                    <div style={cardHeaderStyle}>
+                        <h5 style={cardTitleStyle}>Quotation Comparison</h5>
+                    </div>
+
+                    <div style={{ padding: loadingComparison ? "48px 0" : 0 }}>
 
                         {loadingComparison ? (
 
-                            <div className="text-center py-5">
-
-                                <div className="spinner-border text-primary"></div>
-
+                            <div style={{ textAlign: "center" }}>
+                                <div className="spinner-border" style={{ color: CRIMSON }} />
                             </div>
 
                         ) : comparison && (
 
                             <div className="table-responsive">
 
-                                <table className="table table-bordered align-middle">
+                                <table className="table align-middle mb-0">
 
-                                    <thead className="table-light">
+                                    <thead>
+                                        <tr style={{ backgroundColor: "#8B0000" }}>
 
-                                        <tr>
-
-                                            <th style={{ minWidth: "280px" }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", minWidth: "200px" }}>
                                                 Procurement Item
                                             </th>
 
-                                            {comparison.quotations.map((quotation) => (
+                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", minWidth: "200px" }}>
+                                                Description
+                                            </th>
 
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", minWidth: "100px" }}>
+                                                Quantity
+                                            </th>
+
+                                            {comparison.quotations.map((quotation) => (
                                                 <th
                                                     key={quotation.id}
-                                                    className="text-center"
-                                                    style={{ minWidth: "220px" }}
+                                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                                    style={{ backgroundColor: "#8B0000", minWidth: "180px" }}
                                                 >
-                                                    <div className="fw-bold">
-                                                        {quotation.company_name}
-                                                    </div>
-
-                                                    <small className="text-muted">
-                                                        {formatCurrency(
-                                                            quotation.total_amount
-                                                        )}
-                                                    </small>
+                                                    {quotation.company_name}
                                                 </th>
-
                                             ))}
 
                                         </tr>
-
                                     </thead>
 
                                     <tbody>
@@ -836,26 +953,16 @@ const AwardedRFQDetails = () => {
 
                                                 <tr key={item.id}>
 
+                                                    <td className="ps-3 fw-semibold" style={{ color: "#2B2B2B" }}>
+                                                        {item.item_name}
+                                                    </td>
+
                                                     <td>
+                                                        {item.specifications}
+                                                    </td>
 
-                                                        <div className="fw-semibold">
-                                                            {item.item_name}
-                                                        </div>
-
-                                                        <small className="text-muted d-block">
-                                                            {item.specifications}
-                                                        </small>
-
-                                                        <div className="mt-1">
-
-                                                            <span className="badge bg-light text-dark border">
-
-                                                                Qty: {item.quantity} {item.unit}
-
-                                                            </span>
-
-                                                        </div>
-
+                                                    <td className="text-center">
+                                                        {item.quantity} {item.unit}
                                                     </td>
 
                                                     {comparison.quotations.map(
@@ -868,29 +975,23 @@ const AwardedRFQDetails = () => {
 
                                                                 <td
                                                                     key={quotation.id}
-                                                                    className="text-end"
+                                                                    className="text-center"
                                                                 >
 
-                                                                    <div className="fw-bold">
-
+                                                                    <div className="fw-bold" style={{ color: "#2B2B2B" }}>
                                                                         {formatCurrency(
                                                                             supplierItem.unit_price
                                                                         )}
-
                                                                     </div>
 
-                                                                    <small className="text-muted">
-
+                                                                    <div style={{ fontSize: "11px", color: "#9A9A9A" }}>
                                                                         Line Total
+                                                                    </div>
 
-                                                                    </small>
-
-                                                                    <div>
-
+                                                                    <div style={{ fontSize: "13px", color: "#3A3A3A" }}>
                                                                         {formatCurrency(
                                                                             supplierItem.line_total
                                                                         )}
-
                                                                     </div>
 
                                                                 </td>
@@ -909,27 +1010,34 @@ const AwardedRFQDetails = () => {
 
                                     <tfoot>
 
-                                        <tr className="table-warning">
+                                        <tr style={{ backgroundColor: "#FFFFFF", borderTop: "2px solid #F0F0F0" }}>
 
-                                            <th>
-
+                                            <td
+                                                colSpan="3"
+                                                className="ps-3"
+                                                style={{
+                                                    padding: "14px 18px",
+                                                    fontWeight: 700,
+                                                    fontSize: "14px",
+                                                    color: "#8B0000",
+                                                }}
+                                            >
                                                 Grand Total
-
-                                            </th>
+                                            </td>
 
                                             {comparison.quotations.map((quotation) => (
-
-                                                <th
+                                                <td
                                                     key={quotation.id}
-                                                    className="text-end text-success"
+                                                    className="text-center"
+                                                    style={{
+                                                        padding: "14px 18px",
+                                                        fontWeight: 700,
+                                                        fontSize: "14px",
+                                                        color: "#8B0000",
+                                                    }}
                                                 >
-
-                                                    {formatCurrency(
-                                                        quotation.total_amount
-                                                    )}
-
-                                                </th>
-
+                                                    {formatCurrency(quotation.total_amount)}
+                                                </td>
                                             ))}
 
                                         </tr>
@@ -948,119 +1056,113 @@ const AwardedRFQDetails = () => {
 
             )}
 
+            {/* ========================= */}
+            {/* Awarded Information */}
+            {/* ========================= */}
+
             {activeTab === "recommendation" && (
 
-                <div className="card shadow-sm border-0">
+                <div style={{ ...cardStyle, marginBottom: "16px" }}>
 
-                    <div className="card-header bg-white">
+                    <div
+                        style={{
+                            ...cardHeaderStyle,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "12px",
+                            flexWrap: "wrap",
+                        }}
+                    >
 
-                        <h5 className="mb-0">
-                            Award Information
-                        </h5>
+                        <div>
+                            <h5 style={cardTitleStyle}>Awarded Information</h5>
+                            <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "#6B6B6B" }}>
+                                Award details for this procurement request.
+                            </p>
+                        </div>
+
+                        {rfq.purchase_order?.exists ? (
+
+                            <button
+                                style={primaryBtnStyle}
+                                onClick={() =>
+                                    navigate(`/head/po/${rfq.purchase_order.id}`)
+                                }
+                            >
+                                <Eye size={14} strokeWidth={2.5} />
+                                View Purchase Order
+                            </button>
+
+                        ) : (
+
+                            <button
+                                style={primaryBtnStyle}
+                                onClick={handleGeneratePO}
+                                disabled={generatingPO}
+                            >
+                                <FileText size={14} strokeWidth={2.5} />
+                                {generatingPO
+                                    ? "Generating..."
+                                    : "Generate Purchase Order"}
+                            </button>
+
+                        )}
 
                     </div>
 
-                    <div className="card-body">
+                    <div style={{ padding: "20px" }}>
 
-                        <div className="row g-4">
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 1fr",
+                                gap: "20px",
+                            }}
+                        >
 
-                            <div className="col-md-6">
-
-                                <label className="text-muted">
-                                    Awarded Supplier
-                                </label>
-
-                                <div className="fw-bold fs-5">
+                            <div>
+                                <span style={labelStyle}>Awarded Supplier</span>
+                                <div style={{ fontSize: "17px", fontWeight: 700, color: "#2B2B2B" }}>
                                     {rfq.award.supplier}
                                 </div>
-
                             </div>
 
-                            <div className="col-md-6">
-
-                                <label className="text-muted">
-                                    Awarded Amount
-                                </label>
-
-                                <div className="fw-bold fs-5 text-success">
+                            <div>
+                                <span style={labelStyle}>Awarded Amount</span>
+                                <div style={{ fontSize: "17px", fontWeight: 700, color: "#1E8E4C" }}>
                                     {formatCurrency(rfq.award.amount)}
                                 </div>
-
                             </div>
 
-                            <div className="col-md-6">
-
-                                <label className="text-muted">
-                                    Awarded Date
-                                </label>
-
-                                <div>
+                            <div>
+                                <span style={labelStyle}>Awarded Date</span>
+                                <div style={valueStyle}>
                                     {formatDate(rfq.award.awarded_at)}
                                 </div>
-
                             </div>
 
-                            <div className="col-md-6">
-
-                                <label className="text-muted">
-                                    Approved By
-                                </label>
-
-                                <div>
+                            <div>
+                                <span style={labelStyle}>Approved By</span>
+                                <div style={valueStyle}>
                                     {rfq.award.approved_by}
                                 </div>
-
                             </div>
 
-                            <div className="col-12">
-
-                                <label className="text-muted">
-                                    Approval Remarks
-                                </label>
-
-                                <div className="border rounded p-3 bg-light">
+                            <div style={{ gridColumn: "1 / -1" }}>
+                                <span style={labelStyle}>Approval Remarks</span>
+                                <div
+                                    style={{
+                                        border: `1px solid ${BORDER}`,
+                                        borderRadius: "10px",
+                                        padding: "12px 14px",
+                                        backgroundColor: "#F9F9F9",
+                                        fontSize: "13.5px",
+                                        color: "#3A3A3A",
+                                    }}
+                                >
                                     {rfq.award.approval_remarks || "-"}
                                 </div>
-
-                            </div>
-
-                            <hr />
-
-                            <div className="d-flex justify-content-end">
-
-                                {rfq.purchase_order?.exists ? (
-
-                                    <button
-                                        className="btn btn-outline-primary"
-                                        onClick={() =>
-                                            navigate(
-                                                `/head/po/${rfq.purchase_order.id}`
-                                            )
-                                        }
-                                    >
-                                        <i className="bi bi-eye me-2"></i>
-
-                                        View Purchase Order
-
-                                    </button>
-
-                                ) : (
-
-                                    <button
-                                        className="btn btn-primary"
-                                        onClick={handleGeneratePO}
-                                        disabled={generatingPO}
-                                    >
-                                        <i className="bi bi-file-earmark-text me-2"></i>
-
-                                        {generatingPO
-                                            ? "Generating..."
-                                            : "Generate Purchase Order"}
-
-                                    </button>
-
-                                )}
-
                             </div>
 
                         </div>

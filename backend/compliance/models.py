@@ -2,6 +2,10 @@ import uuid
 
 from django.db import models
 
+from tenants.models import Tenant
+from users.models import User
+from rfq.models import RFQ
+
 class ProcurementCategory(models.Model):
 
     id = models.UUIDField(
@@ -343,3 +347,68 @@ class ProcurementKnowledgeBase(models.Model):
     def __str__(self):
         return self.title
     
+# AI Message
+
+class AIConversation(models.Model):
+    supplier = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="ai_conversations",
+    )
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+    )
+
+    rfq = models.ForeignKey(
+        RFQ,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="ai_conversations",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("supplier", "rfq")
+
+    def __str__(self):
+        if self.rfq:
+            return f"{self.supplier.email} - {self.rfq.rfq_number}"
+        return f"{self.supplier.email} - General AI"
+
+class AIMessage(models.Model):
+
+    ROLE_CHOICES = (
+        ("user", "User"),
+        ("assistant", "Assistant"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    conversation = models.ForeignKey(
+        AIConversation,
+        on_delete=models.CASCADE,
+        related_name="messages"
+    )
+
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+
+    message = models.TextField()
+
+    rfq = models.ForeignKey(
+        RFQ,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+

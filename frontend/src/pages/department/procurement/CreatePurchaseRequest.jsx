@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
-import PageHeader from "../../../components/department/PageHeader";
 
 import PurchaseRequestStepper from "../../../components/procurement/pr/PurchaseRequestStepper";
 import InformationStep from "../../../components/procurement/pr/InformationStep";
@@ -42,6 +41,82 @@ const CreatePurchaseRequest = () => {
         app_id: "",
         purpose: "",
     });
+
+    // shared style tokens (matches Purchase Request Details page)
+    const cardStyle = {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        overflow: "hidden",
+    };
+
+    // Back button + title row — same pattern as PurchaseRequestDetails' PageTitleRow.
+    // Replaces the old "Cancel" button; navigates back to the PR list.
+    const PageTitleRow = ({ subtitle }) => (
+
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "20px",
+            }}
+        >
+
+            <button
+                type="button"
+                onClick={() => navigate("/department/pr")}
+                style={{
+                    background: "none",
+                    border: "1px solid #D1D5DB",
+                    borderRadius: "6px",
+                    width: "34px",
+                    height: "34px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                }}
+            >
+                <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </button>
+
+            <div>
+
+                <h4
+                    style={{
+                        margin: 0,
+                        fontWeight: 700,
+                        fontSize: "1.4rem",
+                        color: "#1F2329",
+                    }}
+                >
+
+                    Create Purchase Request
+
+                </h4>
+
+                <p
+                    style={{
+                        margin: 0,
+                        color: "#6B6B6B",
+                        fontSize: "0.88rem",
+                    }}
+                >
+
+                    {subtitle}
+
+                </p>
+
+            </div>
+
+        </div>
+
+    );
 
     useEffect(() => {
         loadCurrentApprovedAPP();
@@ -88,33 +163,7 @@ const CreatePurchaseRequest = () => {
         return (
             <DepartmentLayout>
 
-                <PageHeader
-                    title="Create Purchase Request"
-                    subtitle="Complete the steps below to prepare your Purchase Request."
-                />
-
-                <div className="alert alert-warning">
-
-                    <h5>No Approved APP</h5>
-
-                    <p className="mb-0">
-                        {error}
-                    </p>
-
-                </div>
-
-            </DepartmentLayout>
-        );
-
-    } if (error) {
-
-        return (
-            <DepartmentLayout>
-
-                <PageHeader
-                    title="Create Purchase Request"
-                    subtitle="Complete the steps below to prepare your Purchase Request."
-                />
+                <PageTitleRow subtitle="Complete the steps below to prepare your Purchase Request." />
 
                 <div className="alert alert-warning">
 
@@ -211,125 +260,147 @@ const CreatePurchaseRequest = () => {
     return (
         <DepartmentLayout>
 
-            <PageHeader
-                title="Create Purchase Request"
-                subtitle="Complete the steps below to prepare and submit your Purchase Request."
-            />
+            <PageTitleRow subtitle="Complete the steps below to prepare and submit your Purchase Request." />
 
-            <div className="card shadow-sm border-0">
+            {/* ===================================== */}
+            {/* Stepper — its own card, separate from the step content */}
+            {/* ===================================== */}
 
-                <div className="card-body p-4">
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
+                <div style={{ padding: "24px" }}>
 
                     <PurchaseRequestStepper
                         currentStep={step}
                     />
 
-                    <div className="mt-5">
-
-                        {step === 1 && (
-
-                            <InformationStep
-                                formData={formData}
-                                setFormData={setFormData}
-                                approvedApp={approvedApp}
-                                budgetSummary={budgetSummary}
-                            />
-
-                        )}
-
-                        {step === 2 && (
-
-                            <ItemsStep
-                                availableItems={availableItems}
-                                selectedItems={selectedItems}
-                                setSelectedItems={setSelectedItems}
-                            />
-
-                        )}
-
-                        {step === 3 && (
-
-                            <ReviewStep
-                                formData={formData}
-                                approvedApp={approvedApp}
-                                selectedItems={selectedItems}
-                                confirmed={confirmed}
-                                setConfirmed={setConfirmed}
-                            />
-
-                        )}
-
-                    </div>
-
-                    <hr className="my-5" />
-
-                    <div className="d-flex justify-content-between">
-
-                        <button
-                            type="button"
-                            className="btn btn-outline-secondary px-4"
-                            onClick={() => {
-
-                                if (step === 1) {
-
-                                    navigate(
-                                        "/department/pr"
-                                    );
-
-                                    return;
-                                }
-
-                                previousStep();
-
-                            }}
-                        >
-
-                            <i className="bi bi-arrow-left me-2"></i>
-
-                            {step === 1
-                                ? "Cancel"
-                                : "Back"}
-
-                        </button>
-
-                        {step < 3 ? (
-
-                            <button
-                                type="button"
-                                className="btn btn-danger px-4"
-                                onClick={nextStep}
-                            >
-
-                                Next
-
-                                <i className="bi bi-arrow-right ms-2"></i>
-
-                            </button>
-
-                        ) : (
-
-                            <button
-                                className="btn btn-success"
-                                onClick={handleSubmit}
-                                disabled={!confirmed || loading}
-                            >
-                                {loading ? (
-                                    <>
-                                        <span className="spinner-border spinner-border-sm me-2"></span>
-                                        Submitting...
-                                    </>
-                                ) : (
-                                    <>
-                                        <i className="bi bi-check-circle me-2"></i>
-                                        Submit Purchase Request
-                                    </>
-                                )}
-                            </button>
-                        )}
-
-                    </div>
-
                 </div>
+
+            </div>
+
+            {/* ===================================== */}
+            {/* Step content */}
+            {/* ===================================== */}
+
+            <div>
+
+                {step === 1 && (
+
+                    <InformationStep
+                        formData={formData}
+                        setFormData={setFormData}
+                        approvedApp={approvedApp}
+                        budgetSummary={budgetSummary}
+                    />
+
+                )}
+
+                {step === 2 && (
+
+                    <ItemsStep
+                        availableItems={availableItems}
+                        selectedItems={selectedItems}
+                        setSelectedItems={setSelectedItems}
+                    />
+
+                )}
+
+                {step === 3 && (
+
+                    <ReviewStep
+                        formData={formData}
+                        approvedApp={approvedApp}
+                        selectedItems={selectedItems}
+                        confirmed={confirmed}
+                        setConfirmed={setConfirmed}
+                    />
+
+                )}
+
+            </div>
+
+            {/* ===================================== */}
+            {/* Actions */}
+            {/* ===================================== */}
+
+            <div
+                style={{
+                    marginTop: "24px",
+                    paddingTop: "20px",
+                    borderTop: "1px solid #E5E5E5",
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    gap: "12px",
+                }}
+            >
+
+                {step > 1 && (
+
+                    <button
+                        type="button"
+                        style={{
+                            backgroundColor: "#FFFFFF",
+                            color: "#7A1620",
+                            border: "1.5px solid #7A1620",
+                            borderRadius: "8px",
+                            padding: "10px 22px",
+                            fontWeight: 600,
+                            fontSize: "14px",
+                            cursor: "pointer",
+                        }}
+                        onClick={previousStep}
+                    >
+                        Back
+                    </button>
+
+                )}
+
+                {step < 3 ? (
+                    <button
+                        type="button"
+                        style={{
+                            backgroundColor: "#7A1620",
+                            color: "#FFFFFF",
+                            border: "none",
+                            borderRadius: "8px",
+                            padding: "10px 22px",
+                            fontWeight: 600,
+                            fontSize: "14px",
+                            cursor: "pointer",
+                        }}
+                        onClick={nextStep}
+                    >
+                        Next
+                    </button>
+                ) : (
+                    <button
+                        style={{
+                            backgroundColor: "#7A1620",
+                            color: "#FFFFFF",
+                            border: "none",
+                            borderRadius: "8px",
+                            padding: "10px 22px",
+                            fontWeight: 600,
+                            fontSize: "14px",
+                            cursor: !confirmed || loading ? "not-allowed" : "pointer",
+                            opacity: !confirmed || loading ? 0.6 : 1,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                        }}
+                        onClick={handleSubmit}
+                        disabled={!confirmed || loading}
+                    >
+                        {loading ? (
+                            <>
+                                <span className="spinner-border spinner-border-sm"></span>
+                                Submitting...
+                            </>
+                        ) : (
+                            "Submit Purchase Request"
+                        )}
+                    </button>
+                )}
 
             </div>
 
@@ -339,4 +410,3 @@ const CreatePurchaseRequest = () => {
 };
 
 export default CreatePurchaseRequest;
-

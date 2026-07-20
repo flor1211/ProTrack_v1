@@ -1,8 +1,163 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
 import {
     updateDepartment
 } from "../../../services/planningService";
+
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5e1018";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const styles = {
+    overlay: {
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily,
+    },
+    modal: {
+        backgroundColor: "#ffffff",
+        borderRadius: "16px",
+        width: "100%",
+        maxWidth: "440px",
+        margin: "0 16px",
+        padding: "24px",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+    },
+    header: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: "20px",
+    },
+    title: {
+        margin: 0,
+        fontSize: "17px",
+        fontWeight: 700,
+        color: CRIMSON,
+    },
+    closeBtn: {
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        color: MUTED,
+        padding: "4px",
+        borderRadius: "6px",
+        display: "flex",
+    },
+    divider: {
+        height: "0.5px",
+        backgroundColor: BORDER,
+        margin: "0 0 14px",
+    },
+    field: {
+        marginBottom: "14px",
+    },
+    label: {
+        display: "block",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.05em",
+        color: MUTED,
+        marginBottom: "6px",
+        textTransform: "uppercase",
+    },
+    input: {
+        width: "100%",
+        height: "38px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 10px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        fontFamily,
+        boxSizing: "border-box",
+    },
+    textarea: {
+        width: "100%",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        padding: "10px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        fontFamily,
+        boxSizing: "border-box",
+        resize: "vertical",
+    },
+    infoBox: {
+        backgroundColor: "#e6f1fb",
+        border: "1px solid #b5d4f4",
+        borderRadius: "8px",
+        padding: "10px 12px",
+        fontSize: "12.5px",
+        color: "#0c447c",
+        lineHeight: 1.5,
+    },
+    actions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "flex-end",
+        alignItems: "center",
+        marginTop: "18px",
+    },
+    cancelBtn: {
+        minWidth: "110px",
+        height: "40px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        fontSize: "14px",
+        fontWeight: 600,
+        color: INK,
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+    createBtn: {
+        minWidth: "130px",
+        height: "40px",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: CRIMSON,
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        padding: "0 16px",
+    },
+};
+
+const HoverButton = ({ style, variant = "outline", children, type = "button", ...props }) => {
+    const [hover, setHover] = useState(false);
+    const hoverStyle = variant === "solid"
+        ? { backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }
+        : { backgroundColor: hover ? "#f4f4f4" : style.backgroundColor, border: style.border };
+
+    return (
+        <button
+            type={type}
+            style={{ ...style, ...hoverStyle }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
 
 export default function EditDepartmentModal({
     show,
@@ -67,120 +222,103 @@ export default function EditDepartmentModal({
     return (
 
         <div
-            className="modal fade show"
-            style={{
-                display: "block",
-                background: "rgba(0,0,0,.45)"
-            }}
+            style={styles.overlay}
+            onClick={(e) => e.target === e.currentTarget && onClose()}
         >
 
-            <div className="modal-dialog modal-dialog-centered">
+            <div style={styles.modal}>
 
-                <div className="modal-content">
+                <form onSubmit={handleSubmit}>
 
-                    <form onSubmit={handleSubmit}>
+                    <div style={styles.header}>
 
-                        <div className="modal-header">
+                        <h2 style={styles.title}>
+                            Edit Department
+                        </h2>
 
-                            <h5 className="modal-title">
+                        <button
+                            type="button"
+                            style={styles.closeBtn}
+                            onClick={onClose}
+                        >
+                            <X size={18} />
+                        </button>
 
-                                Edit Department
+                    </div>
 
-                            </h5>
+                    <div style={styles.divider} />
 
-                            <button
-                                type="button"
-                                className="btn-close"
-                                onClick={onClose}
-                            />
+                    <div style={styles.field}>
 
-                        </div>
+                        <label style={styles.label}>
+                            Department Name
+                        </label>
 
-                        <div className="modal-body">
+                        <input
+                            type="text"
+                            style={styles.input}
+                            value={name}
+                            onChange={(e) =>
+                                setName(e.target.value)
+                            }
+                            required
+                        />
 
-                            <div className="mb-3">
+                    </div>
 
-                                <label className="form-label">
+                    <div style={{ ...styles.field, marginBottom: "16px" }}>
 
-                                    Department Name
+                        <label style={styles.label}>
+                            Description
+                        </label>
 
-                                </label>
+                        <textarea
+                            style={styles.textarea}
+                            rows={4}
+                            value={description}
+                            onChange={(e) =>
+                                setDescription(e.target.value)
+                            }
+                        />
 
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    value={name}
-                                    onChange={(e) =>
-                                        setName(e.target.value)
-                                    }
-                                    required
-                                />
+                    </div>
 
-                            </div>
+                    <div style={styles.infoBox}>
+                        Updating this department will not affect
+                        existing procurement records.
+                    </div>
 
-                            <div className="mb-3">
+                    <div style={styles.actions}>
 
-                                <label className="form-label">
+                        <HoverButton
+                            type="button"
+                            style={styles.cancelBtn}
+                            variant="outline"
+                            onClick={onClose}
+                        >
+                            Cancel
+                        </HoverButton>
 
-                                    Description
+                        <HoverButton
+                            type="submit"
+                            style={{
+                                ...styles.createBtn,
+                                backgroundColor: loading ? "#c9a0a4" : CRIMSON,
+                                cursor: loading ? "not-allowed" : "pointer",
+                            }}
+                            variant="solid"
+                            disabled={loading}
+                        >
+                            {
+                                loading
+                                    ? "Saving..."
+                                    : "Save Changes"
+                            }
+                        </HoverButton>
 
-                                </label>
+                    </div>
 
-                                <textarea
-                                    className="form-control"
-                                    rows="4"
-                                    value={description}
-                                    onChange={(e) =>
-                                        setDescription(e.target.value)
-                                    }
-                                />
-
-                            </div>
-
-                            <div className="alert alert-info mb-0">
-
-                                Updating this department will not affect
-                                existing procurement records.
-
-                            </div>
-
-                        </div>
-
-                        <div className="modal-footer">
-
-                            <button
-                                type="button"
-                                className="btn btn-light"
-                                onClick={onClose}
-                            >
-
-                                Cancel
-
-                            </button>
-
-                            <button
-                                type="submit"
-                                className="btn btn-danger"
-                                disabled={loading}
-                            >
-
-                                {
-
-                                    loading
-
-                                        ? "Saving..."
-
-                                        : "Save Changes"
-
-                                }
-
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </div>
+                </form>
 
             </div>
 

@@ -1,4 +1,6 @@
 import uuid
+    
+from datetime import date, timedelta
 
 from django.db import models
 
@@ -45,7 +47,7 @@ class SupplierProfile(models.Model):
     verification_status = models.CharField(
         max_length = 30,
         choices = STATUS_CHOICES,
-        default = 'Pending'
+        default = 'PENDING'
     )
 
     logo_url = models.TextField(blank=True, null=True)
@@ -155,6 +157,10 @@ class SupplierDocumentRequirement(models.Model):
         null=True
     )
 
+    requires_expiration_date = models.BooleanField(
+        default=False
+    )
+
     is_required = models.BooleanField(default=True)
 
     is_active = models.BooleanField(default=True)
@@ -163,6 +169,8 @@ class SupplierDocumentRequirement(models.Model):
 
     def __str__(self):
         return self.name
+
+    
     
 class SupplierDocument(models.Model):
 
@@ -195,6 +203,11 @@ class SupplierDocument(models.Model):
         null = True
     )
 
+    expiration_date = models.DateField(
+        null=True,
+        blank=True
+    )
+
     file_url = models.TextField()
 
     remarks = models.TextField(blank=True, null=True)
@@ -215,3 +228,26 @@ class SupplierDocument(models.Model):
         null=True,
         blank=True
     )
+
+    @property
+    def is_expired(self):
+        if not self.expiration_date:
+            return False
+
+        return self.expiration_date < date.today()
+
+    @property
+    def is_expiring_soon(self):
+        if not self.expiration_date:
+            return False
+
+        today = date.today()
+
+        return today <= self.expiration_date <= today + timedelta(days=30)
+
+    @property
+    def days_until_expiration(self):
+        if not self.expiration_date:
+            return None
+
+        return (self.expiration_date - date.today()).days

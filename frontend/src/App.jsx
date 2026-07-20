@@ -10,7 +10,7 @@ function App() {
       <Routes>
 
         <Route
-          path="supplier/*"
+          path="/supplier/*"
           element={<SupplierRoutes />}
         />
 

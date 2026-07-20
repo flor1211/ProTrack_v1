@@ -1,5 +1,10 @@
 import uuid
 import random
+import resend
+from django.conf import settings
+import traceback
+
+resend.api_key = settings.RESEND_API_KEY
 
 from datetime import timedelta
 
@@ -8,7 +13,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.mail import EmailMultiAlternatives
 
 
-def send_password_reset_code(user):
+def generate_password_reset_code(user):
 
     # Token based
     # user.password_reset_token = uuid.uuid4()
@@ -41,70 +46,84 @@ def send_password_reset_code(user):
         ]
     )
 
-    body = (
-        "You requested to reset your ProTrack password.\n\n"
-        f"Verification Code: {code}\n\n"
-        "This code will expire in 10 minutes."
-    )
+    return code
 
-    email = EmailMultiAlternatives(
-        subject="ProTrack Password Reset",
-        body=body,
-        from_email=None,
-        to=[user.email],
-    )
+## using SMTP -- currently not using (bawal sa free tier ng Render)
+def send_password_reset_email(user, code):
+    print("=== EMAIL THREAD STARTED ===")
 
-    email.attach_alternative(
-        f"""
-        <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
+    try:
 
-            <h2 style="color:#dc3545;">
-                ProTrack Password Reset
-            </h2>
+        body = (
+            "You requested to reset your ProTrack password.\n\n"
+            f"Verification Code: {code}\n\n"
+            "This code will expire in 10 minutes."
+        )
 
-            <p>
-                We received a request to reset your password.
-            </p>
+        email = EmailMultiAlternatives(
+            subject="ProTrack Password Reset",
+            body=body,
+            from_email=None,
+            to=[user.email],
+        )
 
-            <p>
-                Use the verification code below:
-            </p>
+        email.attach_alternative(
+            f"""
+            <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
 
-            <div
-                style="
-                    background:#f8f9fa;
-                    padding:20px;
-                    text-align:center;
-                    border-radius:8px;
-                    margin:20px 0;
-                "
-            >
+                <h2 style="color:#dc3545;">
+                    ProTrack Password Reset
+                </h2>
 
-                <span
+                <p>
+                    We received a request to reset your password.
+                </p>
+
+                <p>
+                    Use the verification code below:
+                </p>
+
+                <div
                     style="
-                        font-size:36px;
-                        font-weight:bold;
-                        letter-spacing:8px;
-                        color:#dc3545;
+                        background:#f8f9fa;
+                        padding:20px;
+                        text-align:center;
+                        border-radius:8px;
+                        margin:20px 0;
                     "
                 >
-                    {code}
-                </span>
+
+                    <span
+                        style="
+                            font-size:36px;
+                            font-weight:bold;
+                            letter-spacing:8px;
+                            color:#dc3545;
+                        "
+                    >
+                        {code}
+                    </span>
+
+                </div>
+
+                <p>
+                    This verification code will expire in
+                    <strong>10 minutes</strong>.
+                </p>
+
+                <p>
+                    If you did not request this, you may safely ignore this email.
+                </p>
 
             </div>
+            """,
+            "text/html",
+        )
+        print("Sending email...")
+        email.send(fail_silently=False)
+        print("Email sent successfully!")
+    
+    except Exception as e:
+        print("EMAIL ERROR:", e)
+        traceback.print_exc()
 
-            <p>
-                This verification code will expire in
-                <strong>10 minutes</strong>.
-            </p>
-
-            <p>
-                If you did not request this, you may safely ignore this email.
-            </p>
-
-        </div>
-        """,
-        "text/html",
-    )
-
-    email.send()

@@ -32,8 +32,13 @@ const PageHeader = ({
 
                 buttonText && (
                     <button
-                        className="btn btn-danger"
+                        className="btn"
                         onClick={onButtonClick}
+                        style={{
+                            backgroundColor: "#8B0000",
+                            color: "#fff",
+                            fontWeight: 600,
+                        }}
                     >
                         {buttonText}
                     </button>

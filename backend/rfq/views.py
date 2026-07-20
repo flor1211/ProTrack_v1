@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
 from auditlogs.utils import create_audit_log
+from notifications.services import notify_supplier
 
 from rest_framework.decorators import (
     api_view,
@@ -531,17 +532,27 @@ def invite_suppliers(request, rfq_id):
             )
         )
 
-
         if created:
             invited.append(supplier.company_name)
 
             create_audit_log(
-                tenant = request.user.tenant,
-                user = request.user,
-                module = 'RFQ',
-                action = 'SUPPLIER_INVITED',
-                record_id = rfq.id,
-                description = f'{supplier.company_name} invited to RFQ {rfq.rfq_number}'
+                tenant=request.user.tenant,
+                user=request.user,
+                module="RFQ",
+                action="SUPPLIER_INVITED",
+                record_id=rfq.id,
+                description=f"{supplier.company_name} invited to RFQ {rfq.rfq_number}",
+            )
+
+            notify_supplier(
+                supplier=supplier.user,
+                title="New RFQ Invitation",
+                message=(
+                    f"You have been invited to submit a quotation for "
+                    f"{rfq.rfq_number}."
+                ),
+                notification_type="RFQ_INVITATION",
+                reference_id=rfq.id,
             )
 
     return Response({
@@ -1527,13 +1538,82 @@ def approve_recommendation(request, rfq_id):
             ]
         )
 
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module="RFQ",
-        action="AWARDED",
-        description=f"RFQ {rfq.rfq_number} awarded to {quotation.supplier.company_name}",
-    )
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="QUOTATION",
+            action="AWARDED",
+            record_id=quotation.id,
+            description=(
+                f"Awarded quotation submitted by "
+                f"{quotation.supplier.company_name} "
+                f"for RFQ {quotation.rfq.rfq_number}."
+            ),
+        )
+
+        notify_supplier(
+            supplier=quotation.supplier.user,
+            title="Quotation Awarded",
+            message=(
+                f"Congratulations! Your quotation for RFQ "
+                f"{quotation.rfq.rfq_number} has been selected. "
+                "A Purchase Order will be issued soon."
+            ),
+            notification_type="QUOTATION_AWARDED",
+            reference_id=quotation.id,
+        )
+
+        # Remaining quotations
+        other_quotations = (
+            Quotation.objects
+            .select_related("supplier__user")
+            .filter(rfq=rfq)
+            .exclude(id=quotation.id)
+        )
+
+        for other in other_quotations:
+
+            other.status = "NOT_AWARDED"
+            other.evaluated_at = timezone.now()
+            other.evaluated_by = request.user
+            other.save(
+                update_fields=[
+                    "status",
+                    "evaluated_at",
+                    "evaluated_by",
+                ]
+            )
+
+            create_audit_log(
+                tenant=request.user.tenant,
+                user=request.user,
+                module="QUOTATION",
+                action="NOT_AWARDED",
+                record_id=other.id,
+                description=(
+                    f"Quotation submitted by "
+                    f"{other.supplier.company_name} "
+                    f"was not selected for RFQ "
+                    f"{rfq.rfq_number}."
+                ),
+            )
+
+            notify_supplier(
+                supplier=other.supplier.user,
+                title="Quotation Not Selected",
+                message=(
+                    f"Thank you for participating. "
+                    f"Your quotation for RFQ "
+                    f"{rfq.rfq_number} "
+                    "was not selected for award. "
+                    "We appreciate your participation and look "
+                    "forward to your participation in future procurement opportunities."
+
+                ),
+                notification_type="QUOTATION_NOT_SELECTED",
+                reference_id=quotation.id,
+            )
+
 
     return Response({
         "success": True,
@@ -1724,35 +1804,37 @@ def award_supplier(request, quotation_id):
             }, status = 404  
         )
     
-    rfq = quotation.rfq
-    rfq.status = 'AWARDED'
-    rfq.awarded_supplier = (quotation.supplier)
-    rfq.awarded_quotation = (quotation)
-    rfq.awarded_amount = (quotation.total_amount)
-    rfq.awarded_at = timezone.now()
-    rfq.save()
+    with transaction.atomic():
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'RFQ',
-        action = 'AWARDED',
-        record_id = rfq.id,
-        description = f'RFQ awarded to {quotation.supplier.company_name}'
-    )
+        rfq = quotation.rfq
+        rfq.status = 'AWARDED'
+        rfq.awarded_supplier = (quotation.supplier)
+        rfq.awarded_quotation = (quotation)
+        rfq.awarded_amount = (quotation.total_amount)
+        rfq.awarded_at = timezone.now()
+        rfq.save()
 
-    quotation.status = 'AWARDED'
-    quotation.save()
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'RFQ',
+            action = 'AWARDED',
+            record_id = rfq.id,
+            description = f'RFQ awarded to {quotation.supplier.company_name}'
+        )
 
-    Quotation.objects.filter(
-        rfq = rfq
-    ).exclude(
-        id = quotation_id
-    ).update(
-        status = "NOT_RECOMMENDED",
-        evaluated_at = timezone.now(),
-        evaluated_by = request.user
-    )
+        quotation.status = 'AWARDED'
+        quotation.save()
+
+        Quotation.objects.filter(
+            rfq = rfq
+        ).exclude(
+            id = quotation_id
+        ).update(
+            status = "not hello",
+            evaluated_at = timezone.now(),
+            evaluated_by = request.user
+        )
 
     return Response({
         'success': True,

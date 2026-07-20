@@ -41,7 +41,8 @@ const ApproveDocumentModal = ({
             className="modal fade show"
             style={{
                 display: "block",
-                backgroundColor: "rgba(0,0,0,.5)"
+                backgroundColor: "rgba(0,0,0,.5)",
+                zIndex: 10001
             }}
         >
 

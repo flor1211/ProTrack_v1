@@ -1,3 +1,5 @@
+
+import traceback
 from decimal import Decimal
 from django.db.models import Count
 from django.db.models import Avg
@@ -27,11 +29,13 @@ from .models import (
 from .permissions import (
     IsProcurementStaff,
     IsProcurementHead,
-    CanManagePR
+    CanManagePR,
+    IsSupplier
 )
 
 from .serializers import (
-    BudgetClassificationSerializer
+    BudgetClassificationSerializer,
+    AIChatSerializer
 )
 
 from .services import (
@@ -41,12 +45,10 @@ from .services import (
     validate_categorization
 )
 
-from auditlogs.utils import create_audit_log
-
 # AI
 
 from .gemini_service import (
-    categorize_item_with_ai
+    categorize_item_with_ai,
 )
 
 from .categorization_service import (
@@ -63,6 +65,22 @@ from .bac_service import (
 
 from auditlogs.utils import (
     create_audit_log
+)
+
+# Chatbot
+
+from .services import build_rfq_context
+from .procurement_chat_service import chat_with_procurement_ai
+from rfq.models import RFQ, RFQSupplier
+
+from .models import (
+    AIConversation,
+    AIMessage
+)
+
+from .serializers import (
+    AIChatSerializer,
+    AIMessageSerializer
 )
 
 
@@ -705,3 +723,237 @@ def pr_compliance_assessment(request, pr_id):
     )
 
 
+# Chatbot
+
+@api_view(["POST"])
+@permission_classes([IsSupplier])
+def ai_chat(request):
+
+    serializer = AIChatSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
+    message = serializer.validated_data["message"]
+    rfq_id = serializer.validated_data.get("rfq_id")
+
+    rfq = None
+    rfq_context = None
+
+    # If this chat is for an RFQ, validate it and build its context
+    if rfq_id:
+
+        try:
+
+            invitation = RFQSupplier.objects.select_related(
+                "rfq",
+                "rfq__purchase_request",
+            ).get(
+                rfq_id=rfq_id,
+                supplier=request.user.supplier_profile,
+            )
+
+            rfq = invitation.rfq
+
+            rfq_context = build_rfq_context(rfq)
+
+        except RFQSupplier.DoesNotExist:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "RFQ not found.",
+                },
+                status=404,
+            )
+
+    # Get or create the correct conversation
+    # General AI -> rfq=None
+    # RFQ AI -> rfq=<current RFQ>
+    conversation, created = AIConversation.objects.get_or_create(
+        supplier=request.user,
+        rfq=rfq,
+        defaults={
+            "tenant": request.user.tenant,
+        },
+    )
+
+    try:
+
+        # Save user's message
+        AIMessage.objects.create(
+            conversation=conversation,
+            role="user",
+            message=message,
+            rfq=rfq,
+        )
+
+        # Load only this conversation's last 10 messages
+        recent_messages = (
+            conversation.messages
+            .order_by("-created_at")[:10]
+        )
+
+        history = []
+
+        for msg in reversed(recent_messages):
+            history.append(
+                {
+                    "role": msg.role,
+                    "content": msg.message,
+                }
+            )
+
+        # Generate AI response
+        reply = chat_with_procurement_ai(
+            message=message,
+            rfq_context=rfq_context,
+            history=history,
+        )
+
+        # Save AI response
+        AIMessage.objects.create(
+            conversation=conversation,
+            role="assistant",
+            message=reply,
+            rfq=rfq,
+        )
+
+        return Response(
+            {
+                "success": True,
+                "reply": reply,
+            }
+        )
+
+    except Exception as e:
+
+        traceback.print_exc()
+
+        return Response(
+            {
+                "success": False,
+                "error_type": type(e).__name__,
+                "message": str(e),
+            },
+            status=500,
+        )   
+    
+@api_view(["GET"])
+@permission_classes([IsSupplier])
+def ai_chat_history(request):
+
+    rfq_id = request.query_params.get("rfq_id")
+
+    rfq = None
+
+    # Validate RFQ if provided
+    if rfq_id:
+
+        try:
+
+            invitation = RFQSupplier.objects.select_related(
+                "rfq"
+            ).get(
+                rfq_id=rfq_id,
+                supplier=request.user.supplier_profile,
+            )
+
+            rfq = invitation.rfq
+
+        except RFQSupplier.DoesNotExist:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "RFQ not found."
+                },
+                status=404,
+            )
+
+    conversation, created = AIConversation.objects.get_or_create(
+        supplier=request.user,
+        rfq=rfq,
+        defaults={
+            "tenant": request.user.tenant,
+        },
+    )
+
+    messages = (
+        conversation.messages
+        .order_by("-created_at")[:50]
+    )
+
+    serializer = AIMessageSerializer(
+        reversed(messages),
+        many=True,
+    )
+
+    return Response({
+        "success": True,
+        "conversation": {
+            "id": conversation.id,
+            "messages": serializer.data,
+            "created_at": conversation.created_at,
+            "updated_at": conversation.updated_at,
+        }
+    })
+
+
+@api_view(["DELETE"])
+@permission_classes([IsSupplier])
+def clear_ai_chat(request):
+
+    rfq_id = request.query_params.get("rfq_id")
+
+    rfq = None
+
+    if rfq_id:
+
+        try:
+
+            invitation = RFQSupplier.objects.select_related(
+                "rfq"
+            ).get(
+                rfq_id=rfq_id,
+                supplier=request.user.supplier_profile,
+            )
+
+            rfq = invitation.rfq
+
+        except RFQSupplier.DoesNotExist:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "RFQ not found."
+                },
+                status=404,
+            )
+
+    try:
+
+        conversation = AIConversation.objects.get(
+            supplier=request.user,
+            rfq=rfq,
+        )
+
+        conversation.messages.all().delete()
+
+        return Response({
+            "success": True,
+            "message": "Conversation cleared successfully."
+        })
+
+    except AIConversation.DoesNotExist:
+
+        return Response({
+            "success": True,
+            "message": "No conversation found."
+        })

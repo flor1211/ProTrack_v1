@@ -54,7 +54,7 @@ const Requirements = () => {
     };
 
     const handleUploadDocument = async ({
-        requirementId, documentNumber, file
+        requirementId, documentNumber, expirationDate, file
     }) => {
 
         try {
@@ -62,11 +62,16 @@ const Requirements = () => {
             console.log("Uploading document...");
 
             const fileUrl = await uploadFile(file, "supplier_documents");
-
+            console.log({
+                document_number: documentNumber,
+                expiration_date: expirationDate,
+                file_url: fileUrl,
+            });
             await uploadDocument({
 
                 requirement_id: requirementId,
                 document_number: documentNumber,
+                expiration_date: expirationDate,
                 file_url: fileUrl,
 
             })

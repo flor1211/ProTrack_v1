@@ -1,14 +1,200 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+    FileText,
+    ClipboardList,
+    Send,
+    ArrowLeft,
+    PlusCircle,
+} from "lucide-react";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
-import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import {
     getAvailablePurchaseRequests,
     getRFQPreview,
     createRFQ,
 } from "../../../services/rfqService";
+
+const CRIMSON = "#7a1620";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const styles = {
+    page: {
+        fontFamily,
+    },
+
+    /* ---------- Top bar ---------- */
+    topBar: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: "24px",
+        flexWrap: "wrap",
+        gap: "16px",
+    },
+    topLeft: {
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+    },
+    backBtn: {
+        width: "34px",
+        height: "34px",
+        borderRadius: "8px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        flexShrink: 0,
+    },
+    pageTitle: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        margin: 0,
+    },
+    pageSubtitle: {
+        fontSize: "14px",
+        color: MUTED,
+        margin: "6px 0 0",
+    },
+
+    /* ---------- Buttons ---------- */
+    actionBtn: {
+        border: "none",
+        borderRadius: "8px",
+        backgroundColor: CRIMSON,
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+    },
+    outlineBtn: {
+        border: `1px solid ${CRIMSON}`,
+        borderRadius: "8px",
+        backgroundColor: "#ffffff",
+        padding: "8px 16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: CRIMSON,
+        cursor: "pointer",
+        fontFamily,
+        whiteSpace: "nowrap",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+    },
+
+    /* ---------- Panel ---------- */
+    panel: {
+        borderRadius: "14px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        boxShadow: "0 1px 3px rgba(17,17,17,0.04), 0 1px 2px rgba(17,17,17,0.03)",
+        marginBottom: "24px",
+    },
+    panelHeader: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: `1px solid ${BORDER}`,
+        padding: "16px 24px",
+    },
+    panelTitle: {
+        fontSize: "16px",
+        fontWeight: 700,
+        color: CRIMSON,
+        margin: 0,
+    },
+    panelBody: {
+        padding: "24px",
+    },
+
+    /* ---------- Info grid ---------- */
+    infoGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(2, 1fr)",
+        gap: "20px",
+    },
+    infoLabel: {
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: MUTED,
+        margin: "0 0 6px",
+        textTransform: "uppercase",
+    },
+    infoValueBold: {
+        fontSize: "17px",
+        fontWeight: 700,
+        color: INK,
+        margin: 0,
+    },
+    infoText: {
+        fontSize: "14px",
+        fontWeight: 400,
+        color: "#374151",
+        margin: 0,
+        lineHeight: 1.5,
+    },
+
+    /* ---------- Form fields ---------- */
+    label: {
+        fontSize: "13px",
+        fontWeight: 600,
+        color: INK,
+        display: "block",
+        marginBottom: "8px",
+    },
+    select: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "42px",
+        borderRadius: "10px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 14px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        backgroundColor: "#ffffff",
+        fontFamily,
+        cursor: "pointer",
+    },
+    dateInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "42px",
+        borderRadius: "10px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 14px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        backgroundColor: "#ffffff",
+        fontFamily,
+    },
+
+    footerRow: {
+        display: "flex",
+        justifyContent: "flex-end",
+        gap: "10px",
+        marginTop: "8px",
+    },
+};
 
 const CreateRFQ = () => {
 
@@ -98,282 +284,275 @@ const CreateRFQ = () => {
     };
 
     return (
+
         <ProcurementHeadLayout>
-            <ProcurementPageHeader
-                title="Create Request for Quotation"
-                subtitle="Generate an RFQ from a BAC Recommended Purchase Request."
-            />
 
-            {loading ? (
+            <div style={styles.page}>
 
-                <div className="text-center py-5">
-                    <div
-                        className="spinner-border text-danger"
-                        role="status"
-                    />
-                </div>
+                {/* Top bar */}
+                <div style={styles.topBar}>
 
-            ) : (
+                    <div style={styles.topLeft}>
 
-                <>
-                    {/* Purchase Request */}
+                        <button
+                            type="button"
+                            style={styles.backBtn}
+                            onClick={() => navigate(-1)}
+                            aria-label="Back"
+                        >
+                            <ArrowLeft size={16} color={CRIMSON} />
+                        </button>
 
-                    <div className="card shadow-sm border-0 mb-4">
-
-                        <div className="card-header bg-white">
-
-                            <h5 className="mb-0">
-                                Purchase Request
-                            </h5>
-
-                        </div>
-
-                        <div className="card-body">
-
-                            <label className="form-label fw-semibold">
-                                Select BAC Recommended Purchase Request
-                            </label>
-
-                            <select
-                                className="form-select"
-                                value={selectedPR}
-                                onChange={(e) =>
-                                    handlePurchaseRequestChange(
-                                        e.target.value
-                                    )
-                                }
-                            >
-
-                                <option value="">
-                                    -- Select Purchase Request --
-                                </option>
-
-                                {purchaseRequests.map((pr) => (
-
-                                    <option
-                                        key={pr.id}
-                                        value={pr.id}
-                                    >
-                                        {pr.pr_number} • {pr.department_name}
-                                    </option>
-
-                                ))}
-
-                            </select>
-
+                        <div>
+                            <h1 style={styles.pageTitle}>
+                                Create Request for Quotation
+                            </h1>
+                            <p style={styles.pageSubtitle}>
+                                Generate an RFQ from a BAC Recommended Purchase Request.
+                            </p>
                         </div>
 
                     </div>
 
-                    {preview && (
+                </div>
 
-                        <>
-                            {/* Purchase Request Details */}
+                {loading ? (
 
-                            <div className="card shadow-sm border-0 mb-4">
+                    <div style={{ textAlign: "center", padding: "60px 0" }}>
+                        <div
+                            className="spinner-border"
+                            style={{ color: CRIMSON }}
+                        />
+                    </div>
 
-                                <div className="card-header bg-white">
+                ) : (
 
-                                    <h5 className="mb-0">
-                                        Purchase Request Details
-                                    </h5>
+                    <>
 
-                                </div>
+                        {/* Purchase Request selector */}
+                        <div style={styles.panel}>
 
-                                <div className="card-body">
+                            <div style={styles.panelHeader}>
+                                <h2 style={styles.panelTitle}>Purchase Request</h2>
+                            </div>
 
-                                    <div className="row">
+                            <div style={styles.panelBody}>
 
-                                        <div className="col-md-6 mb-3">
+                                <label style={styles.label}>
+                                    Select BAC Recommended Purchase Request
+                                </label>
 
-                                            <small className="text-muted">
-                                                PR Number
-                                            </small>
+                                <select
+                                    style={styles.select}
+                                    value={selectedPR}
+                                    onChange={(e) =>
+                                        handlePurchaseRequestChange(
+                                            e.target.value
+                                        )
+                                    }
+                                >
 
-                                            <div className="fw-semibold">
-                                                {preview.pr_number}
-                                            </div>
+                                    <option value="">
+                                        -- Select Purchase Request --
+                                    </option>
 
-                                        </div>
+                                    {purchaseRequests.map((pr) => (
 
-                                        <div className="col-md-6 mb-3">
+                                        <option
+                                            key={pr.id}
+                                            value={pr.id}
+                                        >
+                                            {pr.pr_number} • {pr.department_name}
+                                        </option>
 
-                                            <small className="text-muted">
-                                                Department
-                                            </small>
+                                    ))}
 
-                                            <div className="fw-semibold">
-                                                {preview.department_name}
-                                            </div>
+                                </select>
 
-                                        </div>
+                            </div>
 
-                                        <div className="col-12 mb-3">
+                        </div>
 
-                                            <small className="text-muted">
-                                                Purpose
-                                            </small>
+                        {preview && (
+
+                            <>
+
+                                {/* Purchase Request Details */}
+                                <div style={styles.panel}>
+
+                                    <div style={styles.panelHeader}>
+                                        <h2 style={styles.panelTitle}>
+                                            Purchase Request Details
+                                        </h2>
+                                    </div>
+
+                                    <div style={styles.panelBody}>
+
+                                        <div style={styles.infoGrid}>
 
                                             <div>
-                                                {preview.purpose}
+                                                <p style={styles.infoLabel}>PR Number</p>
+                                                <p style={styles.infoValueBold}>
+                                                    {preview.pr_number}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>Department</p>
+                                                <p style={styles.infoValueBold}>
+                                                    {preview.department_name}
+                                                </p>
+                                            </div>
+
+                                            <div style={{ gridColumn: "1 / -1" }}>
+                                                <p style={styles.infoLabel}>Purpose</p>
+                                                <p style={styles.infoText}>
+                                                    {preview.purpose}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>Total Budget</p>
+                                                <p style={styles.infoValueBold}>
+                                                    ₱{Number(
+                                                        preview.total_amount
+                                                    ).toLocaleString()}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>Procurement Items</p>
+                                                <p style={styles.infoValueBold}>
+                                                    {preview.item_count}
+                                                </p>
                                             </div>
 
                                         </div>
 
-                                        <div className="col-md-6">
+                                    </div>
 
-                                            <small className="text-muted">
-                                                Total Budget
-                                            </small>
+                                </div>
 
-                                            <div className="fw-semibold">
-                                                ₱ {preview.total_amount}
+                                {/* Generated RFQ */}
+                                <div style={styles.panel}>
+
+                                    <div style={styles.panelHeader}>
+                                        <h2 style={styles.panelTitle}>Generated RFQ</h2>
+                                    </div>
+
+                                    <div style={styles.panelBody}>
+
+                                        <div style={styles.infoGrid}>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>RFQ Number</p>
+                                                <p style={styles.infoValueBold}>
+                                                    {preview.rfq_number}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p style={styles.infoLabel}>Title</p>
+                                                <p style={styles.infoText}>
+                                                    {preview.title}
+                                                </p>
+                                            </div>
+
+                                            <div style={{ gridColumn: "1 / -1" }}>
+                                                <p style={styles.infoLabel}>Description</p>
+                                                <p style={styles.infoText}>
+                                                    {preview.description}
+                                                </p>
                                             </div>
 
                                         </div>
 
-                                        <div className="col-md-6">
+                                    </div>
 
-                                            <small className="text-muted">
-                                                Procurement Items
-                                            </small>
+                                </div>
 
-                                            <div className="fw-semibold">
-                                                {preview.item_count}
-                                            </div>
+                                {/* Quotation Submission */}
+                                <div style={styles.panel}>
 
-                                        </div>
+                                    <div style={styles.panelHeader}>
+                                        <h2 style={styles.panelTitle}>
+                                            Quotation Submission
+                                        </h2>
+                                    </div>
+
+                                    <div style={styles.panelBody}>
+
+                                        <label style={styles.label}>
+                                            Closing Date
+                                        </label>
+
+                                        <input
+                                            type="datetime-local"
+                                            style={styles.dateInput}
+                                            value={closingDate}
+                                            onChange={(e) =>
+                                                setClosingDate(e.target.value)
+                                            }
+                                        />
 
                                     </div>
 
                                 </div>
 
-                            </div>
+                                <div style={styles.footerRow}>
 
-                            {/* Generated RFQ */}
+                                    <button
+                                        style={styles.outlineBtn}
+                                        onClick={() => navigate(-1)}
+                                    >
+                                        Cancel
+                                    </button>
 
-                            <div className="card shadow-sm border-0 mb-4">
+                                    <button
+                                        style={{
+                                            ...styles.actionBtn,
+                                            opacity: saving ? 0.7 : 1,
+                                            cursor: saving ? "default" : "pointer",
+                                        }}
+                                        onClick={handleSubmit}
+                                        disabled={saving}
+                                    >
+                                        {saving ? (
 
-                                <div className="card-header bg-white">
+                                            <>
+                                                <span
+                                                    className="spinner-border spinner-border-sm"
+                                                    style={{ width: "13px", height: "13px" }}
+                                                />
+                                                Creating...
+                                            </>
 
-                                    <h5 className="mb-0">
-                                        Generated RFQ
-                                    </h5>
+                                        ) : (
 
-                                </div>
+                                            <>
+                                                <PlusCircle size={13} />
+                                                Create RFQ
+                                            </>
 
-                                <div className="card-body">
-
-                                    <div className="mb-3">
-
-                                        <small className="text-muted">
-                                            RFQ Number
-                                        </small>
-
-                                        <div className="fw-semibold">
-                                            {preview.rfq_number}
-                                        </div>
-
-                                    </div>
-
-                                    <div className="mb-3">
-
-                                        <small className="text-muted">
-                                            Title
-                                        </small>
-
-                                        <div>
-                                            {preview.title}
-                                        </div>
-
-                                    </div>
-
-                                    <div>
-
-                                        <small className="text-muted">
-                                            Description
-                                        </small>
-
-                                        <div>
-                                            {preview.description}
-                                        </div>
-
-                                    </div>
+                                        )}
+                                    </button>
 
                                 </div>
 
-                            </div>
+                            </>
 
-                            <div className="card shadow-sm border-0">
+                        )}
 
-                                <div className="card-header bg-white">
+                    </>
 
-                                    <h5 className="mb-0">
-                                        Quotation Submission
-                                    </h5>
+                )}
 
-                                </div>
-
-                                <div className="card-body">
-
-                                    <label className="form-label fw-semibold">
-                                        Closing Date
-                                    </label>
-
-                                    <input
-                                        type="datetime-local"
-                                        className="form-control"
-                                        value={closingDate}
-                                        onChange={(e) =>
-                                            setClosingDate(e.target.value)
-                                        }
-                                    />
-
-                                </div>
-
-                            </div>
-
-                            <div className="d-flex justify-content-end mt-4">
-
-                                <button
-                                    className="btn btn-outline-secondary me-2"
-                                    onClick={() => navigate(-1)}
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    className="btn btn-danger"
-                                    onClick={handleSubmit}
-                                    disabled={saving}
-                                >
-                                    {saving ? (
-
-                                        <>
-                                            <span className="spinner-border spinner-border-sm me-2"></span>
-
-                                            Creating...
-                                        </>
-
-                                    ) : (
-
-                                        <>
-                                            <i className="bi bi-plus-circle me-2"></i>
-
-                                            Create RFQ
-                                        </>
-
-                                    )}
-                                </button>
-
-                            </div>
-                        </>
-                    )}
-                </>
-            )}
+            </div>
 
         </ProcurementHeadLayout>
+
     );
+
 };
 
 export default CreateRFQ;

@@ -103,11 +103,12 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "created_at",
             "issued_at",
             "accepted_at",
+            "delivery_started_at",
             "delivered_at",
             "received_at",
             "completed_at",
-            "delivery_receipt_number",
-            "inspection_remarks",
+            # "delivery_receipt_number",
+            # "inspection_remarks",
             "documents",
             "items",
             "timeline",
@@ -138,6 +139,7 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "generated_at": obj.created_at,
             "issued_at": obj.issued_at,
             "accepted_at": obj.accepted_at,
+            "delivery_started_at": obj.delivery_started_at,
             "delivered_at": obj.delivered_at,
             "received_at": obj.received_at,
             "completed_at": obj.completed_at,
@@ -163,7 +165,6 @@ class PurchaseOrderDocumentSerializer(serializers.ModelSerializer):
         ]
 
 
-
 class UploadPODocumentSerializer(serializers.Serializer):
 
     document_type = serializers.ChoiceField(
@@ -187,13 +188,15 @@ class UploadPODocumentSerializer(serializers.Serializer):
         allow_blank = True
     )
 
-class UploadDeliveryReceiptSerializer(serializers.Serializer):
+class DeliverPurchaseOrderSerializer(serializers.Serializer):
 
-    delivery_receipt_number = (
-        serializers.CharField(max_length=100)
+    delivery_receipt_number = serializers.CharField(
+        max_length=100
     )
 
-    delivery_receipt_file = (
-        serializers.URLField()
-    )
+    delivery_receipt_url = serializers.URLField()
 
+    remarks = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )

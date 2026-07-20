@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.contrib.auth.password_validation import validate_password
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField()
@@ -71,6 +72,41 @@ class ResetPasswordSerializer(serializers.Serializer):
 
         return attrs 
     
+
+class ChangePasswordSerializer(serializers.Serializer):
+    
+    current_password = serializers.CharField(
+        write_only=True,
+        required=True
+    )
+    new_password = serializers.CharField(
+        write_only=True,
+        required=True
+    )
+
+    def validate_current_password(self, value):
+        user = self.context["request"].user
+
+        if not user.check_password(value):
+            raise serializers.ValidationError("Current password is incorrect.")
+
+        return value
+
+    def validate(self, attrs):
+        current_password = attrs.get("current_password")
+        new_password = attrs.get("new_password")
+        user = self.context["request"].user
+
+        if current_password == new_password:
+            raise serializers.ValidationError({
+                "new_password": "New password must be different from the current password."
+            })
+
+        validate_password(new_password, user)
+
+        return attrs 
+
+
 
 class GoogleLoginSerializer(serializers.Serializer):
     id_token = serializers.CharField()

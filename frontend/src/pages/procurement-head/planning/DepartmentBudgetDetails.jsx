@@ -1,14 +1,139 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
-import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { getDepartmentBudgetDetails } from "../../../services/planningService";
+
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so table, inputs,
+   selects, and buttons all render the SAME typeface as PPMPManagementList. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+    },
+    statValue: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: "4px 0 0",
+        fontFamily,
+    },
+};
+
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+    </button>
+);
+
+const IconWallet = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="6" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
+        <circle cx="17" cy="14" r="1.3" fill="#8B0000"/>
+    </svg>
+);
+
+const IconClipboard = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconPiggyBank = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="9" cy="12" r="0.8" fill="#8B0000"/>
+    </svg>
+);
+
+const IconChart = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 20V10M11 20V4M18 20v-7" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M3 20h18" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const statusBadge = (status) => {
+    if (status === "APPROVED") {
+        return { label: "Approved", bg: "#E6F4EA", color: "#1E7E34" };
+    }
+    if (status === "CLOSED") {
+        return { label: "Closed", bg: "#EAEAEA", color: "#555555" };
+    }
+    return { label: status, bg: "#FFF3CD", color: "#8A6D00" };
+};
 
 const DepartmentBudgetDetails = () => {
 
     const { id } = useParams();
+    const navigate = useNavigate();
 
     const [budget, setBudget] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -53,28 +178,28 @@ const DepartmentBudgetDetails = () => {
         });
     };
 
-    const getStatusBadge = (status) => {
-        switch (status) {
-            case "APPROVED":
-                return "bg-success";
-            case "CLOSED":
-                return "bg-secondary";
-            default:
-                return "bg-warning text-dark";
-        }
-    };
-
     if (loading) {
         return (
             <ProcurementHeadLayout>
-                <ProcurementPageHeader
-                    title="Department Budget Details"
-                    subtitle="View department budget information."
-                />
 
-                <div className="text-center py-5">
-                    Loading...
+                <div className="d-flex align-items-center gap-3 mb-4">
+                    <BackButton onClick={() => navigate(-1)} />
+                    <div>
+                        <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                            Department Budget Details
+                        </h4>
+                        <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                            View department budget information.
+                        </p>
+                    </div>
                 </div>
+
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                    </div>
+                </div>
+
             </ProcurementHeadLayout>
         );
     }
@@ -82,207 +207,173 @@ const DepartmentBudgetDetails = () => {
     if (!budget) {
         return (
             <ProcurementHeadLayout>
-                <ProcurementPageHeader
-                    title="Department Budget Details"
-                    subtitle="View department budget information."
-                />
 
-                <div className="alert alert-danger">
+                <div className="d-flex align-items-center gap-3 mb-4">
+                    <BackButton onClick={() => navigate(-1)} />
+                    <div>
+                        <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                            Department Budget Details
+                        </h4>
+                        <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                            View department budget information.
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    className="rounded p-3"
+                    style={{ backgroundColor: "#FBE7E7", color: "#8B0000", border: "1px solid #f0d6d6", fontFamily }}
+                >
                     Department Budget not found.
                 </div>
             </ProcurementHeadLayout>
         );
     }
 
+    const badge = statusBadge(budget.status);
+
     return (
         <ProcurementHeadLayout>
 
-            <ProcurementPageHeader
-                title="Department Budget Details"
-                subtitle="View department budget information."
-            />
+            <div className="d-flex align-items-center gap-3 mb-4">
+                <BackButton onClick={() => navigate(-1)} />
+                <div>
+                    <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                        Department Budget Details
+                    </h4>
+                    <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                        View department budget information.
+                    </p>
+                </div>
+            </div>
 
-            <div className="mb-4">
+            {/* KPI cards */}
+            <div style={styles.cardGrid}>
 
-                <Link
-                    to="/head/budgets"
-                    className="btn btn-outline-secondary"
-                >
-                    ← Back to Department Budgets
-                </Link>
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconWallet />
+                        <p style={styles.statLabel}>ALLOCATED BUDGET</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{formatCurrency(budget.allocated_budget)}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Total funds allocated</p>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClipboard />
+                        <p style={styles.statLabel}>COMMITTED BUDGET</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{formatCurrency(budget.committed_budget)}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Funds committed to date</p>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconPiggyBank />
+                        <p style={styles.statLabel}>REMAINING BUDGET</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={{ ...styles.statValue, color: "#1E7E34" }}>{formatCurrency(budget.remaining_budget)}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Available for use</p>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconChart />
+                        <p style={styles.statLabel}>UTILIZED BUDGET</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{formatCurrency(budget.utilized_budget)}</p>
+                    </div>
+                    <p style={styles.statSubtext}>Spent to date</p>
+                </div>
 
             </div>
 
             {/* Department Information */}
+            <div className="border rounded">
 
-            <div className="card shadow-sm mb-4">
-
-                <div className="card-header">
-                    <h5 className="mb-0">
-                        Department Information
-                    </h5>
+                <div
+                    className="d-flex align-items-center px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold" style={{ color: "#8B0000" }}>Department Information</span>
                 </div>
 
-                <div className="card-body">
+                <div className="px-4 pb-3 pt-2">
 
-                    <div className="row mb-3">
+                    <div className="row g-4">
 
-                        <div className="col-md-3 fw-semibold">
-                            Department
+                        <div className="col-md-3">
+
+                            <div
+                                className="text-uppercase small fw-bold mb-1"
+                                style={{ letterSpacing: "0.5px", color: MUTED }}
+                            >
+                                Department
+                            </div>
+
+                            <div className="fw-bold" style={{ color: "#000000" }}>
+                                {budget.department_name}
+                            </div>
+
                         </div>
 
-                        <div className="col-md-9">
-                            {budget.department_name}
+                        <div className="col-md-3">
+
+                            <div
+                                className="text-uppercase small fw-bold mb-1"
+                                style={{ letterSpacing: "0.5px", color: MUTED }}
+                            >
+                                Fiscal Year
+                            </div>
+
+                            <div className="fw-bold" style={{ color: "#000000" }}>
+                                FY {budget.fiscal_year.year}
+                            </div>
+
                         </div>
 
-                    </div>
+                        <div className="col-md-3">
 
-                    <div className="row mb-3">
-
-                        <div className="col-md-3 fw-semibold">
-                            Fiscal Year
-                        </div>
-
-                        <div className="col-md-9">
-                            {budget.fiscal_year.year}
-                        </div>
-
-                    </div>
-
-                    <div className="row mb-3">
-
-                        <div className="col-md-3 fw-semibold">
-                            Status
-                        </div>
-
-                        <div className="col-md-9">
+                            <div
+                                className="text-uppercase small fw-bold mb-1"
+                                style={{ letterSpacing: "0.5px", color: MUTED }}
+                            >
+                                Status
+                            </div>
 
                             <span
-                                className={`badge ${getStatusBadge(
-                                    budget.status
-                                )}`}
+                                className="badge rounded-pill px-3 py-2"
+                                style={{
+                                    backgroundColor: badge.bg,
+                                    color: badge.color,
+                                    fontWeight: 600,
+                                    fontSize: "0.75rem",
+                                }}
                             >
-                                {budget.status}
+                                {badge.label}
                             </span>
 
                         </div>
 
-                    </div>
+                        <div className="col-md-3">
 
-                    <div className="row">
-
-                        <div className="col-md-3 fw-semibold">
-                            Created At
-                        </div>
-
-                        <div className="col-md-9">
-                            {formatDate(budget.created_at)}
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            {/* Budget Overview */}
-
-            <div className="card shadow-sm">
-
-                <div className="card-header">
-                    <h5 className="mb-0">
-                        Budget Overview
-                    </h5>
-                </div>
-
-                <div className="card-body">
-
-                    <div className="row">
-
-                        <div className="col-md-6 col-lg-3 mb-3">
-
-                            <div className="card border-success h-100">
-
-                                <div className="card-body">
-
-                                    <small className="text-muted">
-                                        Allocated Budget
-                                    </small>
-
-                                    <h4 className="mt-2 text-success">
-                                        {formatCurrency(
-                                            budget.allocated_budget
-                                        )}
-                                    </h4>
-
-                                </div>
-
+                            <div
+                                className="text-uppercase small fw-bold mb-1"
+                                style={{ letterSpacing: "0.5px", color: MUTED }}
+                            >
+                                Created At
                             </div>
 
-                        </div>
-
-                        <div className="col-md-6 col-lg-3 mb-3">
-
-                            <div className="card border-primary h-100">
-
-                                <div className="card-body">
-
-                                    <small className="text-muted">
-                                        Remaining Budget
-                                    </small>
-
-                                    <h4 className="mt-2 text-primary">
-                                        {formatCurrency(
-                                            budget.remaining_budget
-                                        )}
-                                    </h4>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div className="col-md-6 col-lg-3 mb-3">
-
-                            <div className="card border-warning h-100">
-
-                                <div className="card-body">
-
-                                    <small className="text-muted">
-                                        Committed Budget
-                                    </small>
-
-                                    <h4 className="mt-2 text-warning">
-                                        {formatCurrency(
-                                            budget.committed_budget
-                                        )}
-                                    </h4>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div className="col-md-6 col-lg-3 mb-3">
-
-                            <div className="card border-info h-100">
-
-                                <div className="card-body">
-
-                                    <small className="text-muted">
-                                        Utilized Budget
-                                    </small>
-
-                                    <h4 className="mt-2 text-info">
-                                        {formatCurrency(
-                                            budget.utilized_budget
-                                        )}
-                                    </h4>
-
-                                </div>
-
+                            <div className="fw-bold" style={{ color: "#000000" }}>
+                                {formatDate(budget.created_at)}
                             </div>
 
                         </div>

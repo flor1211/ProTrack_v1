@@ -4,7 +4,9 @@ import google.generativeai as genai
 
 from django.conf import settings
 
-from .services import build_ngpa_context
+from .services import (
+    build_ngpa_context,
+)
 
 from .models import (
     ProcurementCategory,
@@ -43,7 +45,7 @@ def categorize_item_with_ai(item_name):
 
     available_categories = (get_available_categories())
 
-    model = genai.GenerativeModel('gemini-2.5-flash')
+    model = genai.GenerativeModel('gemini-3.5-flash')
 
     prompt = f"""
                 You are a procurement compliance expert.
