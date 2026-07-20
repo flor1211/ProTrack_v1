@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
     LayoutDashboard,
     ClipboardList,
@@ -7,127 +8,318 @@ import {
     LogOut,
 } from "lucide-react";
 
-export default function Sidebar() {
+const Sidebar = ({ isOpen = true }) => {
+    const navigate = useNavigate();
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
+
     const menus = [
         {
             title: "MAIN",
             items: [
-                {
-                    name: "Dashboard",
-                    icon: <LayoutDashboard size={18} />,
-                    path: "/department/dashboard",
-                },
+                { name: "Dashboard", path: "/department/dashboard", icon: <LayoutDashboard size={17} /> },
             ],
         },
         {
             title: "PLANNING",
             items: [
-                {
-                    name: "PPMP",
-                    icon: <ClipboardList size={18} />,
-                    path: "/department/ppmps",
-                },
+                { name: "PPMP", path: "/department/ppmps", icon: <ClipboardList size={17} /> },
             ],
         },
         {
             title: "PROCUREMENT",
             items: [
-                {
-                    name: "Purchase Requests",
-                    icon: <FileText size={18} />,
-                    path: "/department/pr",
-                },
+                { name: "Purchase Requests", path: "/department/pr", icon: <FileText size={17} /> },
             ],
         },
         {
             title: "ACCOUNT",
             items: [
-                {
-                    name: "Profile",
-                    icon: <User size={18} />,
-                    path: "/department/profile",
-                },
-                {
-                    name: "Logout",
-                    icon: <LogOut size={18} />,
-                    path: "/logout",
-                },
+                { name: "Profile", path: "/department/profile", icon: <User size={17} /> },
             ],
         },
     ];
 
+    const confirmLogout = () => {
+        localStorage.clear();
+        navigate("/login", { replace: true });
+    };
+
     return (
-        <aside
-            className="bg-white border-end shadow-sm"
-            style={{
-                width: 260,
-                minHeight: "100vh",
-            }}
-        >
-            {/* Logo */}
+        <>
+            <aside style={{
+                ...styles.sidebar,
+                width: isOpen ? "240px" : "0px",
+                minWidth: isOpen ? "240px" : "0px",
+                overflow: "hidden",
+                transition: "width 0.25s ease, min-width 0.25s ease",
+            }}>
 
-            <div className="p-4 border-bottom">
+                {/* Logo */}
+                <div style={styles.logoSection}>
+                    <img
+                        src="/protrack-logo-v2.png"
+                        alt="ProTrack"
+                        style={{ height: "55px", objectFit: "contain" }}
+                    />
+                </div>
 
-                <h4
-                    className="fw-bold mb-0"
-                    style={{ color: "#B91C1C" }}
-                >
-                    ProTrack
-                </h4>
-
-                <small className="text-muted">
-                    Department Portal
-                </small>
-
-            </div>
-
-            {/* Menu */}
-
-            <div className="p-3">
-
-                {menus.map((section) => (
-                    <div key={section.title} className="mb-4">
-
-                        <small
-                            className="text-uppercase fw-semibold text-secondary"
-                        >
-                            {section.title}
-                        </small>
-
-                        <div className="mt-2">
+                {/* Nav */}
+                <nav style={styles.nav}>
+                    {menus.map((section) => (
+                        <div key={section.title} style={styles.section}>
+                            <div style={styles.sectionLabel}>{section.title}</div>
 
                             {section.items.map((item) => (
                                 <NavLink
-                                    key={item.name}
+                                    key={item.path}
                                     to={item.path}
-                                    className={({ isActive }) =>
-                                        `d-flex align-items-center text-decoration-none px-3 py-2 rounded mb-2 ${isActive
-                                            ? "text-white"
-                                            : "text-dark"
-                                        }`
-                                    }
                                     style={({ isActive }) => ({
-                                        background: isActive
-                                            ? "#B91C1C"
-                                            : "transparent",
-                                        transition: ".2s",
+                                        ...styles.navItem,
+                                        ...(isActive ? styles.navItemActive : {}),
                                     })}
                                 >
-                                    {item.icon}
-
-                                    <span className="ms-3">
-                                        {item.name}
-                                    </span>
-
+                                    <span style={styles.navIcon}>{item.icon}</span>
+                                    <span>{item.name}</span>
                                 </NavLink>
                             ))}
-
                         </div>
+                    ))}
+                </nav>
 
+                {/* User Footer */}
+                <div style={styles.footer}>
+                    <div style={styles.avatar}>F</div>
+                    <div style={styles.userInfo}>
+                        <div style={styles.userName}>Florencio Rosales</div>
+                        <div style={styles.userRole}>Department Head</div>
                     </div>
-                ))}
+                    <button
+                        onClick={() => setShowLogoutModal(true)}
+                        style={styles.logoutBtn}
+                        title="Logout"
+                    >
+                        <LogOut size={17} />
+                    </button>
+                </div>
 
-            </div>
-        </aside>
+            </aside>
+
+            {/* Logout confirmation modal */}
+            {showLogoutModal && (
+                <div style={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
+                    <div style={styles.modalBox} onClick={(e) => e.stopPropagation()}>
+                        <div style={styles.modalIconWrap}>
+                            <LogOut size={22} color="#fff" />
+                        </div>
+                        <h5 style={styles.modalTitle}>Confirm Logout</h5>
+                        <p style={styles.modalText}>
+                            Are you sure you want to log out?
+                        </p>
+                        <div style={styles.modalActions}>
+                            <button
+                                style={styles.cancelBtn}
+                                onClick={() => setShowLogoutModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                style={styles.confirmBtn}
+                                onClick={confirmLogout}
+                            >
+                                Log Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
-}
+};
+
+const MAROON  = "#3D0000";
+const MAROON2 = "#5a0a0a";
+const ACTIVE  = "#7a1515";
+const TEXT    = "#f0e6e6";
+const SUBTEXT = "#b08080";
+
+const styles = {
+    sidebar: {
+        width: "240px",
+        minWidth: "240px",
+        height: "100%",
+        minHeight: "100vh",
+        position: "sticky",
+        top: 0,
+        backgroundColor: MAROON,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        overflow: "hidden",
+        flexShrink: 0,
+        alignSelf: "stretch",
+    },
+    logoSection: {
+        padding: "18px 16px",
+        borderBottom: `1px solid ${MAROON2}`,
+        display: "flex",
+        alignItems: "center",
+    },
+    nav: {
+        flex: 1,
+        padding: "16px 10px",
+        overflowY: "auto",
+        scrollbarWidth: "none",
+    },
+    section: {
+        marginBottom: "18px",
+    },
+    sectionLabel: {
+        color: SUBTEXT,
+        fontSize: "10px",
+        fontWeight: 600,
+        letterSpacing: "0.08em",
+        paddingLeft: "8px",
+        marginBottom: "8px",
+    },
+    navItem: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "9px 12px",
+        borderRadius: "8px",
+        color: TEXT,
+        textDecoration: "none",
+        fontSize: "13.5px",
+        marginBottom: "2px",
+        transition: "background 0.15s",
+        cursor: "pointer",
+    },
+    navItemActive: {
+        backgroundColor: ACTIVE,
+        fontWeight: 600,
+    },
+    navIcon: {
+        opacity: 0.85,
+        display: "flex",
+        alignItems: "center",
+    },
+    footer: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "14px",
+        borderTop: `1px solid ${MAROON2}`,
+    },
+    avatar: {
+        width: 34,
+        height: 34,
+        borderRadius: "50%",
+        backgroundColor: ACTIVE,
+        color: TEXT,
+        fontWeight: 700,
+        fontSize: "14px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+    },
+    userInfo: {
+        flex: 1,
+        minWidth: 0,
+    },
+    userName: {
+        color: TEXT,
+        fontSize: "12.5px",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    },
+    userRole: {
+        color: SUBTEXT,
+        fontSize: "11px",
+    },
+    logoutBtn: {
+        background: "none",
+        border: "none",
+        color: SUBTEXT,
+        cursor: "pointer",
+        padding: "4px",
+        display: "flex",
+        alignItems: "center",
+        flexShrink: 0,
+    },
+
+    // Modal styles
+    modalOverlay: {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2000,
+    },
+    modalBox: {
+        backgroundColor: "#fff",
+        borderRadius: "12px",
+        padding: "28px 24px",
+        width: "320px",
+        textAlign: "center",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+        boxShadow: "0 10px 40px rgba(0,0,0,0.2)",
+    },
+    modalIconWrap: {
+        width: 48,
+        height: 48,
+        borderRadius: "50%",
+        backgroundColor: MAROON,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        margin: "0 auto 14px",
+    },
+    modalTitle: {
+        fontWeight: 700,
+        fontSize: "17px",
+        color: "#111827",
+        marginBottom: "6px",
+    },
+    modalText: {
+        fontSize: "13.5px",
+        color: "#6b7280",
+        marginBottom: "20px",
+    },
+    modalActions: {
+        display: "flex",
+        gap: "10px",
+        justifyContent: "center",
+    },
+    cancelBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "1px solid #e5e7eb",
+        backgroundColor: "#fff",
+        color: "#374151",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+    },
+    confirmBtn: {
+        flex: 1,
+        padding: "9px 0",
+        borderRadius: "8px",
+        border: "none",
+        backgroundColor: MAROON,
+        color: "#fff",
+        fontWeight: 600,
+        fontSize: "13.5px",
+        cursor: "pointer",
+    },
+};
+
+export default Sidebar;

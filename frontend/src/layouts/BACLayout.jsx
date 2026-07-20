@@ -26,15 +26,19 @@ const BACLayout = ({ children }) => {
 
     const user = JSON.parse(localStorage.getItem("user"));
 
+    const [isOpen, setIsOpen] = useState(true);
+
+    const toggleSidebar = () => setIsOpen((prev) => !prev);
+
     return (
 
         <div className="d-flex">
 
-            <BACSidebar user={user} />
+            <BACSidebar user={user} isOpen={isOpen} />
 
             <div className="flex-grow-1">
 
-                <BACHeader user={user} />
+                <BACHeader user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="p-4">
 
