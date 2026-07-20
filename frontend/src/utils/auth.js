@@ -1,11 +1,19 @@
 export const saveAuth = (data) => {
+    const accessToken = data.access || data.access_token;
+    const refreshToken = data.refresh || data.refresh_token;
+    const userData = data.user || data.profile || data.data || null;
 
-    localStorage.setItem("access", data.access);
+    if (accessToken) {
+        localStorage.setItem("access", accessToken);
+    }
 
-    localStorage.setItem("refresh", data.refresh);
+    if (refreshToken) {
+        localStorage.setItem("refresh", refreshToken);
+    }
 
-    localStorage.setItem("user", JSON.stringify(data.user));
-
+    if (userData) {
+        localStorage.setItem("user", JSON.stringify(userData));
+    }
 };
 
 export const getUser = () => {
@@ -18,7 +26,7 @@ export const getUser = () => {
 
 export const getAccessToken = () => {
 
-    return localStorage.getIte('access')
+    return localStorage.getItem('access')
 
 };
 

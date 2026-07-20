@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
 import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
@@ -502,6 +503,7 @@ const Profile = () => {
                 onLogoUpload={handleLogoUpload}
                 focusPhoto={focusPhoto}
             />
+
         </TenantAdminLayout>
     );
 };

@@ -35,6 +35,7 @@ import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import Performance from "../pages/supplier/Performance";
 import EvaluationHistory from "../pages/supplier/EvaluationHistory";
+import EvaluationDetails from "../pages/supplier/EvaluationDetails";
 
 import Settings from "../pages/supplier/Settings";
 
@@ -241,6 +242,11 @@ const SupplierRoutes = () => {
             <Route
                 path="evaluation-history"
                 element={<EvaluationHistory />}
+            />
+
+            <Route
+                path="evaluation-history/:po"
+                element={<EvaluationDetails />}
             />
 
             <Route

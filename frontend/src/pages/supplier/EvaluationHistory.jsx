@@ -247,6 +247,12 @@ const EvaluationHistory = () => {
 
             {/* Table — sharp edges */}
             <div style={{ backgroundColor: "#fff", border: "1px solid #E5E7EB" }}>
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">All Evaluations</span>
+                </div>
                 <table className="table mb-0" style={{ backgroundColor: "transparent", borderCollapse: "collapse" }}>
                     <thead>
                         <tr>

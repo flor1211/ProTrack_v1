@@ -1,11 +1,10 @@
-
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import TenantAdminSidebar from "../components/tenantadmin/TenantAdminSidebar";
+import TenantAdminSidebar from "../components/tenantadmin/TenantAdminPageSidebar";
 import TenantAdminTopBar from "../components/tenantadmin/TenantAdminTopbar";
 
 const TenantAdminLayout = ({ children }) => {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarOpen, setSidebarOpen] = useState(true);
     const location = useLocation();
 
     useEffect(() => {
@@ -42,12 +41,11 @@ const TenantAdminLayout = ({ children }) => {
 
                 <div className="container-fluid p-4">
                     {children}
+                </div >
 
-                </div>
+            </div >
 
-            </div>
-
-        </div>
+        </div >
     );
 };
 

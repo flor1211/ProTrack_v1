@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
@@ -765,7 +766,7 @@ const Settings = ({ openModal }) => {
                 initialData={institutionData}
                 focusPhoto={focusLogoUpload}
                 onSave={handleInstitutionSave}
-                onLogoUpload={() => {}}
+                onLogoUpload={() => { }}
                 onClose={() => {
                     setIsEditModalOpen(false);
                     setFocusLogoUpload(false);
@@ -807,9 +808,11 @@ const Settings = ({ openModal }) => {
                     setSelectedCategory(null);
                     goToSettings();
                 }}
+
             />
         </TenantAdminLayout>
     );
 };
 
 export default Settings;
+
