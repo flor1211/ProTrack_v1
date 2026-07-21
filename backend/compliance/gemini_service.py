@@ -45,7 +45,7 @@ def categorize_item_with_ai(item_name):
 
     available_categories = (get_available_categories())
 
-    model = genai.GenerativeModel('gemini-2.5-flash')
+    model = genai.GenerativeModel('gemini-3.5-flash')
 
     prompt = f"""
                 You are a procurement compliance expert.
