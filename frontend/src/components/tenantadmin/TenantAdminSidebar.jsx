@@ -16,39 +16,39 @@ const TenantAdminSidebar = ({ isOpen, onClose }) => {
     const menuItems = [
         {
             name: "Dashboard",
-            path: "/tenantadmin/dashboard",
+            path: "/tenant/dashboard",
             icon: <HouseDoor size={18} />
         },
         {
             name: "User Management",
-            path: "/tenantadmin/users",
+            path: "/tenant/users",
             icon: <Building size={18} />
         },
         {
             name: "Departments",
-            path: "/tenantadmin/departments",
+            path: "/tenant/departments",
             icon: <FileText size={18} />
         },
         {
             name: "Audit Logs",
-            path: "/tenantadmin/auditlogs",
+            path: "/tenant/auditlogs",
             icon: <Folder size={18} />
         },
         {
             name: "Notifications",
-            path: "/tenantadmin/notifications",
+            path: "/tenant/notifications",
             icon: <CashStack size={18} />
-        }, 
+        },
         {
             name: "My Profile",
-            path: "/tenantadmin/profile",
+            path: "/tenant/profile",
             icon: <CashStack size={18} />
-        }, 
+        },
         {
             name: "System Settings",
-            path: "/tenantadmin/settings",
+            path: "/tenant/settings",
             icon: <CashStack size={18} />
-        },      
+        },
     ];
 
     return (
@@ -67,7 +67,7 @@ const TenantAdminSidebar = ({ isOpen, onClose }) => {
             }}
         >
 
-           {/* Logo */}
+            {/* Logo */}
             <div className="d-flex align-items-center justify-content-between p-4 border-bottom">
 
                 <div>

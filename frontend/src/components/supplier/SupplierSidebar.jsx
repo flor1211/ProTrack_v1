@@ -27,6 +27,7 @@ import {
 
 const SupplierSidebar = ({ user, isOpen }) => {
 
+    const navigate = new useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menu = [
@@ -52,7 +53,7 @@ const SupplierSidebar = ({ user, isOpen }) => {
                 },
                 {
                     label: "Accreditation",
-                    path: "/supplier/requirements",
+                    path: "/supplier/accreditation",
                     icon: FaFileAlt,
                 },
             ],
