@@ -16,18 +16,18 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menuItems = [
-        { name: "Dashboard",       path: "/tenantadmin/dashboard",     icon: <HouseDoor size={17} /> },
-        { name: "User Management", path: "/tenantadmin/users",         icon: <PeopleFill size={17} /> },
-        { name: "Departments",     path: "/tenantadmin/departments",   icon: <Building size={17} /> },
-        { name: "Audit Logs",      path: "/tenantadmin/auditlogs",     icon: <Folder size={17} /> },
-        { name: "Notifications",   path: "/tenantadmin/notifications", icon: <Bell size={17} /> },
-        { name: "My Profile",      path: "/tenantadmin/profile",       icon: <PersonCircle size={17} /> },
-        { name: "Settings",        path: "/tenantadmin/settings",      icon: <Gear size={17} /> },
+        { name: "Dashboard",       path: "/tenant/dashboard",     icon: <HouseDoor size={17} /> },
+        { name: "User Management", path: "/tenant/users",         icon: <PeopleFill size={17} /> },
+        { name: "Departments",     path: "/tenant/departments",   icon: <Building size={17} /> },
+        { name: "Audit Logs",      path: "/tenant/auditlogs",     icon: <Folder size={17} /> },
+        { name: "Notifications",   path: "/tenant/notifications", icon: <Bell size={17} /> },
+        { name: "My Profile",      path: "/tenant/profile",       icon: <PersonCircle size={17} /> },
+        { name: "Settings",        path: "/tenant/settings",      icon: <Gear size={17} /> },
     ];
 
     const confirmLogout = () => {
         localStorage.clear();
-        navigate("/tenantadmin/login", { replace: true });
+        navigate("/login", { replace: true });
     };
 
     return (

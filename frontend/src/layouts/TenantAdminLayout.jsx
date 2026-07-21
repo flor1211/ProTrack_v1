@@ -1,15 +1,9 @@
-import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useState } from "react";
 import TenantAdminSidebar from "../components/tenantadmin/TenantAdminPageSidebar";
 import TenantAdminTopBar from "../components/tenantadmin/TenantAdminTopbar";
 
 const TenantAdminLayout = ({ children }) => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
-    const location = useLocation();
-
-    useEffect(() => {
-        setSidebarOpen(false);
-    }, [location]);
 
     const toggleSidebar = () => {
         setSidebarOpen((prev) => !prev);
