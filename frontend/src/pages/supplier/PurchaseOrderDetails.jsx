@@ -570,8 +570,6 @@ const PurchaseOrderDetails = () => {
 
                     )}
 
-
-
                 </div>
             </div>
 
