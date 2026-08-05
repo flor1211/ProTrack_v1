@@ -8,6 +8,8 @@ import {
     LogOut,
 } from "lucide-react";
 
+import { BiPackage } from "react-icons/bi";
+
 const Sidebar = ({ isOpen = true }) => {
     const navigate = useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -29,6 +31,7 @@ const Sidebar = ({ isOpen = true }) => {
             title: "PROCUREMENT",
             items: [
                 { name: "Purchase Requests", path: "/department/pr", icon: <FileText size={17} /> },
+                { name: "Deliveries", path: "/department/deliveries", icon: <BiPackage size={17} /> },
             ],
         },
         {
@@ -136,10 +139,10 @@ const Sidebar = ({ isOpen = true }) => {
     );
 };
 
-const MAROON  = "#3D0000";
+const MAROON = "#3D0000";
 const MAROON2 = "#5a0a0a";
-const ACTIVE  = "#7a1515";
-const TEXT    = "#f0e6e6";
+const ACTIVE = "#7a1515";
+const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {

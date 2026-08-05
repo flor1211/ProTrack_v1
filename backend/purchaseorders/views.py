@@ -31,7 +31,9 @@ from .serializers import (
 )
 
 from .permissions import (
+    IsProcurementStaff,
     IsProcurementHead,
+    IsProcurementOfficer,
     IsSupplier,
     IsDepartmentHead
 )
@@ -129,7 +131,6 @@ def po_documents(request, po_id):
 def get_po(request, po_id):
 
     try:
-
         po = (
             PurchaseOrder.objects
             .select_related(
@@ -150,7 +151,6 @@ def get_po(request, po_id):
         )
 
     except PurchaseOrder.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -441,36 +441,12 @@ def purchase_order_details(request, po_id):
                 'message': 'Purchase Order not found'
             }, status = 404
         )
-    
-    items = []
-
-    for item in (po.rfq.purchase_request.items.all()):
-
-        items.append({
-            'id': str(item.id),
-            'item_name': item.item_name,
-            'quantity': item.quantity,
-            'unit': item.unit
-        })
+        
+    serializer = PurchaseOrderDetailsSerializer(po)
 
     return Response({
-        'success': True,
-        'data': {
-            'id': str(po.id),
-            'po_number': po.po_number,
-            'rfq_number': po.rfq.rfq_number,
-            'amount': po.amount,
-            'status': po.status,
-            'delivery_receipt_number': po.delivery_receipt_number,
-            'delivery_receipt_file': po.delivery_receipt_file,
-            'inspection_remarks': po.inspection_remarks,
-            'issued_at': po.issued_at,
-            'accepted_at': po.accepted_at,
-            'delivered_at': po.delivered_at,
-            'received_at': po.received_at,
-            'completed_at': po.completed_at,
-            'items': items
-        }
+        "success": True,
+        "data": serializer.data
     })
 
 
@@ -525,12 +501,55 @@ def start_delivery(request, po_id):
         }
     )
 
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def delivery_list(request):
 
-from django.db import transaction
-from django.utils import timezone
+    purchase_orders = (
+        PurchaseOrder.objects
+        .filter(
+            tenant = request.user.tenant,
+            status__in = [
+                "DELIVERY_IN_PROGRESS",
+                "DELIVERED",
+                "RECEIVED",
+                "COMPLETED",
+            ]
+        )
+        .select_related(
+            "rfq",
+            "rfq__purchase_request",
+            "rfq__purchase_request__department",
+            "supplier"
+        )
+        .order_by("-delivered_at", "-delivery_started_at")
+    )
 
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.response import Response
+    serializer = PurchaseOrderListSerializer(
+        purchase_orders,
+        many=True
+    )
+
+    summary = {
+        "total": purchase_orders.count(),
+        "delivery_in_progress": purchase_orders.filter(
+            status="DELIVERY_IN_PROGRESS"
+        ).count(),
+        "delivered": purchase_orders.filter(
+            status="DELIVERED"
+        ).count(),
+        "received": purchase_orders.filter(
+            status="RECEIVED"
+        ).count(),
+    }
+
+    return Response({
+        "success": True,
+        "summary": summary,
+        "count": purchase_orders.count(),
+        "data": serializer.data,
+    })
+
 
 @api_view(["PATCH"])
 @permission_classes([IsSupplier])
@@ -606,6 +625,50 @@ def deliver_purchase_order(request, po_id):
         }
     )
 
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def delivery_details(request, po_id):
+
+    try:
+        po = (
+            PurchaseOrder.objects
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+                "rfq__purchase_request__department",
+                "supplier",
+                "supplier__user",
+            )
+            .prefetch_related(
+                "documents",
+                "rfq__purchase_request__items",
+            )
+            .get(
+                id=po_id,
+                tenant=request.user.tenant,
+                status__in=[
+                    "DELIVERY_IN_PROGRESS",
+                    "DELIVERED",
+                    "RECEIVED",
+                ]
+            )
+        )
+
+    except PurchaseOrder.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Delivery not found."
+            }, status=404
+        )
+
+    serializer = PurchaseOrderDetailsSerializer(po)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
 # @api_view(['PATCH'])
 # @permission_classes([IsProcurementHead])
 # def mark_delivered(request, po_id):
@@ -647,8 +710,8 @@ def deliver_purchase_order(request, po_id):
 
 
 @api_view(['PATCH'])
-@permission_classes([IsDepartmentHead])
-def receive_po(request, po_id):
+@permission_classes([IsProcurementStaff])
+def receive_delivery(request, po_id):
 
     try:
 
@@ -688,21 +751,26 @@ def receive_po(request, po_id):
         po.status = "RECEIVED"
         po.received_at = timezone.now()
         po.received_by = request.user
+        remarks = request.data.get("remarks", "")
+        po.receiving_remarks = remarks
 
         po.save(update_fields=[
             "status",
             "received_at",
-            "received_by"
+            "received_by",
+            "receiving_remarks",
         ])
 
         create_audit_log(
-
             tenant = request.user.tenant,
             user = request.user,
             module = 'PURCHASE_ORDER',
             action = 'RECEIVED',
             record_id = po.id,
-            description = f'Purchase Order {po.po_number} received'
+            description=(
+                f"Delivery received for Purchase Order "
+                f"{po.po_number}"
+            )
         )
 
         notify_supplier(
@@ -716,15 +784,19 @@ def receive_po(request, po_id):
             reference_id=po.id,
         )
 
-        
-
     return Response({
-        'success': True,
-        'message': 'PO received successfully'
+        "success": True,
+        "message": "Delivery received successfully.",
+        "data": {
+            "po_id": str(po.id),
+            "status": po.status,
+            "received_at": po.received_at,
+        }
     })
 
+
 @api_view(['POST'])
-@permission_classes([IsProcurementHead])
+@permission_classes([IsAuthenticated])
 def upload_po_document(request, po_id):
 
     serializer = UploadPODocumentSerializer(data = request.data)
@@ -743,12 +815,31 @@ def upload_po_document(request, po_id):
                 'message': 'Purchase Order not found'
             }, status = 404
         )
+
+    document_type=serializer.validated_data["document_type"]
+    reference_number=serializer.validated_data.get("reference_number", "")
+
+    if (
+        document_type in [
+            "DELIVERY_RECEIPT",
+            "INVOICE",
+            "OFFICIAL_RECEIPT",
+        ]
+        and not reference_number
+    ):
+        return Response(
+            {
+                "success": False,
+                "message": "Reference number is required."
+            }, status=400
+        )
     
     with transaction.atomic():
 
         document = PurchaseOrderDocument.objects.create(
             purchase_order=po,
-            document_type=serializer.validated_data["document_type"],
+            document_type=document_type,
+            reference_number=reference_number,
             file_url=serializer.validated_data["file_url"],
             remarks=serializer.validated_data["remarks"],
             uploaded_by=request.user
@@ -767,6 +858,168 @@ def upload_po_document(request, po_id):
         'success': True,
         'message': 'Document uploaded successfully',
         'document_id': str(document.id)
+    })
+
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def delivery_confirmation_list(request):
+
+    purchase_orders = (
+        PurchaseOrder.objects
+        .filter(
+            tenant=request.user.tenant,
+rfq__purchase_request__department=request.user.department,
+status__in=[
+                "RECEIVED",
+                "COMPLETED"
+            ]
+        )
+        .select_related(
+            "rfq",
+            "rfq__purchase_request",
+            "rfq__purchase_request__department",
+            "supplier",
+        )
+        .order_by("-received_at")
+    )
+
+    serializer = PurchaseOrderListSerializer(
+        purchase_orders,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": purchase_orders.count(),
+        "data": serializer.data,
+    })
+
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def delivery_confirmation_details(request, po_id):
+
+    try:
+        po = (
+            PurchaseOrder.objects
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+                "rfq__purchase_request__department",
+                "supplier",
+                "supplier__user",
+            )
+            .prefetch_related(
+                "documents",
+                "rfq__purchase_request__items",
+            )
+            .get(
+                id=po_id,
+                tenant=request.user.tenant,
+                status__in=["RECEIVED", "COMPLETED"]
+            )
+        )
+
+    except PurchaseOrder.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Delivery confirmation not found."
+            }, status=404
+        )
+
+    serializer = PurchaseOrderDetailsSerializer(po)
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+
+
+@api_view(["PATCH"])
+@permission_classes([IsDepartmentHead])
+def confirm_delivery(request, po_id):
+
+    remarks = request.data.get("remarks", "")
+
+    try:
+
+        po = PurchaseOrder.objects.get(
+            id=po_id,
+            tenant=request.user.tenant,
+            status="RECEIVED"
+        )
+
+    except PurchaseOrder.DoesNotExist:
+
+        return Response(
+            {
+                "success": False,
+                "message": "Delivery confirmation not found."
+            },
+            status=404
+        )
+
+    inspection_report_exists = (
+        PurchaseOrderDocument.objects.filter(
+            purchase_order=po,
+            document_type="INSPECTION_REPORT"
+        ).exists()
+    )
+
+    if not inspection_report_exists:
+        return Response(
+            {
+                "success": False,
+                "message": "Inspection Report is required."
+            }, status=400
+        )
+
+    with transaction.atomic():
+
+        po.status = "COMPLETED"
+        po.completed_at = timezone.now()
+        po.completed_by = request.user
+        po.completion_remarks = remarks
+
+        po.save(update_fields=[
+            "status",
+            "completed_at",
+            "completed_by",
+            "completion_remarks",
+        ])
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PURCHASE_ORDER",
+            action="COMPLETED",
+            record_id=po.id,
+            description=(
+                f"Department Head confirmed delivery "
+                f"for Purchase Order {po.po_number}"
+            )
+        )
+
+        # notify_supplier(
+        #     supplier=po.supplier.user,
+        #     title="Delivery Confirmed",
+        #     message=(
+        #         f"Your delivery for Purchase Order "
+        #         f"{po.po_number} has been confirmed."
+        #     ),
+        #     notification_type="DELIVERY_CONFIRMED",
+        #     reference_id=po.id,
+        # )
+    
+    return Response({
+        "success": True,
+        "message": "Delivery confirmed successfully.",
+        "data": {
+            "po_id": str(po.id),
+            "status": po.status,
+            "completed_at": po.completed_at,
+        }
     })
 
 
@@ -830,3 +1083,5 @@ def complete_po(request, po_id):
         'success': True,
         'message': 'Procurement completed'
     })
+
+

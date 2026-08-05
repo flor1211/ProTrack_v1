@@ -426,7 +426,7 @@ const AwardedRFQDetails = () => {
                     status: response.data.status,
                 },
             }));
-            navigate(`/head/purchase-orders/${response.data.id}`);
+            navigate(`/head/po/${response.data.id}`);
 
         } catch (error) {
             console.error(error);

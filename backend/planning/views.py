@@ -721,6 +721,7 @@ def delete_ppmp_item(request, item_id):
         "total_budget": ppmp.total_budget
     })
 
+from procurement.services import categorize_purchase_request_item
 
 @api_view(['PATCH'])
 @permission_classes([IsDepartmentHead])
@@ -750,6 +751,10 @@ def submit_ppmp(request, ppmp_id):
             {'error': 'PPMP must contain at least one item'}, status = 400
         )
     
+    # Category Item - di na test
+    categorize_purchase_request_item(ppmp.items, request.user)
+
+
     ppmp.status = 'SUBMITTED'
     ppmp.submitted_at = timezone.now()
     ppmp.save()

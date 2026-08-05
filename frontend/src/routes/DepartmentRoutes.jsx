@@ -11,6 +11,9 @@ import PurchaseRequestList from '../pages/department/procurement/PurchaseRequest
 import CreatePurchaseRequest from '../pages/department/procurement/CreatePurchaseRequest';
 import PurchaseRequestDetails from '../pages/department/procurement/PurchaseRequestDetails';
 
+import DeliveryConfirmationList from '../pages/department/deliveries/DeliveryConfirmationList';
+import DeliveryConfirmationDetails from '../pages/department/deliveries/DeliveryConfirmationDetails';
+
 const DepartmentRoutes = () => {
 
     return (
@@ -92,6 +95,30 @@ const DepartmentRoutes = () => {
                         allowedRoles={["DEPARTMENT_HEAD"]}
                     >
                         <PurchaseRequestDetails />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="deliveries"
+                element={
+                    <RoleGuard
+                        allowedRoles={["DEPARTMENT_HEAD"]}
+                    >
+                        <DeliveryConfirmationList />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="deliveries/:id"
+                element={
+                    <RoleGuard
+                        allowedRoles={["DEPARTMENT_HEAD"]}
+                    >
+                        <DeliveryConfirmationDetails />
 
                     </RoleGuard>
                 }

@@ -16,13 +16,28 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menuItems = [
-        { name: "Dashboard",       path: "/tenant/dashboard",     icon: <HouseDoor size={17} /> },
-        { name: "User Management", path: "/tenant/users",         icon: <PeopleFill size={17} /> },
-        { name: "Departments",     path: "/tenant/departments",   icon: <Building size={17} /> },
-        { name: "Audit Logs",      path: "/tenant/auditlogs",     icon: <Folder size={17} /> },
-        { name: "Notifications",   path: "/tenant/notifications", icon: <Bell size={17} /> },
-        { name: "My Profile",      path: "/tenant/profile",       icon: <PersonCircle size={17} /> },
-        { name: "Settings",        path: "/tenant/settings",      icon: <Gear size={17} /> },
+
+        { name: "Dashboard", path: "/tenant/dashboard", icon: <HouseDoor size={17} /> },
+        { name: "User Management", path: "/tenant/users", icon: <PeopleFill size={17} /> },
+        {
+            name: "Fiscal Years",
+            path: "/tenant/fy",
+            icon: <Building size={17} />
+        },
+        {
+            name: "Departments",
+            path: "/tenant/departments",
+            icon: <Building size={17} />,
+        },
+        {
+            name: "Department Budgets",
+            path: "/tenant/budgets",
+            icon: <Building size={17} />
+        },
+        { name: "Audit Logs", path: "/tenant/auditlogs", icon: <Folder size={17} /> },
+        { name: "Notifications", path: "/tenant/notifications", icon: <Bell size={17} /> },
+        { name: "My Profile", path: "/tenant/profile", icon: <PersonCircle size={17} /> },
+        { name: "Settings", path: "/tenant/settings", icon: <Gear size={17} /> },
     ];
 
     const confirmLogout = () => {
@@ -118,10 +133,10 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
     );
 };
 
-const MAROON  = "#3D0000";
+const MAROON = "#3D0000";
 const MAROON2 = "#5a0a0a";
-const ACTIVE  = "#7a1515";
-const TEXT    = "#f0e6e6";
+const ACTIVE = "#7a1515";
+const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {

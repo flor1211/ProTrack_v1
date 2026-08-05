@@ -61,3 +61,11 @@ export const deliverPurchaseOrder = async (poId, data) => {
     );
     return response.data;
 };
+
+
+export const uploadPurchaseOrderDocument = async (id, data) => {
+    return await api.post(
+        `/purchase-orders/${id}/documents/upload/`,
+        data
+    );
+};

@@ -15,16 +15,12 @@ const DeliverItemsModal = ({
     const [errors, setErrors] = useState({});
 
     useEffect(() => {
-
         if (show) {
-
             setReferenceNumber("");
             setFile(null);
             setRemarks("");
             setErrors({});
-
         }
-
     }, [show]);
 
     if (!purchaseOrder) return null;
@@ -39,7 +35,6 @@ const DeliverItemsModal = ({
         }
 
         if (!file) {
-
             newErrors.file =
                 "Please select a Delivery Receipt.";
 
@@ -52,14 +47,12 @@ const DeliverItemsModal = ({
             ];
 
             if (!allowedTypes.includes(file.type)) {
-
                 newErrors.file =
                     "Only PDF, JPG, JPEG and PNG files are allowed.";
 
             }
 
             if (file.size > 10 * 1024 * 1024) {
-
                 newErrors.file =
                     "Maximum file size is 10 MB.";
 
@@ -74,19 +67,12 @@ const DeliverItemsModal = ({
     };
 
     const handleSubmit = async () => {
-
         if (!validate()) return;
-
         await onConfirm({
-
             referenceNumber,
-
             file,
-
             remarks,
-
         });
-
     };
 
     return (
