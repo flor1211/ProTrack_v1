@@ -14,6 +14,7 @@ class PurchaseOrder(models.Model):
         ('DELIVERED', 'Delivered'),
         ('RECEIVED', 'Received'),
         ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
         ('REJECTED', 'Rejected'),
     ]
 
@@ -71,6 +72,11 @@ class PurchaseOrder(models.Model):
         related_name='received_purchase_orders'
     )
 
+    receiving_remarks = models.TextField(
+        blank=True,
+        null=True
+    )
+
     completed_at = models.DateTimeField(null=True, blank=True)
 
     completed_by = models.ForeignKey(
@@ -79,6 +85,11 @@ class PurchaseOrder(models.Model):
         null=True,
         blank=True,
         related_name='completed_purchase_orders'
+    )
+
+    completion_remarks = models.TextField(
+        blank=True,
+        null=True
     )
 
     created_by = models.ForeignKey(
@@ -119,7 +130,9 @@ class PurchaseOrderDocument(models.Model):
     )
 
     reference_number = models.CharField(
-        max_length = 50,
+        max_length=100,
+        blank=True,
+        null=True
     )
 
     document_type = models.CharField(
@@ -141,6 +154,11 @@ class PurchaseOrderDocument(models.Model):
 
     def __str__(self):
         return f"{self.document_type}"
+
+    class Meta:
+        ordering = ['uploaded_at']
+
+    
 
 class SupplierPerformance(models.Model):
 

@@ -14,8 +14,12 @@ import {
     FaCog,
     FaGavel,
     FaAward,
-    FaSignOutAlt,
+    FaSignOutAlt
+    ,
 } from "react-icons/fa";
+
+import { TbTruckDelivery } from "react-icons/tb";
+
 
 const Sidebar = ({ user, isOpen = true }) => {
     const navigate = useNavigate();
@@ -60,9 +64,12 @@ const Sidebar = ({ user, isOpen = true }) => {
                     { label: "Award Recommendation", path: "/head/recommendations", icon: FaGavel },
                     { label: "Awards", path: "/head/awarded", icon: FaAward },
                     { label: "Purchase Orders", path: "/head/po", icon: FaBoxOpen },
+                    { label: "Deliveries", path: "/head/delivery", icon: TbTruckDelivery },
+
                 ]
                 : [
                     { label: "Purchase Requests", path: "/staff/pr", icon: FaFileAlt },
+                    { label: "Deliveries", path: "/staff/delivery", icon: TbTruckDelivery },
                     // {
                     //     label: "RFQ Management",
                     //     path: "/staff/rfq",
@@ -219,10 +226,10 @@ const Sidebar = ({ user, isOpen = true }) => {
     );
 };
 
-const MAROON  = "#3D0000";
+const MAROON = "#3D0000";
 const MAROON2 = "#5a0a0a";
-const ACTIVE  = "#7a1515";
-const TEXT    = "#f0e6e6";
+const ACTIVE = "#7a1515";
+const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {

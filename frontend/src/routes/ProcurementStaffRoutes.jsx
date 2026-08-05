@@ -13,6 +13,8 @@ import APPDetails from "../pages/procurement-staff/planning/APPDetails";
 import PRList from '../pages/procurement-staff/procurement/PRList';
 import PRReview from "../pages/procurement-staff/procurement/PRReview";
 
+import DeliveryList from "../pages/procurement-staff/deliveries/DeliveryList";
+import DeliveryDetails from "../pages/procurement-staff/deliveries/DeliveryDetails";
 
 export default function ProcurementStaff() {
 
@@ -85,6 +87,26 @@ export default function ProcurementStaff() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
                         <PRReview />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="delivery"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <DeliveryList />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="delivery/:id"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <DeliveryDetails />
                     </RoleGuard>
                 }
             />

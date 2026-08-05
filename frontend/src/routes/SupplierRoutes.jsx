@@ -13,8 +13,10 @@ import Profile from "../pages/supplier/Profile";
 import Notifications from "../pages/supplier/Notifications";
 
 import Requirements from "../pages/supplier/Requirements";
-import Documents from "../pages/supplier/Documents";
+// import Documents from "../pages/supplier/Documents";
 import DocumentDetails from "../pages/supplier/DocumentDetails";
+import ViewAccreditation from "../pages/supplier/ViewAccreditation";
+import ViewExpired from "../pages/supplier/ViewExpired";
 
 import RFQList from "../pages/supplier/rfq/pages/RFQList";
 import RFQDetails from "../pages/supplier/rfq/pages/RFQDetails";
@@ -26,9 +28,6 @@ import UnderReview from "../pages/supplier/UnderReview";
 import Awarded from "../pages/supplier/Awarded";
 import NotAwarded from "../pages/supplier/NotAwarded";
 
-import Accreditation from "../pages/supplier/Accreditation";
-import ViewAccreditation from "../pages/supplier/ViewAccreditation";
-import ViewExpired from "../pages/supplier/ViewExpired";
 
 import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
@@ -113,14 +112,14 @@ const SupplierRoutes = () => {
                 }
             />
 
-            <Route
+            {/* <Route
                 path="documents"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
                         <Documents />
                     </RoleGuard>
                 }
-            />
+            /> */}
 
             <Route
                 path="documents/:id"
@@ -193,8 +192,8 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="accreditation"
-                element={<Accreditation />}
+                path="requirements"
+                element={<Requirements />}
             />
 
             <Route

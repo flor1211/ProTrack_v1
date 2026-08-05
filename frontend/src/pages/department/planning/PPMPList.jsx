@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PageHeader from "../../../components/department/PageHeader";
+
 import CreatePPMPModal from "../../../components/department/modals/CreatePPMPModal";
 
 import { getPPMPs } from "../../../services/planningService";
@@ -144,8 +145,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -522,7 +523,7 @@ const PPMPList = () => {
                                                         style={styles.viewDetailsBtn}
                                                     >
 
-                                                    View Details
+                                                        View Details
 
                                                     </button>
 

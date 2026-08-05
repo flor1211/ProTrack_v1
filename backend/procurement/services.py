@@ -71,10 +71,9 @@ def add_pr_item(pr, data, user):
 
     serializer.is_valid(raise_exception=True)
 
-    item = serializer.save(
-        purchase_request=pr
-    )
+    item = serializer.save(purchase_request=pr)
 
+    # Category Item
     categorize_purchase_request_item(item, user)
 
     pr.total_amount = sum(

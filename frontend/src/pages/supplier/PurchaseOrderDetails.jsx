@@ -10,6 +10,8 @@ import RejectPOModal from "../../components/supplier/modals/RejectPOModal";
 import StartDeliveryModal from "../../components/purchaseorders/modals/StartDeliveryModal";
 import DeliverItemsModal from "../../components/purchaseorders/modals/DeliverItemsModal";
 
+import UploadDocumentModal from "../../components/purchaseorders/modals/UploadDocumentModal";
+
 import { uploadFile } from "../../services/uploadService";
 
 import {
@@ -17,7 +19,8 @@ import {
     acceptPurchaseOrder,
     rejectPurchaseOrder,
     startDelivery,
-    deliverPurchaseOrder
+    deliverPurchaseOrder,
+    uploadPurchaseOrderDocument,
 
 } from "../../services/purchaseOrderService";
 
@@ -75,7 +78,8 @@ const PurchaseOrderDetails = () => {
     const [showDeliverModal, setShowDeliverModal] = useState(false);
     const [deliverLoading, setDeliverLoading] = useState(false);
 
-
+    const [showUploadDocumentModal, setShowUploadDocumentModal] = useState(false);
+    const [documentLoading, setDocumentLoading] = useState(false);
 
     useEffect(() => {
         fetchPurchaseOrder();
@@ -197,6 +201,42 @@ const PurchaseOrderDetails = () => {
             );
         } finally {
             setDeliverLoading(false);
+        }
+    };
+
+    const handleUploadDocument = async ({
+        documentType,
+        referenceNumber,
+        file,
+        remarks,
+    }) => {
+
+        try {
+            const fileUrl = await uploadFile(
+                file,
+                "purchase_order_documents"
+            );
+
+            await uploadPurchaseOrderDocument(
+                purchaseOrder.id,
+                {
+                    document_type: documentType,
+                    reference_number: referenceNumber,
+                    file_url: fileUrl,
+                    remarks,
+                }
+            );
+
+            alert("Document uploaded successfully.");
+            setShowUploadDocumentModal(false);
+            await fetchPurchaseOrder();
+
+        } catch (error) {
+            console.error(error);
+            alert(
+                error.response?.data?.message ||
+                "Unable to upload document."
+            );
         }
     };
 
@@ -440,8 +480,8 @@ const PurchaseOrderDetails = () => {
                                     Once the items have been successfully delivered,
                                     upload the Delivery Receipt to notify the procurement office.
                                 </p>
+                                <div className="d-flex justify-content-end gap-2">
 
-                                <div className="text-end">
                                     <button
                                         className="btn"
                                         style={{
@@ -452,11 +492,11 @@ const PurchaseOrderDetails = () => {
                                     >
                                         Deliver Items
                                     </button>
+
                                 </div>
                             </div>
                         </div>
                     )}
-
                     {purchaseOrder.status === "DELIVERED" && (
                         <div className="alert alert-success mt-4">
                             <h6 className="fw-bold mb-1">
@@ -470,7 +510,6 @@ const PurchaseOrderDetails = () => {
                             </p>
                         </div>
                     )}
-
                     {purchaseOrder.status === "RECEIVED" && (
 
                         <div className="alert alert-info mt-4">
@@ -530,7 +569,107 @@ const PurchaseOrderDetails = () => {
                         </div>
 
                     )}
+
+
+
                 </div>
+            </div>
+
+            <div className="card shadow-sm mb-4">
+
+                <div
+                    className="card-header fw-bold"
+                    style={{
+                        backgroundColor: "#8B0000",
+                        color: "#fff",
+                    }}
+                >
+                    Documents
+                </div>
+
+                <div className="card-body">
+
+                    {purchaseOrder.documents?.length > 0 ? (
+
+                        <div className="table-responsive">
+
+                            <table className="table table-hover align-middle">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>Document</th>
+                                        <th>Reference No.</th>
+                                        <th>Uploaded Date</th>
+                                        <th className="text-end">Action</th>
+
+                                    </tr>
+
+
+                                </thead>
+
+                                <tbody>
+
+                                    {purchaseOrder.documents.map((doc) => (
+
+                                        <tr key={doc.id}>
+                                            <td>
+                                                {doc.document_type_display}
+                                            </td>
+                                            <td>
+                                                {doc.reference_number || "-"}
+                                            </td>
+                                            <td>
+                                                {new Date(doc.uploaded_at).toLocaleDateString()}
+                                            </td>
+                                            <td className="text-end">
+                                                <a
+                                                    href={doc.file_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="btn btn-sm btn-outline-primary"
+                                                >
+                                                    View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    ) : (
+
+                        <div className="text-center text-muted py-4">
+
+                            <i
+                                className="bi bi-folder2-open"
+                                style={{
+                                    fontSize: "2rem",
+                                }}
+                            ></i>
+
+                            <p className="mt-2 mb-0">
+
+                                No supplier documents uploaded yet.
+
+                            </p>
+
+                        </div>
+
+                    )}
+
+
+                </div>
+
+                <button
+                    className="btn btn-outline-danger"
+                    onClick={() => setShowUploadDocumentModal(true)}
+                >
+                    Upload Additional Document
+                </button>
+
             </div>
 
 
@@ -564,6 +703,14 @@ const PurchaseOrderDetails = () => {
                 loading={deliverLoading}
                 onClose={() => setShowDeliverModal(false)}
                 onConfirm={handleDeliverItems}
+            />
+
+            <UploadDocumentModal
+                show={showUploadDocumentModal}
+                purchaseOrder={purchaseOrder}
+                loading={documentLoading}
+                onClose={() => setShowUploadDocumentModal(false)}
+                onConfirm={handleUploadDocument}
             />
 
         </SupplierLayout>
