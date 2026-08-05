@@ -1,9 +1,9 @@
 import SupplierLayout from "../../layouts/SupplierLayout";
 import PageHeader from "../../components/supplier/SupplierPageHeader";
 
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Building2, ArrowUpDown, LayoutGrid } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { FileCheck2, Clock3, Trophy, XCircle, Search } from "lucide-react";
 
 import { getMyQuotations } from "../../services/supplierQuotationService";
 
@@ -14,36 +14,12 @@ const INK = "#1a1a1a";
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const TABS = [
-    {
-        label: "All",
-        value: "All",
-        countKey: "all"
-    },
-    {
-        label: "Submitted",
-        value: "Submitted",
-        countKey: "submitted"
-    },
-    {
-        label: "Under Evaluation",
-        value: "Under Evaluation",
-        countKey: "underEvaluation"
-    },
-    {
-        label: "Awarded",
-        value: "Awarded",
-        countKey: "awarded"
-    },
-    {
-        label: "Not Awarded",
-        value: "Not Awarded",
-        countKey: "notAwarded"
-    },
-    {
-        label: "Cancelled",
-        value: "Cancelled",
-        countKey: "cancelled"
-    }
+    { label: "All", value: "All" },
+    { label: "Submitted", value: "Submitted" },
+    { label: "Under Evaluation", value: "Under Evaluation" },
+    { label: "Awarded", value: "Awarded" },
+    { label: "Not Awarded", value: "Not Awarded" },
+    { label: "Cancelled", value: "Cancelled" },
 ];
 
 const statusStyles = {
@@ -95,127 +71,132 @@ const STATUS_LABELS = {
     CANCELLED: "Cancelled"
 };
 
-
 const formatPeso = (n) => "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/* Fixed grid template shared by every row: RFQ | Status | ABC | Submitted | View */
-const ROW_GRID = "minmax(200px, 1fr) 130px 140px 120px 180px";
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+        textTransform: "uppercase",
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+    },
+    statValue: {
+        fontSize: "26px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
 
-const QuotationCard = ({ q }) => {
-    const st = statusStyles[q.status];
-    return (
-        <div style={{
-            position: "relative",
-            backgroundColor: "#fff", borderRadius: "16px",
-            border: `1px solid ${BORDER}`, overflow: "hidden",
-            boxShadow: "0 10px 24px rgba(122,22,32,0.06)",
-            fontFamily,
-        }}>
-            {/* Card edge — always maroon */}
-            <div style={{
-                position: "absolute", left: 0, top: 0, bottom: 0,
-                width: "5px", backgroundColor: CRIMSON,
-            }} />
+    /* ---------- Search / Filter bar ---------- */
+    searchBar: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        padding: "16px 20px",
+        marginBottom: "16px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "wrap",
+    },
+    searchInputWrap: {
+        position: "relative",
+        flex: "1 1 260px",
+        maxWidth: "340px",
+    },
+    searchIcon: {
+        position: "absolute",
+        left: "14px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        color: "#9A9A9A",
+        pointerEvents: "none",
+        display: "flex",
+    },
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    select: {
+        height: "40px",
+        minWidth: "200px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+        cursor: "pointer",
+    },
 
-            <div style={{
-                display: "grid",
-                gridTemplateColumns: ROW_GRID,
-                columnGap: "20px",
-                alignItems: "center",
-                padding: "18px 24px 18px 28px",
-            }}>
-                {/* RFQ: ID + title + agency */}
-                <div style={{ minWidth: 0 }}>
-                    <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: CRIMSON, display: "block", marginBottom: "8px" }}>
-                        {q.rfq_number}
-                    </span>
-                    <p style={{ margin: "0 0 5px", fontSize: "16px", fontWeight: 700, color: INK, lineHeight: 1.3 }}>
-                        {q.title}
-                    </p>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                        <Building2 size={13} color={MUTED} strokeWidth={1.8} />
-                        <span style={{ fontSize: "12.5px", color: MUTED, fontWeight: 500 }}>Supplier Quotation</span>
-                    </div>
-                </div>
-
-                {/* Status — its own column */}
-                <div style={{ paddingLeft: "20px", borderLeft: `1px solid ${BORDER}` }}>
-                    <span style={{
-                        display: "inline-block",
-                        fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.04em",
-                        borderRadius: "6px", padding: "3px 9px",
-                    }}>
-                        {STATUS_LABELS[q.status] || q.status}
-                    </span>
-                </div>
-
-                {/* Quotation Amount */}
-                <div style={{ paddingLeft: "20px", borderLeft: `1px solid ${BORDER}` }}>
-                    <p style={{ margin: "0 0 3px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: MUTED }}>
-                        QUOTATION AMOUNT
-                    </p>
-                    <p style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: CRIMSON, whiteSpace: "nowrap" }}>
-                        {formatPeso(q.total_amount)}
-                    </p>
-                </div>
-
-                {/* Submitted date */}
-                <div style={{ paddingLeft: "20px", borderLeft: `1px solid ${BORDER}` }}>
-                    <p style={{ margin: "0 0 3px", fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: MUTED }}>
-                        SUBMITTED
-                    </p>
-                    <p style={{ margin: 0, fontSize: "14px", fontWeight: 600, color: INK, whiteSpace: "nowrap" }}>
-                        {new Date(q.submitted_at).toLocaleDateString()}
-                    </p>
-                </div>
-
-                {/* Action */}
-                <div
-                    style={{
-                        textDecoration: "none", display: "inline-flex",
-                        alignItems: "center", justifyContent: "center", gap: "6px",
-                        fontSize: "12px", fontWeight: 700, color: "#fff",
-                        fontFamily, padding: "8px 12px", borderRadius: "8px",
-                        backgroundColor: CRIMSON, border: `1.5px solid ${CRIMSON}`,
-                        whiteSpace: "nowrap", minHeight: "34px",
-                    }}
-                >
-                    <Link
-                        to={`/supplier/quotations/${q.id}`}
-                        style={{
-                            textDecoration: "none",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: "6px",
-                            fontSize: "14px",
-                            fontWeight: 700,
-                            color: CRIMSON,
-                            padding: "10px 16px",
-                            borderRadius: "8px",
-                            backgroundColor: "#fff",
-                            border: `1.5px solid ${CRIMSON}`
-                        }}
-                    >
-                        View Details
-                        <span style={{ fontSize: "16px" }}>
-
-                            →
-
-                        </span>
-                    </Link>
-                </div>
-            </div>
-        </div>
-    );
+    actionBtn: {
+        height: "34px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 16px",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
 };
-
 
 const MyQuotations = () => {
 
-    const [activeTab, setActiveTab] = useState("All");
+    const navigate = useNavigate();
+
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [search, setSearch] = useState("");
     const [quotations, setQuotations] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 10;
 
     const stats = {
         all: quotations.length,
@@ -226,28 +207,45 @@ const MyQuotations = () => {
         cancelled: quotations.filter(q => q.status === "CANCELLED").length,
     };
 
-    const filtered = quotations.filter(q => {
-        switch (activeTab) {
-            case "Submitted":
-                return q.status === "SUBMITTED";
-            case "Under Evaluation":
-                return q.status === "UNDER_EVALUATION";
-            case "Awarded":
-                return q.status === "AWARDED";
-            case "Not Awarded":
-                return q.status === "NOT_RECOMMENDED";
-            case "Cancelled":
-                return q.status === "CANCELLED";
-            default:
-                return true;
-        }
-    });
+    const filtered = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+
+        return quotations.filter(q => {
+            const matchesStatus = (() => {
+                switch (statusFilter) {
+                    case "Submitted":
+                        return q.status === "SUBMITTED";
+                    case "Under Evaluation":
+                        return q.status === "UNDER_EVALUATION";
+                    case "Awarded":
+                        return q.status === "AWARDED";
+                    case "Not Awarded":
+                        return q.status === "NOT_RECOMMENDED";
+                    case "Cancelled":
+                        return q.status === "CANCELLED";
+                    default:
+                        return true;
+                }
+            })();
+
+            const matchesSearch =
+                keyword.length === 0 ||
+                q.rfq_number?.toLowerCase().includes(keyword) ||
+                q.title?.toLowerCase().includes(keyword);
+
+            return matchesStatus && matchesSearch;
+        });
+    }, [quotations, statusFilter, search]);
 
     useEffect(() => {
 
         fetchQuotations();
 
     }, []);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [statusFilter, search]);
 
     const fetchQuotations = async () => {
         try {
@@ -260,6 +258,10 @@ const MyQuotations = () => {
         }
     }
 
+    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(currentPage, pageCount);
+    const visibleQuotations = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
     return (
         <SupplierLayout>
             <div style={{ fontFamily }}>
@@ -270,118 +272,198 @@ const MyQuotations = () => {
                 {loading ? (
 
                     <div className="text-center py-5">
-                        <div className="spinner-border text-danger"></div>
+                        <div className="spinner-border" style={{ color: CRIMSON }}></div>
                     </div>
 
                 ) : (
                     <>
-                        {/* Filter tabs + sort */}
-                        < div style={{
-                            display: "flex", justifyContent: "space-between",
-                            alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "12px",
-                        }}>
-                            {/* Tabs */}
-                            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                                {TABS.map((tab) => {
-                                    const active = activeTab === tab.value;
-                                    return (
-                                        <button
-                                            key={tab.value}
-                                            onClick={() => setActiveTab(tab.value)}
-                                            style={{
-                                                height: "36px", borderRadius: "20px",
-                                                padding: "0 18px", fontSize: "13px", fontWeight: 600,
-                                                border: `1px solid ${active ? "transparent" : BORDER}`,
-                                                backgroundColor: active ? CRIMSON : "#fff",
-                                                color: active ? "#fff" : INK,
-                                                cursor: "pointer", fontFamily,
-                                                transition: "all 0.15s",
-                                            }}
-                                        >
-                                            {tab.value}
-                                        </button>
-                                    );
-                                })}
+                        {/* KPI cards */}
+                        <div style={styles.cardGrid}>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <FileCheck2 size={16} color={CRIMSON} strokeWidth={1.8} />
+                                    <p style={styles.statLabel}>Submitted</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>{stats.submitted}</p>
+                                </div>
                             </div>
 
-                            {/* Sort + view */}
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                <span style={{ fontSize: "13px", color: MUTED }}>Sort by:</span>
-                                <button style={{
-                                    height: "36px", borderRadius: "8px", padding: "0 14px",
-                                    border: `1px solid ${BORDER}`, backgroundColor: "#fff",
-                                    fontSize: "13px", fontWeight: 600, color: INK,
-                                    cursor: "pointer", fontFamily, display: "flex",
-                                    alignItems: "center", gap: "6px",
-                                }}>
-                                    Latest Submission
-                                </button>
-                                <button style={{
-                                    width: "36px", height: "36px", borderRadius: "8px",
-                                    border: `1px solid ${BORDER}`, backgroundColor: "#fff",
-                                    display: "flex", alignItems: "center", justifyContent: "center",
-                                    cursor: "pointer",
-                                }}>
-                                    <ArrowUpDown size={15} color={MUTED} />
-                                </button>
-                                <button style={{
-                                    width: "36px", height: "36px", borderRadius: "8px",
-                                    border: `1px solid ${BORDER}`, backgroundColor: "#fff",
-                                    display: "flex", alignItems: "center", justifyContent: "center",
-                                    cursor: "pointer",
-                                }}>
-                                    <LayoutGrid size={15} color={MUTED} />
-                                </button>
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Clock3 size={16} color={CRIMSON} strokeWidth={1.8} />
+                                    <p style={styles.statLabel}>Under Evaluation</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>{stats.underEvaluation}</p>
+                                </div>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Trophy size={16} color={CRIMSON} strokeWidth={1.8} />
+                                    <p style={styles.statLabel}>Awarded</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>{stats.awarded}</p>
+                                </div>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <XCircle size={16} color={CRIMSON} strokeWidth={1.8} />
+                                    <p style={styles.statLabel}>Not Awarded</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>{stats.notAwarded}</p>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        {/* Search / filter bar */}
+                        <div style={styles.searchBar}>
+
+                            <div style={styles.searchInputWrap}>
+                                <span style={styles.searchIcon}>
+                                    <Search size={14} />
+                                </span>
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Search RFQ number or title..."
+                                    style={styles.searchInput}
+                                />
+                            </div>
+
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                style={styles.select}
+                            >
+                                {TABS.map((tab) => (
+                                    <option key={tab.value} value={tab.value}>{tab.label}</option>
+                                ))}
+                            </select>
+
+                        </div>
+
+                        {/* Table */}
+                        <div className="border rounded">
+
+                            <div
+                                className="d-flex align-items-center px-3 py-3"
+                                style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+                            >
+                                <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>My Quotations</span>
+                            </div>
+
+                            <div className="table-responsive">
+                                <table className="table align-middle mb-0">
+                                    <thead>
+                                        <tr style={{ backgroundColor: CRIMSON }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>RFQ</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Quotation Amount</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Submitted</th>
+                                            <th width="150" className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {visibleQuotations.length === 0 ? (
+                                            <tr>
+                                                <td colSpan="5" className="text-center py-5">
+                                                    <h6 className="mb-1" style={{ fontFamily }}>No Quotations Found</h6>
+                                                    <p className="text-muted mb-0" style={{ fontFamily, fontSize: "0.85rem" }}>
+                                                        There are no quotations under <strong>{statusFilter}</strong>.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            visibleQuotations.map((q) => {
+                                                const st = statusStyles[q.status];
+                                                return (
+                                                    <tr key={q.id}>
+                                                        <td className="ps-3">
+                                                            <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: CRIMSON, marginBottom: "4px" }}>
+                                                                {q.rfq_number}
+                                                            </div>
+                                                            <div className="fw-bold">{q.title}</div>
+                                                        </td>
+
+                                                        <td>
+                                                            <span
+                                                                className="badge rounded-pill px-3 py-2"
+                                                                style={{
+                                                                    backgroundColor: st?.bg,
+                                                                    color: st?.color,
+                                                                    fontWeight: 600,
+                                                                    fontSize: "0.75rem",
+                                                                }}
+                                                            >
+                                                                {STATUS_LABELS[q.status] || q.status}
+                                                            </span>
+                                                        </td>
+
+                                                        <td className="fw-bold" style={{ color: CRIMSON }}>
+                                                            {formatPeso(q.total_amount)}
+                                                        </td>
+
+                                                        <td>
+                                                            {new Date(q.submitted_at).toLocaleDateString()}
+                                                        </td>
+
+                                                        <td className="text-center pe-3">
+                                                            <button
+                                                                style={styles.actionBtn}
+                                                                onClick={() => navigate(`/supplier/quotations/${q.id}`)}
+                                                            >
+                                                                View Details
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
-                        {filtered.length > 0 ? (
-
-                            <div
-                                style={{
-                                    display: "grid",
-                                    gridTemplateColumns: "1fr",
-                                    gap: "14px"
-                                }}
-                            >
-
-                                {filtered.map((q) => (
-
-                                    <QuotationCard
-                                        key={q.id}
-                                        q={q}
-                                    />
-
-                                ))}
-
-                            </div>
-
-                        ) : (
-
-                            <div
-                                style={{
-                                    textAlign: "center",
-                                    padding: "70px",
-                                    background: "#fff",
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: 16,
-                                    color: MUTED
-                                }}
-                            >
-
-                                <h4>No Quotations Found</h4>
-
-                                <p>
-
-                                    There are no quotations under
-
-                                    <strong> {activeTab}</strong>.
-
-                                </p>
-
-                            </div>
-
-                        )}
+                        {/* Footer / pagination */}
+                        <div className="d-flex justify-content-between align-items-center mt-3">
+                            <span className="small text-muted" style={{ fontFamily }}>
+                                Showing {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} quotations
+                            </span>
+                            <nav>
+                                <ul className="pagination pagination-sm mb-0">
+                                    <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                                        <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                            ‹
+                                        </button>
+                                    </li>
+                                    {Array.from({ length: pageCount }, (_, index) => (
+                                        <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                            <button
+                                                className="page-link"
+                                                style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                                onClick={() => setCurrentPage(index + 1)}
+                                            >
+                                                {index + 1}
+                                            </button>
+                                        </li>
+                                    ))}
+                                    <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                                        <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                            ›
+                                        </button>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
                     </>
                 )}
 

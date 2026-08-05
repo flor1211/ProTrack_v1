@@ -57,6 +57,11 @@ import { Routes, Route } from 'react-router-dom';
 import RoleGuard from '../components/auth/RoleGuard';
 
 import Dashboard from '../pages/tenantadmin/Dashboard';
+import Users from '../pages/tenantadmin/Users';
+import AuditLogs from '../pages/tenantadmin/AuditLogs';
+import Notifications from '../pages/tenantadmin/Notifications';
+import Profile from '../pages/tenantadmin/Profile';
+import Settings from '../pages/tenantadmin/Settings';
 import FiscalYearList from '../pages/tenantadmin/planning/FiscalYearList';
 import FiscalYearDetails from '../pages/tenantadmin/planning/FiscalYearDetails';
 
@@ -85,6 +90,78 @@ const TenantAdminRoutes = () => {
                         allowedRoles={["TENANT_ADMIN"]}
                     >
                         <Dashboard />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="users"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Users />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="auditlogs"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <AuditLogs />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Notifications />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="profile"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Profile />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="settings"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Settings />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="settings/:section?"
+                element={
+                    <RoleGuard
+                        allowedRoles={["TENANT_ADMIN"]}
+                    >
+                        <Settings />
 
                     </RoleGuard>
                 }
