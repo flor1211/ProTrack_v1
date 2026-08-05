@@ -22,7 +22,7 @@ const TenantAdminTopbar = ({ onToggleSidebar }) => {
 
     const confirmLogout = () => {
         localStorage.clear();
-        navigate("/tenantadmin/login", { replace: true });
+        navigate("/login", { replace: true });
     };
 
     return (

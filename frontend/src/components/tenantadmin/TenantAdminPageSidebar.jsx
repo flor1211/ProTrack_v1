@@ -16,6 +16,7 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menuItems = [
+
         { name: "Dashboard", path: "/tenant/dashboard", icon: <HouseDoor size={17} /> },
         { name: "User Management", path: "/tenant/users", icon: <PeopleFill size={17} /> },
         {
@@ -37,7 +38,6 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
         { name: "Notifications", path: "/tenant/notifications", icon: <Bell size={17} /> },
         { name: "My Profile", path: "/tenant/profile", icon: <PersonCircle size={17} /> },
         { name: "Settings", path: "/tenant/settings", icon: <Gear size={17} /> },
-
     ];
 
     const confirmLogout = () => {

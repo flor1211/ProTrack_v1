@@ -46,6 +46,11 @@ const InstitutionalRoutes = () => {
             />
 
             <Route
+                path="tenantadmin/*"
+                element={<TenantAdminRoutes />}
+            />
+
+            <Route
                 path="head/*"
                 element={<ProcurementHead />}
             />
