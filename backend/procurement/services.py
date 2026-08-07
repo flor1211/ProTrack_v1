@@ -14,7 +14,6 @@ from planning.models import APP
 
 from .serializers import CreatePRItemSerializer
 from auditlogs.utils import create_audit_log
-from compliance.analysis_service import analyze_purchase_request_item
 
 
 # Generate PR Number (PR-YYYY-00001)
@@ -60,7 +59,7 @@ def create_pr(user, app_id, purpose):
 
     return pr
 
-def add_pr_item(pr, data, user):
+def add_pr_item(pr, data):
 
     serializer = CreatePRItemSerializer(
         data=data,
@@ -95,16 +94,16 @@ def submit_pr(pr, user):
 
     if pr.total_amount <= 0:
         raise ValueError("PR total amount must be greater than zero.")
+   
+    for item in pr.items.selected_related("ppmp_item"):
 
-    for item in pr.items.all():
+        if not item.ppmp_item:
+            raise ValueError(f'Item "{item.item_name}" is not linked to a PPMP Item')
 
         if not ItemCategorization.objects.filter(
-            purchase_request_item=item
+            ppmp_item = item.ppmp_item
         ).exists():
-
-            raise ValueError(
-                f'Item "{item.item_name}" has not been categorized.'
-            )
+            raise ValueError(f'PPMP Item "{item.item_name}" has not been analyzed by AI')
 
     pr.status = "SUBMITTED"
     pr.submitted_at = timezone.now()

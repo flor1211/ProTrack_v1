@@ -3,13 +3,16 @@ from django.urls import path
 from .views import (
     classify_purchase_request,
     classification_history,
-    categorize_pr_items,
+    # categorize_pr_items,
 
     item_categorization_history,
     compliance_dashboard,
 
     # AI
     test_gemini_categorization,
+
+    analyze_ppmp_item,
+    ppmp_item_analysis, # get only
 
     recommend_method,
     compliance_report,
@@ -26,7 +29,11 @@ from .views import (
 urlpatterns = [
     path('classify-pr/<uuid:pr_id>/', classify_purchase_request),
     path('classifications/<uuid:pr_id>/', classification_history),
-    path('categorize-item/<uuid:item_id>/', categorize_pr_items),
+    # path('categorize-item/<uuid:item_id>/', categorize_pr_items),
+
+    path('ppmp-item/<uuid:item_id>/analyze/', analyze_ppmp_item),
+    path('ppmp-item/<uuid:item_id>/analysis/', ppmp_item_analysis),
+
     path('item-history/<uuid:item_id>/', item_categorization_history),
     path('dashboard/', compliance_dashboard),
 

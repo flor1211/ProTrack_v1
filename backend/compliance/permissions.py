@@ -29,6 +29,15 @@ class CanManagePR(BasePermission):
             ]
         )
 
+    
+class IsDepartmentHead(BasePermission):
+
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role == 'DEPARTMENT_HEAD'
+        )
+
 
 class IsSupplier(BasePermission):
 

@@ -21,11 +21,11 @@ from auditlogs.utils import (
     create_audit_log
 )
 
-def analyze_purchase_request_item(item, user, force=False):
+def analyze_item_categorization(item, user, force=False):
 
     existing = (
         ItemCategorization.objects
-        .filter(purchase_request_item = item)
+        .filter(ppmp_item = item)
         .order_by('-analyzed_at')
         .first()                                
     )
@@ -69,7 +69,7 @@ def analyze_purchase_request_item(item, user, force=False):
 
     categorization = (
         ItemCategorization.objects.create(
-            purchase_request_item = item,
+            ppmp_item = item,
             suggested_procurement_category = procurement_category,
             suggested_budget_object = budget_object,
             suggested_item_category = item_category,
@@ -95,3 +95,5 @@ def analyze_purchase_request_item(item, user, force=False):
     )
 
     return categorization
+
+

@@ -131,6 +131,18 @@ export const deletePPMPItem = (itemId) => {
     );
 };
 
+export const analyzePPMPItem = (itemId) => {
+    return api.post(
+        `/compliance/ppmp-item/${itemId}/analyze/`
+    );
+};
+
+export const getPPMPItemAnalysis = (itemId) => {
+    return api.get(
+        `compliance/ppmp-item/${itemId}/analysis/`
+    );
+}
+
 
 // PROCUREMENT STAFF
 

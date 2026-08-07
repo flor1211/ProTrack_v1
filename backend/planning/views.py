@@ -20,6 +20,8 @@ from .models import (
     APP
 ) 
 
+from compliance.models import ItemCategorization
+
 from .serializers import (
     FiscalYearSerializer,
     FiscalYearDetailsSerializer,
@@ -722,7 +724,7 @@ def delete_ppmp_item(request, item_id):
     })
 
 # from procurement.services import categorize_purchase_request_item
-from compliance.analysis_service import analyze_purchase_request_item
+from compliance.analysis_service import analyze_item_categorization
 
 @api_view(['PATCH'])
 @permission_classes([IsDepartmentHead])
@@ -752,9 +754,29 @@ def submit_ppmp(request, ppmp_id):
             {'error': 'PPMP must contain at least one item'}, status = 400
         )
     
-    # Categorize Item - di na test
+    # Categorize Item - di na test (gagawa na lang ng button)
     # analyze_purchase_request_item(ppmp.items, request.user)
 
+    unanalyzed_items = []
+
+    for item in ppmp.items.all():
+
+        if not ItemCategorization.objects.filter(
+            ppmp_item = item
+        ).exists():
+
+            unanalyzed_items.append(item.item_name)
+
+    if unanalyzed_items:
+
+        return Response(
+            {
+                "success": False,
+                "message": "All PPMP items must be analyzed by AI before submission.",
+                "unanalyzed_items": unanalyzed_items
+            }, status = 400
+        )
+            
 
     ppmp.status = 'SUBMITTED'
     ppmp.submitted_at = timezone.now()

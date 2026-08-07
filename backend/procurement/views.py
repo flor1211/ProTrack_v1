@@ -38,7 +38,7 @@ from .permissions import (
     CanManagePR
 )
 from compliance.analysis_service import (
-    analyze_purchase_request_item
+    analyze_item_categorization
 )
 
 from compliance.models import ItemCategorization

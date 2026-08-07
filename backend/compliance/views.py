@@ -26,11 +26,14 @@ from .models import (
     ItemCategorization
 )
 
+from planning.models import PPMPItem
+
 from .permissions import (
     IsProcurementStaff,
     IsProcurementHead,
     CanManagePR,
-    IsSupplier
+    IsSupplier,
+    IsDepartmentHead
 )
 
 from .serializers import (
@@ -52,7 +55,7 @@ from .gemini_service import (
 )
 
 from .analysis_service import (
-    analyze_purchase_request_item
+    analyze_item_categorization
 )
 
 from .method_service import (
@@ -214,48 +217,154 @@ def classification_history(request, pr_id):
         'data': serializer.data
     })
 
-@api_view(['POST'])
-@permission_classes([IsProcurementStaff])
-def categorize_pr_items(request, item_id):
+# LEGACY code
+# @api_view(['POST'])
+# @permission_classes([IsProcurementStaff])
+# def categorize_pr_items(request, item_id):
+
+#     try:
+#         item = PurchaseRequestItem.objects.get(
+#             id = item_id
+#         )
+
+#     except PurchaseRequestItem.DoesNotExist:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Item not found'
+#             }, status = 404
+#         )
+    
+#     try:
+#         categorization = (
+#             analyze_purchase_request_item(item, request.user, force=True)
+#         )
+
+#         return Response({
+#             'success': True,
+#             'categorization_id': str(categorization.id),
+#             'item': item.item_name,
+#             'procurement_category': categorization.suggested_procurement_category.name,
+#             'item_category': categorization.suggested_item_category.name,
+#             'budget_object': (categorization.suggested_budget_object.name if categorization.suggested_budget_object else None),
+#             'confidence': categorization.confidence_score,
+#             'compliance_status': categorization.compliance_status,
+#             'reasoning': categorization.ai_reasoning
+#         })
+    
+#     except Exception as e:
+        
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': str(e)
+#             }, status = 500
+#         )
+
+@api_view(["POST"])
+@permission_classes([IsDepartmentHead])
+def analyze_ppmp_item(request, item_id):
 
     try:
-        item = PurchaseRequestItem.objects.get(
-            id = item_id
+        item = PPMPItem.objects.get(
+            id = item_id,
+            ppmp__created_by = request.user
         )
 
-    except PurchaseRequestItem.DoesNotExist:
+    except PPMPItem.DoesNotExist:
         return Response(
             {
-                'success': False,
-                'message': 'Item not found'
+                "success": False,
+                "message": "PPMP Item not found"
             }, status = 404
         )
-    
+
     try:
-        categorization = (
-            analyze_purchase_request_item(item, request.user, force=True)
+        categorization = analyze_item_categorization(
+            item = item,
+            user = request.user,
+            force = True
         )
 
-        return Response({
-            'success': True,
-            'categorization_id': str(categorization.id),
-            'item': item.item_name,
-            'procurement_category': categorization.suggested_procurement_category.name,
-            'item_category': categorization.suggested_item_category.name,
-            'budget_object': (categorization.suggested_budget_object.name if categorization.suggested_budget_object else None),
-            'confidence': categorization.confidence_score,
-            'compliance_status': categorization.compliance_status,
-            'reasoning': categorization.ai_reasoning
-        })
-    
-    except Exception as e:
-        
         return Response(
             {
-                'success': False,
-                'message': str(e)
+                "success": True,
+                "message": "Item analyzed successfully.",
+                "data": {
+                    "analyzed": True,
+                    "procurement_category": categorization.suggested_procurement_category.name,
+                    "item_category": categorization.suggested_item_category.name,
+                    "budget_object": (
+                        categorization.suggested_budget_object.name
+                        if categorization.suggested_budget_object else None
+                    ),
+                    "confidence": categorization.confidence_score,
+                    "compliance_status": categorization.compliance_status,
+                    "reasoning": categorization.ai_reasoning,
+                    "analyzed_at": categorization.analyzed_at
+                }
+  
+            }
+        )
+
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e)
             }, status = 500
         )
+
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def ppmp_item_analysis(request, item_id):
+    try:
+        item = PPMPItem.objects.get(
+            id = item_id,
+            ppmp__created_by = request.user
+        )
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP Item not found"
+            }, status = 404
+        )
+
+    categorization = (
+        ItemCategorization.objects
+        .filter(ppmp_item = item)
+        .order_by("-analyzed_at")
+        .first()
+    )
+
+    if not categorization:
+        return Response({
+            "success": True,
+            "data": {
+                "analyzed": False
+            }
+        })
+
+    return Response({
+        "success": True,
+        "data":  {
+            "analyzed": True,
+            "procurement_category": categorization.suggested_procurement_category.name,
+            "item_category": categorization.suggested_item_category.name,
+            "budget_object":
+                (
+                    categorization.suggested_budget_object.name
+                    if categorization.suggested_budget_object
+                    else None
+                ),
+            "confidence": categorization.confidence_score,
+            "compliance_status": categorization.compliance_status,
+            "reasoning": categorization.ai_reasoning,
+            "analyzed_at": categorization.analyzed_at
+        }
+    })
 
 @api_view(['GET'])
 @permission_classes([IsProcurementStaff])
@@ -263,10 +372,9 @@ def item_categorization_history(request, item_id):
 
     try:
 
-        item = PurchaseRequestItem.objects.get(id = item_id)
+        item = PPMPItem.objects.get(id = item_id)
     
-    except PurchaseRequestItem.DoesNotExist:
-
+    except PPMPItem.DoesNotExist:
         return Response(
             {
                 'success': False,
@@ -276,7 +384,7 @@ def item_categorization_history(request, item_id):
     
     categorizations = (
         ItemCategorization.objects
-        .filter(purchase_request_item = item)
+        .filter(ppmp_item = item)
         .order_by('-analyzed_at')
     )
 
@@ -452,10 +560,26 @@ def compliance_report(request, pr_id):
             }, status = 404
         )
     
+    pr_item = (
+        pr.items
+        .select_related("ppmp_item")
+        .first()
+    )
+
+    if not pr_item or not pr_item.ppmp_item:
+
+        return Response(
+            {
+                "success": False,
+                "message": "No PPMP item not found"
+            }, status = 400
+        )
+
     categorization = (
-        ItemCategorization.objects
-        .filter(purchase_request_item__purchase_request = pr)
-        .order_by('-analyzed_at')
+        ItemCategorization.objects.filter(
+            ppmp_item = pr_item.ppmp_item
+        )
+        .order_by("-analyzed_at")
         .first()
     )
 
@@ -530,64 +654,64 @@ def pr_compliance_assessment(request, pr_id):
                 'message': 'Purchase Request not found'
             }, status = 404
         )
-    
-    pr_items = pr.items.all()
-    latest_categorizations = []
+
+    pr_items = pr.items.select_related("ppmp_item")
+
+    categorizations = []
+    items = []
+    overall_risk = "LOW"
+
     for item in pr_items:
-        latest = (
+        if not item.ppmp_item:
+            continue
+
+        categorization = (
             ItemCategorization.objects.filter(
-                purchase_request_item = item
+                ppmp_item = item.ppmp_item
             )
-            .order_by('-analyzed_at')
+            .order_by("-analyzed_at")
             .first()
         )
 
-        if latest:
-            latest_categorizations.append(latest)
+        if not categorization:
+            continue
 
-    categorizations = latest_categorizations
-    overall_risk = 'LOW'
-    items = []
+        categorizations.append(categorization)
 
-    for c in categorizations:
         items.append(
             {
-                'item': c.purchase_request_item.item_name,
-                'quantity': c.purchase_request_item.quantity,
-                'unit': c.purchase_request_item.unit,
-                'unit_cost': c.purchase_request_item.unit_cost,
-                'line_total': (
-                    c.purchase_request_item.quantity *
-                    c.purchase_request_item.unit_cost
+                'item': item.item_name,
+                'quantity': item.quantity,
+                'unit': item.unit,
+                'unit_cost': item.unit_cost,
+                'line_total': item.quantity * item.unit_cost,
+                'procurement_category': categorization.suggested_procurement_category.name,
+                "item_category": categorization.suggested_item_category.name,
+                "budget_object": (
+                    categorization.suggested_budget_object.name
+                    if categorization.suggested_budget_object else None
                 ),
-                'procurement_category': c.suggested_procurement_category.name,
-                'item_category': c.suggested_item_category.name,
-                'budget_object': (
-                    c.suggested_budget_object.name
-                    if c.suggested_budget_object
-                    else None
-                ),
-                'confidence': c.confidence_score,
-                'compliance_status': c.compliance_status,
-                'reasoning': c.ai_reasoning,
-                'notes': c.compliance_notes           
+                "confidence": categorization.confidence_score,
+                "compliance_status": categorization.compliance_status,
+                "reasoning": categorization.ai_reasoning,
+                "notes": categorization.compliance_notes   
             }
         )
     
-        if c.confidence_score < 70:
-            overall_risk = 'HIGH'
-            break
+        if categorization.confidence_score < 70:
+            overall_risk = "HIGH"
 
-        elif c.confidence_score < 85:
-            overall_risk = 'MEDIUM'
+        elif (
+            categorization.confidence_score < 85
+            and overall_risk != "HIGH"
+        ):
+            overall_risk = "MEDIUM"
 
-    first_categorization = categorizations[0] if categorizations else None
-
-    if not first_categorization:
+    if not categorizations:
         return Response(
             {
                 'success': False,
-                'message': 'No item categorizations found'
+                'message': 'No AI item categorizations found'
             }, status = 400
         )
 
@@ -613,7 +737,7 @@ def pr_compliance_assessment(request, pr_id):
 
         if c.confidence_score < 85:
             findings.append({
-                'item': c.purchase_request_item.item_name,
+                'item': c.ppmp_item.item_name,
                 'issue': (
                     f'AI confidence is low '
                     f'({c.confidence_score}%). '
@@ -649,8 +773,7 @@ def pr_compliance_assessment(request, pr_id):
         action = 'BAC_DECISION_SUPPORT_VIEWED',
         record_id = pr.id,
         description = (
-            f'BAC recommendation '
-            f'generated for '
+            f'BAC recommendation generated for '
             f'{pr.pr_number}: '
             f'{bac_recommendation["recommendation"]}'
         )

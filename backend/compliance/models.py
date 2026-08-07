@@ -107,10 +107,12 @@ class ItemCategorization(models.Model):
         editable = False
     )
 
-    purchase_request_item = models.ForeignKey(
-        'procurement.PurchaseRequestItem',
-        on_delete = models.CASCADE,
-        related_name = 'categorizations'
+    ppmp_item = models.ForeignKey(
+        "planning.PPMPItem",
+        on_delete=models.CASCADE,
+        related_name="categorizations",
+        null = True, # to be removed on prod
+        blank = True # to be removed on prod
     )
 
     suggested_procurement_category = models.ForeignKey(
@@ -166,7 +168,7 @@ class ItemCategorization(models.Model):
     def __str__(self):
 
         return (
-            f"{self.purchase_request_item.item_name}"
+            f"{self.ppmp_item.item_name}"
             f" - "
             f"{self.suggested_item_category}"
         )

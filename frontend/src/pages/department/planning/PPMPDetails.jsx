@@ -6,6 +6,8 @@ import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
 import SubmitPPMPModal from "../../../components/department/modals/SubmitPPMPModal";
 
+import AIItemCategorizationModal from "../../../components/planning/modals/AIItemCategorizationModal";
+
 import {
     getPPMPDetails,
     deletePPMPItem
@@ -30,6 +32,8 @@ const PPMPDetails = () => {
     const [showItemModal, setShowItemModal] = useState(false);
     const [showSubmitModal, setShowSubmitModal] = useState(false);
 
+    const [showAIModal, setShowAIModal] = useState(false);
+
     const [selectedItem, setSelectedItem] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -42,41 +46,44 @@ const PPMPDetails = () => {
     const loadPPMP = async () => {
 
         try {
-
             const response = await getPPMPDetails(id);
+            const updatedPPMP = response.data.data;
+            setPPMP(updatedPPMP);
 
-            setPPMP(response.data.data);
+            if (selectedItem) {
+                const updatedItem = updatedPPMP.items.find(
+                    i => i.id === selectedItem.id
+                );
 
+                if (updatedItem) {
+                    setSelectedItem(updatedItem);
+                }
+            }
+            return updatedPPMP;
         } catch (err) {
-
             console.error(err);
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
 
     const handleEdit = (item) => {
-
         setSelectedItem(item);
-
         setShowItemModal(true);
-
     };
 
     const handleAdd = () => {
-
         setSelectedItem(null);
-
         setShowItemModal(true);
+    };
 
+    const handleAIReview = (item) => {
+        setSelectedItem(item);
+        setShowAIModal(true);
     };
 
     const handleDelete = async (itemId) => {
-
         const confirmed = window.confirm(
             "Are you sure you want to delete this item?"
         );
@@ -84,21 +91,16 @@ const PPMPDetails = () => {
         if (!confirmed) return;
 
         try {
-
             await deletePPMPItem(itemId);
-
             // Reload PPMP details
             loadPPMP();
 
         } catch (err) {
-
             console.error(err);
-
             alert(
                 err.response?.data?.message ??
                 "Unable to delete item."
             );
-
         }
 
     };
@@ -125,6 +127,16 @@ const PPMPDetails = () => {
     }
 
     const badge = statusStyles[ppmp.status] || statusStyles.DRAFT;
+
+    const analyzedItems = ppmp.items.filter(
+        item => item.ai_analysis.analyzed
+    ).length;
+
+    const totalItems = ppmp.items.length;
+
+    const analysisProgress = totalItems
+        ? Math.round((analyzedItems / totalItems) * 100)
+        : 0;
 
     const pageCount = Math.max(1, Math.ceil(ppmp.items.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
@@ -154,7 +166,7 @@ const PPMPDetails = () => {
                     }}
                 >
                     <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                 </button>
 
@@ -276,6 +288,36 @@ const PPMPDetails = () => {
 
                         </div>
 
+                        <div className="col-md-3 mt-3">
+
+                            <div
+                                className="text-uppercase small fw-bold mb-1"
+                            >
+
+                                AI Progress
+
+                            </div>
+
+                            <div className="progress mb-2">
+
+                                <div
+                                    className="progress-bar"
+                                    style={{
+                                        width: `${analysisProgress}%`,
+                                        backgroundColor: "#8B0000"
+                                    }}
+                                />
+
+                            </div>
+
+                            <small className="text-muted">
+
+                                {analyzedItems} / {totalItems} analyzed
+
+                            </small>
+
+                        </div>
+
                     </div>
 
                 </div>
@@ -320,37 +362,24 @@ const PPMPDetails = () => {
                         <thead>
 
                             <tr style={{ backgroundColor: "#8B0000" }}>
-
                                 <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", width: "15%" }}>Item</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", width: "60%" }}>Description</th>
-
+                                <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "12%" }}> AI Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", width: "40%" }}>Description</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Qty</th>
-
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Unit</th>
-
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%", whiteSpace: "nowrap" }}>Unit Cost</th>
-
                                 <th className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Total</th>
-
-                                {
-
-                                    ppmp.status === "DRAFT" && (
-
-                                        <th
-                                            width="170"
-                                            className="text-uppercase small fw-semibold py-3 text-end pe-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-
-                                            Action
-
-                                        </th>
-
-                                    )
-
-                                }
-
+                                {/* {
+                                    ppmp.status === "DRAFT" && ( */}
+                                <th
+                                    width="200"
+                                    className="text-uppercase small fw-semibold py-3 pe-3 text-white"
+                                    style={{ backgroundColor: "#8B0000" }}
+                                >
+                                    Action
+                                </th>
+                                {/* )
+                                } */}
                             </tr>
 
                         </thead>
@@ -358,115 +387,142 @@ const PPMPDetails = () => {
                         <tbody>
 
                             {
-
                                 visibleItems.length === 0 ?
-
                                     (
-
                                         <tr>
-
                                             <td
                                                 colSpan="7"
                                                 className="text-center py-4 text-muted"
                                             >
-
                                                 No items added.
-
                                             </td>
-
                                         </tr>
-
                                     )
-
                                     :
-
                                     visibleItems.map(item => (
 
                                         <tr key={item.id}>
 
                                             <td className="ps-3 fw-semibold">
-
                                                 {item.item_name}
-
-                                            </td>
-
-                                            <td>
-
-                                                {item.description}
-
                                             </td>
 
                                             <td className="text-center">
+                                                {
+                                                    !item.ai_analysis.analyzed ? (
 
+                                                        <span
+                                                            className="badge"
+                                                            style={{
+                                                                background: "#FFF3CD",
+                                                                color: "#8A6D00",
+                                                            }}
+                                                        >
+                                                            Pending
+                                                        </span>
+
+                                                    ) : item.ai_analysis.status === "COMPLIANT" ? (
+
+                                                        <span
+                                                            className="badge"
+                                                            style={{
+                                                                background: "#E6F4EA",
+                                                                color: "#1E7E34",
+                                                            }}
+                                                        >
+                                                            Compliant
+                                                        </span>
+
+                                                    ) : (
+
+                                                        <span
+                                                            className="badge"
+                                                            style={{
+                                                                background: "#FBE7E7",
+                                                                color: "#8B0000",
+                                                            }}
+                                                        >
+                                                            Needs Review
+                                                        </span>
+
+                                                    )
+
+                                                }
+
+                                            </td>
+
+                                            <td> {item.description} </td>
+
+                                            <td className="text-center">
                                                 {item.quantity}
-
                                             </td>
 
                                             <td className="text-center">
-
                                                 {item.unit}
-
                                             </td>
 
                                             <td className="text-center">
-
                                                 ₱{Number(item.estimated_cost).toLocaleString()}
-
                                             </td>
 
                                             <td className="fw-bold text-center pe-3">
-
                                                 ₱{Number(item.line_total).toLocaleString()}
-
                                             </td>
 
-                                            {
+                                            <td className="text-end" style={{ paddingRight: "0.75rem" }}>
+                                                <button
+                                                    className="btn btn-sm me-2"
+                                                    onClick={() => handleAIReview(item)}
+                                                    style={{
+                                                        backgroundColor: "#EEF2FF",
+                                                        color: "#4338CA",
+                                                        border: "1px solid #C7D2FE",
+                                                        borderRadius: "6px",
+                                                        padding: "0.35rem 0.7rem",
+                                                        fontSize: "0.8rem",
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
+                                                    🤖 AI Report
+                                                </button>
+                                                {
+                                                    ppmp.status === "DRAFT" && (
+                                                        <>
+                                                            <button
+                                                                className="btn btn-sm me-2"
+                                                                onClick={() => handleEdit(item)}
+                                                                style={{
+                                                                    border: "1px solid #8B0000",
+                                                                    color: "#8B0000",
+                                                                    backgroundColor: "#fff",
+                                                                    borderRadius: "6px",
+                                                                    padding: "0.35rem 0.7rem",
+                                                                    fontSize: "0.8rem",
+                                                                    fontWeight: 600,
+                                                                }}
+                                                            >
+                                                                Edit
+                                                            </button>
 
-                                                ppmp.status === "DRAFT" && (
-
-                                                    <td className="text-end" style={{ paddingRight: "0.75rem" }}>
-
-                                                        <button
-                                                            className="btn btn-sm me-2"
-                                                            onClick={() => handleEdit(item)}
-                                                            style={{
-                                                                border: "1px solid #8B0000",
-                                                                color: "#8B0000",
-                                                                backgroundColor: "#fff",
-                                                                borderRadius: "6px",
-                                                                padding: "0.35rem 0.7rem",
-                                                                fontSize: "0.8rem",
-                                                                fontWeight: 600,
-                                                            }}
-                                                        >
-
-                                                            Edit
-
-                                                        </button>
-
-                                                        <button
-                                                            className="btn btn-sm"
-                                                            onClick={() => handleDelete(item.id)}
-                                                            style={{
-                                                                border: "1px solid #B00020",
-                                                                color: "#B00020",
-                                                                backgroundColor: "#fff",
-                                                                borderRadius: "6px",
-                                                                padding: "0.35rem 0.7rem",
-                                                                fontSize: "0.8rem",
-                                                                fontWeight: 600,
-                                                            }}
-                                                        >
-
-                                                            Delete
-
-                                                        </button>
-
-                                                    </td>
-
-                                                )
-
-                                            }
+                                                            <button
+                                                                className="btn btn-sm"
+                                                                onClick={() => handleDelete(item.id)}
+                                                                style={{
+                                                                    border: "1px solid #B00020",
+                                                                    color: "#B00020",
+                                                                    backgroundColor: "#fff",
+                                                                    borderRadius: "6px",
+                                                                    padding: "0.35rem 0.7rem",
+                                                                    fontSize: "0.8rem",
+                                                                    fontWeight: 600,
+                                                                }}
+                                                            >
+                                                                Delete
+                                                            </button>
+                                                        </>
+                                                    )
+                                                }
+                                            </td>
 
                                         </tr>
 
@@ -543,6 +599,13 @@ const PPMPDetails = () => {
                 ppmpId={ppmp.id}
                 item={selectedItem}
                 onClose={() => setShowItemModal(false)}
+                onSuccess={loadPPMP}
+            />
+
+            <AIItemCategorizationModal
+                show={showAIModal}
+                item={selectedItem}
+                onClose={() => setShowAIModal(false)}
                 onSuccess={loadPPMP}
             />
 
