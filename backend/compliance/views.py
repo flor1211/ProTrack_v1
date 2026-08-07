@@ -41,9 +41,9 @@ from .serializers import (
 from .services import (
     detect_procurement_category,
     categorize_item,
-
-    validate_categorization
 )
+
+from .validation_service import validate_categorization, determine_compliance_status
 
 # AI
 
@@ -51,12 +51,12 @@ from .gemini_service import (
     categorize_item_with_ai,
 )
 
-from .categorization_service import (
-    categorize_purchase_request_item
+from .analysis_service import (
+    analyze_purchase_request_item
 )
 
 from .method_service import (
-    recommend_procurement_method
+    recommend_purchase_request_method # di sya AI
 )
 
 from .bac_service import (
@@ -69,7 +69,7 @@ from auditlogs.utils import (
 
 # Chatbot
 
-from .services import build_rfq_context
+from .context_service import build_rfq_context
 from .procurement_chat_service import chat_with_procurement_ai
 from rfq.models import RFQ, RFQSupplier
 
@@ -89,14 +89,12 @@ from .serializers import (
 def classify_purchase_request(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             tenant = request.user.tenant
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -112,45 +110,53 @@ def classify_purchase_request(request, pr_id):
         else ''
     )
 
-    category, budget_object, confidence = (
+    category_name, budget_object, confidence = (
         detect_procurement_category(description)
     )
 
-    rule = ProcurementRule.objects.filter(
-        category = category,
-        minimum_amount__lte = amount,
-        maximum_amount__gte = amount,
-        active = True
-    ).first()
+    try:
+        procurement_category = ProcurementCategory.objects.get(
+            name=category_name
+        )
 
-    if not rule:
-
+    except ProcurementCategory.DoesNotExist:
         return Response(
             {
-                'success': False,
-                'message': 'No procurement rule found'
+                "success": False,
+                "message": (
+                    f'Procurement category "{category_name}" not found.'
+                )
+            }, status=400
+        )
+
+    recommendation = recommend_purchase_request_method(pr)
+
+    if not recommendation["success"]:
+        return Response(
+            {
+                "success": False,
+                "message": recommendation["reason"]
             }, status = 400
         )
-    
+
     classification = (
         BudgetClassification.objects.create(
-
             purchase_request = pr,
-            suggested_category = category,
+            suggested_category = procurement_category.name,
+            suggested_procurement_method = recommendation["recommendation"],
             suggested_budget_object = budget_object,
             compliance_status = 'COMPLIANT',
             risk_level = 'LOW',
             confidence_score = confidence,
             ai_reasoning = (
 
-                f'Classified as {category} '
+                f'Classified as {procurement_category.name} '
                 f'with budget object '
                 f'{budget_object}. '
                 f'Recommended procurement '
                 f'method is '
-                f'{rule.procurement_method}.'
+                f'{recommendation["recommended_method"]}.'
             ),
-
             analyzed_by = request.user
         )
     )
@@ -213,13 +219,11 @@ def classification_history(request, pr_id):
 def categorize_pr_items(request, item_id):
 
     try:
-
         item = PurchaseRequestItem.objects.get(
             id = item_id
         )
 
     except PurchaseRequestItem.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -228,9 +232,8 @@ def categorize_pr_items(request, item_id):
         )
     
     try:
-
         categorization = (
-            categorize_purchase_request_item(item, request.user, force=True)
+            analyze_purchase_request_item(item, request.user, force=True)
         )
 
         return Response({
@@ -404,7 +407,6 @@ def recommend_method(request, pr_id):
         pr = PurchaseRequest.objects.get(id = pr_id)
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -412,37 +414,24 @@ def recommend_method(request, pr_id):
             }, status = 404
         )
     
-    categorization = (
-        ItemCategorization.objects.filter(
-            purchase_request_item__purchase_request = pr
-        )
-        .order_by('-analyzed_at')
-        .first()
-    )
+    recommendation = recommend_purchase_request_method(pr)
 
-    if not categorization:
-
+    if not recommendation["success"]:
         return Response(
             {
-                'success': False,
-                'message': 'No categorization found'
-            }, status = 400
+                "success": False,
+                "message": recommendation["reason"]
+            },
+            status=400
         )
-    
-    recommendation = (
-        recommend_procurement_method(
-            categorization.suggested_procurement_category,
-            pr.total_amount
-        )
-    )
 
     return Response(
         {
             'success': True,
             'purchase_request': pr.pr_number,
             'amount': pr.total_amount,
-            'procurement_category': categorization.suggested_procurement_category.name,
-            'recommended_method': recommendation['method'],
+            'procurement_category': recommendation["procurement_category"],
+            'recommended_method': recommendation["recommended_method"],
             'reason': recommendation['reason']
         }
     )
@@ -453,11 +442,9 @@ def recommend_method(request, pr_id):
 def compliance_report(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(id = pr_id)
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -473,7 +460,6 @@ def compliance_report(request, pr_id):
     )
 
     if not categorization:
-
         return Response(
             {
                 'success': False,
@@ -481,13 +467,15 @@ def compliance_report(request, pr_id):
             }, status = 400
         )
 
-    recommendation = (
-        recommend_procurement_method(
-            categorization
-            .suggested_procurement_category,
-            pr.total_amount
+    recommendation = recommend_purchase_request_method(pr)
+
+    if not recommendation["success"]:
+        return Response(
+            {
+                "success": False,
+                "message": recommendation["reason"]
+            }, status=400
         )
-    )
 
     findings = []
 
@@ -512,12 +500,12 @@ def compliance_report(request, pr_id):
             'success': True,
             'purchase_request': pr.pr_number,
             'total_amount': pr.total_amount,
-            'procurement_category': categorization.suggested_procurement_category.name,
+            'procurement_category': recommendation["procurement_category"],
             'budget_object': (
                 categorization.suggested_budget_object.name
                 if categorization.suggested_budget_object else None
             ),
-            'recommended_method': recommendation['method'],
+            'recommended_method': recommendation["recommended_method"],
             'compliance_status': categorization.compliance_status,
             'confidence_score': categorization.confidence_score,
             'reasoning': categorization.ai_reasoning,
@@ -533,11 +521,9 @@ def compliance_report(request, pr_id):
 def pr_compliance_assessment(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(id = pr_id)
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -546,11 +532,8 @@ def pr_compliance_assessment(request, pr_id):
         )
     
     pr_items = pr.items.all()
-
     latest_categorizations = []
-
     for item in pr_items:
-
         latest = (
             ItemCategorization.objects.filter(
                 purchase_request_item = item
@@ -563,13 +546,10 @@ def pr_compliance_assessment(request, pr_id):
             latest_categorizations.append(latest)
 
     categorizations = latest_categorizations
-
     overall_risk = 'LOW'
-
     items = []
 
     for c in categorizations:
-
         items.append(
             {
                 'item': c.purchase_request_item.item_name,
@@ -604,34 +584,34 @@ def pr_compliance_assessment(request, pr_id):
     first_categorization = categorizations[0] if categorizations else None
 
     if not first_categorization:
-
         return Response(
             {
                 'success': False,
                 'message': 'No item categorizations found'
             }, status = 400
         )
-    
-    recommendation = (
-        recommend_procurement_method(
-            first_categorization.suggested_procurement_category,
-            pr.total_amount
+
+    recommendation = recommend_purchase_request_method(pr)
+
+    if not recommendation["success"]:
+        return Response(
+            {
+                "success": False,
+                "message": recommendation["reason"]
+            }, status=400
         )
-    )
 
     findings = []
 
     for c in categorizations:
 
         if c.compliance_status != 'COMPLIANT':
-
             findings.append({
                 'item': c.purchase_request_item.item_name,
                 'issue': c.compliance_notes
             })
 
         if c.confidence_score < 85:
-
             findings.append({
                 'item': c.purchase_request_item.item_name,
                 'issue': (
@@ -685,7 +665,7 @@ def pr_compliance_assessment(request, pr_id):
                 'non_compliant_items': non_compliant_items,
                 'average_confidence': average_confidence,
                 'overall_risk': overall_risk,
-                'recommended_method': recommendation['method'],
+                'recommended_method': recommendation["recommended_method"],
                 'bac_recommendation': bac_recommendation['recommendation']
             },
             'purchase_request': {
@@ -702,7 +682,7 @@ def pr_compliance_assessment(request, pr_id):
                 'approved_at': pr.approved_at
             },
             'items': items,
-            'recommended_method': recommendation['method'],
+            'recommended_method': recommendation["recommended_method"],
             'overall_risk': overall_risk,
             'bac_recommendation': {
                 'recommendation': bac_recommendation['recommendation'],
@@ -721,7 +701,6 @@ def pr_compliance_assessment(request, pr_id):
             },
         }
     )
-
 
 # Chatbot
 

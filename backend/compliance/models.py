@@ -306,11 +306,11 @@ class ItemKeyword(models.Model):
             f" - "
             f"{self.item_category.name}"
         )
-    
+
 
 # AI Model
-
 class ProcurementKnowledgeBase(models.Model):
+
 
     KNOWLEDGE_TYPES = [
         ('CATEGORY', 'Category'),

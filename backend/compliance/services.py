@@ -1,10 +1,8 @@
 from .models import (
-    ItemKeyword,
-    ProcurementKnowledgeBase
+    ItemKeyword
 )
 
-from django.utils import timezone
-
+# okay to remove - legacy code
 def detect_procurement_category(text):
 
     text = text.lower()
@@ -60,6 +58,8 @@ def detect_procurement_category(text):
         90
     )
 
+
+# okay to remove - legacy code
 def categorize_item(item_name):
 
     item = item_name.lower()
@@ -107,125 +107,4 @@ def categorize_item(item_name):
         'reasoning':
         'No exact match found'
     }
-
-def validate_categorization(procurement_category, item_category):
-
-    if (item_category.procurement_category.id != procurement_category.id):
-
-        return {
-            'status': 'NON_COMPLIANT',
-            'message': (
-                f"{item_category.name} is not allowed "
-                f"under {procurement_category.name}"
-            )
-        }
-    
-    return {
-        'status': 'COMPLIANT',
-        'message': 'Category validated successfully'
-    }
-        
-def determine_compliance_status(confidence_score):
-
-    if confidence_score >= 90:
-
-        return {
-            'status': 'COMPLIANT',
-            'message': 'AI confidence is high.'
-        }
-
-    elif confidence_score >= 70:
-
-        return {
-            'status': 'REVIEW_REQUIRED',
-            'message': (
-                'AI confidence is moderate. '
-                'Procurement staff review recommended.'
-            )
-        }
-
-    return {
-        'status': 'MANUAL_REVIEW',
-        'message': (
-            'AI confidence is low. '
-            'Manual categorization required.'
-        )
-    }
-
-
-# AI Model
-
-def build_ngpa_context():
-
-    records = (
-        ProcurementKnowledgeBase.objects.filter(active = True)
-    )
-
-    context = ""
-
-    for record in records:
-        context += f"""
-
-        Title: {record.title}
-        Content: {record.content}
-        Reference: {record.source_reference}
-
-        ----------------
-        """
-
-    return context
-
-
-def build_rfq_context(rfq):
-    """
-    Build a human-readable RFQ context for the AI assistant.
-    """
-
-    lines = []
-
-    lines.append("CURRENT RFQ")
-    lines.append("=" * 40)
-
-    lines.append(f"RFQ Number: {rfq.rfq_number}")
-    lines.append(f"Title: {rfq.title}")
-
-    if rfq.description:
-        lines.append(f"Description: {rfq.description}")
-
-    lines.append(f"Status: {rfq.status}")
-
-    lines.append(
-        "Closing Date: " +
-        timezone.localtime(
-            rfq.closing_date
-        ).strftime("%B %d, %Y %I:%M %p")
-    )
-
-    lines.append("")
-    lines.append("PROCUREMENT ITEMS")
-    lines.append("-" * 40)
-
-    items = rfq.purchase_request.items.all()
-
-    if not items.exists():
-        lines.append("No procurement items found.")
-
-    else:
-
-        for index, item in enumerate(items, start=1):
-
-            lines.append(f"{index}. {item.item_name}")
-            lines.append(f"   Quantity: {item.quantity}")
-            lines.append(f"   Unit: {item.unit}")
-
-            if item.specification:
-                lines.append(
-                    f"   Specification: {item.specification}"
-                )
-
-            lines.append("")
-
-    lines.append("=" * 40)
-
-    return "\n".join(lines)
 

@@ -37,8 +37,8 @@ from .permissions import (
     IsBACMember,
     CanManagePR
 )
-from compliance.categorization_service import (
-    categorize_purchase_request_item
+from compliance.analysis_service import (
+    analyze_purchase_request_item
 )
 
 from compliance.models import ItemCategorization
