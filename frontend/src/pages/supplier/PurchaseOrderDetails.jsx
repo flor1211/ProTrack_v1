@@ -573,100 +573,92 @@ const PurchaseOrderDetails = () => {
                 </div>
             </div>
 
-            <div className="card shadow-sm mb-4">
+            <div className="border rounded mb-4">
 
                 <div
-                    className="card-header fw-bold"
-                    style={{
-                        backgroundColor: "#8B0000",
-                        color: "#fff",
-                    }}
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    Documents
+                    <span className="fw-bold">Documents</span>
                 </div>
 
-                <div className="card-body">
+                {purchaseOrder.documents?.length > 0 ? (
 
-                    {purchaseOrder.documents?.length > 0 ? (
+                    <table className="table mb-0">
 
-                        <div className="table-responsive">
+                        <thead>
 
-                            <table className="table table-hover align-middle">
+                            <tr>
 
-                                <thead>
+                                <th className="text-uppercase small fw-semibold ps-3" style={{ color: "#fff", backgroundColor: "#8B0000" }}>Document</th>
+                                <th className="text-uppercase small fw-semibold" style={{ color: "#fff", backgroundColor: "#8B0000" }}>Reference No.</th>
+                                <th className="text-uppercase small fw-semibold" style={{ color: "#fff", backgroundColor: "#8B0000" }}>Uploaded Date</th>
+                                <th className="text-uppercase small fw-semibold text-end pe-3" style={{ color: "#fff", backgroundColor: "#8B0000" }}>Action</th>
 
-                                    <tr>
+                            </tr>
 
-                                        <th>Document</th>
-                                        <th>Reference No.</th>
-                                        <th>Uploaded Date</th>
-                                        <th className="text-end">Action</th>
+                        </thead>
 
-                                    </tr>
+                        <tbody>
 
+                            {purchaseOrder.documents.map((doc) => (
 
-                                </thead>
+                                <tr key={doc.id}>
+                                    <td className="ps-3 align-top">
+                                        {doc.document_type_display}
+                                    </td>
+                                    <td className="align-top">
+                                        {doc.reference_number || "-"}
+                                    </td>
+                                    <td className="align-top">
+                                        {new Date(doc.uploaded_at).toLocaleDateString()}
+                                    </td>
+                                    <td className="text-end pe-3 align-top">
+                                        <a
+                                            href={doc.file_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="btn btn-sm"
+                                            style={{ backgroundColor: "#8B0000", color: "#fff" }}
+                                        >
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
 
-                                <tbody>
+                ) : (
 
-                                    {purchaseOrder.documents.map((doc) => (
+                    <div className="text-center text-muted py-4">
 
-                                        <tr key={doc.id}>
-                                            <td>
-                                                {doc.document_type_display}
-                                            </td>
-                                            <td>
-                                                {doc.reference_number || "-"}
-                                            </td>
-                                            <td>
-                                                {new Date(doc.uploaded_at).toLocaleDateString()}
-                                            </td>
-                                            <td className="text-end">
-                                                <a
-                                                    href={doc.file_url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="btn btn-sm btn-outline-primary"
-                                                >
-                                                    View
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        <i
+                            className="bi bi-folder2-open"
+                            style={{
+                                fontSize: "2rem",
+                            }}
+                        ></i>
 
-                    ) : (
+                        <p className="mt-2 mb-0">
 
-                        <div className="text-center text-muted py-4">
+                            No supplier documents uploaded yet.
 
-                            <i
-                                className="bi bi-folder2-open"
-                                style={{
-                                    fontSize: "2rem",
-                                }}
-                            ></i>
+                        </p>
 
-                            <p className="mt-2 mb-0">
+                    </div>
 
-                                No supplier documents uploaded yet.
+                )}
 
-                            </p>
-
-                        </div>
-
-                    )}
-
-
+                <div className="text-end p-3">
+                    <button
+                        className="btn d-flex align-items-center gap-2 ms-auto"
+                        style={{ backgroundColor: "#8B0000", color: "#fff", borderColor: "#8B0000" }}
+                        onClick={() => setShowUploadDocumentModal(true)}
+                    >
+                        <i className="bi bi-upload"></i> Upload Additional Document
+                    </button>
                 </div>
-
-                <button
-                    className="btn btn-outline-danger"
-                    onClick={() => setShowUploadDocumentModal(true)}
-                >
-                    Upload Additional Document
-                </button>
 
             </div>
 
