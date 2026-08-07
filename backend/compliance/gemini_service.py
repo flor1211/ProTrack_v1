@@ -91,3 +91,63 @@ def categorize_item_with_ai(item_name):
         
     return json.loads(text)
 
+def categorize_items_with_ai(items):
+
+    ngpa_context = (build_ngpa_context())
+    available_categories = (get_available_categories())
+    model = genai.GenerativeModel('gemini-3.5-flash')
+
+    items_text = "\n\n".join(
+        [
+            f"""
+            ID: {item["id"]}
+            Item: {item["item_name"]}
+            Description: {item.get("description", "")}
+            """
+            for item in items
+        ]
+    )
+
+    prompt = f"""
+        You are a procurement compliance expert.
+
+        Reference Knowledge Base: {ngpa_context}
+        Available Categories:  {json.dumps(available_categories, indent=2)}
+        Procurement Items: {items_text}
+
+        Instructions:
+        1. Analyze EVERY procurement item.
+        2. Select ONLY from the available categories.
+        3. Follow NGPA procurement rules.
+        4. Provide a confidence score.
+        5. Explain your reasoning.
+
+        Return JSON ONLY.
+
+        Return this format:
+        [
+            {{
+                "id":"",
+                "procurement_category":"",
+                "item_category":"",
+                "confidence":0,
+                "reasoning":""
+            }}
+        ]
+
+        Confidence must be an integer from 0 to 100.
+        """
+
+    response = model.generate_content(prompt)
+
+    text = response.text.strip()
+
+    if text.startswith("```json"):
+
+        text = (
+            text.replace("```json", "")
+                .replace("```","")
+                .strip()
+            )
+        
+    return json.loads(text)

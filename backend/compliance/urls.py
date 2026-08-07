@@ -12,6 +12,7 @@ from .views import (
     test_gemini_categorization,
 
     analyze_ppmp_item,
+    analyze_all_ppmp_items,
     ppmp_item_analysis, # get only
 
     recommend_method,
@@ -32,6 +33,7 @@ urlpatterns = [
     # path('categorize-item/<uuid:item_id>/', categorize_pr_items),
 
     path('ppmp-item/<uuid:item_id>/analyze/', analyze_ppmp_item),
+    path('ppmp/<uuid:ppmp_id>/analyze-all/', analyze_all_ppmp_items),
     path('ppmp-item/<uuid:item_id>/analysis/', ppmp_item_analysis),
 
     path('item-history/<uuid:item_id>/', item_categorization_history),

@@ -26,7 +26,7 @@ from .models import (
     ItemCategorization
 )
 
-from planning.models import PPMPItem
+from planning.models import PPMP, PPMPItem
 
 from .permissions import (
     IsProcurementStaff,
@@ -52,10 +52,12 @@ from .validation_service import validate_categorization, determine_compliance_st
 
 from .gemini_service import (
     categorize_item_with_ai,
+    categorize_items_with_ai
 )
 
 from .analysis_service import (
-    analyze_item_categorization
+    analyze_item_categorization,
+    create_item_categorization
 )
 
 from .method_service import (
@@ -315,6 +317,110 @@ def analyze_ppmp_item(request, item_id):
                 "message": str(e)
             }, status = 500
         )
+
+@api_view(["POST"])
+@permission_classes([IsDepartmentHead])
+def analyze_all_ppmp_items(request, ppmp_id):
+    try:
+        ppmp = PPMP.objects.get(
+            id = ppmp_id,
+            created_by = request.user
+        )
+
+    except PPMP.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP not found"
+            }, status = 404
+        )
+
+    items = ppmp.items.all()
+
+    total_items = items.count()
+    analyzed = 0
+    skipped = 0
+    failed = 0
+    failed_items = []
+    pending_items = []
+
+    for item in items:
+        existing = ItemCategorization.objects.filter(
+            ppmp_item = item
+        ).exists()
+
+        if existing:
+            skipped += 1
+            continue
+
+        pending_items.append(item)
+
+    if not pending_items:
+        return Response({
+            "success": True,
+            "message": "All PPMP items have already been analyzed.",
+            "total_items": total_items,
+            "analyzed": 0,
+            "skipped": skipped,
+            "failed": 0,
+            "failed_items": []
+        })
+
+    payload = [
+        {
+            "id": str(item.id),
+            "item_name": item.item_name,
+            "description": item.description,
+        }
+        for item in pending_items
+    ]
+
+    try:
+        results = categorize_items_with_ai(payload)
+        
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e)
+            }, status = 500
+        )
+
+    items_map = {
+        str(item.id): item
+        for item in pending_items
+    }
+
+    for result in results:
+        try:
+            item = items_map.get(result["id"])
+            if not item:
+                continue
+
+            create_item_categorization(
+                item=item,
+                result=result,
+                user=request.user
+            )
+
+            analyzed += 1
+
+        except Exception as e:
+            failed += 1
+            failed_items.append({
+                "item": item.item_name if item else result.get("id"),
+                "reason": str(e)
+            })
+
+    return Response({
+        "success": True,
+        "message": "AI analysis completed",
+        "total_items": total_items,
+        "analyzed": analyzed,
+        "skipped": skipped,
+        "failed": failed,
+        "failed_items": failed_items
+    })
 
 @api_view(["GET"])
 @permission_classes([IsDepartmentHead])

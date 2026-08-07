@@ -21,20 +21,7 @@ from auditlogs.utils import (
     create_audit_log
 )
 
-def analyze_item_categorization(item, user, force=False):
-
-    existing = (
-        ItemCategorization.objects
-        .filter(ppmp_item = item)
-        .order_by('-analyzed_at')
-        .first()                                
-    )
-    
-    if existing and not force:
-        return existing
-
-    result = categorize_item_with_ai(item.item_name)
-
+def create_item_categorization(item, result, user, force=False):
     procurement_category = (
         ProcurementCategory.objects.get(
             name = result['procurement_category']
@@ -97,3 +84,23 @@ def analyze_item_categorization(item, user, force=False):
     return categorization
 
 
+def analyze_item_categorization(item, user, force=False):
+
+    existing = (
+        ItemCategorization.objects
+        .filter(ppmp_item = item)
+        .order_by('-analyzed_at')
+        .first()                                
+    )
+    
+    if existing and not force:
+        return existing
+
+    result = categorize_item_with_ai(item.item_name)
+
+    return create_item_categorization(
+        item = item,
+        result = result,
+        user = user,
+        force = force
+    )

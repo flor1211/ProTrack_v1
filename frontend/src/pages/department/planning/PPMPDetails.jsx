@@ -7,10 +7,12 @@ import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
 import SubmitPPMPModal from "../../../components/department/modals/SubmitPPMPModal";
 
 import AIItemCategorizationModal from "../../../components/planning/modals/AIItemCategorizationModal";
+import AnalyzeAllItemsModal from "../../../components/planning/modals/AnalyzeAllItemsModal";
 
 import {
     getPPMPDetails,
-    deletePPMPItem
+    deletePPMPItem,
+    analyzeAllPPMPItem
 } from "../../../services/planningService";
 
 const statusStyles = {
@@ -34,6 +36,9 @@ const PPMPDetails = () => {
 
     const [showAIModal, setShowAIModal] = useState(false);
 
+    const [showAnalyzeAllModal, setShowAnalyzeAllModal] = useState(false);
+    const [analyzingAll, setAnalyzingAll] = useState(false);
+
     const [selectedItem, setSelectedItem] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -44,7 +49,6 @@ const PPMPDetails = () => {
     }, []);
 
     const loadPPMP = async () => {
-
         try {
             const response = await getPPMPDetails(id);
             const updatedPPMP = response.data.data;
@@ -82,6 +86,33 @@ const PPMPDetails = () => {
         setSelectedItem(item);
         setShowAIModal(true);
     };
+
+    const handleAnalyzeAll = async () => {
+        try {
+            setAnalyzingAll(true);
+            const response = await analyzeAllPPMPItem(ppmp.id);
+            setShowAnalyzeAllModal(false);
+            await loadPPMP();
+
+            alert(
+                `AI Analysis Complete!
+                    Total Item: ${response.data.total_items}
+                    Analyzed: ${response.data.analyzed}
+                    Skipped: ${response.data.skipped}
+                    Failed: ${response.data.failed}`
+            );
+
+            // debugging for failed
+            if (response.data.failed_items.length > 0) {
+                console.table(response.data.failed_items);
+            }
+        } catch (err) {
+            console.error(err);
+            alert(err.response?.data?.message ?? "Unable to analyze all items.");
+        } finally {
+            setAnalyzingAll(false);
+        }
+    }
 
     const handleDelete = async (itemId) => {
         const confirmed = window.confirm(
@@ -141,6 +172,11 @@ const PPMPDetails = () => {
     const pageCount = Math.max(1, Math.ceil(ppmp.items.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
     const visibleItems = ppmp.items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+    const pendingItems =
+        ppmp?.items?.filter(
+            item => !item.ai_analysis?.analyzed
+        ) ?? [];
 
     return (
 
@@ -352,6 +388,35 @@ const PPMPDetails = () => {
                         )
 
                     }
+
+                    <button
+                        className="btn btn-danger"
+                        onClick={() => setShowAnalyzeAllModal(true)}
+                        disabled={
+                            analyzingAll || pendingItems.length === 0
+                        }
+                    >
+                        {
+                            analyzingAll
+                                ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm me-2" />
+                                        Analyzing...
+                                    </>
+                                )
+                                : pendingItems.length === 0
+                                    ? (
+                                        <>
+                                            All Items Analyzed
+                                        </>
+                                    )
+                                    : (
+                                        <>
+                                            🤖 Analyze {pendingItems.length} Pending Item{pendingItems.length > 1 ? "s" : ""}
+                                        </>
+                                    )
+                        }
+                    </button>
 
                 </div>
 
@@ -607,6 +672,14 @@ const PPMPDetails = () => {
                 item={selectedItem}
                 onClose={() => setShowAIModal(false)}
                 onSuccess={loadPPMP}
+            />
+
+            <AnalyzeAllItemsModal
+                show={showAnalyzeAllModal}
+                onClose={() => setShowAnalyzeAllModal(false)}
+                loading={analyzingAll}
+                pendingCount={pendingItems.length}
+                onConfirm={handleAnalyzeAll}
             />
 
             <SubmitPPMPModal
