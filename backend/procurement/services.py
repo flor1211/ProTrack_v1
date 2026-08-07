@@ -14,7 +14,7 @@ from planning.models import APP
 
 from .serializers import CreatePRItemSerializer
 from auditlogs.utils import create_audit_log
-from compliance.views import categorize_purchase_request_item
+from compliance.analysis_service import analyze_purchase_request_item
 
 
 # Generate PR Number (PR-YYYY-00001)
@@ -74,7 +74,7 @@ def add_pr_item(pr, data, user):
     item = serializer.save(purchase_request=pr)
 
     # Category Item
-    categorize_purchase_request_item(item, user)
+    # categorize_purchase_request_item(item, user)
 
     pr.total_amount = sum(
         i.quantity * i.unit_cost

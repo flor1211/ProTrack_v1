@@ -4,7 +4,7 @@ import google.generativeai as genai
 
 from django.conf import settings
 
-from .services import (
+from .context_service import (
     build_ngpa_context,
 )
 

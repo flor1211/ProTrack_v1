@@ -6,7 +6,7 @@ genai.configure(
     api_key=settings.GEMINI_CHAT_API_KEY
 )
 
-from .services import (
+from .context_service import (
     build_ngpa_context,
 )
 

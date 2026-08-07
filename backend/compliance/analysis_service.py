@@ -8,7 +8,7 @@ from .gemini_service import (
     categorize_item_with_ai
 )
 
-from .services import (
+from .validation_service import (
     validate_categorization,
     determine_compliance_status
 )
@@ -21,7 +21,7 @@ from auditlogs.utils import (
     create_audit_log
 )
 
-def categorize_purchase_request_item(item, user, force=False):
+def analyze_purchase_request_item(item, user, force=False):
 
     existing = (
         ItemCategorization.objects
