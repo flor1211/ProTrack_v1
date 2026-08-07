@@ -62,8 +62,9 @@ from .method_service import (
     recommend_purchase_request_method # di sya AI
 )
 
-from .bac_service import (
-    generate_bac_recommendation
+from .bac_service import ( # not ai but rulebased only
+    generate_bac_recommendation,
+    generate_executive_summary,
 )
 
 from auditlogs.utils import (
@@ -779,6 +780,16 @@ def pr_compliance_assessment(request, pr_id):
         )
     )
 
+    executive_summary = generate_executive_summary(
+        purchase_request=pr,
+        recommendation=recommendation,
+        overall_risk=overall_risk,
+        average_confidence=average_confidence,
+        compliant_items=compliant_items,
+        total_items=total_items,
+        findings=findings,
+    )
+
     return Response(
         {
             'success': True,
@@ -812,6 +823,24 @@ def pr_compliance_assessment(request, pr_id):
                 'reason': bac_recommendation['reason']
             },
             'findings': findings,
+            "decision_support": {
+                "procurement_method": {
+                    "recommended_method": recommendation["recommended_method"],
+                    "reason": recommendation['reason'],
+                    "category": recommendation['procurement_category'],
+                },
+                "procurement_rule": recommendation['rule'],
+                "risk_assessment": {
+                    "overall_risk": overall_risk,
+                    "average_confidence": average_confidence,
+                    "non_compliant_items": non_compliant_items,
+                },
+                "bac_advisory": {
+                    "recommendation": bac_recommendation['recommendation'],
+                    "reason": bac_recommendation['reason'],
+                },
+                "executive_summary": executive_summary,
+            },
             'ai_summary': {
                 'assessment':
                     "The AI analyzed all purchase request items "

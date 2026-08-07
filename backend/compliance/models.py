@@ -201,6 +201,14 @@ class ProcurementRule(models.Model):
 
     rule_description = models.TextField()
 
+    require_public_posting = models.BooleanField(default=False)
+
+    requires_bac = models.BooleanField(default=True)
+
+    requires_bid_security = models.BooleanField(default=False)
+
+    priority = models.PositiveIntegerField(default=1)
+
     active = models.BooleanField(default = True)
 
     created_at = models.DateTimeField(auto_now_add = True)

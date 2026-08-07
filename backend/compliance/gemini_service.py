@@ -14,7 +14,7 @@ from .models import (
 )
 
 genai.configure(
-    api_key=settings.GEMINI_API_KEY
+    api_key=settings.CATEGORIZATION_API_KEY
 )
 
 def get_available_categories():
