@@ -503,7 +503,7 @@ def create_ppmp(request):
     create_audit_log(
         tenant = request.user.tenant,
         user = request.user,
-        module = 'ppmp',
+        module = 'PPMP',
         action = 'CREATED',
         record_id = ppmp.id,
         description = f'PPMP created for FY {ppmp.fiscal_year}'
@@ -1299,7 +1299,7 @@ def submit_app(request, app_id):
         tenant = request.user.tenant,
         user = request.user,
         module = 'APP',
-        action = 'SUMITTED_APP',
+        action = 'SUBMITTED_APP',
         record_id = app.id,
         description = f'Submitted APP {app.fiscal_year}'
     )

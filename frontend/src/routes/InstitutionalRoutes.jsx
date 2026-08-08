@@ -7,11 +7,8 @@ import PasswordResetSuccess from "../pages/auth/PasswordResetSuccess";
 
 import ProcurementHead from "./ProcurementHeadRoutes";
 import ProcurementStaff from "./ProcurementStaffRoutes";
-
 import DepartmentRoutes from "./DepartmentRoutes";
-
 import BACMemberRoutes from "./BACMemberRoutes";
-
 import TenantAdminRoutes from "./TenantAdminRoutes";
 
 const InstitutionalRoutes = () => {
@@ -42,11 +39,6 @@ const InstitutionalRoutes = () => {
 
             <Route
                 path="tenant/*"
-                element={<TenantAdminRoutes />}
-            />
-
-            <Route
-                path="tenantadmin/*"
                 element={<TenantAdminRoutes />}
             />
 

@@ -38,6 +38,8 @@ import PurchaseOrderDetails from "../pages/procurement-head/purchase-order/Purch
 import Suppliers from "../pages/procurement-head/supplier/Suppliers";
 import SupplierDetails from "../pages/procurement-head/supplier/SupplierDetails";
 
+import AuditLogs from "../pages/audit/AuditLogsList";
+
 export default function ProcurementHead() {
 
     return (
@@ -262,6 +264,16 @@ export default function ProcurementHead() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
                         <SupplierDetails />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="logs"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
+                        <AuditLogs />
                     </RoleGuard>
                 }
             />

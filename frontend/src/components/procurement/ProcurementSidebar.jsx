@@ -106,6 +106,11 @@ const Sidebar = ({ user, isOpen = true }) => {
             title: "System",
             items: [
                 {
+                    label: "Audit Logs",
+                    path: isHead ? "/head/logs" : "/staff/logs",
+                    icon: FaHistory,
+                },
+                {
                     label: "Settings",
                     path: isHead ? "/head/settings" : "/staff/settings",
                     icon: FaCog,

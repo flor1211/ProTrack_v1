@@ -16,6 +16,3 @@ class IsProcurementHead(BasePermission):
             and request.user.role == 'PROCUREMENT_HEAD'
         )
     
-
-
-  
