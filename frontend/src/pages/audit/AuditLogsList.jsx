@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 
-import ProcurementLayout from '../../layouts/ProcurementStaffLayout';
+import ProcurementStaffLayout from '../../layouts/ProcurementStaffLayout';
+import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
+import DepartmentLayout from "../../layouts/DepartmentLayout";
+import TenantAdminLayout from "../../layouts/TenantAdminLayout";
+import BACLayout from "../../layouts/BACLayout";
+
 import PageHeader from "../../components/procurement/ProcurementPageHeader";
+
+import { useAuth } from '../../contexts/AuthContext';
 
 import {
     getAuditLogs,
@@ -9,24 +16,12 @@ import {
     getAuditLogFilters,
 } from '../../services/auditLogService';
 
-
-/* =========================================================
-   DESIGN TOKENS
-========================================================= */
-
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 
-const fontFamily =
-    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
-
-
-/* =========================================================
-   STYLES
-========================================================= */
-
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 const styles = {
 
     cardGrid: {
@@ -152,11 +147,6 @@ const styles = {
 
 };
 
-
-/* =========================================================
-   ICONS
-========================================================= */
-
 const IconActivity = () => (
     <svg
         width="16"
@@ -174,7 +164,6 @@ const IconActivity = () => (
         />
     </svg>
 );
-
 
 const IconClock = () => (
     <svg
@@ -201,7 +190,6 @@ const IconClock = () => (
     </svg>
 );
 
-
 const IconAI = () => (
     <svg
         width="16"
@@ -225,7 +213,6 @@ const IconAI = () => (
         />
     </svg>
 );
-
 
 const IconDocument = () => (
     <svg
@@ -257,7 +244,6 @@ const IconDocument = () => (
     </svg>
 );
 
-
 const IconSearch = () => (
     <svg
         width="14"
@@ -274,11 +260,6 @@ const IconSearch = () => (
     </svg>
 );
 
-
-/* =========================================================
-   HELPERS
-========================================================= */
-
 const formatModule = (module) => {
     if (!module) return "-";
 
@@ -287,13 +268,11 @@ const formatModule = (module) => {
         .replace(/\b\w/g, (char) => char.toUpperCase());
 };
 
-
 const formatAction = (action) => {
     if (!action) return "-";
 
     return action.replaceAll("_", " ");
 };
-
 
 const formatDateTime = (date) => {
     if (!date) return "-";
@@ -307,12 +286,9 @@ const formatDateTime = (date) => {
     });
 };
 
-
-/* =========================================================
-   COMPONENT
-========================================================= */
-
 const AuditLogs = () => {
+
+    const { user } = useAuth();
 
     const [logs, setLogs] = useState([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -349,7 +325,6 @@ const AuditLogs = () => {
     const [currentPage, setCurrentPage] = useState(1);
 
     const pageSize = 10;
-
 
     // FETCH AUDIT LOGS
     const fetchAuditLogs = async () => {
@@ -418,7 +393,6 @@ const AuditLogs = () => {
 
         }
     };
-
     // FETCH SUMMARY
     const fetchSummary = async () => {
 
@@ -480,7 +454,6 @@ const AuditLogs = () => {
         fetchSummary();
         fetchFilterOptions();
     }, []);
-
 
     useEffect(() => {
         setCurrentPage(1);
@@ -563,10 +536,8 @@ const AuditLogs = () => {
         return styles.actionBadge;
     };
 
-    return (
-
-        <ProcurementLayout>
-
+    const content = (
+        <>
             <PageHeader
                 title="Audit Logs"
                 subtitle="Track important activities and changes across the procurement system."
@@ -574,7 +545,6 @@ const AuditLogs = () => {
 
 
             {/* KPIs */}
-
             <div
                 style={styles.cardGrid}
                 className="audit-summary-grid"
@@ -672,7 +642,6 @@ const AuditLogs = () => {
                 </div>
 
             </div>
-
 
             {/* Search / Filters */}
             <div style={styles.searchBar}>
@@ -1106,7 +1075,6 @@ const AuditLogs = () => {
 
             </div>
 
-
             {/* PAGINATION */}
             <div className="d-flex justify-content-between align-items-center mt-3">
 
@@ -1404,11 +1372,57 @@ const AuditLogs = () => {
 
             )}
 
-        </ProcurementLayout>
-
+        </>
     );
 
-};
+    const renderWithLayout = (content) => {
+        switch (user?.role) {
 
+            case "TENANT_ADMIN":
+                return (
+                    <TenantAdminLayout>
+                        {content}
+                    </TenantAdminLayout>
+                );
+
+            case "PROCUREMENT_HEAD":
+                return (
+                    <ProcurementHeadLayout>
+                        {content}
+                    </ProcurementHeadLayout>
+                );
+
+            case "PROCUREMENT_STAFF":
+                return (
+                    <ProcurementStaffLayout>
+                        {content}
+                    </ProcurementStaffLayout>
+                );
+
+            case "DEPARTMENT_HEAD":
+                return (
+                    <DepartmentLayout>
+                        {content}
+                    </DepartmentLayout>
+                );
+
+            case "BAC_MEMBER":
+                return (
+                    <BACLayout>
+                        {content}
+                    </BACLayout>
+                );
+
+            default:
+                return (
+                    <div className="p-5">
+                        Unknown role: {user?.role || "NO ROLE"}
+                    </div>
+                );
+        }
+    };
+
+    return renderWithLayout(content);
+};
 
 export default AuditLogs;

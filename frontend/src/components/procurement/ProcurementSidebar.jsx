@@ -95,7 +95,6 @@ const Sidebar = ({ user, isOpen = true }) => {
             items: isHead
                 ? [
                     { label: "Analytics", path: "/head/analytics", icon: FaChartBar },
-                    { label: "Audit Trail", path: "/head/audit-trail", icon: FaHistory },
                 ]
                 : [
                     { label: "Analytics", path: "/staff/analytics", icon: FaChartBar },

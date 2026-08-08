@@ -8,6 +8,7 @@ import {
     FaBoxOpen,
     FaCog,
     FaSignOutAlt,
+    FaHistory,
 } from "react-icons/fa";
 
 const Sidebar = ({ user, isOpen = true }) => {
@@ -32,6 +33,7 @@ const Sidebar = ({ user, isOpen = true }) => {
         {
             title: "System",
             items: [
+                { label: "Audit Logs", path: "/bac/logs", icon: FaHistory },
                 { label: "Settings", path: "/bac/settings", icon: FaCog },
             ],
         },
@@ -147,10 +149,10 @@ const Sidebar = ({ user, isOpen = true }) => {
     );
 };
 
-const MAROON  = "#3D0000";
+const MAROON = "#3D0000";
 const MAROON2 = "#5a0a0a";
-const ACTIVE  = "#7a1515";
-const TEXT    = "#f0e6e6";
+const ACTIVE = "#7a1515";
+const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {
