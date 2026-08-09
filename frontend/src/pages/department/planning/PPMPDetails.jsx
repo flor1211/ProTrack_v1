@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Pencil, Trash2 } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 
@@ -178,42 +179,77 @@ const PPMPDetails = () => {
             item => !item.ai_analysis?.analyzed
         ) ?? [];
 
+    const iconButtonStyle = {
+        border: "1px solid #8B0000",
+        color: "#8B0000",
+        backgroundColor: "#fff",
+        borderRadius: "6px",
+        width: "30px",
+        height: "30px",
+        padding: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+    };
+
     return (
 
         <DepartmentLayout>
 
-            {/* Header with back button beside title/subtitle */}
-            <div className="d-flex align-items-center gap-3 mb-4">
+            {/* Header with back button beside title/subtitle, Submit PPMP on the opposite side */}
+            <div className="d-flex align-items-center justify-content-between mb-4">
 
-                <button
-                    type="button"
-                    onClick={() => navigate(-1)}
-                    style={{
-                        background: "none",
-                        border: "1px solid #D1D5DB",
-                        borderRadius: 6,
-                        width: 34,
-                        height: 34,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        cursor: "pointer",
-                        flexShrink: 0,
-                    }}
-                >
-                    <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                </button>
+                <div className="d-flex align-items-center gap-3">
 
-                <div>
-                    <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329" }}>
-                        Project Procurement Management Plan Details
-                    </h4>
-                    <p className="mb-0 text-muted" style={{ fontSize: "0.88rem" }}>
-                        Manage your department procurement plans.
-                    </p>
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        style={{
+                            background: "none",
+                            border: "1px solid #D1D5DB",
+                            borderRadius: 6,
+                            width: 34,
+                            height: 34,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            flexShrink: 0,
+                        }}
+                    >
+                        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                    </button>
+
+                    <div>
+                        <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329" }}>
+                            Project Procurement Management Plan Details
+                        </h4>
+                        <p className="mb-0 text-muted" style={{ fontSize: "0.88rem" }}>
+                            Manage your department procurement plans.
+                        </p>
+                    </div>
+
                 </div>
+
+                {
+                    ppmp.status === "DRAFT" && (
+
+                        <button
+                            type="button"
+                            className="btn px-4"
+                            onClick={() => setShowSubmitModal(true)}
+                            style={{ backgroundColor: "#8B0000", color: "#fff", flexShrink: 0 }}
+                        >
+
+                            Submit PPMP
+
+                        </button>
+
+                    )
+                }
 
             </div>
 
@@ -371,52 +407,69 @@ const PPMPDetails = () => {
 
                     <span className="fw-bold">PPMP Items</span>
 
-                    {
+                    <div className="d-flex align-items-center gap-2">
 
-                        ppmp.status === "DRAFT" && (
-
-                            <button
-                                className="btn d-flex align-items-center gap-2"
-                                onClick={handleAdd}
-                                style={{ backgroundColor: "#8B0000", color: "#fff" }}
-                            >
-
-                                + Add Item
-
-                            </button>
-
-                        )
-
-                    }
-
-                    <button
-                        className="btn btn-danger"
-                        onClick={() => setShowAnalyzeAllModal(true)}
-                        disabled={
-                            analyzingAll || pendingItems.length === 0
-                        }
-                    >
                         {
-                            analyzingAll
-                                ? (
-                                    <>
-                                        <span className="spinner-border spinner-border-sm me-2" />
-                                        Analyzing...
-                                    </>
-                                )
-                                : pendingItems.length === 0
+
+                            ppmp.status === "DRAFT" && (
+
+                                <button
+                                    type="button"
+                                    className="btn d-flex align-items-center gap-2"
+                                    onClick={handleAdd}
+                                    style={{
+                                        backgroundColor: "#fff",
+                                        color: "#8B0000",
+                                        border: "1px solid #8B0000",
+                                    }}
+                                >
+
+                                    Add Item
+
+                                </button>
+
+                            )
+
+                        }
+
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={() => setShowAnalyzeAllModal(true)}
+                            disabled={
+                                analyzingAll || pendingItems.length === 0
+                            }
+                            style={{
+                                backgroundColor: "#8B0000",
+                                color: "#fff",
+                                border: "none",
+                                opacity: analyzingAll || pendingItems.length === 0 ? 0.65 : 1,
+                                cursor: analyzingAll || pendingItems.length === 0 ? "not-allowed" : "pointer",
+                            }}
+                        >
+                            {
+                                analyzingAll
                                     ? (
                                         <>
-                                            All Items Analyzed
+                                            <span className="spinner-border spinner-border-sm me-2" />
+                                            Analyzing...
                                         </>
                                     )
-                                    : (
-                                        <>
-                                            🤖 Analyze {pendingItems.length} Pending Item{pendingItems.length > 1 ? "s" : ""}
-                                        </>
-                                    )
-                        }
-                    </button>
+                                    : pendingItems.length === 0
+                                        ? (
+                                            <>
+                                                All Items Analyzed
+                                            </>
+                                        )
+                                        : (
+                                            <>
+                                                Analyze {pendingItems.length} Pending Item{pendingItems.length > 1 ? "s" : ""}
+                                            </>
+                                        )
+                            }
+                        </button>
+
+                    </div>
 
                 </div>
 
@@ -434,17 +487,12 @@ const PPMPDetails = () => {
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Unit</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%", whiteSpace: "nowrap" }}>Unit Cost</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Total</th>
-                                {/* {
-                                    ppmp.status === "DRAFT" && ( */}
                                 <th
-                                    width="200"
-                                    className="text-uppercase small fw-semibold py-3 pe-3 text-white"
-                                    style={{ backgroundColor: "#8B0000" }}
+                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                    style={{ backgroundColor: "#8B0000", width: "140px", whiteSpace: "nowrap" }}
                                 >
                                     Action
                                 </th>
-                                {/* )
-                                } */}
                             </tr>
 
                         </thead>
@@ -456,7 +504,7 @@ const PPMPDetails = () => {
                                     (
                                         <tr>
                                             <td
-                                                colSpan="7"
+                                                colSpan="8"
                                                 className="text-center py-4 text-muted"
                                             >
                                                 No items added.
@@ -534,59 +582,52 @@ const PPMPDetails = () => {
                                                 ₱{Number(item.line_total).toLocaleString()}
                                             </td>
 
-                                            <td className="text-end" style={{ paddingRight: "0.75rem" }}>
-                                                <button
-                                                    className="btn btn-sm me-2"
-                                                    onClick={() => handleAIReview(item)}
-                                                    style={{
-                                                        backgroundColor: "#EEF2FF",
-                                                        color: "#4338CA",
-                                                        border: "1px solid #C7D2FE",
-                                                        borderRadius: "6px",
-                                                        padding: "0.35rem 0.7rem",
-                                                        fontSize: "0.8rem",
-                                                        fontWeight: 600,
-                                                    }}
-                                                >
-                                                    🤖 AI Report
-                                                </button>
-                                                {
-                                                    ppmp.status === "DRAFT" && (
-                                                        <>
-                                                            <button
-                                                                className="btn btn-sm me-2"
-                                                                onClick={() => handleEdit(item)}
-                                                                style={{
-                                                                    border: "1px solid #8B0000",
-                                                                    color: "#8B0000",
-                                                                    backgroundColor: "#fff",
-                                                                    borderRadius: "6px",
-                                                                    padding: "0.35rem 0.7rem",
-                                                                    fontSize: "0.8rem",
-                                                                    fontWeight: 600,
-                                                                }}
-                                                            >
-                                                                Edit
-                                                            </button>
+                                            <td style={{ paddingTop: "0.4rem", paddingBottom: "0.4rem" }}>
+                                                <div className="d-flex justify-content-center align-items-center gap-1">
 
-                                                            <button
-                                                                className="btn btn-sm"
-                                                                onClick={() => handleDelete(item.id)}
-                                                                style={{
-                                                                    border: "1px solid #B00020",
-                                                                    color: "#B00020",
-                                                                    backgroundColor: "#fff",
-                                                                    borderRadius: "6px",
-                                                                    padding: "0.35rem 0.7rem",
-                                                                    fontSize: "0.8rem",
-                                                                    fontWeight: 600,
-                                                                }}
-                                                            >
-                                                                Delete
-                                                            </button>
-                                                        </>
-                                                    )
-                                                }
+                                                    <button
+                                                        className="btn btn-sm"
+                                                        onClick={() => handleAIReview(item)}
+                                                        title="AI Report"
+                                                        style={{
+                                                            backgroundColor: "#EEF2FF",
+                                                            color: "#4338CA",
+                                                            border: "1px solid #C7D2FE",
+                                                            borderRadius: "6px",
+                                                            padding: "0.35rem 0.55rem",
+                                                            fontSize: "0.75rem",
+                                                            fontWeight: 700,
+                                                            flexShrink: 0,
+                                                        }}
+                                                    >
+                                                        AI
+                                                    </button>
+
+                                                    {
+                                                        ppmp.status === "DRAFT" && (
+                                                            <>
+                                                                <button
+                                                                    className="btn btn-sm"
+                                                                    onClick={() => handleEdit(item)}
+                                                                    title="Edit"
+                                                                    style={iconButtonStyle}
+                                                                >
+                                                                    <Pencil size={14} />
+                                                                </button>
+
+                                                                <button
+                                                                    className="btn btn-sm"
+                                                                    onClick={() => handleDelete(item.id)}
+                                                                    title="Delete"
+                                                                    style={iconButtonStyle}
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </>
+                                                        )
+                                                    }
+
+                                                </div>
                                             </td>
 
                                         </tr>
@@ -633,30 +674,6 @@ const PPMPDetails = () => {
                         </li>
                     </ul>
                 </nav>
-            </div>
-
-            {/* Bottom Buttons */}
-
-            <div className="mt-4 d-flex justify-content-end">
-
-                {
-
-                    ppmp.status === "DRAFT" && (
-
-                        <button
-                            className="btn px-4"
-                            onClick={() => setShowSubmitModal(true)}
-                            style={{ backgroundColor: "#8B0000", color: "#fff" }}
-                        >
-
-                            Submit PPMP
-
-                        </button>
-
-                    )
-
-                }
-
             </div>
 
             <PPMPItemModal
