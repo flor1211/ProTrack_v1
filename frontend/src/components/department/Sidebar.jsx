@@ -8,6 +8,7 @@ import {
     LogOut,
 } from "lucide-react";
 
+import { FaHistory } from "react-icons/fa";
 import { BiPackage } from "react-icons/bi";
 
 const Sidebar = ({ isOpen = true }) => {
@@ -37,6 +38,11 @@ const Sidebar = ({ isOpen = true }) => {
         {
             title: "ACCOUNT",
             items: [
+                {
+                    name: "Audit Logs",
+                    path: "/department/logs",
+                    icon: <FaHistory size={17} />,
+                },
                 { name: "Profile", path: "/department/profile", icon: <User size={17} /> },
             ],
         },

@@ -11,6 +11,8 @@ import ComplianceAssessment from '../pages/bac/ComplianceAssessment';
 import EvaluationList from '../pages/bac/quotation-evaluation/EvaluationList';
 import EvaluationDetails from '../pages/bac/quotation-evaluation/EvaluationDetails';
 
+import AuditLogs from '../pages/audit/AuditLogsList';
+
 const BACMemberRoutes = () => {
 
     return (
@@ -92,6 +94,18 @@ const BACMemberRoutes = () => {
                         allowedRoles={["BAC_MEMBER"]}
                     >
                         <EvaluationDetails />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="logs"
+                element={
+                    <RoleGuard
+                        allowedRoles={["BAC_MEMBER"]}
+                    >
+                        <AuditLogs />
 
                     </RoleGuard>
                 }

@@ -14,6 +14,8 @@ import PurchaseRequestDetails from '../pages/department/procurement/PurchaseRequ
 import DeliveryConfirmationList from '../pages/department/deliveries/DeliveryConfirmationList';
 import DeliveryConfirmationDetails from '../pages/department/deliveries/DeliveryConfirmationDetails';
 
+import AuditLogs from '../pages/audit/AuditLogsList';
+
 const DepartmentRoutes = () => {
 
     return (
@@ -119,6 +121,18 @@ const DepartmentRoutes = () => {
                         allowedRoles={["DEPARTMENT_HEAD"]}
                     >
                         <DeliveryConfirmationDetails />
+
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="logs"
+                element={
+                    <RoleGuard
+                        allowedRoles={["DEPARTMENT_HEAD"]}
+                    >
+                        <AuditLogs />
 
                     </RoleGuard>
                 }

@@ -28,17 +28,16 @@ import UnderReview from "../pages/supplier/UnderReview";
 import Awarded from "../pages/supplier/Awarded";
 import NotAwarded from "../pages/supplier/NotAwarded";
 
-
 import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
+
+import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 import Performance from "../pages/supplier/Performance";
 import EvaluationHistory from "../pages/supplier/EvaluationHistory";
 import EvaluationDetails from "../pages/supplier/EvaluationDetails";
 
 import Settings from "../pages/supplier/Settings";
-
-import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 const SupplierRoutes = () => {
     return (

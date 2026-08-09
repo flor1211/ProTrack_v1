@@ -1349,7 +1349,7 @@ def recommend_supplier(request, rfq_id):
         create_audit_log(
             tenant=request.user.tenant,
             user=request.user,
-            module="BAC Evaluation",
+            module="BAC EVALUATION",
             action="RECOMMENDED",
             record_id=evaluation.id,
             description=f"{quotation.supplier.company_name} recommended for RFQ {rfq.rfq_number}"

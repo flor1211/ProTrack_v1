@@ -34,7 +34,7 @@ const TenantAdminSidebar = ({ isOpen = true }) => {
             path: "/tenant/budgets",
             icon: <Building size={17} />
         },
-        { name: "Audit Logs", path: "/tenant/auditlogs", icon: <Folder size={17} /> },
+        { name: "Audit Logs", path: "/tenant/logs", icon: <Folder size={17} /> },
         { name: "Notifications", path: "/tenant/notifications", icon: <Bell size={17} /> },
         { name: "My Profile", path: "/tenant/profile", icon: <PersonCircle size={17} /> },
         { name: "Settings", path: "/tenant/settings", icon: <Gear size={17} /> },
