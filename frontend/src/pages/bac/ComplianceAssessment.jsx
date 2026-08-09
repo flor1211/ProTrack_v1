@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Sparkles, ShieldCheck, Gauge, AlertTriangle, CheckCircle2, XCircle, ChevronDown, CheckCircle } from "lucide-react";
 
 import BACLayout from "../../layouts/BACLayout";
 
@@ -12,9 +13,12 @@ import { getComplianceAssessment } from "../../services/complianceService";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
+const CRIMSON_DARK = "#6e0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
+const GREEN = "#1E7E34";
+const AMBER = "#8A6D00";
 /* Explicit font stack — matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as PPMPManagementList. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
@@ -30,6 +34,18 @@ const complianceStyles = {
     COMPLIANT: { bg: "#E6F4EA", color: "#1E7E34" },
     REVIEW_REQUIRED: { bg: "#FFF3CD", color: "#8A6D00" },
     MANUAL_REVIEW: { bg: "#E7F1FF", color: "#0D6EFD" },
+};
+
+const riskStyles = {
+    LOW: GREEN,
+    MEDIUM: AMBER,
+    HIGH: CRIMSON,
+};
+
+const advisoryStyles = {
+    RECOMMENDED_APPROVAL: { label: "Recommended for Approval", color: GREEN },
+    RECOMMENDED_REJECTION: { label: "Recommended for Rejection", color: CRIMSON },
+    MANUAL_REVIEW: { label: "Manual Review Required", color: AMBER },
 };
 
 const BackButton = ({ onClick }) => (
@@ -72,6 +88,59 @@ const ChevronIcon = ({ open }) => (
     </svg>
 );
 
+// Reusable action button — replaces the mismatched inline btn styles at the
+// bottom of the page (square corners, no hover state, inconsistent radius).
+const ActionButton = ({ variant, children, ...props }) => {
+    const [hover, setHover] = useState(false);
+
+    const variants = {
+        outline: { bg: "#fff", hoverBg: "#f4f4f4", color: INK, border: `1px solid ${BORDER}` },
+        crimson: { bg: CRIMSON, hoverBg: CRIMSON_DARK, color: "#fff", border: "none" },
+        green: { bg: GREEN, hoverBg: "#166a2b", color: "#fff", border: "none" },
+    };
+    const v = variants[variant];
+
+    return (
+        <button
+            type="button"
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            style={{
+                minWidth: "120px",
+                height: "42px",
+                padding: "0 20px",
+                borderRadius: "8px",
+                border: v.border,
+                backgroundColor: hover ? v.hoverBg : v.bg,
+                color: v.color,
+                fontFamily,
+                fontWeight: 600,
+                fontSize: "14px",
+                cursor: "pointer",
+                transition: "background 0.15s",
+            }}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
+
+// Compact inline stat used inside the AI Explanation panel — replaces the
+// tall, mostly-empty sidebar card that used to stretch to match the
+// reasoning text column's height.
+const StatPill = ({ label, children }) => (
+    <div
+        className="d-flex align-items-center justify-content-between px-3 py-2"
+        style={{ border: `1px solid ${BORDER}`, borderRadius: "8px", backgroundColor: "#FAFAFA" }}
+    >
+        <span className="text-uppercase small fw-bold" style={{ letterSpacing: "0.4px", color: MUTED, fontSize: "0.72rem" }}>
+            {label}
+        </span>
+        {children}
+    </div>
+);
+
 const ComplianceAssessment = () => {
 
     const { id } = useParams();
@@ -84,6 +153,10 @@ const ComplianceAssessment = () => {
 
     // Controls which item explanations are open — keyed by uid
     const [openItems, setOpenItems] = useState({});
+
+    // Collapsed by default: rule requirements, BAC advisory, and executive
+    // summary are detail the BAC can drill into, not the first thing they need.
+    const [showFullAnalysis, setShowFullAnalysis] = useState(false);
 
     const toggleItem = (uid) => {
         setOpenItems((prev) => ({ ...prev, [uid]: !prev[uid] }));
@@ -155,7 +228,6 @@ const ComplianceAssessment = () => {
     }
 
     const pr = assessment.purchase_request;
-    const summary = assessment.summary;
     const items = assessment.items;
     const findings = assessment.findings;
     const decisionSupport = assessment.decision_support;
@@ -206,27 +278,20 @@ const ComplianceAssessment = () => {
     };
 
     const confidenceBarColor = (confidence) =>
-        confidence >= 90 ? "#1E7E34" :
-            confidence >= 75 ? "#8A6D00" :
+        confidence >= 90 ? GREEN :
+            confidence >= 75 ? AMBER :
                 CRIMSON;
 
-    const riskColor =
-        summary.overall_risk === "LOW" ? "#1E7E34" :
-            summary.overall_risk === "MEDIUM" ? "#8A6D00" :
-                CRIMSON;
+    // Hero-metric colors are now driven by the actual values instead of
+    // being hardcoded to green/orange/blue regardless of outcome.
+    const heroRiskColor = riskStyles[decisionSupport.risk_assessment.overall_risk] ?? CRIMSON;
+    const heroConfidenceColor = confidenceBarColor(decisionSupport.risk_assessment.average_confidence);
+    const heroNonCompliantColor = decisionSupport.risk_assessment.non_compliant_items > 0 ? CRIMSON : GREEN;
 
-    const confidenceColor = confidenceBarColor(summary.average_confidence);
-
-    const recommendationColor =
-        summary.bac_recommendation === "RECOMMEND" ? "#1E7E34" : "#8B0000";
-
-    const advisoryLabels = {
-        RECOMMENDED_APPROVAL: "Recommended for Approval",
-        RECOMMENDED_REJECTION: "Recommended for Rejection",
-        MANUAL_REVIEW: "Manual Review Required",
+    const advisory = advisoryStyles[decisionSupport.bac_advisory.recommendation] ?? {
+        label: decisionSupport.bac_advisory.recommendation,
+        color: INK,
     };
-
-    const advisoryText = advisoryLabels[decisionSupport.bac_advisory.recommendation] ?? decisionSupport.bac_advisory.recommendation;
 
     return (
         <BACLayout>
@@ -244,486 +309,347 @@ const ComplianceAssessment = () => {
                 </div>
             </div>
 
-            <div className="row g-3">
-                <div className="col-md-12">
-                    <div className="border rounded mb-3 h-100">
-                        <div
-                            className="d-flex align-items-center gap-2 px-3 py-3"
-                            style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
-                        >
-                            <span className="fw-bold" style={{ fontFamily }}>Purchase Request Information</span>
+            {/* Purchase Request Information */}
+            <div className="border rounded mb-4">
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold" style={{ fontFamily }}>Purchase Request Information</span>
+                </div>
+                <div className="p-4" style={{ fontFamily }}>
+                    <div className="row g-4">
+                        <div className="col-md-3">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                PR Number
+                            </div>
+                            <div>
+                                {pr.pr_number}
+                            </div>
                         </div>
-                        <div className="p-4" style={{ fontFamily }}>
-                            <div className="row g-4">
-                                <div className="col-md-3">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        PR Number
-                                    </div>
-                                    <div>
-                                        {pr.pr_number}
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Department
-                                    </div>
-                                    <div className="fw-semibold">
-                                        {pr.department}
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Status
-                                    </div>
-                                    <div>
-                                        {getStatusBadge(pr.status)}
-                                    </div>
-                                </div>
-                                <div className="col-md-3">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Total Amount
-                                    </div>
-                                    <div className="fw-bold" style={{ fontSize: "1.1rem", color: CRIMSON }}>
-                                        ₱{Number(pr.amount).toLocaleString()}
-                                    </div>
-                                </div>
-                                <div className="col-md-12">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Purpose
-                                    </div>
-                                    <div className="fw-semibold">
-                                        {pr.purpose}
-                                    </div>
-                                </div>
-                                <div className="col-md-6">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Approved By
-                                    </div>
-                                    <div className="fw-semibold">
-                                        {pr.approved_by ?? "-"}
-                                    </div>
-                                </div>
-                                <div className="col-md-6">
-                                    <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                        Approved Date
-                                    </div>
-                                    <div className="fw-semibold">
-                                        {pr.approved_at
-                                            ? new Date(
-                                                pr.approved_at
-                                            ).toLocaleString()
-                                            : "-"}
-                                    </div>
-                                </div>
+                        <div className="col-md-3">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Department
+                            </div>
+                            <div className="fw-semibold">
+                                {pr.department}
+                            </div>
+                        </div>
+                        <div className="col-md-3">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Status
+                            </div>
+                            <div>
+                                {getStatusBadge(pr.status)}
+                            </div>
+                        </div>
+                        <div className="col-md-3">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Total Amount
+                            </div>
+                            <div className="fw-bold" style={{ fontSize: "1.1rem", color: CRIMSON }}>
+                                ₱{Number(pr.amount).toLocaleString()}
+                            </div>
+                        </div>
+                        <div className="col-md-12">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Purpose
+                            </div>
+                            <div className="fw-semibold">
+                                {pr.purpose}
+                            </div>
+                        </div>
+                        <div className="col-md-6">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Approved By
+                            </div>
+                            <div className="fw-semibold">
+                                {pr.approved_by ?? "-"}
+                            </div>
+                        </div>
+                        <div className="col-md-6">
+                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                Approved Date
+                            </div>
+                            <div className="fw-semibold">
+                                {pr.approved_at
+                                    ? new Date(pr.approved_at).toLocaleString()
+                                    : "-"}
                             </div>
                         </div>
                     </div>
                 </div>
-
-                {/* <div className="col-md-6">
-                    <div className="border rounded mb-3 h-100">
-                        <div
-                            className="d-flex justify-content-between align-items-center px-3 py-3"
-                            style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
-                        >
-                            <span className="fw-bold" style={{ fontFamily }}>AI Compliance Summary</span>
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{ backgroundColor: "#E6F4EA", color: "#1E7E34", fontWeight: 600, fontSize: "0.75rem", fontFamily }}
-                            >
-                                AI Analysis Complete
-                            </span>
-                        </div>
-                        <div className="p-4" style={{ fontFamily }}>
-                            <div className="row g-3">
-
-                                <div className="col-6">
-                                    <div className="rounded-3 h-100 text-center py-3" style={{ border: `1px solid ${BORDER}` }}>
-                                        <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                            Overall Risk
-                                        </div>
-                                        <h3 className="fw-bold mb-0" style={{ color: riskColor }}>
-                                            {summary.overall_risk}
-                                        </h3>
-                                    </div>
-                                </div>
-
-                                <div className="col-6">
-                                    <div className="rounded-3 h-100 text-center py-3" style={{ border: `1px solid ${BORDER}` }}>
-                                        <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                            Average Confidence
-                                        </div>
-                                        <h3 className="fw-bold mb-0" style={{ color: confidenceColor }}>
-                                            {summary.average_confidence}%
-                                        </h3>
-                                    </div>
-                                </div>
-
-                                <div className="col-6">
-                                    <div className="rounded-3 h-100 text-center py-3" style={{ border: `1px solid ${BORDER}` }}>
-                                        <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                            Recommended Method
-                                        </div>
-                                        <h5 className="fw-bold mt-2 mb-0" style={{ color: "#000000" }}>
-                                            {summary.recommended_method}
-                                        </h5>
-                                    </div>
-                                </div>
-
-                                <div className="col-6">
-                                    <div className="rounded-3 h-100 text-center py-3" style={{ border: `1px solid ${BORDER}` }}>
-                                        <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
-                                            AI Recommendation
-                                        </div>
-                                        <h5 className="fw-bold mt-2 mb-0" style={{ color: recommendationColor }}>
-                                            {summary.bac_recommendation}
-                                        </h5>
-                                    </div>
-                                </div>
-                            </div>
-                            <hr />
-                            <div className="row text-center">
-                                <div className="col-md-4">
-                                    <h4 className="fw-bold mb-0" style={{ color: "#1E7E34" }}>
-                                        {summary.compliant_items}
-                                    </h4>
-                                    <small className="text-muted">
-                                        Compliant Items
-                                    </small>
-                                </div>
-                                <div className="col-md-4">
-                                    <h4 className="fw-bold mb-0" style={{ color: CRIMSON }}>
-                                        {summary.non_compliant_items}
-                                    </h4>
-                                    <small className="text-muted">
-                                        Non-Compliant Items
-                                    </small>
-                                </div>
-                                <div className="col-md-4">
-                                    <h4 className="fw-bold mb-0" style={{ color: INK }}>
-                                        {summary.total_items}
-                                    </h4>
-                                    <small className="text-muted">
-                                        Total Items Analyzed
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div> */}
             </div>
 
-            {/* AI Result */}
-            <div className="border rounded mt-4 mb-4">
+            {/* AI Decision Support */}
+            <div className="border rounded mb-4">
 
                 <div
-                    className="px-4 py-4"
+                    className="px-4 py-3"
                     style={{
                         background: `linear-gradient(135deg, ${CRIMSON}, #B22222)`,
                         color: "white",
                         borderRadius: "0.375rem 0.375rem 0 0",
                     }}
                 >
-
                     <div className="d-flex justify-content-between align-items-center">
-                        <div>
+                        <div className="d-flex align-items-center gap-3">
                             <div
-                                className="fw-bold"
-                                style={{
-                                    fontSize: "1.15rem",
-                                    letterSpacing: "0.3px"
-                                }}
+                                className="d-flex align-items-center justify-content-center"
+                                style={{ width: 38, height: 38, borderRadius: "10px", backgroundColor: "rgba(255,255,255,0.15)", flexShrink: 0 }}
                             >
-                                🤖 AI Procurement Decision Support
+                                <Sparkles size={18} />
                             </div>
-
-                            <small
-                                style={{
-                                    opacity: 0.9
-                                }}
-                            >
-                                Generated by ProTrack AI Decision Support Engine
-                            </small>
-
+                            <div>
+                                <div className="fw-bold" style={{ fontSize: "1.1rem" }}>
+                                    AI Procurement Decision Support
+                                </div>
+                                <small style={{ opacity: 0.85, fontSize: "0.8rem" }}>
+                                    Generated by ProTrack AI Decision Support Engine
+                                </small>
+                            </div>
                         </div>
 
-                        <div className="text-end">
-
-                            <div className="fw-bold"
-                                style={{
-                                    fontSize: "0.75rem",
-                                    opacity: .8
-                                }}
-                            >
-                                STATUS
-                            </div>
-
-                            <span
-                                className="badge bg-success"
-                            >
-                                Completed
-                            </span>
-                        </div>
+                        <span
+                            className="d-flex align-items-center gap-1 badge rounded-pill px-3 py-2"
+                            style={{ backgroundColor: "rgba(255,255,255,0.18)", color: "#fff", fontWeight: 600, fontSize: "0.75rem" }}
+                        >
+                            <CheckCircle size={13} />
+                            Completed
+                        </span>
                     </div>
                 </div>
 
                 <div className="p-4">
 
-                    {/* Hero Metrics */}
-                    <div className="row g-3 mb-4">
+                    {/* Hero Metrics — icon badge + tint that follow the actual value
+                        (green/amber/crimson) instead of three identical gray boxes */}
+                    <div className="row g-3 mb-3">
                         <div className="col-md-4">
                             <div
-                                className="border rounded-3 p-4 h-100 text-center"
-                                style={{
-                                    background: "#F8FFF9"
-                                }}
+                                className="d-flex align-items-center gap-3 p-3 h-100"
+                                style={{ backgroundColor: `${heroRiskColor}10`, border: `1px solid ${heroRiskColor}25`, borderRadius: "10px" }}
                             >
-
-                                <div className="text-muted small mb-2">
-                                    Overall Risk
-                                </div>
-
-                                <h2
-                                    className="fw-bold text-success mb-0"
+                                <div
+                                    className="d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style={{ width: 34, height: 34, borderRadius: "8px", backgroundColor: "#fff" }}
                                 >
-                                    {decisionSupport.risk_assessment.overall_risk}
-                                </h2>
+                                    <ShieldCheck size={17} color={heroRiskColor} />
+                                </div>
+                                <div>
+                                    <div className="text-uppercase small fw-bold" style={{ letterSpacing: "0.4px", color: MUTED, fontSize: "0.7rem" }}>
+                                        Overall Risk
+                                    </div>
+                                    <div className="fw-bold" style={{ fontSize: "1.2rem", color: heroRiskColor }}>
+                                        {decisionSupport.risk_assessment.overall_risk}
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div className="col-md-4">
                             <div
-                                className="border rounded-3 p-4 h-100 text-center"
-                                style={{
-                                    background: "#FFFDF5"
-                                }}
+                                className="d-flex align-items-center gap-3 p-3 h-100"
+                                style={{ backgroundColor: `${heroConfidenceColor}10`, border: `1px solid ${heroConfidenceColor}25`, borderRadius: "10px" }}
                             >
-
-                                <div className="text-muted small mb-2">
-                                    AI Confidence
-                                </div>
-
-                                <h2
-                                    className="fw-bold mb-0"
-                                    style={{ color: "#D97706" }}
+                                <div
+                                    className="d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style={{ width: 34, height: 34, borderRadius: "8px", backgroundColor: "#fff" }}
                                 >
-                                    {decisionSupport.risk_assessment.average_confidence}%
-                                </h2>
+                                    <Gauge size={17} color={heroConfidenceColor} />
+                                </div>
+                                <div>
+                                    <div className="text-uppercase small fw-bold" style={{ letterSpacing: "0.4px", color: MUTED, fontSize: "0.7rem" }}>
+                                        AI Confidence
+                                    </div>
+                                    <div className="fw-bold" style={{ fontSize: "1.2rem", color: heroConfidenceColor }}>
+                                        {decisionSupport.risk_assessment.average_confidence}%
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div className="col-md-4">
-
                             <div
-                                className="border rounded-3 p-4 h-100 text-center"
-                                style={{
-                                    background: "#F5F8FF"
-                                }}
+                                className="d-flex align-items-center gap-3 p-3 h-100"
+                                style={{ backgroundColor: `${heroNonCompliantColor}10`, border: `1px solid ${heroNonCompliantColor}25`, borderRadius: "10px" }}
                             >
-
-                                <div className="text-muted small mb-2">
-                                    Non-Compliant Items
-                                </div>
-
-                                <h2
-                                    className="fw-bold text-primary mb-0"
+                                <div
+                                    className="d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style={{ width: 34, height: 34, borderRadius: "8px", backgroundColor: "#fff" }}
                                 >
-                                    {decisionSupport.risk_assessment.non_compliant_items}
-                                </h2>
-
+                                    <AlertTriangle size={17} color={heroNonCompliantColor} />
+                                </div>
+                                <div>
+                                    <div className="text-uppercase small fw-bold" style={{ letterSpacing: "0.4px", color: MUTED, fontSize: "0.7rem" }}>
+                                        Non-Compliant Items
+                                    </div>
+                                    <div className="fw-bold" style={{ fontSize: "1.2rem", color: heroNonCompliantColor }}>
+                                        {decisionSupport.risk_assessment.non_compliant_items}
+                                    </div>
+                                </div>
                             </div>
-
                         </div>
-
                     </div>
 
                     {/* Procurement Method */}
                     <div
-                        className="rounded-4 p-4 mb-4"
+                        className="rounded-4 p-4 mb-3"
                         style={{
                             background: "linear-gradient(135deg, #FFF8F8, #FFFFFF)",
-                            border: `2px solid ${CRIMSON}20`
+                            border: `2px solid ${CRIMSON}20`,
                         }}
                     >
-
-                        <div className="d-flex justify-content-between align-items-center">
-
+                        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
                             <div>
-
-                                <div
-                                    className="text-uppercase small fw-semibold text-muted mb-2"
-                                >
+                                <div className="text-uppercase small fw-semibold text-muted mb-2">
                                     Recommended Procurement Method
                                 </div>
-
-                                <h1
-                                    className="fw-bold mb-1"
-                                    style={{
-                                        color: CRIMSON,
-                                        fontSize: "2.2rem"
-                                    }}
-                                >
+                                <h1 className="fw-bold mb-1" style={{ color: CRIMSON, fontSize: "2.2rem" }}>
                                     {decisionSupport.procurement_method.recommended_method}
                                 </h1>
-
-                                <p
-                                    className="text-muted mb-0"
-                                >
+                                <p className="text-muted mb-0">
                                     {decisionSupport.procurement_method.reason}
                                 </p>
-
                             </div>
 
-                            <div className="text-end">
+                            <span
+                                className="badge px-3 py-2"
+                                style={{ background: `${CRIMSON}15`, color: CRIMSON, fontSize: ".85rem" }}
+                            >
+                                AI Recommended
+                            </span>
+                        </div>
+                    </div>
 
-                                <div
-                                    className="badge px-3 py-2"
-                                    style={{
-                                        background: `${CRIMSON}15`,
-                                        color: CRIMSON,
-                                        fontSize: ".85rem"
-                                    }}
-                                >
-                                    AI Recommended
+                    {/* Toggle — bordered button, sits right before the detail
+                        sections it reveals. Rule requirements, advisory, and
+                        executive summary stay collapsed until asked for. */}
+                    <button
+                        type="button"
+                        onClick={() => setShowFullAnalysis((prev) => !prev)}
+                        className="d-flex align-items-center justify-content-center gap-2 w-100"
+                        style={{
+                            border: `1px solid ${BORDER}`, borderRadius: "8px",
+                            backgroundColor: "#fff", color: CRIMSON,
+                            fontWeight: 600, fontSize: "0.9rem", fontFamily,
+                            padding: "10px 0", cursor: "pointer", marginBottom: showFullAnalysis ? "20px" : 0,
+                        }}
+                    >
+                        {showFullAnalysis ? "Hide Full Analysis" : "View Full Analysis"}
+                        <ChevronDown
+                            size={16}
+                            style={{
+                                transform: showFullAnalysis ? "rotate(180deg)" : "rotate(0deg)",
+                                transition: "transform 0.2s ease",
+                            }}
+                        />
+                    </button>
+
+                    {showFullAnalysis && (
+                        <div>
+
+                            {/* Procurement Rule — bordered cards with a check/x icon,
+                                one per requirement */}
+                            <div className="mb-4">
+                                <div className="text-uppercase small fw-bold text-muted mb-3">
+                                    Procurement Rule Requirements
                                 </div>
 
+                                <div className="row g-3">
+                                    {[
+                                        { label: "BAC Review", required: decisionSupport.procurement_rule.requires_bac },
+                                        { label: "Public Posting", required: decisionSupport.procurement_rule.require_public_posting },
+                                        { label: "Bid Security", required: decisionSupport.procurement_rule.requires_bid_security },
+                                    ].map((rule) => (
+                                        <div className="col-md-4" key={rule.label}>
+                                            <div
+                                                className="d-flex align-items-center gap-3 p-3"
+                                                style={{ border: `1px solid ${BORDER}`, borderRadius: "10px" }}
+                                            >
+                                                {rule.required ? (
+                                                    <CheckCircle2 size={20} color={GREEN} style={{ flexShrink: 0 }} />
+                                                ) : (
+                                                    <XCircle size={20} color={MUTED} style={{ flexShrink: 0 }} />
+                                                )}
+                                                <div>
+                                                    <div style={{ fontSize: "0.9rem", color: INK }}>
+                                                        {rule.label}
+                                                    </div>
+                                                    <div className="fw-bold" style={{ fontSize: "0.85rem", color: rule.required ? GREEN : MUTED }}>
+                                                        {rule.required ? "Required" : "Not Required"}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <hr />
+
+                            {/* BAC Advisory — color now matches the actual recommendation
+                                (was previously hardcoded green even for a rejection advisory) */}
+                            <div className="mb-4">
+                                <div className="text-uppercase small fw-bold text-muted mb-1">
+                                    BAC Advisory
+                                </div>
+                                <h5 className="fw-bold" style={{ color: advisory.color }}>
+                                    {advisory.label}
+                                </h5>
+                                <p className="mb-0 text-muted">
+                                    {decisionSupport.bac_advisory.reason}
+                                </p>
+                            </div>
+
+                            <hr />
+
+                            {/* Executive Summary */}
+                            <div>
+                                <div className="text-uppercase small fw-bold text-muted mb-2">
+                                    Executive Summary
+                                </div>
+                                <div className="border rounded p-3" style={{ background: "#FAFAFA" }}>
+                                    {decisionSupport.executive_summary}
+                                </div>
                             </div>
 
                         </div>
-
-                    </div>
-
-                    <hr />
-
-                    {/* Procurement Rule */}
-
-                    <div className="mb-4">
-
-                        <div className="text-uppercase small fw-bold text-muted mb-3">
-                            Procurement Rule Requirements
-                        </div>
-
-                        <div className="row">
-
-                            <div className="col-md-4">
-
-                                ✔ BAC Review
-
-                                <br />
-
-                                <strong>
-
-                                    {
-                                        decisionSupport.procurement_rule.requires_bac
-                                            ? "Required"
-                                            : "Not Required"
-                                    }
-
-                                </strong>
-
-                            </div>
-
-                            <div className="col-md-4">
-
-                                ✔ Public Posting
-
-                                <br />
-
-                                <strong>
-                                    {
-                                        decisionSupport.procurement_rule.require_public_posting
-                                            ? "Required"
-                                            : "Not Required"
-                                    }
-
-                                </strong>
-
-                            </div>
-
-                            <div className="col-md-4">
-                                ✔ Bid Security
-                                <br />
-                                <strong>
-
-                                    {
-                                        decisionSupport.procurement_rule.requires_bid_security
-                                            ? "Required"
-                                            : "Not Required"
-                                    }
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <hr />
-
-                    {/* BAC Advisory */}
-                    <div className="mb-4">
-
-                        <div className="text-uppercase small fw-bold text-muted mb-1">
-                            BAC Advisory
-                        </div>
-
-                        <h5
-                            className="fw-bold"
-                            style={{ color: "#1E7E34" }}
-                        >
-                            {advisoryText}
-                        </h5>
-
-                        <p className="mb-0 text-muted">
-                            {decisionSupport.bac_advisory.reason}
-                        </p>
-
-                    </div>
-
-                    <hr />
-
-                    {/* Executive Summary */}
-                    <div>
-                        <div className="text-uppercase small fw-bold text-muted mb-2">
-                            Executive Summary
-                        </div>
-
-                        <div
-                            className="border rounded p-3"
-                            style={{
-                                background: "#FAFAFA"
-                            }}
-                        >
-                            {decisionSupport.executive_summary}
-                        </div>
-
-                    </div>
+                    )}
 
                 </div>
-
             </div>
 
             {/* Item Compliance Analysis */}
-            <div className="border rounded mt-4 mb-4">
+            <div className="border rounded mb-4">
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
                     style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold" style={{ fontFamily }}>Item Compliance Analysis</span>
                 </div>
-                <div className="table-responsive pb-2">
-                    <table className="table align-middle mb-0" style={{ fontFamily }}>
+                <div className="pb-2" style={{ overflowX: "hidden" }}>
+                    <table className="table align-middle mb-0" style={{ fontFamily, tableLayout: "fixed", width: "100%" }}>
+                        {/* Explicit column widths — fixes the huge empty gap that used
+                            to appear in the Item column when the table auto-sized. */}
+                        <colgroup>
+                            <col style={{ width: "24%" }} />
+                            <col style={{ width: "17%" }} />
+                            <col style={{ width: "15%" }} />
+                            <col style={{ width: "15%" }} />
+                            <col style={{ width: "18%" }} />
+                            <col style={{ width: "11%" }} />
+                        </colgroup>
                         <thead>
                             <tr style={{ backgroundColor: CRIMSON }}>
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>Item</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Procurement Category</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Item Category</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Budget Object</th>
-                                <th width="180" className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>Item</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>Procurement Category</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>Item Category</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>Budget Object</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>
                                     Confidence
                                 </th>
-                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "normal" }}>Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -736,7 +662,7 @@ const ComplianceAssessment = () => {
                                     <Fragment key={uid}>
                                         <tr>
                                             <td className="ps-3" style={{ borderBottom: "none" }}>
-                                                <div className="fw-semibold">
+                                                <div className="fw-semibold text-truncate">
                                                     {item.item}
                                                 </div>
                                                 <small className="text-muted">
@@ -746,22 +672,19 @@ const ComplianceAssessment = () => {
                                             <td style={{ borderBottom: "none" }}>
                                                 <span
                                                     className="badge rounded-pill px-3 py-2"
-                                                    style={{ backgroundColor: "#E7F1FF", color: "#0D6EFD", fontWeight: 600, fontSize: "0.75rem" }}
+                                                    style={{ backgroundColor: "#E7F1FF", color: "#0D6EFD", fontWeight: 600, fontSize: "0.75rem", whiteSpace: "normal" }}
                                                 >
                                                     {item.procurement_category}
                                                 </span>
                                             </td>
-                                            <td style={{ borderBottom: "none" }}>
+                                            <td className="text-truncate" style={{ borderBottom: "none" }}>
                                                 {item.item_category}
                                             </td>
-                                            <td style={{ borderBottom: "none" }}>
+                                            <td className="text-truncate" style={{ borderBottom: "none" }}>
                                                 {item.budget_object}
                                             </td>
-                                            <td style={{ borderBottom: "none" }}>
-                                                <div
-                                                    className="progress"
-                                                    style={{ height: 22 }}
-                                                >
+                                            <td className="text-center" style={{ borderBottom: "none" }}>
+                                                <div className="progress mx-auto" style={{ height: 22, maxWidth: 140 }}>
                                                     <div
                                                         className="progress-bar"
                                                         style={{
@@ -773,29 +696,22 @@ const ComplianceAssessment = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="pe-3" style={{ borderBottom: "none" }}>
+                                            <td className="pe-3 text-center" style={{ borderBottom: "none" }}>
                                                 {getComplianceBadge(item.compliance_status)}
                                             </td>
                                         </tr>
                                         <tr>
-
                                             <td
                                                 colSpan="6"
                                                 className="p-0 border-0"
-                                                style={{
-                                                    borderBottom: isLast ? "none" : "2px solid #F0F0F0",
-                                                }}
+                                                style={{ borderBottom: isLast ? "none" : "2px solid #F0F0F0" }}
                                             >
-
                                                 <div>
                                                     <button
                                                         type="button"
                                                         onClick={() => toggleItem(uid)}
                                                         className="d-flex align-items-center justify-content-between border-0 bg-transparent"
-                                                        style={{
-                                                            width: "100%",
-                                                            padding: "0.6rem 1rem",
-                                                        }}
+                                                        style={{ width: "100%", padding: "0.6rem 1rem" }}
                                                     >
                                                         <span style={{ color: CRIMSON, fontWeight: 600, fontSize: "0.85rem", fontFamily }}>
                                                             View AI Explanation
@@ -806,49 +722,24 @@ const ComplianceAssessment = () => {
                                                     <div style={{ borderBottom: "1px solid #EEEEEE" }} />
 
                                                     {isOpen && (
-                                                        <div className="px-3 pb-3 pt-2">
+                                                        <div className="px-3 pb-3 pt-3">
+                                                            <p className="mb-3" style={{ fontSize: "0.9rem" }}>
+                                                                {item.reasoning}
+                                                            </p>
 
-                                                            <div className="row">
-
-                                                                <div className="col-md-8">
-
-                                                                    <p className="mb-0" style={{ fontSize: "0.9rem" }}>
-                                                                        {item.reasoning}
-                                                                    </p>
-
-                                                                </div>
-
-                                                                <div className="col-md-4">
-
-                                                                    <div className="border rounded-3" style={{ backgroundColor: "#FAFAFA" }}>
-
-                                                                        <div className="p-3">
-
-                                                                            <div className="text-uppercase small fw-bold text-muted mb-1" style={{ letterSpacing: "0.5px" }}>
-                                                                                Confidence
-                                                                            </div>
-
-                                                                            <h4
-                                                                                className="fw-bold"
-                                                                                style={{ color: confidenceBarColor(item.confidence) }}
-                                                                            >
-                                                                                {item.confidence}%
-                                                                            </h4>
-
-                                                                            <hr />
-
-                                                                            <div className="text-uppercase small fw-bold text-muted mb-2" style={{ letterSpacing: "0.5px" }}>
-                                                                                Compliance
-                                                                            </div>
-
-                                                                            {getComplianceBadge(item.compliance_status)}
-
-                                                                        </div>
-
-                                                                    </div>
-
-                                                                </div>
-
+                                                            {/* Compact horizontal stats — replaces the tall sidebar
+                                                                card that used to stretch and leave empty space.
+                                                                CSS grid with two equal columns guarantees both
+                                                                boxes are always exactly the same width. */}
+                                                            <div className="d-grid gap-2" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                                                                <StatPill label="Confidence">
+                                                                    <span className="fw-bold" style={{ color: confidenceBarColor(item.confidence), fontSize: "0.95rem" }}>
+                                                                        {item.confidence}%
+                                                                    </span>
+                                                                </StatPill>
+                                                                <StatPill label="Compliance">
+                                                                    {getComplianceBadge(item.compliance_status)}
+                                                                </StatPill>
                                                             </div>
 
                                                             {item.notes && (
@@ -861,14 +752,10 @@ const ComplianceAssessment = () => {
                                                                     {item.notes}
                                                                 </div>
                                                             )}
-
                                                         </div>
                                                     )}
-
                                                 </div>
-
                                             </td>
-
                                         </tr>
                                     </Fragment>
                                 );
@@ -976,35 +863,21 @@ const ComplianceAssessment = () => {
                     </div>
 
                 </div>
-
             </div>
 
             {pr.status === "BAC_REVIEW" && (
                 <div className="d-flex justify-content-end gap-2 mb-5">
-
-                    <button
-                        className="btn btn-outline-secondary px-4"
-                        onClick={() => setShowReturnModal(true)}
-                    >
+                    <ActionButton variant="outline" onClick={() => setShowReturnModal(true)}>
                         Return
-                    </button>
+                    </ActionButton>
 
-                    <button
-                        className="btn px-4"
-                        style={{ backgroundColor: CRIMSON, color: "#fff" }}
-                        onClick={() => setShowRejectModal(true)}
-                    >
+                    <ActionButton variant="crimson" onClick={() => setShowRejectModal(true)}>
                         Reject
-                    </button>
+                    </ActionButton>
 
-                    <button
-                        className="btn px-4"
-                        style={{ backgroundColor: "#1E7E34", color: "#fff" }}
-                        onClick={() => setShowRecommendModal(true)}
-                    >
+                    <ActionButton variant="green" onClick={() => setShowRecommendModal(true)}>
                         Recommend
-                    </button>
-
+                    </ActionButton>
                 </div>
             )}
 
@@ -1012,27 +885,21 @@ const ComplianceAssessment = () => {
                 show={showRecommendModal}
                 prId={id}
                 onClose={() => setShowRecommendModal(false)}
-                onSuccess={() =>
-                    navigate("/bac/pr")
-                }
+                onSuccess={() => navigate("/bac/pr")}
             />
 
             <ReturnPRModal
                 show={showReturnModal}
                 prId={id}
                 onClose={() => setShowReturnModal(false)}
-                onSuccess={() =>
-                    navigate("/bac/pr")
-                }
+                onSuccess={() => navigate("/bac/pr")}
             />
 
             <RejectPRModal
                 show={showRejectModal}
                 prId={id}
                 onClose={() => setShowRejectModal(false)}
-                onSuccess={() =>
-                    navigate("/bac/pr")
-                }
+                onSuccess={() => navigate("/bac/pr")}
             />
         </BACLayout>
     );
