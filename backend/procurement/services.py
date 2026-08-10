@@ -95,7 +95,7 @@ def submit_pr(pr, user):
     if pr.total_amount <= 0:
         raise ValueError("PR total amount must be greater than zero.")
    
-    for item in pr.items.selected_related("ppmp_item"):
+    for item in pr.items.all().select_related("ppmp_item"):
 
         if not item.ppmp_item:
             raise ValueError(f'Item "{item.item_name}" is not linked to a PPMP Item')
@@ -112,7 +112,7 @@ def submit_pr(pr, user):
     create_audit_log(
         tenant=user.tenant,
         user=user,
-        module="PR",
+        module="PR",    
         action="SUBMITTED_PR",
         record_id=pr.id,
         description=f"Submitted {pr.pr_number}"
@@ -162,13 +162,13 @@ def create_and_submit_pr(user, app_id, purpose, items):
         user=user,
         app_id=app_id,
         purpose=purpose
-    )
+    )       
 
     for item in items:
         add_pr_item(
             pr=pr,
             data=item,
-            user=user
+            # user=user
         )
 
     validate_pr_quantities(pr)
