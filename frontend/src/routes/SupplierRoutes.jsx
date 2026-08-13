@@ -10,7 +10,7 @@ import ActivateAccount from "../pages/supplier/auth/ActivateAccount";
 
 import Dashboard from "../pages/supplier/Dashboard";
 import Profile from "../pages/supplier/Profile";
-import Notifications from "../pages/supplier/Notifications";
+import Notifications from "../pages/notification/Notifications";
 
 import Requirements from "../pages/supplier/Requirements";
 // import Documents from "../pages/supplier/Documents";

@@ -1,6 +1,7 @@
 import { useState } from "react";
+
 import SupplierSidebar from "../components/supplier/SupplierSidebar";
-import SupplierTopBar from "../components/supplier/SupplierTopbar";
+import SupplierTopBar from "../components/supplier/SupplierTopBar";
 
 const SupplierLayout = ({ children }) => {
     const [sidebarOpen, setSidebarOpen] = useState(true);

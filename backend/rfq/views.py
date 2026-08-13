@@ -6,7 +6,8 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
 from auditlogs.utils import create_audit_log
-from notifications.services import notify_supplier
+from users.models import User
+from notifications.services import notify_user
 
 from rest_framework.decorators import (
     api_view,
@@ -230,7 +231,6 @@ def available_prs(request):
 def publish_rfq(request, rfq_id):
     
     try:
-
         rfq = RFQ.objects.get(
             id = rfq_id,
             tenant = request.user.tenant,
@@ -238,7 +238,6 @@ def publish_rfq(request, rfq_id):
         )
 
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -325,6 +324,25 @@ def close_rfq(request, rfq_id):
             "closed for quotation evaluation."
         )
     )
+
+    bac_members = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "BAC_MEMBER",
+        is_active = True,
+    )
+
+    for user in bac_members:
+        notify_user(
+            user=user,
+            title="RFQ Ready for Evaluation",
+            message=(
+                f"RFQ {rfq.rfq_number} has been closed"
+                f" and is ready for quotation evaluation"
+            ),
+            notification_type="RFQ_CLOSED",
+            reference_id=rfq.id,
+        )
+
 
     return Response({
         "success": True,
@@ -506,7 +524,6 @@ def invite_suppliers(request, rfq_id):
         )
 
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -544,8 +561,8 @@ def invite_suppliers(request, rfq_id):
                 description=f"{supplier.company_name} invited to RFQ {rfq.rfq_number}",
             )
 
-            notify_supplier(
-                supplier=supplier.user,
+            notify_user(
+                user=supplier.user,
                 title="New RFQ Invitation",
                 message=(
                     f"You have been invited to submit a quotation for "
@@ -1127,6 +1144,24 @@ def close_rfq(request, rfq_id):
         description=f"RFQ {rfq.rfq_number} closed."
     )
 
+    bac_members = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "BAC_MEMBER",
+        is_active = True,
+    )
+
+    for user in bac_members:
+        notify_user(
+            user=user,
+            title="RFQ Ready for Evaluation",
+            message=(
+                f"RFQ {rfq.rfq_number} has been closed"
+                f" and is ready for quotation evaluation"
+            ),
+            notification_type="RFQ_CLOSED",
+            reference_id=rfq.id,
+        )
+
     return Response({
         "success": True,
         "message": "RFQ closed successfully."
@@ -1551,8 +1586,8 @@ def approve_recommendation(request, rfq_id):
             ),
         )
 
-        notify_supplier(
-            supplier=quotation.supplier.user,
+        notify_user(
+            user=quotation.supplier.user,
             title="Quotation Awarded",
             message=(
                 f"Congratulations! Your quotation for RFQ "
@@ -1598,8 +1633,8 @@ def approve_recommendation(request, rfq_id):
                 ),
             )
 
-            notify_supplier(
-                supplier=other.supplier.user,
+            notify_user(
+                user=other.supplier.user,
                 title="Quotation Not Selected",
                 message=(
                     f"Thank you for participating. "
@@ -1728,6 +1763,24 @@ def recommend_quotation(request, quotation_id):
         description = f'Quotation from {quotation.supplier.company_name} recommended by {request.user.role}'
     )
 
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="Quotation Recommended",
+            message=(
+                f"The quotation from {quotation.supplier.company_name} for RFQ {quotation.rfq.rfq_number} has been recommended by the BAC"
+            ),
+            notification_type="QUOTATION_RECOMMENDED",
+            reference_id=quotation.id,
+        )
+
+
     return Response({
         'success': True,
         'message': 'Quotation recommended'
@@ -1772,12 +1825,30 @@ def reject_quotation(request, quotation_id):
         description = f'Quotation rejected from {quotation.supplier.company_name}'
     )
 
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="Quotation Rejected",
+            message=(
+                f"The quotation from {quotation.supplier.company_name} for RFQ {quotation.rfq.rfq_number} has been rejected by the BAC"
+            ),
+            notification_type="QUOTATION_REJECTED",
+            reference_id=quotation.id,
+        )
+    
+
     return Response({
         'success': True,
         'message': 'Quotation rejected'
     })
 
-
+# Action by Procurement Head after BAC Recommendation // not being used
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
 def award_supplier(request, quotation_id):

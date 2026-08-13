@@ -15,6 +15,7 @@ import DeliveryConfirmationList from '../pages/department/deliveries/DeliveryCon
 import DeliveryConfirmationDetails from '../pages/department/deliveries/DeliveryConfirmationDetails';
 
 import AuditLogs from '../pages/audit/AuditLogsList';
+import Notifications from '../pages/notification/Notifications';
 
 const DepartmentRoutes = () => {
 
@@ -134,6 +135,15 @@ const DepartmentRoutes = () => {
                     >
                         <AuditLogs />
 
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard allowedRoles={["DEPARTMENT_HEAD"]}>
+                        <Notifications />
                     </RoleGuard>
                 }
             />

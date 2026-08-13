@@ -1,25 +1,34 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, List, Building, BoxArrowRight } from "react-bootstrap-icons";
+import { List, Building, BoxArrowRight } from "react-bootstrap-icons";
+
+import { subscribeToNotifications, } from "../../services/notificationEvents";
+import { getNotificationPath } from "../../config/notificationConfig";
+
+import NotificationDropdown from "../notifications/NotificationDropdown";
 
 const MAROON = "#3D0000";
 
 const SupplierTopbar = ({ onToggleSidebar }) => {
+
     const navigate = useNavigate();
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    const [dropdownOpen, setDropdownOpen] = useState(false);
+
+    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
+
     const dropdownRef = useRef(null);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-                setDropdownOpen(false);
+                setProfileDropdownOpen(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
 
     const confirmLogout = () => {
         localStorage.clear();
@@ -56,8 +65,13 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
                     {/* Notification Bell */}
-                    <button
-                        onClick={() => navigate("/supplier/notifications")}
+                    {/* <button
+                        // onClick={() => navigate("/supplier/notifications")}
+                        onClick={() => {
+                            const nextState = !dropdownOpen;
+                            setDropdownOpen(nextState);
+                            if (nextState) loadNotifications();
+                        }}
                         style={{
                             background: "none", border: "none", cursor: "pointer",
                             color: "#374151", padding: "6px", display: "flex",
@@ -65,12 +79,33 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                         }}
                     >
                         <Bell size={20} />
-                        <span style={{
-                            position: "absolute", top: "2px", right: "2px",
-                            width: "8px", height: "8px", borderRadius: "50%",
-                            backgroundColor: "#8B0000", border: "1.5px solid #fff",
-                        }} />
-                    </button>
+                        {unreadCount > 0 && (
+                            <span
+                                style={{
+                                    position: "absolute",
+                                    top: "-3px",
+                                    right: "-5px",
+                                    minWidth: "17px",
+                                    height: "17px",
+                                    padding: "0 4px",
+                                    borderRadius: "20px",
+                                    backgroundColor: "#8B0000",
+                                    color: "#fff",
+                                    border: "2px solid #fff",
+                                    fontSize: "9px",
+                                    fontWeight: 700,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    lineHeight: 1,
+                                }}
+                            >
+                                {unreadCount > 99 ? "99+" : unreadCount}
+                            </span>
+                        )}
+                    </button> */}
+
+                    <NotificationDropdown />
 
                     {/* Divider */}
                     <div style={{ width: "1px", height: "28px", backgroundColor: "#e5e7eb" }} className="d-none d-sm-block" />
@@ -78,7 +113,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                     {/* Manual dropdown */}
                     <div ref={dropdownRef} style={{ position: "relative" }}>
                         <button
-                            onClick={() => setDropdownOpen((prev) => !prev)}
+                            onClick={() => setProfileDropdownOpen((prev) => !prev)}
                             style={{
                                 background: "none", border: "none", cursor: "pointer",
                                 display: "flex", alignItems: "center", gap: "10px", padding: "4px",
@@ -116,7 +151,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                                     borderLeft: "7px solid transparent",
                                     borderRight: "7px solid transparent",
                                     borderTop: "8px solid #6b7280",
-                                    transform: dropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                                    transform: profileDropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
                                     transition: "transform 0.15s ease",
                                     flexShrink: 0,
                                     marginLeft: "2px",
@@ -125,7 +160,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                             />
                         </button>
 
-                        {dropdownOpen && (
+                        {profileDropdownOpen && (
                             <div style={{
                                 position: "absolute",
                                 top: "calc(100% + 8px)",
@@ -148,7 +183,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                                 </div>
 
                                 <button
-                                    onClick={() => { setDropdownOpen(false); navigate("/supplier/profile"); }}
+                                    onClick={() => { setProfileDropdownOpen(false); navigate("/supplier/profile"); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
@@ -156,7 +191,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                                     <Building size={15} /> Company Profile
                                 </button>
                                 <button
-                                    onClick={() => { setDropdownOpen(false); setShowLogoutModal(true); }}
+                                    onClick={() => { setProfileDropdownOpen(false); setShowLogoutModal(true); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}

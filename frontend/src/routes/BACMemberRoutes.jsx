@@ -12,6 +12,7 @@ import EvaluationList from '../pages/bac/quotation-evaluation/EvaluationList';
 import EvaluationDetails from '../pages/bac/quotation-evaluation/EvaluationDetails';
 
 import AuditLogs from '../pages/audit/AuditLogsList';
+import Notifications from '../pages/notification/Notifications';
 
 const BACMemberRoutes = () => {
 
@@ -107,6 +108,15 @@ const BACMemberRoutes = () => {
                     >
                         <AuditLogs />
 
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard allowedRoles={["BAC_MEMBER"]}>
+                        <Notifications />
                     </RoleGuard>
                 }
             />

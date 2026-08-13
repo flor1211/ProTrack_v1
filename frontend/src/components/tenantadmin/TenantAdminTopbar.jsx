@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, List, PersonCircle, BoxArrowRight } from "react-bootstrap-icons";
+import { List, PersonCircle, BoxArrowRight } from "react-bootstrap-icons";
+
+import NotificationDropdown from "../notifications/NotificationDropdown";
 
 const MAROON = "#3D0000";
 
@@ -64,21 +66,7 @@ const TenantAdminTopbar = ({ onToggleSidebar }) => {
                 {/* Right — Notif + Tenant Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
 
-                    <button
-                        onClick={() => navigate("/tenantadmin/notifications")}
-                        style={{
-                            background: "none", border: "none", cursor: "pointer",
-                            color: "#374151", padding: "6px", display: "flex",
-                            alignItems: "center", position: "relative",
-                        }}
-                    >
-                        <Bell size={20} />
-                        <span style={{
-                            position: "absolute", top: "2px", right: "2px",
-                            width: "8px", height: "8px", borderRadius: "50%",
-                            backgroundColor: "#8B0000", border: "1.5px solid #fff",
-                        }} />
-                    </button>
+                    <NotificationDropdown />
 
                     <div style={{ width: "1px", height: "28px", backgroundColor: "#e5e7eb" }} className="d-none d-sm-block" />
 

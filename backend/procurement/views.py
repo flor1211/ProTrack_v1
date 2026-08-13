@@ -13,6 +13,9 @@ from rest_framework.decorators import (
 
 from rest_framework.response import Response
 
+from users.models import User
+from notifications.services import notify_user
+
 from planning.models import APP, PPMP
 
 from .models import (
@@ -418,14 +421,12 @@ def get_purchase_request_details(request, pr_id):
 def review_pr(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'SUBMITTED'
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {'error': 'PR not found'}, status = 404
         )
@@ -444,6 +445,23 @@ def review_pr(request, pr_id):
         description = f'Reviewed {pr.pr_number}'
     )
 
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="PR Ready for Approval",
+            message=(
+                f"Purchase Request {pr.pr_number} has been reviewed and is ready for approval."
+            ),
+            notification_type="PR_REVIEWED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'status': pr.status
@@ -454,14 +472,13 @@ def review_pr(request, pr_id):
 def approve_pr(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'UNDER_REVIEW'
         )
 
     except PurchaseRequest.DoesNotExist:
-        
+    
         return Response(
             {'error': 'PR not found'}, status = 404
         )
@@ -493,6 +510,24 @@ def approve_pr(request, pr_id):
         description = f'Approved {pr.pr_number}'
     )
 
+    department_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "DEPARTMENT_HEAD",
+        department = pr.department,
+        is_active = True,
+    )
+
+    for user in department_heads:
+        notify_user(
+            user=user,
+            title="Purchase Request Approved",
+            message=(
+                f"Purchase Request {pr.pr_number} has been approved"
+            ),
+            notification_type="PR_APPROVED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'status': pr.status
@@ -505,14 +540,12 @@ def reject_pr(request, pr_id):
     remarks = request.data.get('remarks', '')
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'UNDER_REVIEW'
         )
 
     except PurchaseRequest.DoesNotExist:
-        
         return Response(
             {'error': 'PR not found'}, status = 404
         )
@@ -532,6 +565,24 @@ def reject_pr(request, pr_id):
         description = remarks
     )
 
+    department_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "DEPARTMENT_HEAD",
+        department = pr.department,
+        is_active = True,
+    )
+
+    for user in department_heads:
+        notify_user(
+            user=user,
+            title="Purchase Request Rejected",
+            message=(
+                f"Purchase Request {pr.pr_number} has been rejected. Please review the remarks."
+            ),
+            notification_type="PR_REJECTED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'status': pr.status
@@ -542,7 +593,6 @@ def reject_pr(request, pr_id):
 def resubmit_pr(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             created_by = request.user,
@@ -550,7 +600,6 @@ def resubmit_pr(request, pr_id):
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'error': 'Rejected PR not found'
@@ -559,7 +608,6 @@ def resubmit_pr(request, pr_id):
         )
     
     if pr.items.count() == 0:
-
         return Response(
             {'error': 'PR must contain at least one item'}, status = 400
         )
@@ -584,6 +632,24 @@ def resubmit_pr(request, pr_id):
         description = f'Resubmitted {pr.pr_number}'
     )
 
+    
+    procurement_staff = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_STAFF",
+        is_active = True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="Purchase Request Resubmitted",
+            message=(
+                f"Purchase Request {pr.pr_number} has been resubmitted for review"
+            ),
+            notification_type="PR_RESUBMITTED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'status': pr.status
@@ -594,14 +660,12 @@ def resubmit_pr(request, pr_id):
 def send_to_bac(request, pr_id):
 
     try:
-        
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'APPROVED'
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -621,6 +685,23 @@ def send_to_bac(request, pr_id):
         description = f'{pr.pr_number} sent to BAC'
     )
 
+    bac_member = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "BAC_MEMBER",
+        is_active = True,
+    )
+
+    for user in bac_member:
+        notify_user(
+            user=user,
+            title="PR Sent to BAC",
+            message=(
+                f"Purchase Request {pr.pr_number} has been sent to the BAC for review"
+            ),
+            notification_type="PR_SENT_TO_BAC",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'message': 'PR sent to BAC'
@@ -634,21 +715,18 @@ def recommend_pr(request, pr_id):
     recommendation = request.data.get('recommendation', '')
 
     try:
-        
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'BAC_REVIEW'
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
                 'message': 'PR not under BAC review'
             }, status = 404
         )
-    
     
     pr.status = 'BAC_RECOMMENDED'
     pr.bac_reviewed_at = timezone.now()
@@ -665,6 +743,23 @@ def recommend_pr(request, pr_id):
         description = recommendation
     )
 
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="PR Recommended by BAC",
+            message=(
+                f"Purchase Request {pr.pr_number} has been recommended by the BAC"
+            ),
+            notification_type="PR_BAC_RECOMMENDED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'message': 'PR recommended by BAC'
@@ -677,14 +772,12 @@ def return_pr(request, pr_id):
     remarks = request.data.get('remarks', '')
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'BAC_REVIEW'
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -707,6 +800,23 @@ def return_pr(request, pr_id):
         description = remarks
     )
 
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="PR Returned by BAC",
+            message=(
+                f"Purchase Request {pr.pr_number} has been return by the BAC for review "
+            ),
+            notification_type="PR_BAC_RETURNED",
+            reference_id=pr.id,
+        )
+
     return Response({
         'success': True,
         'message': 'PR returned by BAC'
@@ -719,14 +829,12 @@ def reject_pr_bac(request, pr_id):
     remarks = request.data.get('remarks', '')
 
     try:
-        
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'BAC_REVIEW'
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -748,6 +856,23 @@ def reject_pr_bac(request, pr_id):
         record_id = pr_id,
         description = remarks
     )
+
+    procurement_heads = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="PR Rejected by BAC",
+            message=(
+                f"Purchase Request {pr.pr_number} has been rejected by the BAC"
+            ),
+            notification_type="PR_BAC_REJECTED",
+            reference_id=pr.id,
+        )
 
     return Response({
         'success': True,

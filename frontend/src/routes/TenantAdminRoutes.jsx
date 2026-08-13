@@ -16,7 +16,7 @@ import DepartmentBudgetDetails from '../pages/tenantadmin/planning/DepartmentBud
 
 import Users from '../pages/tenantadmin/Users';
 import AuditLogs from '../pages/audit/AuditLogsList';
-import Notifications from '../pages/tenantadmin/Notifications';
+import Notifications from '../pages/notification/Notifications';
 import Profile from '../pages/tenantadmin/Profile';
 import Settings from '../pages/tenantadmin/Settings';
 
@@ -185,6 +185,15 @@ const TenantAdminRoutes = () => {
                     >
                         <AuditLogs />
 
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard allowedRoles={["TENANT_ADMIN"]}>
+                        <Notifications />
                     </RoleGuard>
                 }
             />
