@@ -1,15 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Menu, User, LogOut } from "lucide-react";
+import { FaBars, FaCog, FaSignOutAlt } from "react-icons/fa";
+
+import NotificationDropdrown from "../notifications/NotificationDropdown";
 
 const MAROON = "#3D0000";
 
-const Header = ({ onToggleSidebar }) => {
+const ProcurementTopBar = ({ user, onToggleSidebar }) => {
     const navigate = useNavigate();
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
     const dropdownRef = useRef(null);
+
+    const isHead = user?.role === "PROCUREMENT_HEAD";
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -41,47 +44,21 @@ const Header = ({ onToggleSidebar }) => {
                 zIndex: 100,
             }}>
 
-                {/* Left — Hamburger + Title */}
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                    <button
-                        onClick={onToggleSidebar}
-                        style={{
-                            background: "none", border: "none", cursor: "pointer",
-                            color: "#374151", padding: "6px", display: "flex", alignItems: "center",
-                        }}
-                    >
-                        <Menu size={22} />
-                    </button>
-
-                    <div>
-                        <h5 style={{ fontWeight: 700, marginBottom: 0, fontSize: "15px", color: "#111827" }}>
-                            Department Head Portal
-                        </h5>
-                        <small style={{ color: "#6b7280", fontSize: "12px" }}>
-                            Procurement Planning and Requests
-                        </small>
-                    </div>
-                </div>
+                {/* Left — Hamburger */}
+                <button
+                    onClick={onToggleSidebar}
+                    style={{
+                        background: "none", border: "none", cursor: "pointer",
+                        color: "#374151", padding: "6px", display: "flex", alignItems: "center",
+                    }}
+                >
+                    <FaBars size={19} />
+                </button>
 
                 {/* Right — Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
-                    {/* Notification Bell */}
-                    <button
-                        onClick={() => navigate("/department/notifications")}
-                        style={{
-                            background: "none", border: "none", cursor: "pointer",
-                            color: "#374151", padding: "6px", display: "flex",
-                            alignItems: "center", position: "relative",
-                        }}
-                    >
-                        <Bell size={20} />
-                        <span style={{
-                            position: "absolute", top: "2px", right: "2px",
-                            width: "8px", height: "8px", borderRadius: "50%",
-                            backgroundColor: "#8B0000", border: "1.5px solid #fff",
-                        }} />
-                    </button>
+                    <NotificationDropdrown />
 
                     {/* Divider */}
                     <div style={{ width: "1px", height: "28px", backgroundColor: "#e5e7eb" }} className="d-none d-sm-block" />
@@ -100,23 +77,24 @@ const Header = ({ onToggleSidebar }) => {
                                     fontSize: "13px", fontWeight: 600, color: "#111827",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    {user?.full_name || "Florencio Rosales"}
+                                    {user?.first_name} {user?.last_name}
                                 </div>
                                 <div style={{
                                     fontSize: "11px", color: "#6b7280",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    {user?.role || "Department Head"}
+                                    {isHead ? "Procurement Head" : "Procurement Staff"}
                                 </div>
                             </div>
                             <div style={{
                                 width: 34, height: 34, borderRadius: "50%",
                                 backgroundColor: "#7a1515", color: "#fff",
-                                fontWeight: 700, fontSize: "14px",
+                                fontWeight: 700, fontSize: "13px",
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 flexShrink: 0,
                             }}>
-                                {(user?.full_name?.[0] || "F").toUpperCase()}
+                                {(user?.first_name?.[0] ?? "")}
+                                {(user?.last_name?.[0] ?? "")}
                             </div>
 
                             {/* Full inverted (filled) triangle */}
@@ -151,20 +129,20 @@ const Header = ({ onToggleSidebar }) => {
                             }}>
                                 <div className="d-md-none" style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0", marginBottom: "4px" }}>
                                     <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>
-                                        {user?.full_name || "Florencio Rosales"}
+                                        {user?.first_name} {user?.last_name}
                                     </div>
                                     <div style={{ fontSize: "11px", color: "#6b7280" }}>
-                                        {user?.role || "Department Head"}
+                                        {isHead ? "Procurement Head" : "Procurement Staff"}
                                     </div>
                                 </div>
 
                                 <button
-                                    onClick={() => { setDropdownOpen(false); navigate("/department/profile"); }}
+                                    onClick={() => { setDropdownOpen(false); navigate(isHead ? "/head/settings" : "/staff/settings"); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
-                                    <User size={15} /> Profile
+                                    <FaCog size={14} /> Settings
                                 </button>
                                 <button
                                     onClick={() => { setDropdownOpen(false); setShowLogoutModal(true); }}
@@ -172,7 +150,7 @@ const Header = ({ onToggleSidebar }) => {
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
-                                    <LogOut size={15} /> Logout
+                                    <FaSignOutAlt size={14} /> Logout
                                 </button>
                             </div>
                         )}
@@ -187,7 +165,7 @@ const Header = ({ onToggleSidebar }) => {
                 <div style={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
                     <div style={styles.modalBox} onClick={(e) => e.stopPropagation()}>
                         <div style={styles.modalIconWrap}>
-                            <LogOut size={22} color="#fff" />
+                            <FaSignOutAlt size={20} color="#fff" />
                         </div>
                         <h5 style={styles.modalTitle}>Confirm Logout</h5>
                         <p style={styles.modalText}>
@@ -302,4 +280,4 @@ const styles = {
     },
 };
 
-export default Header;
+export default ProcurementTopBar;

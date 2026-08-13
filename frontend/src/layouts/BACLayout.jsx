@@ -1,5 +1,5 @@
 import BACSidebar from '../components/bac/BACSidebar';
-import BACHeader from "../components/bac/BACHeader";
+import BACTopBar from "../components/bac/BACTopBar";
 
 import { getCurrentUser } from "../services/authService";
 import { useState, useEffect } from "react";
@@ -38,7 +38,7 @@ const BACLayout = ({ children }) => {
 
             <div className="flex-grow-1">
 
-                <BACHeader user={user} onToggleSidebar={toggleSidebar} />
+                <BACTopBar user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="p-4">
 

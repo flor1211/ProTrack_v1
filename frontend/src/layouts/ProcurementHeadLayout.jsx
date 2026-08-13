@@ -1,5 +1,5 @@
 import ProcurementSidebar from "../components/procurement/ProcurementSidebar";
-import ProcurementHeader from "../components/procurement/ProcurementHeader";
+import ProcurementTopBar from "../components/procurement/ProcurementTopBar";
 
 import { useState, useEffect } from "react";
 
@@ -39,7 +39,7 @@ const ProcurementHeadLayout = ({ children }) => {
 
             <div className="flex-grow-1">
 
-                <ProcurementHeader user={user} onToggleSidebar={toggleSidebar} />
+                <ProcurementTopBar user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="p-4">
 

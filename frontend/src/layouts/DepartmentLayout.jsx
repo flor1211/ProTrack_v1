@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Sidebar from "../components/department/Sidebar";
-import Header from "../components/department/Header";
+import Header from "../components/department/DepartmentTopBar";
 
 export default function DepartmentLayout({ children }) {
     const [isOpen, setIsOpen] = useState(true);

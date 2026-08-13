@@ -39,6 +39,7 @@ import Suppliers from "../pages/procurement-head/supplier/Suppliers";
 import SupplierDetails from "../pages/procurement-head/supplier/SupplierDetails";
 
 import AuditLogs from "../pages/audit/AuditLogsList";
+import Notifications from "../pages/notification/Notifications";
 
 export default function ProcurementHead() {
 
@@ -274,6 +275,15 @@ export default function ProcurementHead() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
                         <AuditLogs />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
+                        <Notifications />
                     </RoleGuard>
                 }
             />

@@ -4,6 +4,11 @@ from .models import DeviceToken, Notification
 
 
 class DeviceTokenSerializer(serializers.ModelSerializer):
+
+    token = serializers.CharField(
+        validators=[]
+    )
+
     class Meta:
         model = DeviceToken
         fields = (

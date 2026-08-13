@@ -20,6 +20,8 @@ from .models import (
     APP
 ) 
 
+from users.models import User
+from notifications.services import notify_user
 from compliance.models import ItemCategorization
 
 from .serializers import (
@@ -791,6 +793,23 @@ def submit_ppmp(request, ppmp_id):
         description = f"PPMP {ppmp_id} submitted"
     )
 
+    procurement_staff = User.objects.filter(
+        tenant = ppmp.tenant,
+        role = "PROCUREMENT_STAFF",
+        is_active = True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="New PPMP Submitted",
+            message=(
+                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been submitted for review."
+            ),
+            notification_type="PPMP_SUBMITTED",
+            reference_id=ppmp.id,
+        ) 
+
     return Response({
         'success': True,
         'status': ppmp.status
@@ -870,6 +889,23 @@ def review_ppmp(request, ppmp_id):
         description = f"PPMP {ppmp_id} reviewed"
     )
 
+    procurement_heads = User.objects.filter(
+        tenant=request.user.tenant,
+        role = "PROCUREMENT_HEAD",
+        is_active = True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="PPMP Ready for Approval",
+            message=(
+                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been reviewed and is ready for approval."
+            ),
+            notification_type="PPMP_REVIEWED",
+            reference_id=ppmp.id,
+        )
+
     return Response({
         'success': True,
         'status': ppmp.status
@@ -891,7 +927,6 @@ def list_reviewed_ppmps(request):
         'count': ppmps.count(),
         'data': serializer.data
     })
-
 
 @api_view(['GET'])
 @permission_classes([IsProcurementHead])
@@ -917,21 +952,17 @@ def reviewed_ppmp_detail(request, ppmp_id):
         'data': serializer.data
     })
 
-
-
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
 def approve_ppmp(request, ppmp_id):
 
     try:
-
         ppmp = PPMP.objects.get(
             id = ppmp_id,
             status = 'UNDER_REVIEW'
         )
 
     except PPMP.DoesNotExist:
-        
         return Response(
             {'error': 'PPMP not found'}, status = 404
         )
@@ -958,6 +989,24 @@ def approve_ppmp(request, ppmp_id):
         description=f"PPMP {ppmp.id} approved"
     )
 
+    department_heads = User.objects.filter(
+        tenant = ppmp.tenant,
+        role = "DEPARTMENT_HEAD",
+        department = ppmp.department,
+        is_active = True,
+    )
+
+    for user in department_heads:
+        notify_user(
+            user=user,
+            title="PPMP Approved",
+            message=(
+                f"Your department's PPMP for {ppmp.fiscal_year} has been approved."
+            ),
+            notification_type="PPMP_APPROVED",
+            reference_id=ppmp.id,
+        )
+
     return Response({
         'success': True,
         'status': ppmp.status
@@ -972,14 +1021,12 @@ def reject_ppmp(request, ppmp_id):
     )
 
     try: 
-
         ppmp = PPMP.objects.get(
             id = ppmp_id,
             status = 'UNDER_REVIEW'
         )
 
     except PPMP.DoesNotExist:
-        
         return Response(
             {'error': 'PPMP not found'}, status = 404
         )
@@ -999,6 +1046,24 @@ def reject_ppmp(request, ppmp_id):
         record_id=ppmp.id,
         description=remarks
     )
+
+    department_heads = User.objects.filter(
+        tenant = ppmp.tenant,
+        role = "DEPARTMENT_HEAD",
+        department = ppmp.department,
+        is_active = True,
+    )
+
+    for user in department_heads:
+        notify_user(
+            user=user,
+            title="PPMP Rejected",
+            message=(
+                f"Your department's PPMP for {ppmp.fiscal_year} has been rejected. Please review the remarks."
+            ),
+            notification_type="PPMP_REJECTED",
+            reference_id=ppmp.id,
+        )
 
     return Response({
         'success': True,
@@ -1038,6 +1103,23 @@ def resubmit_ppmp(request, ppmp_id):
         record_id = ppmp_id,
         description = f'PPMP {ppmp.id} resubmitted'
     )
+
+    procurement_staff = User.objects.filter(
+        tenant = ppmp.tenant,
+        role = "PROCUREMENT_STAFF",
+        is_active = True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="PPMP Resubmitted",
+            message=(
+                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been resubmitted for review."
+            ),
+            notification_type="PPMP_RESUBMITTED",
+            reference_id=ppmp.id,
+        )
 
     return Response({
         'success': True,

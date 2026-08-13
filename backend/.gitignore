@@ -38,7 +38,8 @@ Thumbs.db
 # Environment
 
 .env
-firebase/service-account.json
+firebase/web-service-account.json
+firebase/mobile-service-account.json
 
 # Coverage
 

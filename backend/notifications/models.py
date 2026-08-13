@@ -47,17 +47,55 @@ class DeviceToken(models.Model):
 class Notification(models.Model):
 
     TYPE_CHOICES = (
+        #PPMP
+        ("PPMP_SUBMITTED", "PPMP Submitted"),
+        ("PPMP_REVIEWED", "PPMP Reviewed"),
+        ("PPMP_APPROVED", "PPMP Approved"),
+        ("PPMP_REJECTED", "PPMP Rejected"),
+        ("PPMP_RESUBMITTED", "PPMP Resubmitted"),
+
+        # APP
+        ("APP_SUBMITTED", "APP Submitted"),
+        ("APP_APPROVED", "APP Approved"),
+        ("APP_REJECTED", "APP Rejected"),
+        ("APP_RESUBMITTED", "APP Resubmitted"),
+
+        #PR
+        ("PR_SUBMITTED", "Purchase Request Submitted"),
+        ("PR_REVIEWED", "Purchase Request Reviewed"),
+        ("PR_APPROVED", "Purchase Request Approved"),
+        ("PR_REJECTED", "Purchase Request Rejected"),
+        ("PR_RESUBMITTED", "Purchase Request Resubmitted"),
+        ("PR_SENT_TO_BAC", "Purchase Request Sent to BAC"),
+        ("PR_BAC_RECOMMENDED", "Purchase Request Recommended by BAC"),
+        ("PR_BAC_RETURNED", "Purchase Request Returned by BAC"),
+        ("PR_BAC_REJECTED", "Purchase Request Rejected by BAC"),
+
+        #RFQ 
         ("RFQ_INVITATION", "RFQ Invitation"),
-        ("RFQ_REMINDER", "RFQ Reminder"),
+        ("RFQ_CLOSED", "RFQ Closed"),
+
+        #Quotation
         ("QUOTATION_SUBMITTED", "Quotation Submitted"),
+        ("QUOTATION_RECOMMENDED", "Quotation Recommended"),
+        ("QUOTATION_REJECTED", "Quotation Rejected"),
         ("QUOTATION_AWARDED", "Quotation Awarded"),
         ("QUOTATION_REJECTED", "Quotation Rejected"),
+
+        #PO
         ("PO_ISSUED", "Purchase Order Issued"),
         ("PO_ACCEPTED", "Purchase Order Accepted"),
         ("PO_REJECTED", "Purchase Order Rejected"),
-        ("PO_DELIVERY_REMINDER", "Delivery Reminder"),
+
+        #Delivery
+        ("DELIVERY_STARTED", "Delivery Started"),
+        ("DELIVERY_COMPLETED", "Delivery Completed"),
         ("DELIVERY_RECEIVED", "Delivery Received"),
-        ("SUPPLIER_EVALUATION", "Supplier Evaluation"),
+        ("DELIVERY_CONFIRMED", "Delivery Confirmed"),
+
+        #Supplier Docu
+        ("DOCUMENT_APPROVED", "Document Approved"),
+        ("DOCUMENT_REJECTED", "Document Rejected"),
     )
 
     recipient = models.ForeignKey(

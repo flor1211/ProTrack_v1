@@ -17,6 +17,7 @@ import DeliveryList from "../pages/procurement-staff/deliveries/DeliveryList";
 import DeliveryDetails from "../pages/procurement-staff/deliveries/DeliveryDetails";
 
 import AuditLogs from "../pages/audit/AuditLogsList";
+import Notifications from "../pages/notification/Notifications";
 
 export default function ProcurementStaff() {
 
@@ -118,6 +119,15 @@ export default function ProcurementStaff() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
                         <AuditLogs />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="notifications"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <Notifications />
                     </RoleGuard>
                 }
             />

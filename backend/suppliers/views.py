@@ -4,7 +4,7 @@ from django.db.models import Count
 
 from auditlogs.utils import create_audit_log
 
-from notifications.services import notify_supplier
+from notifications.services import notify_user
 
 from rest_framework.decorators import (
     api_view,
@@ -959,8 +959,8 @@ def approve_document(request, document_id):
 
     update_supplier_verification(document.supplier)
 
-    notify_supplier(
-        supplier=document.supplier.user,
+    notify_user(
+        user=document.supplier.user,
         title="Document Approved",
         message=(
             f"Your {document.requirement.name.replace('_', ' ').title()} "
@@ -1019,8 +1019,8 @@ def reject_document(request, document_id):
 
     update_supplier_verification(document.supplier)
 
-    notify_supplier(
-        supplier=document.supplier.user,
+    notify_user(
+        user=document.supplier.user,
         title="Document Rejected",
         message=(
             f"Your {document.requirement.name.replace('_', ' ').title()} "

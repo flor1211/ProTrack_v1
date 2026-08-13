@@ -12,6 +12,9 @@ from .models import (
 from compliance.models import ItemCategorization
 from planning.models import APP
 
+from users.models import User
+from notifications.services import notify_user
+
 from .serializers import CreatePRItemSerializer
 from auditlogs.utils import create_audit_log
 
@@ -117,6 +120,23 @@ def submit_pr(pr, user):
         record_id=pr.id,
         description=f"Submitted {pr.pr_number}"
     )
+
+    procurement_staff = User.objects.filter(
+        tenant = user.tenant,
+        role = "PROCUREENT_STAFF",
+        is_active = True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="New Purchase Request",
+            message=(
+                f"Purchase Request {pr.pr_number} has been submitted for review"
+            ),
+            notification_type="PR_SUBMITTED",
+            reference_id=pr.id,
+        )
 
     return pr
 

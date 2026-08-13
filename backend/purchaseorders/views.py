@@ -12,8 +12,9 @@ from rest_framework.permissions import IsAuthenticated
 
 from rest_framework.response import Response
 
-from notifications.services import notify_supplier
+from notifications.services import notify_user
 
+from users.models import User
 from rfq.models import RFQ
 
 from suppliers.models import SupplierProfile
@@ -241,14 +242,14 @@ def issue_po(request, po_id):
             description = f'Purchase Order {po.po_number} issued'
         )
 
-        notify_supplier(
-            supplier=po.supplier.user,
+        notify_user(
+            user=po.supplier.user,
             title="Purchase Order Issued",
             message=(
                 f"Your Purchase Order {po.po_number} "
                 "has been issued. Please review and respond."
             ),
-            notification_type="PURCHASE_ORDER_ISSUED",
+            notification_type="PO_ISSUED",
             reference_id=po.id,
         )
     
@@ -301,8 +302,25 @@ def accept_po(request, po_id):
             module="PURCHASE_ORDER",
             action="ACCEPTED",
             record_id=po.id,
-            description=f"Purchase Order {po.po_number} accepted"
+            description=f"Purchase Order {po.po_number} accepted by {supplier_profile.company_name}"
         )
+
+        procurement_heads = User.objects.filter(
+            tenant = request.user.tenant,
+            role = "PROCUREMENT_HEAD",
+            is_active = True,
+        )
+
+        for user in procurement_heads:
+            notify_user(
+                user=user,
+                title="Purchase Order Accepted",
+                message=(
+                    f"Purchase Order {po.po_number} has been by the supplier."
+                ),
+                notification_type="PO_ACCEPTED",
+                reference_id=po.id,
+            )
 
     return Response({
         'success': True,
@@ -351,6 +369,23 @@ def reject_po(request, po_id):
             record_id = po.id,
             description = f'Purchase Order {po.po_number} rejected. {remarks}'
         )
+
+        procurement_heads = User.objects.filter(
+            tenant = request.user.tenant,
+            role = "PROCUREMENT_HEAD",
+            is_active = True,
+        )
+
+        for user in procurement_heads:
+            notify_user(
+                user=user,
+                title="Purchase Order Rejected",
+                message=(
+                    f"Purchase Order {po.po_number} has been rejected by the supplier."
+                ),
+                notification_type="PO_REJECTED",
+                reference_id=po.id,
+            )
 
     return Response({
         'success': True,
@@ -481,6 +516,7 @@ def start_delivery(request, po_id):
         po.status = "DELIVERY_IN_PROGRESS"
         po.delivery_started_at = timezone.now()
         po.save()
+
         create_audit_log(
             tenant=request.user.tenant,
             user=request.user,
@@ -488,6 +524,23 @@ def start_delivery(request, po_id):
             action="DELIVERY_STARTED",
             record_id=po.id,
             description=f"Supplier started delivery for {po.po_number}"
+        )
+
+    procurement_staff = User.objects.filter(
+        tenant = request.user.tenant,
+        role = "PROCUREMENT_STAFF",
+        is_active = True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="Delivery Started",
+            message=(
+                f"Supplier has started delivery for Purchase Order {po.po_number}"
+            ),
+            notification_type="DELIVERY_STARTED",
+            reference_id=po.id,
         )
 
     return Response(
@@ -588,7 +641,6 @@ def deliver_purchase_order(request, po_id):
 
     with transaction.atomic():
 
-
         delivery_receipt = PurchaseOrderDocument.objects.create(
             purchase_order=po,
             document_type="DELIVERY_RECEIPT",
@@ -610,6 +662,24 @@ def deliver_purchase_order(request, po_id):
             record_id=po.id,
             description=f"Supplier completed delivery for Purchase Order {po.po_number}"
         )
+
+        procurement_staff = User.objects.filter(
+            tenant = request.user.tenant,
+            role = "PROCUREMENT_STAFF",
+            is_active = True,
+        )
+
+        for user in procurement_staff:
+            notify_user(
+                user = user,
+                title = "Delivery Completed",
+                message = (
+                    f"Supplier has completed delivery for "
+                    f"Purchase Order {po.po_number}"
+                ),
+                notification_type="DELIVERY_COMPLETED",
+                reference_id=po.id,
+            )
 
     return Response(
         {
@@ -773,8 +843,8 @@ def receive_delivery(request, po_id):
             )
         )
 
-        notify_supplier(
-            supplier=po.supplier.user,
+        notify_user(
+            user=po.supplier.user,
             title="Delivery Received",
             message=(
                 f"Your delivery for Purchase Order "
@@ -793,7 +863,6 @@ def receive_delivery(request, po_id):
             "received_at": po.received_at,
         }
     })
-
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -868,11 +937,8 @@ def delivery_confirmation_list(request):
         PurchaseOrder.objects
         .filter(
             tenant=request.user.tenant,
-rfq__purchase_request__department=request.user.department,
-status__in=[
-                "RECEIVED",
-                "COMPLETED"
-            ]
+            rfq__purchase_request__department=request.user.department,
+            status__in=["RECEIVED", "COMPLETED"]
         )
         .select_related(
             "rfq",
@@ -920,7 +986,6 @@ def delivery_confirmation_details(request, po_id):
         )
 
     except PurchaseOrder.DoesNotExist:
-
         return Response(
             {
                 "success": False,
@@ -1001,16 +1066,15 @@ def confirm_delivery(request, po_id):
             )
         )
 
-        # notify_supplier(
-        #     supplier=po.supplier.user,
-        #     title="Delivery Confirmed",
-        #     message=(
-        #         f"Your delivery for Purchase Order "
-        #         f"{po.po_number} has been confirmed."
-        #     ),
-        #     notification_type="DELIVERY_CONFIRMED",
-        #     reference_id=po.id,
-        # )
+        notify_user(
+            user=po.supplier.user,
+            title="Delivery Confirmed",
+            message=(
+                f"Your delivery for Purchase Order {po.po_number} has been confirmed."
+            ),
+            notification_type="DELIVERY_CONFIRMED",
+            reference_id=po.id,
+        )
     
     return Response({
         "success": True,

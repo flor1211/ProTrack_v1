@@ -6,7 +6,6 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 
-from .permissions import IsSupplier
 from .models import DeviceToken, Notification
 from .serializers import (
     DeviceTokenSerializer,
@@ -15,7 +14,7 @@ from .serializers import (
 
 
 @api_view(["POST"])
-@permission_classes([IsSupplier])
+@permission_classes([IsAuthenticated])
 def register_device_token(request):
 
     serializer = DeviceTokenSerializer(data=request.data)
@@ -23,6 +22,18 @@ def register_device_token(request):
 
     token = serializer.validated_data["token"]
     platform = serializer.validated_data["platform"]
+
+    # For Web, keep only the current browser token active.
+    if platform == "WEB":
+        DeviceToken.objects.filter(
+            user=request.user,
+            platform="WEB",
+            is_active=True,
+        ).exclude(
+            token=token
+        ).update(
+            is_active=False
+        )
 
     device_token, created = DeviceToken.objects.update_or_create(
         token=token,
@@ -54,7 +65,7 @@ def register_device_token(request):
     )
 
 @api_view(["GET"])
-@permission_classes([IsSupplier])
+@permission_classes([IsAuthenticated])
 def my_notifications(request):
     notifications = Notification.objects.filter(
         recipient=request.user
