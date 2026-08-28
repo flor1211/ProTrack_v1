@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../../services/authService";
 import { saveAuth } from "../../utils/auth";
 import { getDashboardRoute } from "../../utils/roleRedirect";
+import { initializeWebNotifications } from "../../services/notificationPermission";
+
 import AlertModal from "./AlertModal";
 
 const Login = () => {
@@ -29,14 +31,20 @@ const Login = () => {
 
         try {
             setLoading(true);
-
-            const response = await loginUser({
-                username, password
-            });
-
+            const response = await loginUser({ username, password });
             saveAuth(response);
 
+            try {
+                await initializeWebNotifications();
+            } catch (notificationError) {
+                console.warn(
+                    "Notification initialization failed:",
+                    notificationError
+                );
+            }
+
             navigate(getDashboardRoute(response.user.role));
+
         } catch (error) {
             console.log(error);
             setModal({
@@ -165,7 +173,7 @@ const Login = () => {
                         <img src="/protrack-logo.png" alt="ProTrack" style={{ height: "75px", objectFit: "contain" }} />
                     </div>
 
-                     {/* Heading */}
+                    {/* Heading */}
                     <div style={{ textAlign: "center", marginBottom: "18px" }}>
                         <h2 style={{ fontWeight: 800, fontSize: "18px", color: "#111827", marginBottom: "4px", letterSpacing: "-0.3px" }}>
                             Institutional Procurement Portal

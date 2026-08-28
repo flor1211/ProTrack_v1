@@ -22,7 +22,7 @@ export const NotificationProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
-        initializeWebNotifications();
+        // initializeWebNotifications();
         const unsubscribe =
             listenForForegroundMessages((payload) => {
                 console.log("ProTrack foreground notification:", payload);
