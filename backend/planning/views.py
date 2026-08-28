@@ -22,7 +22,7 @@ from .models import (
 
 from users.models import User
 from notifications.services import notify_user
-from compliance.models import ItemCategorization
+from compliance.models import ItemCategorization, StandardizedItem
 
 from .serializers import (
     FiscalYearSerializer,
@@ -910,6 +910,289 @@ def review_ppmp(request, ppmp_id):
         'success': True,
         'status': ppmp.status
     })
+
+
+# if may suggested_standardized_item
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def approve_standardized_item(request, item_id):
+
+    try:
+        item = PPMPItem.objects.select_related("ppmp").get(id=item_id)
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP item not found"
+            }, status = 404
+        )
+
+    categorization = (
+        ItemCategorization.objects.filter(ppmp_item = item)
+            .order_by("-analyzed_at").first()
+    )
+
+    if not categorization:
+        return Response(
+            {   
+                "success": False,
+                "message": "No AI categorization found for this item"
+            }, status = 400
+        )
+
+    if categorization.standardization_status != "PENDING":
+        return Response(
+            {
+                "success": False,
+                "message": "This standardized item suggestion is no longer pending."
+            },
+            status=400
+        )
+
+    suggested_name = categorization.suggested_standardized_item
+
+    if not suggested_name:
+        return Response(
+            {
+                "success": False,
+                "message": "This item has no suggested standardized item"
+            }, status = 400
+        )
+
+    #if may existing
+    standardized_item, created = (
+        StandardizedItem.objects.get_or_create(
+            name = suggested_name,
+            defaults = {
+                "item_category": categorization.suggested_item_category,
+                "active": True,
+            }
+        )
+    )
+
+    item.standardized_item = standardized_item
+    categorization.suggested_standardized_item = None
+    categorization.standardization_status = "APPROVED"
+    categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
+    item.save(update_fields = ["standardized_item"])
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = "PPMP",
+        action = "APPROVED_STANDARDIZED_ITEM",
+        record_id = item.id,
+        description = f'Approved standardized item {standardized_item.name} for PPMP item {item.item_name}'
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Standardized item approved successfully",
+            "data": {
+                "ppmp_item_id": str(item.id),
+                "item_name": item.item_name,
+                "standardized_item": standardized_item.name,
+                "created": created,
+            }
+        }
+    )
+
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def reject_standardized_item(request, item_id):
+
+    try:
+        item = PPMPItem.objects.select_related("ppmp").get(id=item_id)
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP item not found"
+            }, status = 404
+        )
+
+    categorization = (
+        ItemCategorization.objects.filter(ppmp_item = item)
+            .order_by("-analyzed_at").first()
+    )
+
+    if not categorization:
+        return Response(
+            {   
+                "success": False,
+                "message": "No AI categorization found for this item"
+            }, status = 400
+        )
+
+    if categorization.standardization_status != "PENDING":
+        return Response(
+            {
+                "success": False,
+                "message": "This standardized item suggestion is no longer pending."
+            },
+            status=400
+        )
+
+    if not categorization.suggested_standardized_item:
+        return Response(
+            {
+                "success": False,
+                "message": "This item has no suggested standardized item"
+            }, status = 400
+        )
+
+    rejected_suggestion = categorization.suggested_standardized_item
+    categorization.suggested_standardized_item = None
+    categorization.standardization_status = "REJECTED"
+    categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = "PPMP",
+        action = "REJECTED_STANDARDIZED_ITEM",
+        record_id = item.id,
+        description = f'Rejected standardized item suggestion {rejected_suggestion} for PPMP item {item.item_name}'
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Standardized item suggestion rejected",
+            "data": {
+                "ppmp_item_id": str(item.id),
+                "item_name": item.item_name,
+                "rejected_standardized_item": rejected_suggestion,
+                "standardized_item": (
+                    item.standardized_item.name
+                    if item.standardized_item else None
+                )
+            }
+        }
+    )
+
+# if rejeccted, mag mamanual standardization 
+@api_view(['POST'])
+@permission_classes([IsProcurementStaff])
+def assign_standardized_item(request, item_id):
+
+    try:
+        item = PPMPItem.objects.get(id = item_id)
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP Item not found"
+            }, status = 404
+        )
+
+    standardized_item_id = request.data.get("standardized_item_id")
+
+    if not standardized_item_id:
+        return Response(
+            {
+                "success": False,
+                "message": "Standardized Item ID not found"
+            }, status = 400
+        )
+
+    try:
+
+        standardized_item = StandardizedItem.objects.get(
+            id = standardized_item_id,
+            active = True
+        )
+
+    except StandardizedItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Active standardized item not found"
+            }, status = 404
+        )
+
+    categorization = (
+        ItemCategorization.objects
+            .filter(ppmp_item=item)
+            .order_by("-analyzed_at")
+            .first()
+    )
+
+    if categorization:
+        if categorization.standardization_status not in [
+            "PENDING",
+            "REJECTED",
+        ]:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "This item already has an approved "
+                        "standardized item."
+                    )
+                },
+                status=400
+            )
+
+    item.standardized_item = standardized_item
+    item.save(update_fields=["standardized_item"])
+
+    if categorization:
+        categorization.suggested_standardized_item = None
+        categorization.standardization_status = "APPROVED"
+        categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module = "PPMP",
+        action = "ASSIGNED_STANDARDIZED_ITEM",
+        record_id = item.id,
+        description = f'Manually assigned standardization item {standardized_item.name} to PPMP item {item.item_name}'
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Standardized item assigned successfully",
+            "data": {
+                "ppmp_item_id": str(item.id),
+                "item_name": item.item_name,
+                "standardized_item": standardized_item.name,
+                "standardization_status": "APPROVED"
+            }
+        }
+    )
+    
+@api_view(['GET'])
+@permission_classes([IsProcurementStaff])
+def standardized_item_list(request):
+
+    standardized_items = (
+        StandardizedItem.objects.filter(active = True)
+            .select_related("item_category")
+            .order_by("name")
+    )
+
+    data = [
+        {
+            "id": str(item.id),
+            "name": item.name,
+            "category": item.item_category.name
+        }
+
+        for item in standardized_items
+    ]
+
+    return Response({
+        "success": True,
+        "data": data,
+    })
+
+
 
 # Action by PROCUREMENT HEAD
 

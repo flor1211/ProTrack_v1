@@ -43,6 +43,8 @@ export default defineConfig(({ mode }) => {
         "src/firebase-messaging-sw.js"
       );
 
+      const outputDir = path.resolve("dist");
+
       const outputPath = path.resolve(
         "dist/firebase-messaging-sw.js"
       );
@@ -56,6 +58,10 @@ export default defineConfig(({ mode }) => {
         content,
         env
       );
+
+      fs.mkdirSync(outputDir, {
+        recursive: true,
+      });
 
       fs.writeFileSync(
         outputPath,

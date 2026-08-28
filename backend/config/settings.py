@@ -64,6 +64,8 @@ INSTALLED_APPS = [
     'planning',
 
     'compliance',
+
+    'analytics',
 ]
 
 MIDDLEWARE = [

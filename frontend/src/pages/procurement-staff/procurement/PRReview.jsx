@@ -26,35 +26,23 @@ const PRReview = () => {
     const loadPurchaseRequest = async () => {
 
         try {
-
             setLoading(true);
-
-            const response =
-                await getPRDetails(id);
-
-            setPurchaseRequest(
-                response.data.data
-            );
+            const response = await getPRDetails(id);
+            setPurchaseRequest(response.data.data);
 
         } catch (error) {
-
             console.error(error);
-
             setError(
                 error.response?.data?.message ??
                 "Unable to load Purchase Request."
             );
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
 
     const formatCurrency = (amount) => {
-
         return Number(amount || 0).toLocaleString(
             "en-PH",
             {
@@ -62,13 +50,10 @@ const PRReview = () => {
                 currency: "PHP",
             }
         );
-
     };
 
     const formatDate = (date) => {
-
         if (!date) return "-";
-
         return new Date(date).toLocaleString(
             "en-PH",
             {
@@ -79,30 +64,17 @@ const PRReview = () => {
                 minute: "2-digit",
             }
         );
-
     };
 
     const getStatusBadge = (status) => {
 
         switch (status) {
-
-            case "DRAFT":
-                return "secondary";
-
-            case "SUBMITTED":
-                return "primary";
-
-            case "UNDER_REVIEW":
-                return "info";
-
-            case "APPROVED":
-                return "success";
-
-            case "REJECTED":
-                return "danger";
-
-            default:
-                return "secondary";
+            case "DRAFT": return "secondary";
+            case "SUBMITTED": return "primary";
+            case "UNDER_REVIEW": return "info";
+            case "APPROVED": return "success";
+            case "REJECTED": return "danger";
+            default: return "secondary";
 
         }
 

@@ -301,6 +301,14 @@ def analyze_ppmp_item(request, item_id):
                         categorization.suggested_budget_object.name
                         if categorization.suggested_budget_object else None
                     ),
+                    "standardized_item": (
+                        item.standardized_item.name
+                        if item.standardized_item else None
+                    ),
+                    "suggested_standardized_item": (
+                        categorization.suggested_standardized_item
+                        if categorization.suggested_standardized_item else None
+                    ),
                     "confidence": categorization.confidence_score,
                     "compliance_status": categorization.compliance_status,
                     "reasoning": categorization.ai_reasoning,
@@ -460,12 +468,18 @@ def ppmp_item_analysis(request, item_id):
             "analyzed": True,
             "procurement_category": categorization.suggested_procurement_category.name,
             "item_category": categorization.suggested_item_category.name,
-            "budget_object":
-                (
-                    categorization.suggested_budget_object.name
-                    if categorization.suggested_budget_object
-                    else None
-                ),
+            "budget_object":(
+                categorization.suggested_budget_object.name
+                if categorization.suggested_budget_object else None
+            ),
+            "standardized_item": (
+                item.standardized_item.name
+                if item.standardized_item else None
+            ),
+            "suggested_standardized_item": (
+                categorization.suggested_standardized_item
+                if categorization.suggested_standardized_item else None
+            ),
             "confidence": categorization.confidence_score,
             "compliance_status": categorization.compliance_status,
             "reasoning": categorization.ai_reasoning,
@@ -478,7 +492,6 @@ def ppmp_item_analysis(request, item_id):
 def item_categorization_history(request, item_id):
 
     try:
-
         item = PPMPItem.objects.get(id = item_id)
     
     except PPMPItem.DoesNotExist:
@@ -505,6 +518,14 @@ def item_categorization_history(request, item_id):
             'budget_object': (record.suggested_budget_object.name if record.suggested_budget_object else None),
             'confidence': record.confidence_score,
             'compliance_status': record.compliance_status,
+            "standardized_item": (
+                record.standardized_item.name
+                if record.standardized_item else None
+            ),
+            "suggested_standardized_item": (
+                record.suggested_standardized_item
+                if record.suggested_standardized_item  else None
+            ),
             'compliance_notes': record.compliance_notes,
             'reasoning': record.ai_reasoning,
             'analyzed_by': (
