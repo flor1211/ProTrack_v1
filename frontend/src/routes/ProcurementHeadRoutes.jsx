@@ -41,6 +41,8 @@ import SupplierDetails from "../pages/procurement-head/supplier/SupplierDetails"
 import AuditLogs from "../pages/audit/AuditLogsList";
 import Notifications from "../pages/notification/Notifications";
 
+import MarketBasketAnalytics from "../pages/analytics/MarketBasketAnalytics";
+
 export default function ProcurementHead() {
 
     return (
@@ -284,6 +286,15 @@ export default function ProcurementHead() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
                         <Notifications />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="analytics"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
+                        <MarketBasketAnalytics />
                     </RoleGuard>
                 }
             />

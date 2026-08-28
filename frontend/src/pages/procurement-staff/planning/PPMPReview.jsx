@@ -5,8 +5,15 @@ import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
 import PageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import ReviewPPMPModal from '../../../components/procurement/modals/ReviewPPMPModal';
+import AssignStandardizedItemModal from "../../../components/procurement/modals/AssignStandardizedItemModal";
 
-import { getsubmittedPPMPDetails } from "../../../services/planningService";
+import {
+    getsubmittedPPMPDetails,
+    approveStandardizedItem,
+    rejectStandardizedItem,
+    assignStandardizedItem,
+    getStandardizedItems,
+} from "../../../services/planningService";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
@@ -25,6 +32,24 @@ const statusStyles = {
     REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
 };
 
+const standardizationStatusStyles = {
+    PENDING: {
+        bg: "#FFF3CD",
+        color: "#8A6D00",
+        label: "Pending",
+    },
+    APPROVED: {
+        bg: "#E6F4EA",
+        color: "#1E7E34",
+        label: "Approved",
+    },
+    REJECTED: {
+        bg: "#FBE7E7",
+        color: "#8B0000",
+        label: "Rejected",
+    },
+};
+
 const PPMPReview = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -33,20 +58,26 @@ const PPMPReview = () => {
     const [ppmp, setPPMP] = useState(null);
 
     const [showReviewModal, setShowReviewModal] = useState(false);
+    const [standardizedActionLoading, setStandardizedActionLoading] = useState(null);
+
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [selectedItem, setSelectedItem] = useState(null);
+
+    const [standardizedItems, setStandardizedItems] = useState([]);
+    const [assignLoading, setAssignLoading] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
 
     useEffect(() => {
         loadPPMP();
+        loadStandardizedItems();
     }, []);
 
     const loadPPMP = async () => {
         try {
             setLoading(true);
-
             const response = await getsubmittedPPMPDetails(id);
-
             setPPMP(response.data.data);
         } catch (err) {
             console.error(err);
@@ -54,6 +85,72 @@ const PPMPReview = () => {
             setLoading(false);
         }
     };
+
+    const loadStandardizedItems = async () => {
+        try {
+            const response = await getStandardizedItems();
+
+            setStandardizedItems(response.data || []);
+        } catch (err) {
+            console.error(
+                "Failed to load standardized items:",
+                err
+            );
+        }
+    };
+
+    const handleApproveStandardizedItem = async (itemId) => {
+        try {
+            setStandardizedActionLoading(itemId);
+            await approveStandardizedItem(itemId);
+            await loadPPMP();
+        } catch (err) {
+            console.error("Failed to approve standardized item: ", err);
+        } finally {
+            setStandardizedActionLoading(null);
+        }
+    }
+
+    const handleRejectStandardizedItem = async (itemId) => {
+        try {
+            setStandardizedActionLoading(itemId);
+            await rejectStandardizedItem(itemId);
+            await loadPPMP();
+        } catch (err) {
+            console.error("Failed to rejecty standardized item: ", err);
+        } finally {
+            setStandardizedActionLoading(null);
+        }
+    }
+
+    const handleOpenAssignModal = (item) => {
+        setSelectedItem(item);
+        setShowAssignModal(true);
+    };
+
+    const handleCloseAssignModal = () => {
+        setShowAssignModal(false);
+        setSelectedItem(null);
+    };
+
+    const handleAssignStandardizedItem = async (standardizedItemId) => {
+        if (!selectedItem) return;
+
+        try {
+            setAssignLoading(true);
+            await assignStandardizedItem(selectedItem.id, standardizedItemId);
+            handleCloseAssignModal();
+            await loadPPMP();
+        } catch (err) {
+            console.error(
+                "Failed to assign standardized item:",
+                err
+            );
+        } finally {
+            setAssignLoading(false);
+        }
+    };
+
 
     const getStatusLabel = (status) => {
         switch (status) {
@@ -326,7 +423,152 @@ const PPMPReview = () => {
                             ) : (
                                 visibleItems.map((item) => (
                                     <tr key={item.id}>
-                                        <td className="ps-3 fw-bold">{item.item_name}</td>
+                                        <td className="ps-3">
+                                            <div className="fw-bold">
+                                                {item.item_name}
+                                            </div>
+
+                                            {item.standardized_item && (
+                                                <div
+                                                    className="mt-1"
+                                                    style={{
+                                                        fontSize: "0.75rem",
+                                                        color: "#1E7E34",
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
+                                                    ✓ Standardized: {item.standardized_item}
+                                                </div>
+                                            )}
+                                            {item.standardization_status && (
+                                                <div className="mt-1">
+                                                    <span
+                                                        className="badge rounded-pill"
+                                                        style={{
+                                                            backgroundColor:
+                                                                standardizationStatusStyles[
+                                                                    item.standardization_status
+                                                                ]?.bg || "#EAEAEA",
+
+                                                            color:
+                                                                standardizationStatusStyles[
+                                                                    item.standardization_status
+                                                                ]?.color || "#555555",
+
+                                                            fontSize: "0.68rem",
+                                                            fontWeight: 600,
+                                                            padding: "0.35rem 0.6rem",
+                                                        }}
+                                                    >
+                                                        {standardizationStatusStyles[
+                                                            item.standardization_status
+                                                        ]?.label || item.standardization_status}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {item.standardization_status === "PENDING" &&
+                                                !item.standardized_item &&
+                                                item.suggested_standardized_item && (
+                                                    <>
+                                                        <div
+                                                            className="mt-1"
+                                                            style={{
+                                                                fontSize: "0.75rem",
+                                                                color: "#8A6D00",
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            ⚠ AI Suggestion: {item.suggested_standardized_item}
+                                                        </div>
+
+                                                        <div className="d-flex gap-2 mt-2">
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-sm"
+                                                                disabled={standardizedActionLoading === item.id}
+                                                                onClick={() => handleRejectStandardizedItem(item.id)}
+                                                                style={{
+                                                                    border: "1px solid #DC3545",
+                                                                    color: "#DC3545",
+                                                                    backgroundColor: "#fff",
+                                                                    fontSize: "0.7rem",
+                                                                    fontWeight: 600,
+                                                                }}
+                                                            >
+                                                                Reject
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                className="btn btn-sm"
+                                                                disabled={standardizedActionLoading === item.id}
+                                                                onClick={() => handleApproveStandardizedItem(item.id)}
+                                                                style={{
+                                                                    backgroundColor: "#8B0000",
+                                                                    borderColor: "#8B0000",
+                                                                    color: "#fff",
+                                                                    fontSize: "0.7rem",
+                                                                    fontWeight: 600,
+                                                                }}
+                                                            >
+                                                                {standardizedActionLoading === item.id
+                                                                    ? "Saving..."
+                                                                    : "Accept Suggestion"}
+                                                            </button>
+                                                        </div>
+
+                                                    </>
+
+                                                )}
+                                            {item.standardization_status === "REJECTED" && (
+                                                <div
+                                                    className="mt-1"
+                                                    style={{
+                                                        fontSize: "0.75rem",
+                                                        color: "#8B0000",
+                                                        fontWeight: 600,
+                                                    }}
+                                                >
+                                                    ✕ Standardization suggestion rejected
+                                                </div>
+                                            )}
+
+                                            {item.standardization_status === "PENDING" &&
+                                                !item.standardized_item &&
+                                                !item.suggested_standardized_item && (
+                                                    <div
+                                                        className="mt-1"
+                                                        style={{
+                                                            fontSize: "0.75rem",
+                                                            color: "#8A6D00",
+                                                            fontWeight: 600,
+                                                        }}
+                                                    >
+                                                        ⚠ No standardized item identified
+                                                    </div>
+                                                )}
+
+                                            {(item.standardization_status === "PENDING" ||
+                                                item.standardization_status === "REJECTED") &&
+                                                !item.standardized_item &&
+                                                !item.suggested_standardized_item && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm mt-2"
+                                                        onClick={() => handleOpenAssignModal(item)}
+                                                        style={{
+                                                            backgroundColor: "#8B0000",
+                                                            borderColor: "#8B0000",
+                                                            color: "#fff",
+                                                            fontSize: "0.7rem",
+                                                            fontWeight: 600,
+                                                        }}
+                                                    >
+                                                        Assign Standardized Item
+                                                    </button>
+                                                )}
+                                        </td>
                                         <td className="text-muted">{item.description}</td>
                                         <td className="text-center">{item.quantity}</td>
                                         <td className="text-center">{item.unit}</td>
@@ -396,6 +638,29 @@ const PPMPReview = () => {
                     setShowReviewModal(false);
                     navigate("/staff/ppmps/");
                 }}
+            />
+
+            {/* <AssignStandardizedItemModal
+                show={showAssignModal}
+                item={selectedItem}
+                standardizedItems={[]}
+                loading={false}
+                onClose={handleCloseAssignModal}
+                onAssign={(standardizedItemId) => {
+                    console.log(
+                        "Selected standardized item:",
+                        standardizedItemId
+                    );
+                }}
+            /> */}
+
+            <AssignStandardizedItemModal
+                show={showAssignModal}
+                item={selectedItem}
+                standardizedItems={standardizedItems}
+                loading={assignLoading}
+                onClose={handleCloseAssignModal}
+                onAssign={handleAssignStandardizedItem}
             />
         </ProcurementLayout>
     );

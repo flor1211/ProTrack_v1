@@ -487,12 +487,19 @@ const PPMPDetails = () => {
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Unit</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000", width: "6.25%", whiteSpace: "nowrap" }}>Unit Cost</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white" style={{ backgroundColor: "#8B0000", width: "6.25%" }}>Total</th>
-                                <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000", width: "140px", whiteSpace: "nowrap" }}
-                                >
-                                    Action
-                                </th>
+
+                                {
+                                    ppmp.status === "DRAFT" && (
+                                        <th
+                                            className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                            style={{ backgroundColor: "#8B0000", width: "140px", whiteSpace: "nowrap" }}
+                                        >
+                                            Action
+                                        </th>
+
+
+                                    )
+                                }
                             </tr>
 
                         </thead>
@@ -581,55 +588,58 @@ const PPMPDetails = () => {
                                             <td className="fw-bold text-center pe-3">
                                                 ₱{Number(item.line_total).toLocaleString()}
                                             </td>
+                                            {
+                                                ppmp.status === "DRAFT" && (
+                                                    <td style={{ paddingTop: "0.4rem", paddingBottom: "0.4rem" }}>
+                                                        <div className="d-flex justify-content-center align-items-center gap-1">
 
-                                            <td style={{ paddingTop: "0.4rem", paddingBottom: "0.4rem" }}>
-                                                <div className="d-flex justify-content-center align-items-center gap-1">
+                                                            <button
+                                                                className="btn btn-sm"
+                                                                onClick={() => handleAIReview(item)}
+                                                                title="AI Report"
+                                                                style={{
+                                                                    backgroundColor: "#EEF2FF",
+                                                                    color: "#4338CA",
+                                                                    border: "1px solid #C7D2FE",
+                                                                    borderRadius: "6px",
+                                                                    padding: "0.35rem 0.55rem",
+                                                                    fontSize: "0.75rem",
+                                                                    fontWeight: 700,
+                                                                    flexShrink: 0,
+                                                                }}
+                                                            >
+                                                                AI
+                                                            </button>
 
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={() => handleAIReview(item)}
-                                                        title="AI Report"
-                                                        style={{
-                                                            backgroundColor: "#EEF2FF",
-                                                            color: "#4338CA",
-                                                            border: "1px solid #C7D2FE",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 0.55rem",
-                                                            fontSize: "0.75rem",
-                                                            fontWeight: 700,
-                                                            flexShrink: 0,
-                                                        }}
-                                                    >
-                                                        AI
-                                                    </button>
+                                                            {
+                                                                ppmp.status === "DRAFT" && (
+                                                                    <>
+                                                                        <button
+                                                                            className="btn btn-sm"
+                                                                            onClick={() => handleEdit(item)}
+                                                                            title="Edit"
+                                                                            style={iconButtonStyle}
+                                                                        >
+                                                                            <Pencil size={14} />
+                                                                        </button>
 
-                                                    {
-                                                        ppmp.status === "DRAFT" && (
-                                                            <>
-                                                                <button
-                                                                    className="btn btn-sm"
-                                                                    onClick={() => handleEdit(item)}
-                                                                    title="Edit"
-                                                                    style={iconButtonStyle}
-                                                                >
-                                                                    <Pencil size={14} />
-                                                                </button>
+                                                                        <button
+                                                                            className="btn btn-sm"
+                                                                            onClick={() => handleDelete(item.id)}
+                                                                            title="Delete"
+                                                                            style={iconButtonStyle}
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </>
+                                                                )
+                                                            }
 
-                                                                <button
-                                                                    className="btn btn-sm"
-                                                                    onClick={() => handleDelete(item.id)}
-                                                                    title="Delete"
-                                                                    style={iconButtonStyle}
-                                                                >
-                                                                    <Trash2 size={14} />
-                                                                </button>
-                                                            </>
-                                                        )
-                                                    }
+                                                        </div>
+                                                    </td>
 
-                                                </div>
-                                            </td>
-
+                                                )
+                                            }
                                         </tr>
 
                                     ))

@@ -134,6 +134,14 @@ class PurchaseRequestItem(models.Model):
         blank=True
     )   
 
+    standardized_item = models.ForeignKey(
+        'compliance.StandardizedItem',
+        on_delete = models.PROTECT,
+        null = True,
+        blank = True,
+        related_name = 'purchase_request_item'
+    )
+
     item_name = models.CharField(max_length=255)
     
     specification = models.TextField(blank=True, null=True)

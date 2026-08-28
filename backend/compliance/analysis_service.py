@@ -1,7 +1,8 @@
 from .models import (
     ProcurementCategory,
     ItemCategory,
-    ItemCategorization
+    ItemCategorization,
+    StandardizedItem,
 )
 
 from .gemini_service import (
@@ -35,17 +36,29 @@ def create_item_categorization(item, result, user, force=False):
         )
     )
 
-    validation = (
-        validate_categorization(procurement_category, item_category)
-    )
+    standardized_item = None
 
-    budget_object = (
-        determine_budget_object(procurement_category, item_category)
-    )
+    if result.get("standardized_item"):
+        standardized_item = (
+            StandardizedItem.objects
+            .filter(
+                name = result["standardized_item"],
+                active = True
+            ).first()
+        )
 
-    ai_review = (
-        determine_compliance_status(result['confidence'])
-    )
+    item.standardized_item = standardized_item
+    item.save(update_fields = ["standardized_item"])
+
+    suggested_standardized_item = result.get("suggested_standardized_item")
+    if standardized_item:
+        standardization_status = 'APPROVED'
+    else:
+        standardization_status = 'PENDING'
+
+    validation = validate_categorization(procurement_category, item_category)
+    budget_object = determine_budget_object(procurement_category, item_category)
+    ai_review = determine_compliance_status(result['confidence'])
 
     final_status = validation['status']
     final_notes = validation['message']
@@ -60,6 +73,8 @@ def create_item_categorization(item, result, user, force=False):
             suggested_procurement_category = procurement_category,
             suggested_budget_object = budget_object,
             suggested_item_category = item_category,
+            suggested_standardized_item = suggested_standardized_item,
+            standardization_status = standardization_status,
             confidence_score = result['confidence'],
             ai_reasoning = result['reasoning'],
             compliance_status = final_status,
@@ -104,3 +119,4 @@ def analyze_item_categorization(item, user, force=False):
         user = user,
         force = force
     )
+

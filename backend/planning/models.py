@@ -313,6 +313,14 @@ class PPMPItem(models.Model):
 
     description = models.TextField(blank=True, null=True)
 
+    standardized_item = models.ForeignKey(
+        "compliance.StandardizedItem",
+        on_delete = models.SET_NULL,
+        null = True,
+        blank = True,
+        related_name = "ppmp_items"
+    )
+
     quantity = models.IntegerField()
 
     unit = models.CharField(max_length=50)

@@ -101,6 +101,12 @@ class ItemCategorization(models.Model):
         ('NON_COMPLIANT', 'Non Compliant')
     ]
 
+    STANDARDIZATION_STATUS_CHOICES = [
+        ('PENDING', 'Pending'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    ]
+
     id = models.UUIDField(
         primary_key = True,
         default = uuid.uuid4,
@@ -134,6 +140,18 @@ class ItemCategorization(models.Model):
         on_delete = models.SET_NULL,
         null = True,
         related_name = '+'
+    )
+
+    suggested_standardized_item = models.CharField(
+        max_length = 255,
+        null = True,
+        blank = True,
+    )
+
+    standardization_status = models.CharField(
+        max_length=20,
+        choices=STANDARDIZATION_STATUS_CHOICES,
+        default='PENDING'
     )
 
     confidence_score = models.DecimalField(
@@ -172,6 +190,62 @@ class ItemCategorization(models.Model):
             f" - "
             f"{self.suggested_item_category}"
         )
+
+# Item Standardization
+class StandardizedItem(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    name = models.CharField(
+        max_length = 255,
+        unique = True
+    )
+
+    item_category = models.ForeignKey(
+        ItemCategory,
+        on_delete = models.PROTECT,
+        related_name = "standardized_items"
+    )
+
+    active = models.BooleanField(default = True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class StandardizedItemKeyword(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    standardized_item = models.ForeignKey(
+        StandardizedItem,
+        on_delete = models.CASCADE,
+        related_name = "keywords"
+    )
+
+    keyword = models.CharField(max_length = 255)
+
+    active = models.BooleanField(default = True)
+
+    class Meta:
+        unique_together = (
+            "standardized_item",
+            "keyword",
+        )
+
+    def __str__(self):
+        return f"{self.keyword} - {self.standardized_item.name}"
+
 
 
 class ProcurementRule(models.Model):

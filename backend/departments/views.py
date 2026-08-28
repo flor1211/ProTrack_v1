@@ -4,6 +4,7 @@ from rest_framework.decorators import (
 )
 
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 
 from .models import Department
 from .serializers import DepartmentSerializer
@@ -38,7 +39,7 @@ def create_department(request):
     )
 
 @api_view(['GET'])
-@permission_classes([IsTenantAdmin])
+@permission_classes([IsAuthenticated])
 def list_departments(request):
 
     departments = Department.objects.filter(

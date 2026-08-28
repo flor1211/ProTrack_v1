@@ -33,6 +33,12 @@ from .views import (
 
     submit_ppmp,
     review_ppmp,
+
+    approve_standardized_item,
+    reject_standardized_item,
+    assign_standardized_item,
+    standardized_item_list,
+
     approve_ppmp,
     reject_ppmp,
     resubmit_ppmp,
@@ -79,6 +85,12 @@ urlpatterns = [
 
     path('<uuid:ppmp_id>/submit/', submit_ppmp),
     path('<uuid:ppmp_id>/review/', review_ppmp),
+
+    path('<uuid:item_id>/approve-standardized-item/', approve_standardized_item),
+    path('<uuid:item_id>/reject-standardized-item/', reject_standardized_item),
+    path('<uuid:item_id>/assign-standardized-item/', assign_standardized_item),
+    path('standardized-items/', standardized_item_list),
+
     path('<uuid:ppmp_id>/approve/', approve_ppmp),
     path('<uuid:ppmp_id>/reject/', reject_ppmp),
     path('<uuid:ppmp_id>/resubmit/', resubmit_ppmp),

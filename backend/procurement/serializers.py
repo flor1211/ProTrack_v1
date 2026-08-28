@@ -11,6 +11,7 @@ from .models import (
 class PurchaseRequestItemSerializer(serializers.ModelSerializer):
 
     line_total = serializers.ReadOnlyField()
+    standardized_item = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseRequestItem
@@ -22,7 +23,14 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
             "unit",
             "unit_cost",
             "line_total",
+            "standardized_item",
         ]
+
+    def get_standardized_item(self, obj):
+        if not obj.standardized_item:
+            return None
+
+        return obj.standardized_item.name
 
 class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
 
@@ -267,6 +275,7 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
             specification = ppmp_item.description,
             unit = ppmp_item.unit,
             unit_cost = ppmp_item.estimated_cost,
+            standardized_item = ppmp_item.standardized_item,
             **validated_data
 
         )

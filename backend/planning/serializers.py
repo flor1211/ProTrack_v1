@@ -259,6 +259,9 @@ class PPMPItemSerializer(serializers.ModelSerializer):
 
     line_total = serializers.ReadOnlyField()
     ai_analysis = serializers.SerializerMethodField()
+    standardized_item = serializers.SerializerMethodField()
+    suggested_standardized_item = serializers.SerializerMethodField()
+    standardization_status = serializers.SerializerMethodField()
 
     class Meta:
         model = PPMPItem
@@ -270,9 +273,43 @@ class PPMPItemSerializer(serializers.ModelSerializer):
             "quantity",
             "estimated_cost",
             "line_total",
+            "standardized_item",
+            "suggested_standardized_item",
+            "standardization_status",
             "ai_analysis"
         ]
         read_only_fields = ['ppmp']
+
+    def get_standardized_item(self, obj):
+        if not obj.standardized_item:
+            return None
+
+        return obj.standardized_item.name
+
+    def get_suggested_standardized_item(self, obj):
+        categorization = (
+            ItemCategorization.objects.filter(ppmp_item = obj)
+                .order_by("-analyzed_at").first()
+        )
+
+        if not categorization:
+            return None
+
+        return categorization.suggested_standardized_item
+
+
+    def get_standardization_status(self, obj):
+        categorization = (
+            ItemCategorization.objects
+            .filter(ppmp_item=obj)
+            .order_by("-analyzed_at")
+            .first()
+        )
+
+        if not categorization:
+            return "PENDING"
+
+        return categorization.standardization_status
 
     def get_ai_analysis(self, obj):
         categorization = (

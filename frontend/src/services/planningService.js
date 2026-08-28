@@ -162,6 +162,35 @@ export const getsubmittedPPMPDetails = (id) => {
     return api.get(`/planning/ppmps/${id}/submitted`);
 };
 
+
+export const approveStandardizedItem = async (itemId) => {
+    return api.post(
+        `/planning/${itemId}/approve-standardized-item/`
+    );
+};
+
+export const rejectStandardizedItem = async (itemId) => {
+    return api.post(
+        `/planning/${itemId}/reject-standardized-item/`
+    );
+};
+
+export const getStandardizedItems = async () => {
+    const response = await api.get("/planning/standardized-items/");
+    return response.data;
+};
+
+export const assignStandardizedItem = async (itemId, standardizedItemId) => {
+    const response = await api.post(
+        `/planning/${itemId}/assign-standardized-item/`,
+        {
+            standardized_item_id: standardizedItemId,
+        }
+    );
+    return response.data;
+};
+
+
 export const reviewPPMP = (ppmpId, data) => {
     return api.patch(
         `/planning/ppmps/${ppmpId}/review/`,
