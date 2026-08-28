@@ -3,7 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import Login from "../pages/auth/Login";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
-import PasswordResetSuccess from "../pages/auth/PasswordResetSuccess";
+import PasswordResetSuccess from "../pages/auth/PWResetSuccess";
 
 import ProcurementHead from "./ProcurementHeadRoutes";
 import ProcurementStaff from "./ProcurementStaffRoutes";
