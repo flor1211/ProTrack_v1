@@ -26,13 +26,32 @@ export const loginSupplier = async (credentials) => {
     return response.data;
 };
 
+export const loginSuper = async (credentials) => {
 
-export const getCurrentUser = async () => {
-
-    const response = await api.get(
-        "/auth/me/"
+    const response = await api.post(
+        "/auth/super/login/",
+        credentials
     );
 
+    console.log("superadmin");
+
+    return response.data;
+};
+
+
+
+export const getCurrentUser = async () => {
+    const response = await api.get("/auth/me/");
+    return response.data;
+};
+
+export const updateProfile = async (data) => {
+    const response = await api.patch("/auth/me/update/", data);
+    return response.data;
+};
+
+export const changePassword = async (data) => {
+    const response = await api.patch("/auth/change-password/", data);
     return response.data;
 };
 

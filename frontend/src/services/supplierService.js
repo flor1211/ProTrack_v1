@@ -23,7 +23,6 @@ export const updateLogo = async (logo_url) => {
 
     const response =
         await api.patch(
-
             "/suppliers/profile/logo/", { logo_url }
         );
 

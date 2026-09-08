@@ -18,16 +18,28 @@ from .utils import get_audit_logs_for_user
 @permission_classes([IsAuditLogViewer])
 def audit_log_list(request):
 
-    ## Base Queryset
-    logs = AuditLog.objects.filter(
-        tenant = request.user.tenant
-    ).select_related('user')
+    if request.user.role == "SUPER_ADMIN":
 
-    ## Role Based Visibility
-    logs = get_audit_logs_for_user(
-        request.user,
-        logs
-    )
+        logs = AuditLog.objects.all().select_related(
+            "user",
+            "tenant"
+        )
+
+    else:
+
+        ## Base Queryset
+        logs = (
+            AuditLog.objects
+            .filter(tenant=request.user.tenant)
+            .select_related("user", "tenant")
+            .order_by("-created_at")
+        )
+
+        ## Role Based Visibility
+        logs = get_audit_logs_for_user(
+            request.user,
+            logs
+        )
 
     ## Search
     search = request.query_params.get('search', '').strip()
@@ -39,7 +51,18 @@ def audit_log_list(request):
             | Q(record_id__icontains = search)
             | Q(user__first_name__icontains = search)
             | Q(user__last_name__icontains = search)
+            | Q(tenant__organization_name__icontains=search)
         )
+
+    tenant_id = request.query_params.get("tenant", "").strip()
+    if (
+        tenant_id
+        and request.user.role == "SUPER_ADMIN"
+    ):
+        logs = logs.filter(
+            tenant_id=tenant_id
+        )
+
 
     ## Module Filter
     module = request.query_params.get('module', '').strip()
@@ -119,6 +142,10 @@ def audit_log_list(request):
 
         data.append({
             'id': str(log.id),
+            'tenant': (
+                log.tenant.organization_name
+                if log.tenant else None
+            ),
             'module': log.module,
             'action': log.action,
             'record_id': log.record_id,
@@ -155,11 +182,16 @@ def audit_log_list(request):
 @permission_classes([IsAuditLogViewer])
 def audit_log_summary(request):
 
-    logs = AuditLog.objects.filter(
-        tenant = request.user.tenant
-    )
+    if request.user.role == "SUPER_ADMIN":
 
-    logs = get_audit_logs_for_user(request.user, logs)
+        logs = AuditLog.objects.all()
+
+    else:
+        logs = AuditLog.objects.filter(
+            tenant = request.user.tenant
+        )
+
+        logs = get_audit_logs_for_user(request.user, logs)
 
     total_activities = logs.count()
 
@@ -205,11 +237,17 @@ def audit_log_summary(request):
 @permission_classes([IsAuditLogViewer])
 def audit_log_filters(request):
 
-    logs = AuditLog.objects.filter(
-        tenant = request.user.tenant
-    )
+    if request.user.role == "SUPER_ADMIN":
 
-    logs = get_audit_logs_for_user(request.user, logs)
+        logs = AuditLog.objects.all()
+
+    else:
+
+        logs = AuditLog.objects.filter(
+            tenant = request.user.tenant
+        )
+
+        logs = get_audit_logs_for_user(request.user, logs)
 
     modules = (
         logs
@@ -237,9 +275,22 @@ def audit_log_filters(request):
         .order_by('user__role')
     )
 
+    tenants = []
+    if request.user.role == "SUPER_ADMIN":
+        from tenants.models import Tenant
+        tenants = list(
+            Tenant.objects
+            .values(
+                "id",
+                "organization_name"
+            )
+            .order_by("organization_name")
+        )
+
     return Response({
         'success': True,
         'data': {
+            'tenants': tenants,
             'modules': list(modules),
             'actions': list(actions),
             'roles': list(roles),

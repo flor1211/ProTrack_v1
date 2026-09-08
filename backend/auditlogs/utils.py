@@ -31,17 +31,20 @@ from compliance.models import ItemCategorization
 
 def get_audit_logs_for_user(user, logs):
 
-    # =========================================================
+     # SuperAdmin can see ALL audit logs
+    if user.role == "SUPER_ADMIN":
+        return AuditLog.objects.all().select_related(
+            "user",
+            "tenant"
+        )
+
+
     # TENANT ADMIN
-    # =========================================================
 
     if user.role == 'TENANT_ADMIN':
         return logs
 
-
-    # =========================================================
     # PROCUREMENT / BAC ROLES
-    # =========================================================
 
     if user.role in [
         'PROCUREMENT_HEAD',
@@ -50,11 +53,7 @@ def get_audit_logs_for_user(user, logs):
     ]:
         return logs
 
-
-    # =========================================================
     # DEPARTMENT HEAD
-    # =========================================================
-
     if user.role == 'DEPARTMENT_HEAD':
 
         # Safety check
@@ -64,7 +63,6 @@ def get_audit_logs_for_user(user, logs):
             )
 
         department = user.department
-
 
         # =====================================================
         # PPMP IDs
