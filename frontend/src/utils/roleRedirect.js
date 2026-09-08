@@ -3,7 +3,7 @@ export const getDashboardRoute = (role) => {
     switch (role) {
 
         case "SUPER_ADMIN":
-            return "/super-admin/dashboard";
+            return "/super/dashboard";
 
         case "TENANT_ADMIN":
             return "/tenant/dashboard";

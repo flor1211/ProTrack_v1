@@ -33,10 +33,6 @@ import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
 
 import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
-import Performance from "../pages/supplier/Performance";
-import EvaluationHistory from "../pages/supplier/EvaluationHistory";
-import EvaluationDetails from "../pages/supplier/EvaluationDetails";
-
 import Settings from "../pages/supplier/Settings";
 
 const SupplierRoutes = () => {
@@ -226,25 +222,6 @@ const SupplierRoutes = () => {
             <Route
                 path="delivery-management"
                 element={<DeliveryManagement />}
-            />
-
-            <Route
-                path="performance"
-                element={
-                    <RoleGuard allowedRoles={["SUPPLIER"]}>
-                        <Performance />
-                    </RoleGuard>
-                }
-            />
-
-            <Route
-                path="evaluation-history"
-                element={<EvaluationHistory />}
-            />
-
-            <Route
-                path="evaluation-history/:po"
-                element={<EvaluationDetails />}
             />
 
             <Route

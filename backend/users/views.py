@@ -28,7 +28,10 @@ from .serializers import (
 
 # -- Invite User after Account Creation
 from departments.models import Department
-from .serializers import InviteUserSerializer
+from .serializers import (
+    InviteUserSerializer,
+    UpdateProfileSerializer
+)
 from .permissions import IsTenantAdmin
 
 # -- Deactivate Account
@@ -177,7 +180,7 @@ def login_view(request):
                 'message': 'Account not activated'
             }, status = 400
         )
-
+    
     refresh = RefreshToken.for_user(user)
 
     return Response({
@@ -277,6 +280,69 @@ def supplier_login_view(request):
         }
 
     })
+
+@api_view(['POST'])
+def super_login(request):
+
+    username = request.data.get('username')
+    password = request.data.get('password')
+
+    try:
+
+        account = User.objects.get(username = username)
+
+        if not account.is_active:
+            return Response(
+                {
+                    'success': False,
+                    'message': 'Account is deactivated'
+                }, status = 400  
+            )
+        
+    except User.DoesNotExist:
+        pass
+
+    
+    user = authenticate(
+        username = username,
+        password = password
+    )
+
+    if not user:
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid username or password'
+            }, status = 400
+        )
+    
+    if user.role != "SUPER_ADMIN":
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid account'
+            }, status = 400
+        )
+
+    refresh = RefreshToken.for_user(user)
+
+    return Response({
+        'success': True,
+        'access': str(refresh.access_token),
+        'refresh': str(refresh),
+        'user': {
+            'id': str(user.id),
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'role': user.role
+        }
+
+    })
+
+
+
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -543,31 +609,24 @@ def me_view(request):
 
     return Response({
         'success': True,
-
         'user': {
             'id': str(user.id),
-
             'username': user.username,
-
             'email': user.email,
-
             'first_name': user.first_name,
             'last_name': user.last_name,
-
             'role': user.role,
-
+            'last_login': user.last_login,
             'tenant_id': (
                 str(user.tenant.id)
                 if user.tenant
                 else None
             ),
-
             'tenant_subdomain': (
                 user.tenant.subdomain
                 if user.tenant
                 else None
             ),
-
             'department': (
                 user.department.name
                 if user.department
@@ -575,6 +634,65 @@ def me_view(request):
             )
         }
     })
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def update_profile(request):
+
+    serializer = UpdateProfileSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    user = request.user
+    email = serializer.validated_data["email"]
+
+    # Prevent duplicate email addresses
+    if User.objects.filter(
+        email__iexact=email
+    ).exclude(
+        id=user.id
+    ).exists():
+
+        return Response(
+            {
+                "success": False,
+                "message": "Email address is already in use."
+            }, status=400
+        )
+
+    user.first_name = (serializer.validated_data["first_name"])
+    user.last_name = (serializer.validated_data["last_name"])
+    user.email = email
+    user.save()
+
+    return Response(
+        {
+            "success": True,
+            "message": "Profile updated successfully.",
+            "user": {
+                "id": str(user.id),
+                "username": user.username,
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "role": user.role,
+                "tenant_id": (
+                    str(user.tenant.id)
+                    if user.tenant
+                    else None
+                ),
+                "tenant_subdomain": (
+                    user.tenant.subdomain
+                    if user.tenant
+                    else None
+                ),
+                "department": (
+                    user.department.name
+                    if user.department
+                    else None
+                )
+            }
+        },
+        status=200
+    )
 
 @api_view(['POST'])
 def activate_account(request):

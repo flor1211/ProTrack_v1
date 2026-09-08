@@ -1,5 +1,4 @@
 import SupplierLayout from "../../layouts/SupplierLayout";
-import PageHeader from "../../components/supplier/SupplierPageHeader";
 
 const Settings = () => {
     return (

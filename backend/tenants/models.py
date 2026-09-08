@@ -13,6 +13,8 @@ class Tenant(models.Model):
     
     subdomain = models.CharField(max_length=100, unique=True)
 
+    address = models.TextField(blank = True, null = True)
+
     logo_url = models.TextField(null=True, blank=True)
     
     primary_color = models.CharField(max_length=20, default='#0d6efd')

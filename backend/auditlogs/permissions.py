@@ -11,5 +11,6 @@ class IsAuditLogViewer(BasePermission):
                 'PROCUREMENT_STAFF',
                 'BAC_MEMBER',
                 'DEPARTMENT_HEAD',
+                'SUPER_ADMIN',
             ]
         )

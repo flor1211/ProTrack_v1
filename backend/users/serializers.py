@@ -36,10 +36,18 @@ class InviteUserSerializer(serializers.Serializer):
         allow_null = True
     )
 
+
+class UpdateProfileSerializer(serializers.Serializer):
+
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    email = serializers.EmailField()
+
+
+
 class ForgotPasswordSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
-
 
 class ResetPasswordSerializer(serializers.Serializer):
 
@@ -72,7 +80,6 @@ class ResetPasswordSerializer(serializers.Serializer):
 
         return attrs 
     
-
 class ChangePasswordSerializer(serializers.Serializer):
     
     current_password = serializers.CharField(

@@ -7,7 +7,10 @@ from .views import (
 
     login_view,
     supplier_login_view,
+    super_login,
+
     me_view,
+    update_profile,
     activate_account,
     invite_user,
     list_users,
@@ -34,7 +37,10 @@ urlpatterns = [
 
     path('login/', login_view),
     path('supplier/login/', supplier_login_view),
+    path('super/login/', super_login),
+
     path('me/', me_view),
+    path('me/update/', update_profile),
     path("change-password/", change_password),
     path('activate/', activate_account),
     path('invite/', invite_user),
