@@ -16,8 +16,7 @@ import {
 } from "../../services/auditLogService";
 
 import SuperAdminLayout from "../../layouts/SuperAdminLayout";
-
-import AuditLogDetailsModal from "../../components/auditlogs/auditDetailsModal";
+import AuditLogDetailsModal from "../../components/auditlogs/AuditDetailsModal";
 
 const AuditLogs = () => {
 
