@@ -79,14 +79,12 @@ def generate_po(request, rfq_id):
     with transaction.atomic():
 
         po = PurchaseOrder.objects.create(
-
             tenant = request.user.tenant,
             rfq = rfq,
             supplier = rfq.awarded_supplier,
             amount = rfq.awarded_amount,
             po_number = f"PO-{timezone.now().year}-{sequence:05d}",
             created_by = request.user
-
         )
 
         create_audit_log(

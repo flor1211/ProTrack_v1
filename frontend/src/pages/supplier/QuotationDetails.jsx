@@ -51,6 +51,18 @@ const STATUS_NOTICE = {
         pillColor: "#7a1620",
     },
 
+    NOT_AWARDED: {
+        icon: X,
+        color: "#7a1620",
+        bg: "#fde8e8",
+        border: "#f0a0a0",
+        text: "Your quotation was not selected.",
+        label: "NOT AWARDED",
+        pillBg: "#fde8e8",
+        pillColor: "#7a1620",
+    },
+
+
     CANCELLED: {
         icon: Ban,
         color: "#4b5563",
@@ -63,6 +75,8 @@ const STATUS_NOTICE = {
     }
 
 };
+
+
 
 const QuotationDetails = () => {
 

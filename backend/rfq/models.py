@@ -157,6 +157,13 @@ class Quotation(models.Model):
         related_name = 'quotations'
     )
 
+    quotation_number = models.CharField(
+        max_length = 50,
+        unique = True,
+        blank = True,
+        null = True,
+    )
+
     supplier = models.ForeignKey(
         'suppliers.SupplierProfile',
         on_delete = models.CASCADE,
