@@ -18,6 +18,7 @@ const TABS = [
     { label: "Submitted", value: "Submitted" },
     { label: "Under Evaluation", value: "Under Evaluation" },
     { label: "Awarded", value: "Awarded" },
+    { label: "Not Recommended", value: "Not Recommended" },
     { label: "Not Awarded", value: "Not Awarded" },
     { label: "Cancelled", value: "Cancelled" },
 ];
@@ -54,6 +55,12 @@ const statusStyles = {
         border: "#f0a0a0",
     },
 
+    NOT_AWARDED: {
+        bg: "#fde8e8",
+        color: "#7a1620",
+        border: "#f0a0a0",
+    },
+
     CANCELLED: {
         bg: "#f0f0f0",
         color: "#4b5563",
@@ -67,6 +74,7 @@ const STATUS_LABELS = {
     UNDER_EVALUATION: "Under Evaluation",
     RECOMMENDED: "Recommended",
     NOT_RECOMMENDED: "Not Awarded",
+    NOT_AWARDED: "Not Awarded",
     AWARDED: "Awarded",
     CANCELLED: "Cancelled"
 };
@@ -74,7 +82,7 @@ const STATUS_LABELS = {
 const formatPeso = (n) => "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const styles = {
-    /* ---------- KPI cards ---------- */
+
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 
 import SupplierLayout from "../../layouts/SupplierLayout";
 import PageHeader from "../../components/supplier/SupplierPageHeader";
@@ -15,6 +15,8 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 
+import { supplierDashboard } from "../../services/supplierService";
+
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5c1018";
 const INK = "#1a1a1a";
@@ -22,113 +24,8 @@ const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 const SUBTLE_BG = "#ffffff";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-const summaryCards = [
-    {
-        label: "OPEN RFQS",
-        value: "12",
-        icon: FileText,
-        note: "+2 this week",
-        noteColor: MUTED,
-        noteIcon: true,
-    },
-    {
-        label: "CLOSING SOON",
-        value: "5",
-        icon: Clock,
-        note: "Action needed",
-        noteColor: MUTED,
-        noteIcon: false,
-    },
-    {
-        label: "AWARDED RFQS",
-        value: "8",
-        icon: CheckCircle2,
-        note: "This month",
-        noteColor: MUTED,
-        noteIcon: false,
-    },
-    {
-        label: "CLOSED RFQS",
-        value: "3",
-        icon: FolderOpen,
-        note: "No change",
-        noteColor: MUTED,
-        noteIcon: false,
-    },
-];
-
-const recentRFQs = [
-    {
-        id: "RFQ-2023-0892",
-        title: "Office Equipment Upgrade",
-        category: "IT Hardware",
-        closingDate: "Oct 12, 2023",
-        status: "OPEN",
-    },
-    {
-        id: "RFQ-2023-0914",
-        title: "Fleet Maintenance Services",
-        category: "Services",
-        closingDate: "Oct 15, 2023",
-        status: "CLOSING",
-    },
-    {
-        id: "RFQ-2023-0788",
-        title: "Raw Materials - Batch C",
-        category: "Manufacturing",
-        closingDate: "Oct 20, 2023",
-        status: "OPEN",
-    },
-];
-
-const recentQuotations = [
-    {
-        id: "QTN-10224",
-        rfqRef: "RFQ-2023-0892",
-        amount: "$12,450.00",
-        status: "SUBMITTED",
-    },
-    {
-        id: "QTN-10198",
-        rfqRef: "RFQ-2023-0552",
-        amount: "$4,820.00",
-        status: "AWARDED",
-    },
-];
-
-const recentActivity = [
-    {
-        icon: CheckCircle,
-        title: "New RFQ Published",
-        description:
-            "Procurement Office published RFQ-2023-0945 for Supply of Stationery.",
-        time: "2 HOURS AGO",
-    },
-    {
-        icon: Bell,
-        title: "RFQ Deadline Extended",
-        description:
-            "Deadline for RFQ-2023-0892 has been moved to Oct 25, 2023.",
-        time: "5 HOURS AGO",
-    },
-    {
-        icon: CheckCircle,
-        title: "Quotation Awarded",
-        description:
-            "Your quotation QTN-10198 has been selected for award. Pending final PO.",
-        time: "YESTERDAY",
-    },
-    {
-        icon: Info,
-        title: "Profile Verification",
-        description:
-            "Annual business permit verification successfully completed.",
-        time: "OCT 08, 2023",
-    },
-];
 
 const statusStyles = {
     OPEN: { bg: "#dcf0e3", color: "#145c30" },
@@ -367,149 +264,688 @@ const StatusBadge = ({ status }) => {
     );
 };
 
+const formatDate = (date) => {
+    if (!date) return "—";
+
+    return new Date(date).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    });
+};
+
+const formatAmount = (amount) => {
+    if (amount === null || amount === undefined || amount === "") {
+        return "—";
+    }
+
+    return Number(amount).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+};
+
+const formatActivityTime = (date) => {
+    if (!date) return "—";
+
+    const activityDate = new Date(date);
+    const now = new Date();
+
+    const diffMs = now - activityDate;
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffHours < 1) return "JUST NOW";
+    if (diffHours < 24) return `${diffHours} HOUR${diffHours === 1 ? "" : "S"} AGO`;
+    if (diffDays === 1) return "YESTERDAY";
+    if (diffDays < 7) return `${diffDays} DAYS AGO`;
+
+    return activityDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+    }).toUpperCase();
+};
+
 const Dashboard = () => {
     const navigate = useNavigate();
 
-    useEffect(() => {
-        const token = localStorage.getItem("access");
-        const user = JSON.parse(localStorage.getItem("user") || "null");
+    const [dashboard, setDashboard] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-        if (!token || !user) {
-            navigate("/supplier/login");
-        }
-    }, [navigate]);
+    useEffect(() => {
+        const fetchDashboard = async () => {
+            try {
+                setLoading(true);
+                setError("");
+
+                const response = await supplierDashboard();
+
+                if (!response.success) {
+                    throw new Error(
+                        response.message || "Failed to load dashboard."
+                    );
+                }
+                setDashboard(response.data);
+                console.log(response.data);
+            } catch (err) {
+                console.error("Failed to load supplier dashboard:", err);
+
+                setError(
+                    err.response?.data?.message ||
+                    err.message ||
+                    "Failed to load dashboard data."
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchDashboard();
+    }, []);
+    if (loading) {
+        return (
+            <SupplierLayout>
+                <div style={styles.page}>
+                    <PageHeader
+                        title="Dashboard"
+                        subtitle="Here's a summary of your active procurement activities for today."
+                    />
+
+                    <div
+                        style={{
+                            padding: "60px 20px",
+                            textAlign: "center",
+                            color: MUTED,
+                        }}
+                    >
+                        Loading dashboard...
+                    </div>
+                </div>
+            </SupplierLayout>
+        );
+    }
+
+    if (error) {
+        return (
+            <SupplierLayout>
+                <div style={styles.page}>
+                    <PageHeader
+                        title="Dashboard"
+                        subtitle="Here's a summary of your active procurement activities for today."
+                    />
+
+                    <div
+                        style={{
+                            marginTop: "28px",
+                            padding: "24px",
+                            border: `1px solid ${BORDER}`,
+                            borderRadius: "14px",
+                            backgroundColor: "#ffffff",
+                            color: "#991b1b",
+                        }}
+                    >
+                        {error}
+                    </div>
+                </div>
+            </SupplierLayout>
+        );
+    }
+
+    if (!dashboard) {
+        return null;
+    }
+
+    const summary = dashboard.summary || {};
+
+    const recentRFQs = dashboard.recent_rfqs || [];
+    const recentQuotations = dashboard.recent_quotations || [];
+    const recentActivity = dashboard.recent_activity || [];
+
+    const summaryCards = [
+        {
+            label: "OPEN RFQS",
+            value: summary.open_rfqs ?? 0,
+            icon: FileText,
+            note: "Currently open",
+        },
+        {
+            label: "CLOSING SOON",
+            value: summary.closing_soon ?? 0,
+            icon: Clock,
+            note: "Action needed",
+        },
+        {
+            label: "AWARDED RFQS",
+            value: summary.awarded_rfqs ?? 0,
+            icon: CheckCircle2,
+            note: "Awarded to you",
+        },
+        {
+            label: "PURCHASE ORDERS",
+            value: summary.purchase_orders ?? 0,
+            icon: FolderOpen,
+            note: "Your purchase orders",
+        },
+    ];
 
     return (
         <SupplierLayout>
             <div style={styles.page}>
+
                 <PageHeader
                     title="Dashboard"
                     subtitle="Here's a summary of your active procurement activities for today."
                 />
 
-                {/* Summary cards */}
+                {/* =====================================================
+                    SUMMARY CARDS
+                ===================================================== */}
+
                 <div style={styles.cardGrid}>
-                    {summaryCards.map(({ label, value, icon: Icon, note, noteColor, noteIcon }) => (
-                        <div key={label} style={styles.statCard}>
-                            <div style={styles.statCardHeader}>
-                                <Icon size={18} color={CRIMSON} strokeWidth={2} />
-                                <span style={styles.statCardLabel}>{label}</span>
+
+                    {summaryCards.map(
+                        ({
+                            label,
+                            value,
+                            icon: Icon,
+                            note,
+                        }) => (
+                            <div
+                                key={label}
+                                style={styles.statCard}
+                            >
+                                <div style={styles.statCardHeader}>
+
+                                    <Icon
+                                        size={18}
+                                        color={CRIMSON}
+                                        strokeWidth={2}
+                                    />
+
+                                    <span
+                                        style={styles.statCardLabel}
+                                    >
+                                        {label}
+                                    </span>
+
+                                </div>
+
+                                <div
+                                    style={styles.statCardBottom}
+                                >
+                                    <p
+                                        style={styles.statValue}
+                                    >
+                                        {value}
+                                    </p>
+
+                                    <span
+                                        style={{
+                                            ...styles.statNote,
+                                            color: MUTED,
+                                        }}
+                                    >
+                                        {note}
+                                    </span>
+                                </div>
                             </div>
-                            <div style={styles.statCardBottom}>
-                                <p style={styles.statValue}>{value}</p>
-                                <span style={{ ...styles.statNote, color: noteColor }}>
-                                    {noteIcon && <ArrowUpRight size={13} color={noteColor} />}
-                                    {note}
-                                </span>
-                            </div>
-                        </div>
-                    ))}
+                        )
+                    )}
+
                 </div>
 
-                {/* Main content: tables + activity */}
+                {/* =====================================================
+                    MAIN CONTENT
+                ===================================================== */}
+
                 <div style={styles.mainGrid}>
+
                     <div style={styles.leftCol}>
-                        {/* Recent RFQs */}
+
+                        {/* =================================================
+                            RECENT RFQs
+                        ================================================= */}
+
                         <div style={styles.panel}>
+
                             <div style={styles.panelHeader}>
-                                <h2 style={styles.panelTitle}>Recent RFQs</h2>
-                                <button style={styles.viewAllBtn}>View All</button>
+
+                                <h2 style={styles.panelTitle}>
+                                    Recent RFQs
+                                </h2>
+
+                                <button
+                                    style={styles.viewAllBtn}
+                                    onClick={() =>
+                                        navigate("/supplier/rfqs")
+                                    }
+                                >
+                                    View All
+                                </button>
+
                             </div>
-                            <div style={{ overflowX: "auto" }}>
+
+                            <div
+                                style={{
+                                    overflowX: "auto",
+                                }}
+                            >
                                 <table style={styles.table}>
+
                                     <thead>
+
                                         <tr style={styles.thRow}>
-                                            <th style={styles.th}>RFQ DETAILS</th>
-                                            <th style={styles.th}>CATEGORY</th>
-                                            <th style={styles.th}>CLOSING DATE</th>
-                                            <th style={styles.th}>STATUS</th>
+
+                                            <th style={styles.th}>
+                                                RFQ DETAILS
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                STATUS
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                CLOSING DATE
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                QUOTATION
+                                            </th>
+
                                         </tr>
+
                                     </thead>
+
                                     <tbody>
-                                        {recentRFQs.map((rfq) => (
-                                            <tr key={rfq.id}>
-                                                <td style={styles.td}>
-                                                    <p style={styles.rfqId}>{rfq.id}</p>
-                                                    <p style={styles.rfqTitle}>{rfq.title}</p>
+
+                                        {recentRFQs.length === 0 ? (
+
+                                            <tr>
+
+                                                <td
+                                                    colSpan="4"
+                                                    style={{
+                                                        ...styles.td,
+                                                        textAlign: "center",
+                                                        color: MUTED,
+                                                        padding: "32px 24px",
+                                                    }}
+                                                >
+                                                    No RFQs available.
                                                 </td>
-                                                <td style={styles.td}>{rfq.category}</td>
-                                                <td style={styles.td}>{rfq.closingDate}</td>
-                                                <td style={styles.td}>
-                                                    <StatusBadge status={rfq.status} />
-                                                </td>
+
                                             </tr>
-                                        ))}
+
+                                        ) : (
+
+                                            recentRFQs.map((rfq) => {
+
+                                                const displayStatus =
+                                                    rfq.status === "PUBLISHED"
+                                                        ? (
+                                                            rfq.has_submitted
+                                                                ? "SUBMITTED"
+                                                                : "OPEN"
+                                                        )
+                                                        : rfq.status;
+
+                                                return (
+                                                    <tr key={rfq.id}>
+
+                                                        <td
+                                                            style={
+                                                                styles.td
+                                                            }
+                                                        >
+
+                                                            <p
+                                                                style={
+                                                                    styles.rfqId
+                                                                }
+                                                            >
+                                                                {
+                                                                    rfq.rfq_number
+                                                                }
+                                                            </p>
+
+                                                            <p
+                                                                style={
+                                                                    styles.rfqTitle
+                                                                }
+                                                            >
+                                                                {
+                                                                    rfq.title
+                                                                }
+                                                            </p>
+
+                                                        </td>
+
+                                                        <td
+                                                            style={
+                                                                styles.td
+                                                            }
+                                                        >
+                                                            <StatusBadge
+                                                                status={
+                                                                    displayStatus
+                                                                }
+                                                            />
+                                                        </td>
+
+                                                        <td
+                                                            style={
+                                                                styles.td
+                                                            }
+                                                        >
+                                                            {
+                                                                formatDate(
+                                                                    rfq.closing_date
+                                                                )
+                                                            }
+                                                        </td>
+
+                                                        <td
+                                                            style={
+                                                                styles.td
+                                                            }
+                                                        >
+                                                            {rfq.has_submitted
+                                                                ? "Submitted"
+                                                                : "Not Submitted"}
+                                                        </td>
+
+                                                    </tr>
+                                                );
+                                            })
+
+                                        )}
+
                                     </tbody>
+
                                 </table>
                             </div>
+
                         </div>
 
-                        {/* Recent Quotations */}
+                        {/* =================================================
+                            RECENT QUOTATIONS
+                        ================================================= */}
+
                         <div style={styles.panel}>
+
                             <div style={styles.panelHeader}>
-                                <h2 style={styles.panelTitle}>Recent Quotations</h2>
-                                <button style={styles.viewAllBtn}>View All</button>
+
+                                <h2 style={styles.panelTitle}>
+                                    Recent Quotations
+                                </h2>
+
+                                <button
+                                    style={styles.viewAllBtn}
+                                    onClick={() =>
+                                        navigate("/supplier/quotations")
+                                    }
+                                >
+                                    View All
+                                </button>
+
                             </div>
-                            <div style={{ overflowX: "auto" }}>
+
+                            <div
+                                style={{
+                                    overflowX: "auto",
+                                }}
+                            >
+
                                 <table style={styles.table}>
+
                                     <thead>
+
                                         <tr style={styles.thRow}>
-                                            <th style={styles.th}>QUOTATION ID</th>
-                                            <th style={styles.th}>RFQ REFERENCE</th>
-                                            <th style={styles.th}>AMOUNT</th>
-                                            <th style={styles.th}>STATUS</th>
+
+                                            <th style={styles.th}>
+                                                QUOTATION
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                RFQ REFERENCE
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                AMOUNT
+                                            </th>
+
+                                            <th style={styles.th}>
+                                                STATUS
+                                            </th>
+
                                         </tr>
+
                                     </thead>
+
                                     <tbody>
-                                        {recentQuotations.map((q) => (
-                                            <tr key={q.id}>
-                                                <td style={{ ...styles.td, fontWeight: 700, color: INK }}>
-                                                    {q.id}
+
+                                        {recentQuotations.length === 0 ? (
+
+                                            <tr>
+
+                                                <td
+                                                    colSpan="4"
+                                                    style={{
+                                                        ...styles.td,
+                                                        textAlign: "center",
+                                                        color: MUTED,
+                                                        padding: "32px 24px",
+                                                    }}
+                                                >
+                                                    No quotations available.
                                                 </td>
-                                                <td style={styles.td}>{q.rfqRef}</td>
-                                                <td style={{ ...styles.td, fontWeight: 700, color: INK }}>
-                                                    {q.amount}
-                                                </td>
-                                                <td style={styles.td}>
-                                                    <StatusBadge status={q.status} />
-                                                </td>
+
                                             </tr>
-                                        ))}
+
+                                        ) : (
+
+                                            recentQuotations.map((q) => (
+
+                                                <tr key={q.id}>
+
+                                                    <td
+                                                        style={{
+                                                            ...styles.td,
+                                                            fontWeight: 700,
+                                                            color: INK,
+                                                        }}
+                                                    >
+                                                        {q.quotation_number}
+                                                    </td>
+
+                                                    <td
+                                                        style={
+                                                            styles.td
+                                                        }
+                                                    >
+                                                        {q.rfq_number}
+                                                    </td>
+
+                                                    <td
+                                                        style={{
+                                                            ...styles.td,
+                                                            fontWeight: 700,
+                                                            color: INK,
+                                                        }}
+                                                    >
+                                                        {formatAmount(
+                                                            q.total_amount
+                                                        )}
+                                                    </td>
+
+                                                    <td
+                                                        style={
+                                                            styles.td
+                                                        }
+                                                    >
+                                                        <StatusBadge
+                                                            status={
+                                                                q.status
+                                                            }
+                                                        />
+                                                    </td>
+
+                                                </tr>
+
+                                            ))
+
+                                        )}
+
                                     </tbody>
+
                                 </table>
+
                             </div>
+
                         </div>
+
                     </div>
 
-                    {/* Recent Activity */}
+                    {/* =====================================================
+                        RECENT ACTIVITY
+                    ===================================================== */}
+
                     <div style={styles.activityPanel}>
-                        <h2 style={{ ...styles.panelTitle, marginBottom: "20px" }}>
+
+                        <h2
+                            style={{
+                                ...styles.panelTitle,
+                                marginBottom: "20px",
+                            }}
+                        >
                             Recent Activity
                         </h2>
+
                         <ul style={styles.activityList}>
+
                             <div style={styles.activityLine} />
-                            {recentActivity.map((item, idx) => {
-                                const Icon = item.icon;
-                                return (
-                                    <li key={idx} style={styles.activityItem}>
-                                        <div style={styles.activityIconWrap}>
-                                            <Icon size={16} color="#ffffff" strokeWidth={2} />
-                                        </div>
-                                        <div>
-                                            <p style={styles.activityTitle}>{item.title}</p>
-                                            <p style={styles.activityDesc}>{item.description}</p>
-                                            <p style={styles.activityTime}>{item.time}</p>
-                                        </div>
-                                    </li>
-                                );
-                            })}
+
+                            {recentActivity.length === 0 ? (
+
+                                <li
+                                    style={{
+                                        ...styles.activityItem,
+                                        color: MUTED,
+                                    }}
+                                >
+                                    No recent activity.
+                                </li>
+
+                            ) : (
+
+                                recentActivity.map(
+                                    (item) => {
+
+                                        let Icon = Info;
+
+                                        if (
+                                            item.notification_type?.includes(
+                                                "RFQ"
+                                            )
+                                        ) {
+                                            Icon = FileText;
+                                        } else if (
+                                            item.notification_type?.includes(
+                                                "QUOTATION"
+                                            )
+                                        ) {
+                                            Icon = CheckCircle;
+                                        } else if (
+                                            item.notification_type?.includes(
+                                                "PO"
+                                            )
+                                        ) {
+                                            Icon = ClipboardList;
+                                        } else if (
+                                            item.notification_type?.includes(
+                                                "DOCUMENT"
+                                            )
+                                        ) {
+                                            Icon = FolderOpen;
+                                        }
+
+                                        return (
+                                            <li
+                                                key={item.id}
+                                                style={
+                                                    styles.activityItem
+                                                }
+                                            >
+
+                                                <div
+                                                    style={
+                                                        styles.activityIconWrap
+                                                    }
+                                                >
+
+                                                    <Icon
+                                                        size={16}
+                                                        color="#ffffff"
+                                                        strokeWidth={2}
+                                                    />
+
+                                                </div>
+
+                                                <div>
+
+                                                    <p
+                                                        style={
+                                                            styles.activityTitle
+                                                        }
+                                                    >
+                                                        {item.title}
+                                                    </p>
+
+                                                    <p
+                                                        style={
+                                                            styles.activityDesc
+                                                        }
+                                                    >
+                                                        {item.message}
+                                                    </p>
+
+                                                    <p
+                                                        style={
+                                                            styles.activityTime
+                                                        }
+                                                    >
+                                                        {formatActivityTime(
+                                                            item.created_at
+                                                        )}
+                                                    </p>
+
+                                                </div>
+
+                                            </li>
+                                        );
+                                    }
+                                )
+
+                            )}
+
                         </ul>
-                        <button style={styles.auditBtn}>
+
+                        <button
+                            style={styles.auditBtn}
+                            onClick={() =>
+                                navigate("/supplier/notifications")
+                            }
+                        >
                             <ClipboardList size={14} />
-                            View Full Audit Log
+                            View All
                         </button>
+
                     </div>
+
                 </div>
+
             </div>
         </SupplierLayout>
     );

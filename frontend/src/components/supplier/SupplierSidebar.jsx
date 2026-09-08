@@ -2,15 +2,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-    HouseDoor,
-    Building,
-    FileEarmarkText,
-    Folder2Open,
-    EnvelopeOpen,
-    ChatSquareQuote,
-    ClipboardCheck,
-    GraphUp,
-    Gear,
     BoxArrowRight
 } from "react-bootstrap-icons";
 
@@ -23,6 +14,7 @@ import {
     FaMoneyBillWave,
     FaBoxOpen,
     FaCog,
+    FaBell,
 } from "react-icons/fa";
 
 const SupplierSidebar = ({ user, isOpen }) => {
@@ -52,8 +44,8 @@ const SupplierSidebar = ({ user, isOpen }) => {
                     icon: FaBuilding,
                 },
                 {
-                    label: "Accreditation",
-                    path: "/supplier/accreditation",
+                    label: "My Documents",
+                    path: "/supplier/requirements",
                     icon: FaFileAlt,
                 },
             ],
@@ -83,6 +75,11 @@ const SupplierSidebar = ({ user, isOpen }) => {
         {
             title: "System",
             items: [
+                {
+                    label: "Notifications",
+                    path: "/supplier/notifications",
+                    icon: FaBell,
+                },
                 {
                     label: "Settings",
                     path: "/supplier/settings",

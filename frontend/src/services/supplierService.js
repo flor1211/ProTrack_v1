@@ -28,3 +28,8 @@ export const updateLogo = async (logo_url) => {
 
     return response.data;
 };
+
+export const supplierDashboard = async () => {
+    const response =await api.get("/suppliers/dashboard/");
+    return response.data;
+};

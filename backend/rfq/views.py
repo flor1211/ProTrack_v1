@@ -111,7 +111,6 @@ def rfq_preview(request, pr_id):
 def create_rfq(request, pr_id):
 
     try:
-
         pr = PurchaseRequest.objects.get(
             id = pr_id,
             status = 'BAC_RECOMMENDED',
@@ -119,7 +118,6 @@ def create_rfq(request, pr_id):
         )
 
     except PurchaseRequest.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -128,7 +126,6 @@ def create_rfq(request, pr_id):
         )
     
     if RFQ.objects.filter(purchase_request = pr).exists():
-
         return Response(
             {
                 'success': False,
@@ -824,8 +821,13 @@ def submit_quotation(request, rfq_id):
         )
     
     with transaction.atomic():
+
+        sequence = (Quotation.objects.filter(tenant = request.user.tenant).count() + 1)
+        quotation_number = f"Q-{timezone.now().year}-{sequence:05d}"
+        
         quotation = Quotation.objects.create(
             rfq_id = rfq_id,
+            quotation_number = quotation_number,
             supplier = profile,
             total_amount = Decimal("0.00"),
             remarks = serializer.validated_data.get('remarks'),
@@ -864,7 +866,6 @@ def submit_quotation(request, rfq_id):
             total_amount += quotation_item.line_total
 
         quotation.total_amount = total_amount
-
         quotation.save(
             update_fields=[
                 "total_amount"
@@ -901,11 +902,9 @@ def submit_quotation(request, rfq_id):
 def my_quotations(request):
 
     try:
-
         profile = SupplierProfile.objects.get(user=request.user)
 
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -922,17 +921,15 @@ def my_quotations(request):
     data = []
 
     for quotation in quotations:
-
         data.append({
-
             'id': str(quotation.id),
+            'quotation_number': quotation.quotation_number,
             'rfq_id': str(quotation.rfq.id),
             'rfq_number': quotation.rfq.rfq_number,
             'title': quotation.rfq.title,
             'total_amount': quotation.total_amount,
             'status': quotation.status,
             'submitted_at': quotation.submitted_at
-
         })
 
     return Response({
@@ -1014,9 +1011,9 @@ def rfq_quotations(request, rfq_id):
     data = []
 
     for quotation in quotations:
-
         data.append({
             "quotation_id": str(quotation.id),
+            "quotation_number": quotation.quotation_number,
             "supplier_id": str(quotation.supplier.id),
             "company_name": quotation.supplier.company_name,
             "contact_person": quotation.supplier.contact_person,
@@ -1037,7 +1034,6 @@ def rfq_quotations(request, rfq_id):
 def quotation_details_procurement(request, quotation_id):
 
     try:
-
         quotation = (
             Quotation.objects
             .select_related(
@@ -1077,6 +1073,7 @@ def quotation_details_procurement(request, quotation_id):
         "success": True,
         "data": {
             "quotation_id": str(quotation.id),
+            "quotation_number": quotation.quotation_number,
             "rfq": {
                 "id": str(quotation.rfq.id),
                 "rfq_number": quotation.rfq.rfq_number,

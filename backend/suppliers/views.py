@@ -1,4 +1,5 @@
 from django.utils import timezone
+from datetime import timedelta
 from django.db.models import Avg
 from django.db.models import Count
 
@@ -16,12 +17,13 @@ from users.models import User
 from rest_framework.response import Response
 
 from purchaseorders.models import PurchaseOrder
+from rfq.models import RFQ, RFQSupplier, Quotation
+from notifications.models import Notification
 
 from .models import (
     SupplierProfile,
     SupplierDocumentRequirement,
     SupplierDocument,
-
 )
 
 from purchaseorders.models import SupplierPerformance
@@ -98,24 +100,157 @@ def list_requirements(request):
 def supplier_dashboard(request):
 
     try:
-
-        profile = SupplierProfile.objects.get(
-            user = request.user
-        )
+        profile = SupplierProfile.objects.get(user = request.user)
 
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {'success': False,
              'message': 'Supplier profile not found'
             }, status = 404
         )
+
+    now = timezone.now()
+    closing_soon_limit = now + timedelta(days=3)
     
-    serializer = SupplierDashboardSerializer(profile)
+    supplier_data = SupplierDashboardSerializer(profile).data
+       
+    # RFQs
+    invitations = (
+        RFQSupplier.objects
+        .filter(
+            supplier=profile,
+            rfq__tenant=request.user.tenant
+        )
+        .select_related('rfq')
+        .order_by('-invited_at')
+    )
+
+    # Open RFQs = published RFQs that have not yet closed
+    open_rfqs = invitations.filter(
+        rfq__status='PUBLISHED',
+        rfq__closing_date__gt=now
+    )
+
+    # Closing soon = published RFQs closing within 3 days
+    closing_soon = open_rfqs.filter(
+        rfq__closing_date__lte=closing_soon_limit
+    )
+
+    # Awarded RFQs = RFQs where this supplier was awarded
+    awarded_rfqs = RFQ.objects.filter(
+        tenant=request.user.tenant,
+        awarded_supplier=profile,
+        status='AWARDED'
+    )
+
+    # Recent RFQs
+    recent_rfq_data = []
+    for invitation in invitations[:5]:
+        rfq = invitation.rfq
+        has_submitted = Quotation.objects.filter(
+            rfq=rfq,
+            supplier=profile
+        ).exists()
+
+        recent_rfq_data.append({
+            'id': str(rfq.id),
+            'rfq_number': rfq.rfq_number,
+            'title': rfq.title,
+            'closing_date': rfq.closing_date,
+            'status': rfq.status,
+            'supplier_status': invitation.status,
+            'has_submitted': has_submitted,
+        })
+
+    # QUOTATIONS
+    quotations = (
+        Quotation.objects
+        .filter(
+            supplier=profile,
+            rfq__tenant=request.user.tenant
+        )
+        .select_related('rfq')
+        .order_by('-submitted_at')
+    )
+
+    # Recent quotations
+    recent_quotation_data = []
+    for quotation in quotations[:5]:
+        recent_quotation_data.append({
+            'id': str(quotation.id),
+            'quotation_number': quotation.quotation_number,
+            'rfq_id': str(quotation.rfq.id),
+            'rfq_number': quotation.rfq.rfq_number,
+            'title': quotation.rfq.title,
+            'total_amount': quotation.total_amount,
+            'status': quotation.status,
+            'submitted_at': quotation.submitted_at,
+        })
+
+    # PURCHASE ORDERS
+    purchase_orders = (
+        PurchaseOrder.objects
+        .filter(
+            supplier=profile,
+            tenant=request.user.tenant
+        )
+        .select_related('rfq')
+        .order_by('-created_at')
+    )
+
+    recent_purchase_order_data = []
+    for po in purchase_orders[:5]:
+        recent_purchase_order_data.append({
+            'id': str(po.id),
+            'po_number': po.po_number,
+            'rfq_number': po.rfq.rfq_number,
+            'amount': po.amount,
+            'status': po.status,
+            'issued_at': po.issued_at,
+            'created_at': po.created_at,
+        }) 
+
+    # Notifs
+    notifications = (
+        Notification.objects
+        .filter(
+            recipient=request.user
+        )
+        .order_by('-created_at')
+    )
+
+    recent_activity_data = []
+    for notification in notifications[:10]:
+        recent_activity_data.append({
+            'id': str(notification.id),
+            'title': notification.title,
+            'message': notification.message,
+            'notification_type': notification.notification_type,
+            'reference_id': (
+                str(notification.reference_id)
+                if notification.reference_id else None
+            ),
+            'is_read': notification.is_read,
+            'created_at': notification.created_at,
+        })
+
 
     return Response({
         'success': True,
-        'data': serializer.data
+        'data': {
+            'supplier': supplier_data,
+            'summary': {
+                'open_rfqs': open_rfqs.count(),
+                'closing_soon': closing_soon.count(),
+                'submitted_quotations': quotations.count(),
+                'awarded_rfqs': awarded_rfqs.count(),
+                'purchase_orders': purchase_orders.count(),
+            },
+            'recent_rfqs': recent_rfq_data,
+            'recent_quotations': recent_quotation_data,
+            'recent_purchase_orders': recent_purchase_order_data,
+            'recent_activity': recent_activity_data,
+        }
     })
 
 @api_view(['POST'])
