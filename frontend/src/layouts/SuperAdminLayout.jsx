@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import SuperAdminSidebar from "../components/superadmin/SuperAdminSidebar";
-import SuperAdminTopBar from "../components/superadmin/SuperAdminTopBar";
+import SuperAdminTopBar from "../components/superadmin/SuperAdminTopbar";
 
 const SuperAdminLayout = ({ children }) => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
