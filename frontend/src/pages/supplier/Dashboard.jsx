@@ -26,6 +26,113 @@ const SUBTLE_BG = "#ffffff";
 
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
+/* ============================================================
+   RESPONSIVE STYLES
+   Uses CSS Container Queries (not viewport media queries) so
+   the layout reacts to the actual rendered width of the
+   dashboard content area — not the full browser viewport.
+   This matters here because SupplierLayout's sidebar eats
+   horizontal space, so viewport width alone isn't reliable.
+
+   Requires wrapping the page in a `.ptd-container` div with
+   `container-type: inline-size` (done below in the component).
+============================================================ */
+const ResponsiveStyles = () => (
+    <style>{`
+        .ptd-container {
+            container-type: inline-size;
+            container-name: ptd;
+        }
+
+        @container ptd (max-width: 900px) {
+            .ptd-page {
+                padding: 0 4px;
+            }
+            .ptd-card-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 12px !important;
+                margin-top: 20px !important;
+            }
+            .ptd-stat-card {
+                padding: 14px 16px !important;
+                display: flex !important;
+                flex-direction: column !important;
+            }
+            .ptd-stat-card-header {
+                align-items: flex-start !important;
+                min-height: 36px !important;
+            }
+            .ptd-stat-card-label {
+                font-size: 11px !important;
+                line-height: 1.3 !important;
+            }
+            .ptd-stat-value {
+                font-size: 22px !important;
+            }
+            .ptd-stat-note {
+                display: none !important;
+            }
+            .ptd-main-grid {
+                grid-template-columns: 1fr !important;
+                gap: 16px !important;
+                margin-top: 16px !important;
+            }
+            .ptd-panel-header {
+                padding: 14px 16px !important;
+            }
+            .ptd-panel-title {
+                font-size: 15px !important;
+            }
+            .ptd-th {
+                padding: 10px 14px !important;
+                font-size: 10px !important;
+            }
+            .ptd-td {
+                padding: 12px 14px !important;
+                font-size: 13px !important;
+            }
+            .ptd-activity-panel {
+                padding: 18px !important;
+            }
+        }
+
+        @container ptd (max-width: 480px) {
+            .ptd-card-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 10px !important;
+            }
+            .ptd-stat-card {
+                padding: 12px !important;
+                border-radius: 10px !important;
+            }
+            .ptd-stat-card-header {
+                gap: 6px !important;
+                margin-bottom: 8px !important;
+            }
+            .ptd-stat-value {
+                font-size: 19px !important;
+            }
+            .ptd-th {
+                padding: 8px 10px !important;
+                font-size: 9.5px !important;
+            }
+            .ptd-td {
+                padding: 10px 10px !important;
+                font-size: 12.5px !important;
+            }
+            .ptd-rfq-id {
+                font-size: 13px !important;
+            }
+            .ptd-rfq-title {
+                font-size: 12px !important;
+            }
+            .ptd-badge {
+                padding: 3px 9px !important;
+                font-size: 11px !important;
+            }
+        }
+    `}</style>
+);
 
 const statusStyles = {
     OPEN: { bg: "#dcf0e3", color: "#145c30" },
@@ -258,7 +365,7 @@ const styles = {
 const StatusBadge = ({ status }) => {
     const s = statusStyles[status] || { bg: "#f0f0f0", color: MUTED };
     return (
-        <span style={{ ...styles.badge, backgroundColor: s.bg, color: s.color }}>
+        <span className="ptd-badge" style={{ ...styles.badge, backgroundColor: s.bg, color: s.color }}>
             {status}
         </span>
     );
@@ -347,20 +454,23 @@ const Dashboard = () => {
     if (loading) {
         return (
             <SupplierLayout>
-                <div style={styles.page}>
-                    <PageHeader
-                        title="Dashboard"
-                        subtitle="Here's a summary of your active procurement activities for today."
-                    />
+                <ResponsiveStyles />
+                <div className="ptd-container">
+                    <div className="ptd-page" style={styles.page}>
+                        <PageHeader
+                            title="Dashboard"
+                            subtitle="Here's a summary of your active procurement activities for today."
+                        />
 
-                    <div
-                        style={{
-                            padding: "60px 20px",
-                            textAlign: "center",
-                            color: MUTED,
-                        }}
-                    >
-                        Loading dashboard...
+                        <div
+                            style={{
+                                padding: "60px 20px",
+                                textAlign: "center",
+                                color: MUTED,
+                            }}
+                        >
+                            Loading dashboard...
+                        </div>
                     </div>
                 </div>
             </SupplierLayout>
@@ -370,23 +480,26 @@ const Dashboard = () => {
     if (error) {
         return (
             <SupplierLayout>
-                <div style={styles.page}>
-                    <PageHeader
-                        title="Dashboard"
-                        subtitle="Here's a summary of your active procurement activities for today."
-                    />
+                <ResponsiveStyles />
+                <div className="ptd-container">
+                    <div className="ptd-page" style={styles.page}>
+                        <PageHeader
+                            title="Dashboard"
+                            subtitle="Here's a summary of your active procurement activities for today."
+                        />
 
-                    <div
-                        style={{
-                            marginTop: "28px",
-                            padding: "24px",
-                            border: `1px solid ${BORDER}`,
-                            borderRadius: "14px",
-                            backgroundColor: "#ffffff",
-                            color: "#991b1b",
-                        }}
-                    >
-                        {error}
+                        <div
+                            style={{
+                                marginTop: "28px",
+                                padding: "24px",
+                                border: `1px solid ${BORDER}`,
+                                borderRadius: "14px",
+                                backgroundColor: "#ffffff",
+                                color: "#991b1b",
+                            }}
+                        >
+                            {error}
+                        </div>
                     </div>
                 </div>
             </SupplierLayout>
@@ -432,520 +545,540 @@ const Dashboard = () => {
 
     return (
         <SupplierLayout>
-            <div style={styles.page}>
+            <ResponsiveStyles />
+            <div className="ptd-container">
+                <div className="ptd-page" style={styles.page}>
 
-                <PageHeader
-                    title="Dashboard"
-                    subtitle="Here's a summary of your active procurement activities for today."
-                />
+                    <PageHeader
+                        title="Dashboard"
+                        subtitle="Here's a summary of your active procurement activities for today."
+                    />
 
-                {/* =====================================================
-                    SUMMARY CARDS
-                ===================================================== */}
+                    {/* =====================================================
+                        SUMMARY CARDS
+                    ===================================================== */}
 
-                <div style={styles.cardGrid}>
+                    <div className="ptd-card-grid" style={styles.cardGrid}>
 
-                    {summaryCards.map(
-                        ({
-                            label,
-                            value,
-                            icon: Icon,
-                            note,
-                        }) => (
-                            <div
-                                key={label}
-                                style={styles.statCard}
-                            >
-                                <div style={styles.statCardHeader}>
+                        {summaryCards.map(
+                            ({
+                                label,
+                                value,
+                                icon: Icon,
+                                note,
+                            }) => (
+                                <div
+                                    key={label}
+                                    className="ptd-stat-card"
+                                    style={styles.statCard}
+                                >
+                                    <div className="ptd-stat-card-header" style={styles.statCardHeader}>
 
-                                    <Icon
-                                        size={18}
-                                        color={CRIMSON}
-                                        strokeWidth={2}
-                                    />
+                                        <Icon
+                                            size={18}
+                                            color={CRIMSON}
+                                            strokeWidth={2}
+                                        />
 
-                                    <span
-                                        style={styles.statCardLabel}
+                                        <span
+                                            className="ptd-stat-card-label"
+                                            style={styles.statCardLabel}
+                                        >
+                                            {label}
+                                        </span>
+
+                                    </div>
+
+                                    <div
+                                        style={styles.statCardBottom}
                                     >
-                                        {label}
-                                    </span>
+                                        <p
+                                            className="ptd-stat-value"
+                                            style={styles.statValue}
+                                        >
+                                            {value}
+                                        </p>
+
+                                        <span
+                                            className="ptd-stat-note"
+                                            style={{
+                                                ...styles.statNote,
+                                                color: MUTED,
+                                            }}
+                                        >
+                                            {note}
+                                        </span>
+                                    </div>
+                                </div>
+                            )
+                        )}
+
+                    </div>
+
+                    {/* =====================================================
+                        MAIN CONTENT
+                    ===================================================== */}
+
+                    <div className="ptd-main-grid" style={styles.mainGrid}>
+
+                        <div style={styles.leftCol}>
+
+                            {/* =================================================
+                                RECENT RFQs
+                            ================================================= */}
+
+                            <div style={styles.panel}>
+
+                                <div className="ptd-panel-header" style={styles.panelHeader}>
+
+                                    <h2 className="ptd-panel-title" style={styles.panelTitle}>
+                                        Recent RFQs
+                                    </h2>
+
+                                    <button
+                                        style={styles.viewAllBtn}
+                                        onClick={() =>
+                                            navigate("/supplier/rfqs")
+                                        }
+                                    >
+                                        View All
+                                    </button>
 
                                 </div>
 
                                 <div
-                                    style={styles.statCardBottom}
+                                    style={{
+                                        overflowX: "auto",
+                                    }}
                                 >
-                                    <p
-                                        style={styles.statValue}
-                                    >
-                                        {value}
-                                    </p>
+                                    <table style={styles.table}>
 
-                                    <span
-                                        style={{
-                                            ...styles.statNote,
-                                            color: MUTED,
-                                        }}
-                                    >
-                                        {note}
-                                    </span>
-                                </div>
-                            </div>
-                        )
-                    )}
+                                        <thead>
 
-                </div>
+                                            <tr style={styles.thRow}>
 
-                {/* =====================================================
-                    MAIN CONTENT
-                ===================================================== */}
+                                                <th className="ptd-th" style={styles.th}>
+                                                    RFQ DETAILS
+                                                </th>
 
-                <div style={styles.mainGrid}>
+                                                <th className="ptd-th" style={styles.th}>
+                                                    STATUS
+                                                </th>
 
-                    <div style={styles.leftCol}>
+                                                <th className="ptd-th" style={styles.th}>
+                                                    CLOSING DATE
+                                                </th>
 
-                        {/* =================================================
-                            RECENT RFQs
-                        ================================================= */}
-
-                        <div style={styles.panel}>
-
-                            <div style={styles.panelHeader}>
-
-                                <h2 style={styles.panelTitle}>
-                                    Recent RFQs
-                                </h2>
-
-                                <button
-                                    style={styles.viewAllBtn}
-                                    onClick={() =>
-                                        navigate("/supplier/rfqs")
-                                    }
-                                >
-                                    View All
-                                </button>
-
-                            </div>
-
-                            <div
-                                style={{
-                                    overflowX: "auto",
-                                }}
-                            >
-                                <table style={styles.table}>
-
-                                    <thead>
-
-                                        <tr style={styles.thRow}>
-
-                                            <th style={styles.th}>
-                                                RFQ DETAILS
-                                            </th>
-
-                                            <th style={styles.th}>
-                                                STATUS
-                                            </th>
-
-                                            <th style={styles.th}>
-                                                CLOSING DATE
-                                            </th>
-
-                                            <th style={styles.th}>
-                                                QUOTATION
-                                            </th>
-
-                                        </tr>
-
-                                    </thead>
-
-                                    <tbody>
-
-                                        {recentRFQs.length === 0 ? (
-
-                                            <tr>
-
-                                                <td
-                                                    colSpan="4"
-                                                    style={{
-                                                        ...styles.td,
-                                                        textAlign: "center",
-                                                        color: MUTED,
-                                                        padding: "32px 24px",
-                                                    }}
-                                                >
-                                                    No RFQs available.
-                                                </td>
+                                                <th className="ptd-th" style={styles.th}>
+                                                    QUOTATION
+                                                </th>
 
                                             </tr>
 
-                                        ) : (
+                                        </thead>
 
-                                            recentRFQs.map((rfq) => {
+                                        <tbody>
 
-                                                const displayStatus =
-                                                    rfq.status === "PUBLISHED"
-                                                        ? (
-                                                            rfq.has_submitted
-                                                                ? "SUBMITTED"
-                                                                : "OPEN"
-                                                        )
-                                                        : rfq.status;
+                                            {recentRFQs.length === 0 ? (
 
-                                                return (
-                                                    <tr key={rfq.id}>
+                                                <tr>
+
+                                                    <td
+                                                        colSpan="4"
+                                                        className="ptd-td"
+                                                        style={{
+                                                            ...styles.td,
+                                                            textAlign: "center",
+                                                            color: MUTED,
+                                                            padding: "32px 24px",
+                                                        }}
+                                                    >
+                                                        No RFQs available.
+                                                    </td>
+
+                                                </tr>
+
+                                            ) : (
+
+                                                recentRFQs.map((rfq) => {
+
+                                                    const displayStatus =
+                                                        rfq.status === "PUBLISHED"
+                                                            ? (
+                                                                rfq.has_submitted
+                                                                    ? "SUBMITTED"
+                                                                    : "OPEN"
+                                                            )
+                                                            : rfq.status;
+
+                                                    return (
+                                                        <tr key={rfq.id}>
+
+                                                            <td
+                                                                className="ptd-td"
+                                                                style={
+                                                                    styles.td
+                                                                }
+                                                            >
+
+                                                                <p
+                                                                    className="ptd-rfq-id"
+                                                                    style={
+                                                                        styles.rfqId
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        rfq.rfq_number
+                                                                    }
+                                                                </p>
+
+                                                                <p
+                                                                    className="ptd-rfq-title"
+                                                                    style={
+                                                                        styles.rfqTitle
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        rfq.title
+                                                                    }
+                                                                </p>
+
+                                                            </td>
+
+                                                            <td
+                                                                className="ptd-td"
+                                                                style={
+                                                                    styles.td
+                                                                }
+                                                            >
+                                                                <StatusBadge
+                                                                    status={
+                                                                        displayStatus
+                                                                    }
+                                                                />
+                                                            </td>
+
+                                                            <td
+                                                                className="ptd-td"
+                                                                style={
+                                                                    styles.td
+                                                                }
+                                                            >
+                                                                {
+                                                                    formatDate(
+                                                                        rfq.closing_date
+                                                                    )
+                                                                }
+                                                            </td>
+
+                                                            <td
+                                                                className="ptd-td"
+                                                                style={
+                                                                    styles.td
+                                                                }
+                                                            >
+                                                                {rfq.has_submitted
+                                                                    ? "Submitted"
+                                                                    : "Not Submitted"}
+                                                            </td>
+
+                                                        </tr>
+                                                    );
+                                                })
+
+                                            )}
+
+                                        </tbody>
+
+                                    </table>
+                                </div>
+
+                            </div>
+
+                            {/* =================================================
+                                RECENT QUOTATIONS
+                            ================================================= */}
+
+                            <div style={styles.panel}>
+
+                                <div className="ptd-panel-header" style={styles.panelHeader}>
+
+                                    <h2 className="ptd-panel-title" style={styles.panelTitle}>
+                                        Recent Quotations
+                                    </h2>
+
+                                    <button
+                                        style={styles.viewAllBtn}
+                                        onClick={() =>
+                                            navigate("/supplier/quotations")
+                                        }
+                                    >
+                                        View All
+                                    </button>
+
+                                </div>
+
+                                <div
+                                    style={{
+                                        overflowX: "auto",
+                                    }}
+                                >
+
+                                    <table style={styles.table}>
+
+                                        <thead>
+
+                                            <tr style={styles.thRow}>
+
+                                                <th className="ptd-th" style={styles.th}>
+                                                    QUOTATION
+                                                </th>
+
+                                                <th className="ptd-th" style={styles.th}>
+                                                    RFQ REFERENCE
+                                                </th>
+
+                                                <th className="ptd-th" style={styles.th}>
+                                                    AMOUNT
+                                                </th>
+
+                                                <th className="ptd-th" style={styles.th}>
+                                                    STATUS
+                                                </th>
+
+                                            </tr>
+
+                                        </thead>
+
+                                        <tbody>
+
+                                            {recentQuotations.length === 0 ? (
+
+                                                <tr>
+
+                                                    <td
+                                                        colSpan="4"
+                                                        className="ptd-td"
+                                                        style={{
+                                                            ...styles.td,
+                                                            textAlign: "center",
+                                                            color: MUTED,
+                                                            padding: "32px 24px",
+                                                        }}
+                                                    >
+                                                        No quotations available.
+                                                    </td>
+
+                                                </tr>
+
+                                            ) : (
+
+                                                recentQuotations.map((q) => (
+
+                                                    <tr key={q.id}>
 
                                                         <td
+                                                            className="ptd-td"
+                                                            style={{
+                                                                ...styles.td,
+                                                                fontWeight: 700,
+                                                                color: INK,
+                                                            }}
+                                                        >
+                                                            {q.quotation_number}
+                                                        </td>
+
+                                                        <td
+                                                            className="ptd-td"
                                                             style={
                                                                 styles.td
                                                             }
                                                         >
-
-                                                            <p
-                                                                style={
-                                                                    styles.rfqId
-                                                                }
-                                                            >
-                                                                {
-                                                                    rfq.rfq_number
-                                                                }
-                                                            </p>
-
-                                                            <p
-                                                                style={
-                                                                    styles.rfqTitle
-                                                                }
-                                                            >
-                                                                {
-                                                                    rfq.title
-                                                                }
-                                                            </p>
-
+                                                            {q.rfq_number}
                                                         </td>
 
                                                         <td
+                                                            className="ptd-td"
+                                                            style={{
+                                                                ...styles.td,
+                                                                fontWeight: 700,
+                                                                color: INK,
+                                                            }}
+                                                        >
+                                                            {formatAmount(
+                                                                q.total_amount
+                                                            )}
+                                                        </td>
+
+                                                        <td
+                                                            className="ptd-td"
                                                             style={
                                                                 styles.td
                                                             }
                                                         >
                                                             <StatusBadge
                                                                 status={
-                                                                    displayStatus
+                                                                    q.status
                                                                 }
                                                             />
                                                         </td>
 
-                                                        <td
-                                                            style={
-                                                                styles.td
-                                                            }
-                                                        >
-                                                            {
-                                                                formatDate(
-                                                                    rfq.closing_date
-                                                                )
-                                                            }
-                                                        </td>
-
-                                                        <td
-                                                            style={
-                                                                styles.td
-                                                            }
-                                                        >
-                                                            {rfq.has_submitted
-                                                                ? "Submitted"
-                                                                : "Not Submitted"}
-                                                        </td>
-
                                                     </tr>
-                                                );
-                                            })
 
-                                        )}
+                                                ))
 
-                                    </tbody>
+                                            )}
 
-                                </table>
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
                             </div>
 
                         </div>
 
-                        {/* =================================================
-                            RECENT QUOTATIONS
-                        ================================================= */}
+                        {/* =====================================================
+                            RECENT ACTIVITY
+                        ===================================================== */}
 
-                        <div style={styles.panel}>
+                        <div className="ptd-activity-panel" style={styles.activityPanel}>
 
-                            <div style={styles.panelHeader}>
-
-                                <h2 style={styles.panelTitle}>
-                                    Recent Quotations
-                                </h2>
-
-                                <button
-                                    style={styles.viewAllBtn}
-                                    onClick={() =>
-                                        navigate("/supplier/quotations")
-                                    }
-                                >
-                                    View All
-                                </button>
-
-                            </div>
-
-                            <div
+                            <h2
+                                className="ptd-panel-title"
                                 style={{
-                                    overflowX: "auto",
+                                    ...styles.panelTitle,
+                                    marginBottom: "20px",
                                 }}
                             >
+                                Recent Activity
+                            </h2>
 
-                                <table style={styles.table}>
+                            <ul style={styles.activityList}>
 
-                                    <thead>
+                                <div style={styles.activityLine} />
 
-                                        <tr style={styles.thRow}>
+                                {recentActivity.length === 0 ? (
 
-                                            <th style={styles.th}>
-                                                QUOTATION
-                                            </th>
+                                    <li
+                                        style={{
+                                            ...styles.activityItem,
+                                            color: MUTED,
+                                        }}
+                                    >
+                                        No recent activity.
+                                    </li>
 
-                                            <th style={styles.th}>
-                                                RFQ REFERENCE
-                                            </th>
+                                ) : (
 
-                                            <th style={styles.th}>
-                                                AMOUNT
-                                            </th>
+                                    recentActivity.map(
+                                        (item) => {
 
-                                            <th style={styles.th}>
-                                                STATUS
-                                            </th>
+                                            let Icon = Info;
 
-                                        </tr>
+                                            if (
+                                                item.notification_type?.includes(
+                                                    "RFQ"
+                                                )
+                                            ) {
+                                                Icon = FileText;
+                                            } else if (
+                                                item.notification_type?.includes(
+                                                    "QUOTATION"
+                                                )
+                                            ) {
+                                                Icon = CheckCircle;
+                                            } else if (
+                                                item.notification_type?.includes(
+                                                    "PO"
+                                                )
+                                            ) {
+                                                Icon = ClipboardList;
+                                            } else if (
+                                                item.notification_type?.includes(
+                                                    "DOCUMENT"
+                                                )
+                                            ) {
+                                                Icon = FolderOpen;
+                                            }
 
-                                    </thead>
-
-                                    <tbody>
-
-                                        {recentQuotations.length === 0 ? (
-
-                                            <tr>
-
-                                                <td
-                                                    colSpan="4"
-                                                    style={{
-                                                        ...styles.td,
-                                                        textAlign: "center",
-                                                        color: MUTED,
-                                                        padding: "32px 24px",
-                                                    }}
-                                                >
-                                                    No quotations available.
-                                                </td>
-
-                                            </tr>
-
-                                        ) : (
-
-                                            recentQuotations.map((q) => (
-
-                                                <tr key={q.id}>
-
-                                                    <td
-                                                        style={{
-                                                            ...styles.td,
-                                                            fontWeight: 700,
-                                                            color: INK,
-                                                        }}
-                                                    >
-                                                        {q.quotation_number}
-                                                    </td>
-
-                                                    <td
-                                                        style={
-                                                            styles.td
-                                                        }
-                                                    >
-                                                        {q.rfq_number}
-                                                    </td>
-
-                                                    <td
-                                                        style={{
-                                                            ...styles.td,
-                                                            fontWeight: 700,
-                                                            color: INK,
-                                                        }}
-                                                    >
-                                                        {formatAmount(
-                                                            q.total_amount
-                                                        )}
-                                                    </td>
-
-                                                    <td
-                                                        style={
-                                                            styles.td
-                                                        }
-                                                    >
-                                                        <StatusBadge
-                                                            status={
-                                                                q.status
-                                                            }
-                                                        />
-                                                    </td>
-
-                                                </tr>
-
-                                            ))
-
-                                        )}
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {/* =====================================================
-                        RECENT ACTIVITY
-                    ===================================================== */}
-
-                    <div style={styles.activityPanel}>
-
-                        <h2
-                            style={{
-                                ...styles.panelTitle,
-                                marginBottom: "20px",
-                            }}
-                        >
-                            Recent Activity
-                        </h2>
-
-                        <ul style={styles.activityList}>
-
-                            <div style={styles.activityLine} />
-
-                            {recentActivity.length === 0 ? (
-
-                                <li
-                                    style={{
-                                        ...styles.activityItem,
-                                        color: MUTED,
-                                    }}
-                                >
-                                    No recent activity.
-                                </li>
-
-                            ) : (
-
-                                recentActivity.map(
-                                    (item) => {
-
-                                        let Icon = Info;
-
-                                        if (
-                                            item.notification_type?.includes(
-                                                "RFQ"
-                                            )
-                                        ) {
-                                            Icon = FileText;
-                                        } else if (
-                                            item.notification_type?.includes(
-                                                "QUOTATION"
-                                            )
-                                        ) {
-                                            Icon = CheckCircle;
-                                        } else if (
-                                            item.notification_type?.includes(
-                                                "PO"
-                                            )
-                                        ) {
-                                            Icon = ClipboardList;
-                                        } else if (
-                                            item.notification_type?.includes(
-                                                "DOCUMENT"
-                                            )
-                                        ) {
-                                            Icon = FolderOpen;
-                                        }
-
-                                        return (
-                                            <li
-                                                key={item.id}
-                                                style={
-                                                    styles.activityItem
-                                                }
-                                            >
-
-                                                <div
+                                            return (
+                                                <li
+                                                    key={item.id}
                                                     style={
-                                                        styles.activityIconWrap
+                                                        styles.activityItem
                                                     }
                                                 >
 
-                                                    <Icon
-                                                        size={16}
-                                                        color="#ffffff"
-                                                        strokeWidth={2}
-                                                    />
-
-                                                </div>
-
-                                                <div>
-
-                                                    <p
+                                                    <div
                                                         style={
-                                                            styles.activityTitle
+                                                            styles.activityIconWrap
                                                         }
                                                     >
-                                                        {item.title}
-                                                    </p>
 
-                                                    <p
-                                                        style={
-                                                            styles.activityDesc
-                                                        }
-                                                    >
-                                                        {item.message}
-                                                    </p>
+                                                        <Icon
+                                                            size={16}
+                                                            color="#ffffff"
+                                                            strokeWidth={2}
+                                                        />
 
-                                                    <p
-                                                        style={
-                                                            styles.activityTime
-                                                        }
-                                                    >
-                                                        {formatActivityTime(
-                                                            item.created_at
-                                                        )}
-                                                    </p>
+                                                    </div>
 
-                                                </div>
+                                                    <div>
 
-                                            </li>
-                                        );
-                                    }
-                                )
+                                                        <p
+                                                            style={
+                                                                styles.activityTitle
+                                                            }
+                                                        >
+                                                            {item.title}
+                                                        </p>
 
-                            )}
+                                                        <p
+                                                            style={
+                                                                styles.activityDesc
+                                                            }
+                                                        >
+                                                            {item.message}
+                                                        </p>
 
-                        </ul>
+                                                        <p
+                                                            style={
+                                                                styles.activityTime
+                                                            }
+                                                        >
+                                                            {formatActivityTime(
+                                                                item.created_at
+                                                            )}
+                                                        </p>
 
-                        <button
-                            style={styles.auditBtn}
-                            onClick={() =>
-                                navigate("/supplier/notifications")
-                            }
-                        >
-                            <ClipboardList size={14} />
-                            View All
-                        </button>
+                                                    </div>
+
+                                                </li>
+                                            );
+                                        }
+                                    )
+
+                                )}
+
+                            </ul>
+
+                            <button
+                                style={styles.auditBtn}
+                                onClick={() =>
+                                    navigate("/supplier/notifications")
+                                }
+                            >
+                                <ClipboardList size={14} />
+                                View All
+                            </button>
+
+                        </div>
 
                     </div>
 
                 </div>
-
             </div>
         </SupplierLayout>
     );
