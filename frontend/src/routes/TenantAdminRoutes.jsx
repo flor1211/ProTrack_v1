@@ -14,7 +14,7 @@ import DepartmentDetails from '../pages/tenantadmin/departments/DepartmentDetail
 import DepartmentBudgetList from '../pages/tenantadmin/planning/DepartmentBudgetList';
 import DepartmentBudgetDetails from '../pages/tenantadmin/planning/DepartmentBudgetDetails';
 
-import Users from '../pages/tenantadmin/Users';
+import Users from '../pages/tenantadmin/users/UserList';
 import AuditLogs from '../pages/audit/AuditLogsList';
 import Notifications from '../pages/notification/Notifications';
 import Profile from '../pages/tenantadmin/Profile';
