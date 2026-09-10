@@ -440,10 +440,7 @@ const UserList = () => {
                                                     <span
                                                         style={styles.statusDot}
                                                     />
-
-                                                    {user.is_active
-                                                        ? "Active"
-                                                        : "Inactive"}
+                                                    {user.is_active ? "Active" : "Inactive"}
 
                                                 </span>
 

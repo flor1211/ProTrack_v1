@@ -3,7 +3,12 @@ from rest_framework.decorators import api_view, permission_classes
 
 from users.permissions import IsTenantAdmin
 
-from .serializers import BrandingSerializer
+from users.models import User
+
+from .serializers import (
+    BrandingSerializer,
+    UserSerializer
+)
 
 @api_view(['GET'])
 def test_tenant(request):
@@ -47,4 +52,22 @@ def update_branding(request):
     return Response({
         'success': True,
         'data': serializer.data
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsTenantAdmin])
+def list_users(request):
+
+    users = User.objects.exclude(role="SUPER_ADMIN"
+        ).select_related("tenant", "department"
+        ).filter(tenant = request.user.tenant
+        ).order_by("-created_at")
+
+    serializer = UserSerializer(users, many=True)
+
+    return Response({
+        "success": True,
+        "count": users.count(),
+        "data": serializer.data
     })

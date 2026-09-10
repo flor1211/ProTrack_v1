@@ -13,10 +13,7 @@ import Profile from "../pages/supplier/Profile";
 import Notifications from "../pages/notification/Notifications";
 
 import Requirements from "../pages/supplier/Requirements";
-// import Documents from "../pages/supplier/Documents";
 import DocumentDetails from "../pages/supplier/DocumentDetails";
-import ViewAccreditation from "../pages/supplier/ViewAccreditation";
-import ViewExpired from "../pages/supplier/ViewExpired";
 
 import RFQList from "../pages/supplier/rfq/pages/RFQList";
 import RFQDetails from "../pages/supplier/rfq/pages/RFQDetails";
@@ -24,14 +21,9 @@ import SubmitQuotation from "../pages/supplier/rfq/pages/SubmitQuotation";
 
 import MyQuotations from "../pages/supplier/MyQuotations";
 import QuotationDetails from "../pages/supplier/QuotationDetails";
-import UnderReview from "../pages/supplier/UnderReview";
-import Awarded from "../pages/supplier/Awarded";
-import NotAwarded from "../pages/supplier/NotAwarded";
 
 import PurchaseOrderList from "../pages/supplier/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/supplier/PurchaseOrderDetails";
-
-import DeliveryManagement from "../pages/supplier/DeliveryManagement";
 
 import Settings from "../pages/supplier/Settings";
 
@@ -107,15 +99,6 @@ const SupplierRoutes = () => {
                 }
             />
 
-            {/* <Route
-                path="documents"
-                element={
-                    <RoleGuard allowedRoles={["SUPPLIER"]}>
-                        <Documents />
-                    </RoleGuard>
-                }
-            /> */}
-
             <Route
                 path="documents/:id"
                 element={
@@ -172,36 +155,6 @@ const SupplierRoutes = () => {
             />
 
             <Route
-                path="underreview"
-                element={<UnderReview />}
-            />
-
-            <Route
-                path="awarded"
-                element={<Awarded />}
-            />
-
-            <Route
-                path="notawarded"
-                element={<NotAwarded />}
-            />
-
-            <Route
-                path="requirements"
-                element={<Requirements />}
-            />
-
-            <Route
-                path="viewaccreditation"
-                element={<ViewAccreditation />}
-            />
-
-            <Route
-                path="viewexpired"
-                element={<ViewExpired />}
-            />
-
-            <Route
                 path="po"
                 element={
                     <RoleGuard allowedRoles={["SUPPLIER"]}>
@@ -217,11 +170,6 @@ const SupplierRoutes = () => {
                         <PurchaseOrderDetails />
                     </RoleGuard>
                 }
-            />
-
-            <Route
-                path="delivery-management"
-                element={<DeliveryManagement />}
             />
 
             <Route

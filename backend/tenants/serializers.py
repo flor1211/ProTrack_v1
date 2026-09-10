@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import Tenant
+from users.models import User
 
 class BrandingSerializer(serializers.ModelSerializer):
 
@@ -12,3 +13,34 @@ class BrandingSerializer(serializers.ModelSerializer):
             'primary_color',
             'secondary_color'
         ]
+
+class UserSerializer(serializers.ModelSerializer):
+
+    department_name = serializers.SerializerMethodField()
+    department_id = serializers.UUIDField(source="department.id", read_only=True, allow_null= True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "role",
+            "is_active",
+            "is_verified",
+            "is_invited",
+            "last_login",
+            "created_at",
+            "department_id",
+            "department_name",
+        ]
+
+    def get_department_name(self, obj):
+        return (
+            obj.department.name
+            if obj.department else None
+        )
+    
+
