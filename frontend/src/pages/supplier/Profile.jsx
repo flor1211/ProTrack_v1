@@ -42,6 +42,142 @@ const GREEN_MUTED = "#3f9163";
 const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
+/* ============================================================
+   RESPONSIVE STYLES
+   Uses CSS Container Queries (not viewport media queries) so
+   the layout reacts to the actual rendered width of the page
+   content area — not the full browser viewport. This matters
+   because SupplierLayout's sidebar eats horizontal space, so
+   viewport width alone isn't a reliable signal.
+
+   Requires wrapping the page in a `.ptd-container` div with
+   `container-type: inline-size` (done below in the component).
+============================================================ */
+const ResponsiveStyles = () => (
+    <style>{`
+        .ptd-container {
+            container-type: inline-size;
+            container-name: ptd;
+        }
+
+        /* Tablet-ish range: content here is short (badges, one rep
+           line, short labels), so the two-col and three-col grids
+           stay as columns — only the three-col grid narrows from
+           3 to 2 (its third card wraps to its own row). The Edit
+           Profile button never stretches full-width; it just gets
+           more compact so it doesn't look oversized. */
+        @container ptd (max-width: 900px) {
+            .ptd-page {
+                padding: 0 4px;
+            }
+
+            /* Hero card */
+            .ptd-hero-card {
+                padding: 16px !important;
+                gap: 12px !important;
+            }
+            .ptd-hero-left {
+                gap: 12px !important;
+            }
+            .ptd-logo-box, .ptd-logo-img {
+                width: 64px !important;
+                height: 64px !important;
+            }
+            .ptd-company-name {
+                font-size: 18px !important;
+            }
+
+            .ptd-panel, .ptd-mini-card {
+                padding: 16px !important;
+            }
+
+            /* 3 columns -> 2 columns, third card wraps below */
+            .ptd-three-col-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 16px !important;
+                margin-top: 16px !important;
+            }
+
+            .ptd-fields-grid {
+                gap: 14px !important;
+            }
+
+            /* Panel headers (Account Info / Company Info): when the
+               title + edit link no longer fit on one row, wrap the
+               edit link down to its own line instead of letting the
+               title text itself break into two lines. */
+            .ptd-panel-header {
+                flex-wrap: wrap !important;
+                row-gap: 6px !important;
+            }
+            .ptd-panel-title {
+                white-space: nowrap !important;
+            }
+        }
+
+        /* Narrower still: two columns no longer have enough room —
+           titles wrap and field values get cut off on the right
+           edge. Stack both grids to a single column so every panel
+           gets the full container width. The Edit Profile button
+           also stops fitting beside the company name at this point,
+           so instead of leaving it small underneath, stretch it to
+           match the card so it reads as an intentional full-width
+           action rather than a leftover compact button. */
+        @container ptd (max-width: 760px) {
+            .ptd-two-col-grid {
+                grid-template-columns: 1fr !important;
+                gap: 16px !important;
+                margin-top: 16px !important;
+            }
+            .ptd-three-col-grid {
+                grid-template-columns: 1fr !important;
+                gap: 16px !important;
+                margin-top: 16px !important;
+            }
+            .ptd-edit-profile-btn {
+                width: 100% !important;
+                justify-content: center !important;
+            }
+        }
+
+        /* True mobile: extra tightening on top of the 760px stack —
+           smaller logo, tighter badges, tighter spacing. */
+        @container ptd (max-width: 480px) {
+            .ptd-hero-card {
+                padding: 14px !important;
+            }
+            .ptd-logo-box, .ptd-logo-img {
+                width: 56px !important;
+                height: 56px !important;
+            }
+            .ptd-company-name {
+                font-size: 16px !important;
+            }
+            .ptd-badge {
+                font-size: 10px !important;
+                padding: 3px 8px !important;
+            }
+            .ptd-fields-grid {
+                grid-template-columns: 1fr !important;
+                gap: 12px !important;
+            }
+            .ptd-avatar-box {
+                width: 38px !important;
+                height: 38px !important;
+            }
+            .ptd-panel-title, .ptd-mini-card-title {
+                font-size: 13.5px !important;
+            }
+            .ptd-action-row {
+                padding: 10px 12px !important;
+            }
+            .ptd-action-label {
+                font-size: 13px !important;
+            }
+        }
+    `}</style>
+);
+
 const styles = {
     page: {
         fontFamily,
@@ -514,255 +650,260 @@ const Profile = () => {
 
     return (
         <SupplierLayout>
-            <div style={styles.page}>
-                <PageHeader
-                    title="My Profile"
-                    subtitle="Manage and update your account here"
-                />
+            <ResponsiveStyles />
+            <div className="ptd-container">
+                <div className="ptd-page" style={styles.page}>
+                    <PageHeader
+                        title="My Profile"
+                        subtitle="Manage and update your account here"
+                    />
 
-                {/* Hero card */}
-                <div style={styles.heroCard}>
-                    <div style={styles.heroLeft}>
-                        <div style={styles.logoBox}>
-                            <img
-                                src={profile.logo_url || "https://via.placeholder.com/120"}
-                                alt={profile.company_name || "Company Logo"}
-                                style={styles.logoImg}
-                            />
-                            {/* Camera badge — triggers file input for logo upload */}
-                            <input
-                                id="logoUpload"
-                                type="file"
-                                accept="image/*"
-                                className="d-none"
-                                onChange={handleLogoUpload}
-                            />
-                            <label
-                                htmlFor="logoUpload"
-                                style={styles.logoBadge}
-                                title="Change logo"
-                            >
-                                {loading ? (
-                                    <span
-                                        className="spinner-border spinner-border-sm"
-                                        style={{ width: "10px", height: "10px", color: "#ffffff" }}
-                                    />
-                                ) : (
-                                    <Camera size={12} color="#ffffff" />
-                                )}
-                            </label>
-                        </div>
-                        <div>
-                            <h1 style={styles.companyName}>
-                                {profile.company_name || "-"}
-                            </h1>
-                            <div style={styles.badgeRow}>
-                                {verification.show && (
-                                    <span style={styles.badge}>
-                                        <CheckCircleFill size={11} color={CRIMSON} />
-                                        {verification.label}
-                                    </span>
-                                )}
-                                <span style={styles.badge}>
-                                    <Award size={11} color={CRIMSON} />
-                                    {profile.business_type || "MEMBER"}
-                                </span>
+                    {/* Hero card */}
+                    <div className="ptd-hero-card" style={styles.heroCard}>
+                        <div className="ptd-hero-left" style={styles.heroLeft}>
+                            <div className="ptd-logo-box" style={styles.logoBox}>
+                                <img
+                                    src={profile.logo_url || "https://via.placeholder.com/120"}
+                                    alt={profile.company_name || "Company Logo"}
+                                    className="ptd-logo-img"
+                                    style={styles.logoImg}
+                                />
+                                {/* Camera badge — triggers file input for logo upload */}
+                                <input
+                                    id="logoUpload"
+                                    type="file"
+                                    accept="image/*"
+                                    className="d-none"
+                                    onChange={handleLogoUpload}
+                                />
+                                <label
+                                    htmlFor="logoUpload"
+                                    style={styles.logoBadge}
+                                    title="Change logo"
+                                >
+                                    {loading ? (
+                                        <span
+                                            className="spinner-border spinner-border-sm"
+                                            style={{ width: "10px", height: "10px", color: "#ffffff" }}
+                                        />
+                                    ) : (
+                                        <Camera size={12} color="#ffffff" />
+                                    )}
+                                </label>
                             </div>
-                            <div style={styles.repRow}>
-                                <PersonFill size={13} color="#9a9a9a" />
-                                <span>
-                                    Authorized Representative:{" "}
-                                    <span style={styles.repName}>
-                                        {profile.contact_person || "-"}
-                                    </span>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Edit Profile button — opens existing EditProfileModal */}
-                    <button
-                        style={styles.editProfileBtn}
-                        data-bs-toggle="modal"
-                        data-bs-target="#editProfileModal"
-                    >
-                        <PencilFill size={12} />
-                        Edit Profile
-                    </button>
-                </div>
-
-                {/* Account Information + Company Information */}
-                <div style={styles.twoColGrid}>
-                    {/* Account Information */}
-                    <div style={styles.panel}>
-                        <div style={styles.panelHeader}>
-                            <div style={styles.panelHeaderLeft}>
-                                <PersonCircle size={18} color={CRIMSON} />
-                                <h2 style={styles.panelTitle}>Account Information</h2>
-                            </div>
-                            <button
-                                style={styles.editLink}
-                                data-bs-toggle="modal"
-                                data-bs-target="#editProfileModal"
-                            >
-                                <PencilFill size={11} />
-                                Edit Account
-                            </button>
-                        </div>
-
-                        <div style={styles.avatarRow}>
-                            <div style={styles.avatarBox}>{initials}</div>
                             <div>
-                                <p style={styles.accName}>
-                                    {profile.contact_person || "-"}
-                                </p>
-                                <p style={styles.accMeta}>{profile.email || "-"}</p>
-                                <p style={styles.accMeta}>
-                                    {profile.mobile_number || profile.phone_number || "-"}
-                                </p>
-                            </div>
-                        </div>
-
-                        <button style={styles.actionRow}>
-                            <div style={styles.actionRowLeft}>
-                                <Key size={16} color="#4b4b4b" />
-                                <p style={styles.actionLabel}>Change Password</p>
-                            </div>
-                            <ChevronRight size={14} color="#9a9a9a" />
-                        </button>
-
-                        <button style={{ ...styles.actionRow, marginBottom: 0 }}>
-                            <div style={styles.actionRowLeft}>
-                                <ShieldCheck size={16} color="#4b4b4b" />
-                                <div>
-                                    <p style={styles.actionLabel}>Two-Factor Authentication</p>
+                                <h1 className="ptd-company-name" style={styles.companyName}>
+                                    {profile.company_name || "-"}
+                                </h1>
+                                <div style={styles.badgeRow}>
+                                    {verification.show && (
+                                        <span className="ptd-badge" style={styles.badge}>
+                                            <CheckCircleFill size={11} color={CRIMSON} />
+                                            {verification.label}
+                                        </span>
+                                    )}
+                                    <span className="ptd-badge" style={styles.badge}>
+                                        <Award size={11} color={CRIMSON} />
+                                        {profile.business_type || "MEMBER"}
+                                    </span>
+                                </div>
+                                <div style={styles.repRow}>
+                                    <PersonFill size={13} color="#9a9a9a" />
+                                    <span>
+                                        Authorized Representative:{" "}
+                                        <span style={styles.repName}>
+                                            {profile.contact_person || "-"}
+                                        </span>
+                                    </span>
                                 </div>
                             </div>
-                            <ChevronRight size={14} color="#9a9a9a" />
+                        </div>
+
+                        {/* Edit Profile button — opens existing EditProfileModal */}
+                        <button
+                            className="ptd-edit-profile-btn"
+                            style={styles.editProfileBtn}
+                            data-bs-toggle="modal"
+                            data-bs-target="#editProfileModal"
+                        >
+                            <PencilFill size={12} />
+                            Edit Profile
                         </button>
                     </div>
 
-                    {/* Company Information */}
-                    <div style={styles.panel}>
-                        <div style={styles.panelHeader}>
-                            <div style={styles.panelHeaderLeft}>
-                                <Building size={18} color={CRIMSON} />
-                                <h2 style={styles.panelTitle}>Company Information</h2>
+                    {/* Account Information + Company Information */}
+                    <div className="ptd-two-col-grid" style={styles.twoColGrid}>
+                        {/* Account Information */}
+                        <div className="ptd-panel" style={styles.panel}>
+                            <div className="ptd-panel-header" style={styles.panelHeader}>
+                                <div style={styles.panelHeaderLeft}>
+                                    <PersonCircle size={18} color={CRIMSON} />
+                                    <h2 className="ptd-panel-title" style={styles.panelTitle}>Account Information</h2>
+                                </div>
+                                <button
+                                    style={styles.editLink}
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editProfileModal"
+                                >
+                                    <PencilFill size={11} />
+                                    Edit Account
+                                </button>
                             </div>
-                            <button
-                                style={styles.editLink}
-                                data-bs-toggle="modal"
-                                data-bs-target="#editProfileModal"
-                            >
-                                <PencilFill size={11} />
-                                Edit Info
+
+                            <div className="ptd-avatar-row" style={styles.avatarRow}>
+                                <div className="ptd-avatar-box" style={styles.avatarBox}>{initials}</div>
+                                <div>
+                                    <p style={styles.accName}>
+                                        {profile.contact_person || "-"}
+                                    </p>
+                                    <p style={styles.accMeta}>{profile.email || "-"}</p>
+                                    <p style={styles.accMeta}>
+                                        {profile.mobile_number || profile.phone_number || "-"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button className="ptd-action-row" style={styles.actionRow}>
+                                <div style={styles.actionRowLeft}>
+                                    <Key size={16} color="#4b4b4b" />
+                                    <p className="ptd-action-label" style={styles.actionLabel}>Change Password</p>
+                                </div>
+                                <ChevronRight size={14} color="#9a9a9a" />
+                            </button>
+
+                            <button className="ptd-action-row" style={{ ...styles.actionRow, marginBottom: 0 }}>
+                                <div style={styles.actionRowLeft}>
+                                    <ShieldCheck size={16} color="#4b4b4b" />
+                                    <div>
+                                        <p className="ptd-action-label" style={styles.actionLabel}>Two-Factor Authentication</p>
+                                    </div>
+                                </div>
+                                <ChevronRight size={14} color="#9a9a9a" />
                             </button>
                         </div>
 
-                        <div style={styles.fieldsGrid}>
-                            <div>
-                                <p style={styles.fieldLabel}>BUSINESS TYPE</p>
-                                <p style={styles.fieldValue}>
-                                    {profile.business_type || "-"}
-                                </p>
+                        {/* Company Information */}
+                        <div className="ptd-panel" style={styles.panel}>
+                            <div className="ptd-panel-header" style={styles.panelHeader}>
+                                <div style={styles.panelHeaderLeft}>
+                                    <Building size={18} color={CRIMSON} />
+                                    <h2 className="ptd-panel-title" style={styles.panelTitle}>Company Information</h2>
+                                </div>
+                                <button
+                                    style={styles.editLink}
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editProfileModal"
+                                >
+                                    <PencilFill size={11} />
+                                    Edit Info
+                                </button>
                             </div>
-                            <div>
-                                <p style={styles.fieldLabel}>TELEPHONE NUMBER</p>
-                                <p style={styles.fieldValue}>
-                                    {profile.phone_number || "-"}
-                                </p>
+
+                            <div className="ptd-fields-grid" style={styles.fieldsGrid}>
+                                <div>
+                                    <p style={styles.fieldLabel}>BUSINESS TYPE</p>
+                                    <p style={styles.fieldValue}>
+                                        {profile.business_type || "-"}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p style={styles.fieldLabel}>TELEPHONE NUMBER</p>
+                                    <p style={styles.fieldValue}>
+                                        {profile.phone_number || "-"}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
 
-                        <div style={styles.singleField}>
-                            <p style={styles.fieldLabel}>EMAIL ADDRESS</p>
-                            <p style={styles.fieldValue}>{profile.email || "-"}</p>
-                        </div>
+                            <div style={styles.singleField}>
+                                <p style={styles.fieldLabel}>EMAIL ADDRESS</p>
+                                <p style={styles.fieldValue}>{profile.email || "-"}</p>
+                            </div>
 
-                        <div style={styles.singleFieldLast}>
-                            <p style={styles.fieldLabel}>BUSINESS ADDRESS</p>
-                            <p style={styles.fieldValue}>{profile.address || "-"}</p>
+                            <div style={styles.singleFieldLast}>
+                                <p style={styles.fieldLabel}>BUSINESS ADDRESS</p>
+                                <p style={styles.fieldValue}>{profile.address || "-"}</p>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                {/* Accreditation / Profile completion / Documents */}
-                <div style={styles.threeColGrid}>
-                    {/* Accreditation Summary */}
-                    <div style={styles.miniCard}>
-                        <div style={styles.miniCardHeader}>
-                            <InfoCircle size={18} color={CRIMSON} />
-                            <h3 style={styles.miniCardTitle}>Accreditation Summary</h3>
-                        </div>
-
-                        <div style={styles.statusBox}>
-                            <div style={styles.statusIconBox}>
-                                <ShieldCheck size={20} color={GREEN} />
+                    {/* Accreditation / Profile completion / Documents */}
+                    <div className="ptd-three-col-grid" style={styles.threeColGrid}>
+                        {/* Accreditation Summary */}
+                        <div className="ptd-mini-card" style={styles.miniCard}>
+                            <div style={styles.miniCardHeader}>
+                                <InfoCircle size={18} color={CRIMSON} />
+                                <h3 className="ptd-mini-card-title" style={styles.miniCardTitle}>Accreditation Summary</h3>
                             </div>
-                            <div>
-                                <p style={styles.statusTitle}>
-                                    {profile.verification_status || "Status Unknown"}
-                                </p>
-                                <p style={styles.statusSub}>
-                                    {profile.uploaded_documents_count || 0} /{" "}
-                                    {profile.required_documents_count || 0} documents uploaded
-                                </p>
+
+                            <div style={styles.statusBox}>
+                                <div style={styles.statusIconBox}>
+                                    <ShieldCheck size={20} color={GREEN} />
+                                </div>
+                                <div>
+                                    <p style={styles.statusTitle}>
+                                        {profile.verification_status || "Status Unknown"}
+                                    </p>
+                                    <p style={styles.statusSub}>
+                                        {profile.uploaded_documents_count || 0} /{" "}
+                                        {profile.required_documents_count || 0} documents uploaded
+                                    </p>
+                                </div>
                             </div>
-                        </div>
 
-                        <p style={styles.accreditationText}>
-                            {profile.verification_status === "VERIFIED"
-                                ? "Your business accreditation is up-to-date. You are eligible for all current bidding opportunities."
-                                : "Complete your document requirements to qualify for accreditation."}
-                        </p>
-
-                        <button style={styles.viewDocsBtn}>
-                            View Documents
-                            <BoxArrowUpRight size={13} />
-                        </button>
-                    </div>
-
-                    {/* Profile Completion */}
-                    <div style={styles.miniCard}>
-                        <div style={styles.miniCardHeader}>
-                            <Sliders size={18} color={CRIMSON} />
-                            <h3 style={styles.miniCardTitle}>Profile Completion</h3>
-                        </div>
-
-                        <div style={styles.listRow}>
-                            <p style={styles.listLabel}>Profile Completion</p>
-                            <div style={styles.listValueRow}>
-                                <p style={styles.listValue}>
-                                    {profile.profile_completion_percentage || 0}%
-                                </p>
-                            </div>
-                        </div>
-                        <div style={styles.listRowLast}>
-                            <p style={styles.listLabel}>Documents Completion</p>
-                            <p style={styles.listValue}>
-                                {profile.document_completion_percentage || 0}%
+                            <p style={styles.accreditationText}>
+                                {profile.verification_status === "VERIFIED"
+                                    ? "Your business accreditation is up-to-date. You are eligible for all current bidding opportunities."
+                                    : "Complete your document requirements to qualify for accreditation."}
                             </p>
-                        </div>
-                    </div>
 
-                    {/* About */}
-                    <div style={styles.miniCard}>
-                        <div style={styles.miniCardHeader}>
-                            <InfoCircle size={18} color={CRIMSON} />
-                            <h3 style={styles.miniCardTitle}>About</h3>
+                            <button style={styles.viewDocsBtn}>
+                                View Documents
+                                <BoxArrowUpRight size={13} />
+                            </button>
                         </div>
 
-                        <div style={styles.listRow}>
-                            <p style={styles.listLabel}>About ProTrack Portal</p>
-                            <ChevronRight size={13} color="#9a9a9a" />
+                        {/* Profile Completion */}
+                        <div className="ptd-mini-card" style={styles.miniCard}>
+                            <div style={styles.miniCardHeader}>
+                                <Sliders size={18} color={CRIMSON} />
+                                <h3 className="ptd-mini-card-title" style={styles.miniCardTitle}>Profile Completion</h3>
+                            </div>
+
+                            <div style={styles.listRow}>
+                                <p style={styles.listLabel}>Profile Completion</p>
+                                <div style={styles.listValueRow}>
+                                    <p style={styles.listValue}>
+                                        {profile.profile_completion_percentage || 0}%
+                                    </p>
+                                </div>
+                            </div>
+                            <div style={styles.listRowLast}>
+                                <p style={styles.listLabel}>Documents Completion</p>
+                                <p style={styles.listValue}>
+                                    {profile.document_completion_percentage || 0}%
+                                </p>
+                            </div>
                         </div>
-                        <div style={styles.listRow}>
-                            <p style={styles.listLabel}>Terms and Conditions</p>
-                            <ChevronRight size={13} color="#9a9a9a" />
-                        </div>
-                        <div style={styles.listRowLast}>
-                            <p style={styles.listLabel}>Privacy Policy</p>
-                            <ChevronRight size={13} color="#9a9a9a" />
+
+                        {/* About */}
+                        <div className="ptd-mini-card" style={styles.miniCard}>
+                            <div style={styles.miniCardHeader}>
+                                <InfoCircle size={18} color={CRIMSON} />
+                                <h3 className="ptd-mini-card-title" style={styles.miniCardTitle}>About</h3>
+                            </div>
+
+                            <div style={styles.listRow}>
+                                <p style={styles.listLabel}>About ProTrack Portal</p>
+                                <ChevronRight size={13} color="#9a9a9a" />
+                            </div>
+                            <div style={styles.listRow}>
+                                <p style={styles.listLabel}>Terms and Conditions</p>
+                                <ChevronRight size={13} color="#9a9a9a" />
+                            </div>
+                            <div style={styles.listRowLast}>
+                                <p style={styles.listLabel}>Privacy Policy</p>
+                                <ChevronRight size={13} color="#9a9a9a" />
+                            </div>
                         </div>
                     </div>
                 </div>

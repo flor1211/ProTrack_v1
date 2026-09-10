@@ -115,6 +115,8 @@ const styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "12px",
         marginBottom: "20px",
     },
     bannerLeft: {},
@@ -223,10 +225,16 @@ const styles = {
         borderRadius: "20px",
     },
 
-    /* Document grid */
+    /* Document grid.
+       `repeat(auto-fit, minmax(300px, 1fr))` instead of a fixed
+       `1fr 1fr`: the browser fits as many 300px-minimum columns as
+       actually exist in the real available width, and falls back to
+       a single column on its own when there isn't room for two. No
+       breakpoint number to get wrong, and it can't force a card
+       partially off-screen the way a fixed two-column grid can. */
     grid: {
         display: "grid",
-        gridTemplateColumns: "1fr 1fr",
+        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
         gap: "14px",
     },
 
@@ -236,17 +244,20 @@ const styles = {
         border: `1px solid ${BORDER}`,
         backgroundColor: "#fff",
         padding: "18px",
+        minWidth: 0,
     },
     cardTop: {
         display: "flex",
         alignItems: "flex-start",
         justifyContent: "space-between",
+        gap: "10px",
         marginBottom: "14px",
     },
     cardLeft: {
         display: "flex",
-        alignItems: "center",
+        alignItems: "flex-start",
         gap: "12px",
+        minWidth: 0,
     },
     iconBox: {
         width: "42px",
@@ -276,29 +287,30 @@ const styles = {
         fontWeight: 700,
         letterSpacing: "0.02em",
         whiteSpace: "nowrap",
+        flexShrink: 0,
     },
+
+    /* Actions always stack in their own full-width column below the
+       card's details — never side-by-side, never sharing a row with
+       the subtitle/doc info. */
     actionsRow: {
         display: "flex",
+        flexDirection: "column",
         gap: "8px",
-        flexWrap: "wrap",
-        alignItems: "stretch",
-        justifyContent: "space-between",
         width: "100%",
     },
     actionsCenter: {
         display: "flex",
-        justifyContent: "center",
+        flexDirection: "column",
         width: "100%",
     },
     outlineBtn: {
-        flex: 1,
-        minWidth: 0,
-        width: "auto",
+        width: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         gap: "6px",
-        padding: "8px 0",
+        padding: "10px 0",
         borderRadius: "8px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#fff",
@@ -309,14 +321,12 @@ const styles = {
         fontFamily,
     },
     solidBtn: {
-        flex: 1,
-        minWidth: 0,
-        width: "auto",
+        width: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         gap: "6px",
-        padding: "8px 0",
+        padding: "10px 0",
         borderRadius: "8px",
         border: "none",
         backgroundColor: CRIMSON,
@@ -372,7 +382,7 @@ const DocCard = ({ doc, full, onOpenUpload }) => {
                     <div style={{ ...styles.iconBox, backgroundColor: doc.iconBg }}>
                         <Icon size={20} color={doc.iconColor} strokeWidth={1.8} />
                     </div>
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                         <p style={styles.cardTitle}>{doc.title}</p>
                         <p style={{ ...styles.cardSub, color: doc.subtitleColor || MUTED }}>
                             {doc.subtitle}
@@ -389,7 +399,7 @@ const DocCard = ({ doc, full, onOpenUpload }) => {
                         return (
                             <HoverButton
                                 key={action.label}
-                                style={{ ...btn, flex: "none", width: "220px" }}
+                                style={btn}
                                 variant={action.variant}
                                 onClick={action.modal === "upload" ? onOpenUpload : action.to ? () => navigate(action.to) : undefined}
                             >
@@ -450,7 +460,7 @@ const Accreditation = () => {
                         <p style={styles.bannerPctLabel}>COMPLIANT</p>
                     </div>
                 </div>
-                <div style={{ ...styles.banner, padding: 0, border: "none", marginTop: "-14px", marginBottom: "20px", backgroundColor: "transparent" }}>
+                <div style={{ ...styles.banner, padding: 0, border: "none", flexWrap: "nowrap", marginTop: "-14px", marginBottom: "20px", backgroundColor: "transparent" }}>
                     <div style={{ width: "100%", ...styles.progressTrack }}>
                         <div style={styles.progressFill} />
                     </div>
