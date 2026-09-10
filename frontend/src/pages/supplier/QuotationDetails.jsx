@@ -217,20 +217,13 @@ const QuotationDetails = () => {
                                 <ArrowLeft size={18} />
                             </button>
                             <div>
-                                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "6px" }}>
+                                <div className="qd-title-badge-row">
                                     <h1 className="qd-detail-title" style={{ margin: 0 }}>
                                         {quotation.rfq.rfq_number}: {quotation.rfq.title}
                                     </h1>
-                                    <span style={{
-                                        padding: "4px 14px",
-                                        borderRadius: "999px",
-                                        fontSize: "11px",
-                                        fontWeight: 700,
-                                        letterSpacing: "0.04em",
+                                    <span className="qd-status-pill" style={{
                                         background: notice.pillBg,
                                         color: notice.pillColor,
-                                        whiteSpace: "nowrap",
-                                        flexShrink: 0,
                                     }}>
                                         {notice.label}
                                     </span>
@@ -273,13 +266,13 @@ const QuotationDetails = () => {
                                 </div>
                                 {quotation.items.map((item) => (
                                     <div className="qd-table__row" key={item.item_name}>
-                                        <div className="qd-item-desc">
+                                        <div className="qd-item-desc" data-label="Item Description">
                                             <span className="qd-item-name">{item.item_name}</span>
                                             <span className="qd-item-note">{item.specifications}</span>
                                         </div>
-                                        <span className="qd-align-center">{item.quantity}</span>
-                                        <span className="qd-align-right">{peso(item.price)}</span>
-                                        <span className="qd-align-right qd-item-total">{peso(item.line_total)}</span>
+                                        <span className="qd-align-center" data-label="Qty">{item.quantity}</span>
+                                        <span className="qd-align-right" data-label="Unit Price">{peso(item.price)}</span>
+                                        <span className="qd-align-right qd-item-total" data-label="Total">{peso(item.line_total)}</span>
                                     </div>
                                 ))}
                             </div>
@@ -355,7 +348,7 @@ const QuotationDetails = () => {
                                 </div>
 
                             </section>
-                            <section className="qd-card">
+                            <section className="qd-card qd-remarks-card">
 
                                 <h2 className="qd-card__title qd-card__title--red">
 
@@ -364,21 +357,10 @@ const QuotationDetails = () => {
                                 </h2>
 
                                 <p
-                                    style={{
-                                        margin: 0,
-                                        color: "#555",
-                                        lineHeight: 1.7
-                                    }}
+                                    className="qd-remarks"
+                                    aria-label={quotation.remarks || "No remarks provided."}
                                 >
-
-                                    {
-
-                                        quotation.remarks ||
-
-                                        "No remarks provided."
-
-                                    }
-
+                                    {quotation.remarks || "No remarks provided."}
                                 </p>
 
                             </section>
@@ -408,28 +390,7 @@ const QuotationDetails = () => {
                             {quotation.noticeRoute && (
                                 <Link
                                     to={quotation.noticeRoute}
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        gap: "6px",
-                                        marginTop: "12px",
-                                        width: "100%",
-                                        padding: "8px 10px",
-                                        borderRadius: "8px",
-                                        background: "#7a1620",
-                                        border: "2px solid #7a1620",
-                                        color: "#fff",
-                                        fontSize: "13px",
-                                        fontWeight: 700,
-                                        textAlign: "center",
-                                        textDecoration: "none",
-                                        transition: "background 0.15s",
-                                        boxSizing: "border-box",
-                                        minHeight: "36px",
-                                    }}
-                                    onMouseEnter={e => { e.currentTarget.style.background = "#5e1018"; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = "#7a1620"; }}
+                                    className="qd-status-link"
                                 >
                                     View Status
                                 </Link>
@@ -459,56 +420,70 @@ const QuotationDetails = () => {
             </div>
 
             <style>{`
-                .qd-page { --maroon: #7a1f2b; --maroon-dark: #5c1620; --cream: #faf8f5; --border: #e7e2dc; --text: #2b2622; --text-soft: #7a736a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); width: 100%; max-width: 100%; margin: 0 auto; }
+                * { box-sizing: border-box; }
+                .qd-page { --maroon: #7a1f2b; --maroon-dark: #5c1620; --cream: #faf8f5; --border: #e7e2dc; --text: #2b2622; --text-soft: #7a736a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); width: 100%; max-width: 100%; margin: 0 auto; padding: 0 16px; container-type: inline-size; container-name: qdpage; }
+
                 .qd-page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; width: 100%; }
-                .qd-page-header__title { min-width: 0; }
-                .qd-title-row { display: flex; align-items: flex-start; gap: 14px; }
+                .qd-page-header__title { min-width: 0; flex: 1 1 320px; }
+                .qd-title-row { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
                 .qd-back-btn { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; margin-top: 2px; background: #fff; border: 1px solid var(--border); border-radius: 8px; color: var(--maroon); cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
                 .qd-back-btn:hover { background: #f5f3f0; }
                 .qd-back-btn:active { transform: translateY(1px); }
-                .qd-detail-title { font-size: 28px; font-weight: 700; margin: 0 0 8px; line-height: 1.2; }
+                .qd-title-badge-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; min-width: 0; }
+                .qd-detail-title { font-size: 28px; font-weight: 700; margin: 0 0 8px; line-height: 1.2; overflow-wrap: break-word; }
                 .qd-detail-subtitle { margin: 0; color: var(--text-soft); font-size: 14px; }
+                .qd-status-pill { padding: 4px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0; }
                 .qd-page-header__actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-                .qd-btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; line-height: 1.3; transition: background 0.15s ease, transform 0.1s ease; white-space: nowrap; }
+                .qd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; line-height: 1.3; transition: background 0.15s ease, transform 0.1s ease; white-space: nowrap; }
                 .qd-btn:active { transform: translateY(1px); }
                 .qd-btn--ghost { background: #fff; color: var(--text); }
                 .qd-btn--ghost:hover { background: #f5f3f0; }
                 .qd-btn--primary { background: var(--maroon); color: #fff; border-color: var(--maroon); }
                 .qd-btn--primary:hover { background: var(--maroon-dark); }
+
                 .qd-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; width: 100%; }
-                @media (max-width: 1024px) { .qd-grid { grid-template-columns: 1fr; } }
-                .qd-main, .qd-side { display: flex; flex-direction: column; gap: 20px; }
+                .qd-main, .qd-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+                .qd-main { container-type: inline-size; container-name: qdmain; }
                 .qd-bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
-                @media (max-width: 640px) { .qd-bottom-grid { grid-template-columns: 1fr; } }
-                .qd-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; }
-                .qd-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+                .qd-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; min-width: 0; }
+                .qd-card__header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
                 .qd-card__title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; margin: 0 0 14px; color: var(--maroon); }
                 .qd-card__title--red { color: var(--maroon); }
                 .qd-card__meta { font-size: 13px; color: var(--text-soft); }
+                .qd-remarks-card { grid-column: 1 / -1; }
+                .qd-remarks { margin: 0; color: #555; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
                 .qd-items-card { padding-bottom: 0; }
                 .qd-table { margin: 0 -20px; width: calc(100% + 40px); }
                 .qd-table__head, .qd-table__row { display: grid; grid-template-columns: 1fr 70px 110px 110px; gap: 12px; align-items: center; padding: 12px 20px; }
                 .qd-table__head { background: var(--maroon); color: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
                 .qd-table__row { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 14px; }
                 .qd-table__row:last-child { border-bottom: none; }
-                .qd-item-desc { display: flex; flex-direction: column; gap: 2px; }
-                .qd-item-name { font-weight: 600; }
-                .qd-item-note { font-size: 12px; color: var(--text-soft); }
+                .qd-item-desc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+                .qd-item-name { font-weight: 600; overflow-wrap: break-word; }
+                .qd-item-note { font-size: 12px; color: var(--text-soft); overflow-wrap: break-word; }
                 .qd-item-total { font-weight: 700; }
                 .qd-align-center { text-align: center; }
                 .qd-align-right { text-align: right; }
+
                 .qd-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-soft); margin-bottom: 4px; }
-                .qd-value { font-size: 15px; font-weight: 600; margin: 0 0 16px; }
+                .qd-value { font-size: 15px; font-weight: 600; margin: 0 0 16px; overflow-wrap: break-word; }
                 .qd-value--amount { color: var(--maroon); font-size: 20px; font-weight: 800; }
                 .qd-notice { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; padding: 12px 14px; border-radius: 8px; border: 1px solid; }
                 .qd-notice__icon { flex-shrink: 0; margin-top: 1px; }
+
+                .qd-status-link { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #7a1620; border: 2px solid #7a1620; color: #fff; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; transition: background 0.15s; box-sizing: border-box; min-height: 36px; }
+                .qd-status-link:hover { background: #5e1018; }
+
                 .qd-calc { display: flex; flex-direction: column; }
-                .qd-calc__row { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; }
-                .qd-calc__row span:first-child { color: var(--text-soft); }
-                .qd-calc__row span:last-child { color: var(--text); font-weight: 600; }
+                .qd-calc__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; padding: 7px 0; font-size: 14px; }
+                .qd-calc__row span:first-child { color: var(--text-soft); white-space: nowrap; }
+                .qd-calc__row span:last-child { color: var(--text); font-weight: 600; white-space: nowrap; margin-left: auto; }
                 .qd-calc__row--total { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
                 .qd-calc__row--total span:first-child { color: var(--text); font-weight: 700; font-size: 15px; }
                 .qd-calc__row--total span:last-child { color: var(--maroon); font-weight: 800; font-size: 19px; }
+
                 .qd-timeline { list-style: none; margin: 0; padding: 0; }
                 .qd-timeline__item { position: relative; display: flex; gap: 12px; padding-bottom: 24px; }
                 .qd-timeline__item:last-child { padding-bottom: 0; }
@@ -520,16 +495,85 @@ const QuotationDetails = () => {
                 .qd-timeline__line { position: absolute; left: 9px; top: 20px; bottom: -4px; width: 2px; background: var(--border); }
                 .qd-timeline__label { font-size: 14px; font-weight: 700; margin: 0; }
                 .qd-timeline__item--upcoming .qd-timeline__label, .qd-timeline__item--upcoming .qd-timeline__date { color: var(--text-soft); }
-                .qd-timeline__date { font-size: 12px; color: var(--text-soft); margin: 2px 0 0; }
+                .qd-timeline__date { font-size: 12px; color: var(--text-soft); margin: 2px 0 0; word-break: break-word; }
+
                 .qd-docs-card { display: flex; flex-direction: column; }
                 .qd-docs { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
-                .qd-doc { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; width: 100%; }
+                .qd-doc { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; width: 100%; flex-wrap: wrap; }
                 .qd-doc__icon { width: 36px; height: 36px; border-radius: 8px; background: #fdeceb; color: var(--maroon); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-                .qd-doc__info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-                .qd-doc__name { font-size: 14px; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .qd-doc__info { flex: 1; min-width: 120px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+                .qd-doc__name { font-size: 14px; font-weight: 600; margin: 0; overflow-wrap: break-word; }
                 .qd-doc__meta { font-size: 12px; color: var(--text-soft); margin: 0; flex-shrink: 0; white-space: nowrap; }
                 .qd-doc__download { border: none; background: transparent; color: var(--text-soft); cursor: pointer; padding: 6px; border-radius: 6px; flex-shrink: 0; }
                 .qd-doc__download:hover { background: #f5f3f0; color: var(--maroon); }
+
+                /* ---------- Responsive breakpoints ---------- */
+                /* Container queries are used (not @media) because this component sits
+                   next to a sidebar/aside column, so its actual available width is often
+                   much narrower than the browser viewport. Media queries were checking the
+                   wrong number, which is why the item table was cramming text into ~60px. */
+
+                /* Page-level container: reacts to the width qd-page itself actually has */
+                @container qdpage (max-width: 1024px) {
+                    .qd-grid { grid-template-columns: 1fr; }
+                }
+
+                @container qdpage (max-width: 768px) {
+                    .qd-page-header { align-items: stretch; }
+                    .qd-page-header__actions { width: 100%; }
+                    .qd-page-header__actions .qd-btn { flex: 1 1 auto; }
+                    .qd-detail-title { font-size: 22px; }
+                    .qd-card { padding: 16px; }
+                }
+
+                @container qdpage (max-width: 480px) {
+                    .qd-page { padding: 0 8px; }
+                    .qd-title-row { gap: 10px; }
+                    .qd-back-btn { width: 34px; height: 34px; }
+                    .qd-detail-title { font-size: 18px; }
+                    .qd-card { padding: 14px; }
+                }
+
+                /* Main-column container: reacts to the width qd-main actually has,
+                   which shrinks once the 320px aside sits next to it — independent
+                   of how wide the overall page is. */
+                @container qdmain (max-width: 620px) {
+                    .qd-bottom-grid { grid-template-columns: 1fr; }
+                }
+
+                /* Below this width, four fixed-ish table columns can't fit legibly,
+                   so switch each row to a stacked card instead of shrinking text. */
+                @container qdmain (max-width: 480px) {
+                    .qd-table { margin: 0 -16px; width: calc(100% + 32px); }
+
+                    .qd-table__head { display: none; }
+                    .qd-table__row {
+                        grid-template-columns: 1fr 1fr;
+                        gap: 8px 12px;
+                        padding: 14px 16px;
+                        background: var(--cream);
+                        border-radius: 8px;
+                        margin: 0 16px 10px;
+                        border-bottom: none;
+                    }
+                    .qd-table__row:last-child { margin-bottom: 0; }
+                    .qd-item-desc { grid-column: 1 / -1; }
+                    .qd-table__row > * { text-align: left !important; }
+                    .qd-table__row > [data-label]::before,
+                    .qd-item-desc[data-label]::before {
+                        content: attr(data-label);
+                        display: block;
+                        font-size: 10px;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                        letter-spacing: 0.04em;
+                        color: var(--text-soft);
+                        margin-bottom: 2px;
+                    }
+
+                    .qd-value--amount { font-size: 18px; }
+                    .qd-doc__name { white-space: normal; }
+                }
             `}</style>
         </SupplierLayout>
     );
