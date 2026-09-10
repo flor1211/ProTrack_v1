@@ -1,11 +1,91 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getRFQDetails, submitQuotation } from "../../../../services/supplierRFQService";
-
-
 import { uploadFile } from "../../../../services/uploadService";
-import "../submitQuotation.css";
 import SupplierLayout from "../../../../layouts/SupplierLayout";
+
+// ===================================== //
+// Design tokens — matches CreatePurchaseRequest.jsx
+// ===================================== //
+const PRIMARY = "#7A1620";
+const INK = "#1F2329";
+const MUTED = "#6B6B6B";
+const BORDER = "#D1D5DB";
+const BORDER_LIGHT = "#F0F0F0";
+const DIVIDER = "#E5E5E5";
+
+const FONT_STACK =
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+const cardStyle = {
+    backgroundColor: "#FFFFFF",
+    borderRadius: "14px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: `1px solid ${BORDER_LIGHT}`,
+    overflow: "hidden",
+};
+
+const labelStyle = {
+    display: "block",
+    fontWeight: 600,
+    fontSize: "13px",
+    color: INK,
+    marginBottom: "6px",
+};
+
+const inputStyle = {
+    width: "100%",
+    border: `1px solid ${BORDER}`,
+    borderRadius: "8px",
+    padding: "10px 12px",
+    fontSize: "14px",
+    color: INK,
+    fontFamily: FONT_STACK,
+    boxSizing: "border-box",
+};
+
+const disabledInputStyle = {
+    ...inputStyle,
+    backgroundColor: "#F7F7F7",
+    color: MUTED,
+};
+
+const sectionTitleStyle = {
+    margin: 0,
+    marginBottom: "16px",
+    fontWeight: 700,
+    fontSize: "1.05rem",
+    color: INK,
+};
+
+const primaryBtn = (disabled) => ({
+    backgroundColor: PRIMARY,
+    color: "#FFFFFF",
+    border: "none",
+    borderRadius: "8px",
+    padding: "10px 22px",
+    fontWeight: 600,
+    fontSize: "14px",
+    cursor: disabled ? "not-allowed" : "pointer",
+    opacity: disabled ? 0.6 : 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
+    fontFamily: FONT_STACK,
+});
+
+const outlineBtn = {
+    backgroundColor: "#FFFFFF",
+    color: PRIMARY,
+    border: `1.5px solid ${PRIMARY}`,
+    borderRadius: "8px",
+    padding: "10px 22px",
+    fontWeight: 600,
+    fontSize: "14px",
+    cursor: "pointer",
+    fontFamily: FONT_STACK,
+};
 
 export default function SubmitQuotation() {
 
@@ -15,9 +95,8 @@ export default function SubmitQuotation() {
     const [rfq, setRFQ] = useState(null);
     const [step, setStep] = useState(1);
     const [items, setItems] = useState([]);
-    const [remarks, setRemarks] = useState("");
 
-    const [quotationInfo, setQuotationInfo] = useState({ remarks: "", });
+    const [quotationInfo, setQuotationInfo] = useState({ remarks: "" });
     const [quotationFile, setQuotationFile] = useState(null);
 
     const [agree, setAgree] = useState(false);
@@ -25,10 +104,10 @@ export default function SubmitQuotation() {
 
     useEffect(() => {
         loadRFQ();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const loadRFQ = async () => {
-
         try {
             const response = await getRFQDetails(rfqId);
             setRFQ(response.data.data);
@@ -44,7 +123,6 @@ export default function SubmitQuotation() {
         } finally {
             setLoading(false);
         }
-
     };
 
     // Step 1
@@ -56,20 +134,13 @@ export default function SubmitQuotation() {
             Number(updated[index].quantity);
         setItems(updated);
     };
-    const grandTotal = items.reduce(
-        (sum, item) => sum + item.line_total, 0
-    );
-    const canProceedStep2 = items.every(
-        item => Number(item.unit_price) > 0
-    );
+    const grandTotal = items.reduce((sum, item) => sum + item.line_total, 0);
+    const canProceedStep2 = items.every(item => Number(item.unit_price) > 0);
 
     // Step 2
     const handleInfoChange = (e) => {
         const { name, value } = e.target;
-        setQuotationInfo(prev => ({
-            ...prev,
-            [name]: value
-        }));
+        setQuotationInfo(prev => ({ ...prev, [name]: value }));
     };
     const handleFileChange = (e) => {
         if (!e.target.files.length) return;
@@ -80,7 +151,6 @@ export default function SubmitQuotation() {
     // Step 3
     const handleSubmitQuotation = async () => {
         try {
-
             setSubmitting(true);
             if (!quotationFile) {
                 alert("Please upload your signed quotation");
@@ -104,831 +174,637 @@ export default function SubmitQuotation() {
             console.error(error);
             alert(
                 error.response?.data?.message || "Submission failed"
-            )
+            );
         } finally {
-
             setSubmitting(false);
         }
-
     };
+
+    // Back button + title row — same pattern as CreatePurchaseRequest's PageTitleRow.
+    const PageTitleRow = ({ subtitle }) => (
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "20px",
+                flexWrap: "wrap",
+            }}
+        >
+            <button
+                type="button"
+                onClick={() => navigate(-1)}
+                style={{
+                    background: "none",
+                    border: `1px solid ${BORDER}`,
+                    borderRadius: "6px",
+                    width: "34px",
+                    height: "34px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                }}
+            >
+                <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 2L2 8L8 14" stroke={PRIMARY} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </button>
+
+            <div style={{ minWidth: 0 }}>
+                <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1.4rem", color: INK }}>
+                    Submit Quotation
+                </h4>
+                <p style={{ margin: 0, color: MUTED, fontSize: "0.88rem" }}>
+                    {subtitle}
+                </p>
+            </div>
+        </div>
+    );
+
+    // Stepper — its own card, matches PurchaseRequestStepper placement/pattern
+    const QuotationStepper = ({ currentStep }) => {
+        const steps = [
+            { n: 1, label: "Pricing" },
+            { n: 2, label: "Quotation Info" },
+            { n: 3, label: "Review & Submit" },
+        ];
+        return (
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+                <div style={{ padding: "24px" }}>
+                    <div className="sq-stepper-row" style={{ display: "flex", alignItems: "center" }}>
+                        {steps.map((s, idx) => {
+                            const active = currentStep >= s.n;
+                            return (
+                                <div key={s.n} style={{ display: "contents" }}>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            flexShrink: 0,
+                                        }}
+                                    >
+                                        <div
+                                            style={{
+                                                width: "32px",
+                                                height: "32px",
+                                                borderRadius: "50%",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                fontWeight: 700,
+                                                fontSize: "14px",
+                                                backgroundColor: active ? PRIMARY : "#FFFFFF",
+                                                color: active ? "#FFFFFF" : MUTED,
+                                                border: `1.5px solid ${active ? PRIMARY : BORDER}`,
+                                                transition: "all .15s ease",
+                                            }}
+                                        >
+                                            {s.n}
+                                        </div>
+                                        <span
+                                            className="sq-step-label"
+                                            style={{
+                                                fontSize: "12.5px",
+                                                fontWeight: 600,
+                                                color: active ? INK : MUTED,
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            {s.label}
+                                        </span>
+                                    </div>
+                                    {idx < steps.length - 1 && (
+                                        <div
+                                            style={{
+                                                flex: 1,
+                                                height: "2px",
+                                                backgroundColor: currentStep > s.n ? PRIMARY : BORDER_LIGHT,
+                                                margin: "0 10px",
+                                                marginBottom: "22px",
+                                                minWidth: "16px",
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const ActionsRow = ({ children }) => (
+        <div
+            className="sq-actions"
+            style={{
+                marginTop: "24px",
+                paddingTop: "20px",
+                borderTop: `1px solid ${DIVIDER}`,
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "12px",
+                flexWrap: "wrap",
+            }}
+        >
+            {children}
+        </div>
+    );
 
     return (
         <SupplierLayout>
-            <div className="container-fluid p-0">
+            <style>{`
+                @keyframes sq-spin { to { transform: rotate(360deg); } }
+                .sq-spinner {
+                    width: 34px; height: 34px; border-radius: 50%;
+                    border: 3px solid ${BORDER_LIGHT}; border-top-color: ${PRIMARY};
+                    animation: sq-spin .8s linear infinite;
+                }
+                .sq-grid-2 {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+                    gap: 20px;
+                }
+                .sq-pricing-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                    gap: 16px;
+                }
+                .sq-review-grid {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 20px;
+                }
+                @media (min-width: 992px) {
+                    .sq-review-grid {
+                        grid-template-columns: 5fr 7fr;
+                    }
+                }
+                .sq-table-wrap {
+                    overflow-x: auto;
+                }
+                .sq-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 14px;
+                }
+                .sq-table th {
+                    background-color: ${PRIMARY};
+                    color: #FFFFFF;
+                    text-transform: uppercase;
+                    font-size: 11.5px;
+                    letter-spacing: .03em;
+                    font-weight: 700;
+                    padding: 10px 12px;
+                    text-align: left;
+                    white-space: nowrap;
+                }
+                .sq-table td {
+                    padding: 10px 12px;
+                    border-bottom: 1px solid ${BORDER_LIGHT};
+                    color: ${INK};
+                    white-space: nowrap;
+                }
+                .sq-table tfoot td {
+                    border-bottom: none;
+                    border-top: 1.5px solid ${DIVIDER};
+                    font-weight: 700;
+                }
+                @media (max-width: 576px) {
+                    .sq-step-label { display: none; }
+                    .sq-actions button { flex: 1 1 auto; }
+                }
+            `}</style>
+
+            <div style={{ fontFamily: FONT_STACK }}>
+
+                <PageTitleRow
+                    subtitle={
+                        loading
+                            ? "Loading RFQ details..."
+                            : `RFQ ${rfq?.rfq_number ?? ""}`
+                    }
+                />
+
                 {loading ? (
-                    <div className="text-center py-5">
-                        <div className="spinner-border text-danger"></div>
+                    <div
+                        style={{
+                            ...cardStyle,
+                            padding: "60px 24px",
+                            display: "flex",
+                            justifyContent: "center",
+                        }}
+                    >
+                        <div className="sq-spinner" />
                     </div>
                 ) : (
                     <>
-                        {/* Breadcrumb */}
+                        <QuotationStepper currentStep={step} />
 
-                        < div className="mb-4">
-
-                            <span className="text-danger fw-semibold">
-                                RFQs
-                            </span>
-
-                            {" > "}
-
-                            <span>
-                                {rfq.rfq_number}
-                            </span>
-
-                            {" > "}
-
-                            <span className="text-muted">
-                                Submit Quotation
-                            </span>
-
-                        </div>
-
-                        {/* Wizard */}
-
-                        <div className="card shadow-sm border-0 mb-4">
-
-                            <div className="card-body">
-
-                                <div className="quotation-steps">
-
-                                    <div className={`quotation-step ${step >= 1 ? "active" : ""}`}>
-
-                                        <div className="circle">
-
-                                            1
-
-                                        </div>
-
-                                        <div>
-
-                                            Pricing
-
-                                        </div>
-
-                                    </div>
-
-                                    <div className="line" />
-
-                                    <div className={`quotation-step ${step >= 2 ? "active" : ""}`}>
-
-                                        <div className="circle">
-
-                                            2
-
-                                        </div>
-
-                                        <div>
-
-                                            Quotation Info
-
-                                        </div>
-
-                                    </div>
-
-                                    <div className="line" />
-
-                                    <div className={`quotation-step ${step >= 3 ? "active" : ""}`}>
-
-                                        <div className="circle">
-
-                                            3
-
-                                        </div>
-
-                                        <div>
-
-                                            Review & Submit
-
-                                        </div>
-
-                                    </div>
-
+                        {/* ===================== STEP 1 — PRICING ===================== */}
+                        {step === 1 && (
+                            <div>
+                                <div style={{ marginBottom: "20px" }}>
+                                    <h3 style={{ margin: 0, fontWeight: 700, fontSize: "1.2rem", color: INK }}>
+                                        Step 1 — Unit Pricing
+                                    </h3>
+                                    <p style={{ margin: "4px 0 0", color: MUTED, fontSize: "0.9rem" }}>
+                                        Enter your quotation price for every requested item.
+                                    </p>
                                 </div>
 
-                            </div>
+                                {items.map((item, index) => (
+                                    <div key={item.id} style={{ ...cardStyle, marginBottom: "16px" }}>
+                                        <div style={{ padding: "20px" }}>
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    justifyContent: "space-between",
+                                                    alignItems: "flex-start",
+                                                    gap: "12px",
+                                                    flexWrap: "wrap",
+                                                    marginBottom: "16px",
+                                                }}
+                                            >
+                                                <div>
+                                                    <h5 style={{ margin: 0, fontWeight: 700, fontSize: "1rem", color: INK }}>
+                                                        {index + 1}. {item.item_name}
+                                                    </h5>
+                                                    <p style={{ margin: "4px 0 0", color: MUTED, fontSize: "0.85rem" }}>
+                                                        {item.description}
+                                                    </p>
+                                                </div>
+                                                <span
+                                                    style={{
+                                                        backgroundColor: "#F3F4F6",
+                                                        color: "#374151",
+                                                        padding: "4px 10px",
+                                                        borderRadius: "999px",
+                                                        fontSize: "12px",
+                                                        fontWeight: 600,
+                                                        whiteSpace: "nowrap",
+                                                    }}
+                                                >
+                                                    Qty: {item.quantity} {item.unit}
+                                                </span>
+                                            </div>
 
-                        </div>
-
-                        {/* Content */}
-
-                        <div>
-
-                            {step === 1 && (
-
-                                <div>
-
-                                    <div className="d-flex justify-content-between align-items-center">
-
-                                        <div>
-
-                                            <h3 className="fw-bold mb-1">
-
-                                                Step 1 - Unit Pricing
-
-                                            </h3>
-
-                                            <p className="text-muted mb-0">
-
-                                                Enter your quotation price for every requested item.
-
-                                            </p>
-
-                                        </div>
-
-                                    </div>
-
-                                    {
-                                        items.map((item, index) => (
+                                            <div className="sq-pricing-grid">
+                                                <div>
+                                                    <label style={labelStyle}>Estimated Unit Cost</label>
+                                                    <input
+                                                        style={disabledInputStyle}
+                                                        value={`₱ ${Number(item.estimated_unit_cost).toLocaleString()}`}
+                                                        disabled
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={labelStyle}>Your Unit Price</label>
+                                                    <input
+                                                        type="number"
+                                                        style={inputStyle}
+                                                        placeholder="0.00"
+                                                        value={item.unit_price}
+                                                        onChange={(e) => handlePriceChange(index, e.target.value)}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={labelStyle}>Quantity</label>
+                                                    <input
+                                                        style={disabledInputStyle}
+                                                        value={`${item.quantity} ${item.unit}`}
+                                                        disabled
+                                                    />
+                                                </div>
+                                            </div>
 
                                             <div
-                                                className="card border-0 shadow-sm mb-4"
-                                                key={item.id}
+                                                style={{
+                                                    marginTop: "16px",
+                                                    backgroundColor: "#FDEDEE",
+                                                    border: "1px solid #F3C6CA",
+                                                    color: PRIMARY,
+                                                    borderRadius: "10px",
+                                                    padding: "12px 16px",
+                                                    display: "flex",
+                                                    justifyContent: "space-between",
+                                                    fontWeight: 700,
+                                                    fontSize: "14px",
+                                                    flexWrap: "wrap",
+                                                    gap: "6px",
+                                                }}
                                             >
-
-                                                <div className="card-body">
-
-                                                    <div className="d-flex justify-content-between">
-
-                                                        <div>
-
-                                                            <h5 className="fw-bold">
-
-                                                                {index + 1}. {item.item_name}
-
-                                                            </h5>
-
-                                                            <p className="text-muted">
-
-                                                                {item.description}
-
-                                                            </p>
-
-                                                        </div>
-
-                                                        <span className="badge bg-light text-dark">
-
-                                                            Qty : {item.quantity} {item.unit}
-
-                                                        </span>
-
-                                                    </div>
-
-                                                    <div className="row mt-3">
-
-                                                        <div className="col-md-4">
-
-                                                            <label className="form-label fw-semibold">
-
-                                                                Estimated Unit Cost
-
-                                                            </label>
-
-                                                            <input
-                                                                className="form-control"
-                                                                value={`₱ ${Number(item.estimated_unit_cost).toLocaleString()}`}
-                                                                disabled
-                                                            />
-
-                                                        </div>
-
-                                                        <div className="col-md-4">
-
-                                                            <label className="form-label fw-semibold">
-
-                                                                Your Unit Price
-
-                                                            </label>
-
-                                                            <input
-                                                                type="number"
-                                                                className="form-control"
-                                                                placeholder="0.00"
-                                                                value={item.unit_price}
-                                                                onChange={(e) =>
-                                                                    handlePriceChange(index, e.target.value)
-                                                                }
-                                                            />
-
-                                                        </div>
-
-                                                        <div className="col-md-4">
-
-                                                            <label className="form-label fw-semibold">
-
-                                                                Quantity
-
-                                                            </label>
-
-                                                            <input
-                                                                className="form-control"
-                                                                value={`${item.quantity} ${item.unit}`}
-                                                                disabled
-                                                            />
-
-                                                        </div>
-
-                                                    </div>
-
-                                                    <div className="alert alert-danger mt-4 mb-0 d-flex justify-content-between">
-
-                                                        <strong>
-
-                                                            Line Total
-
-                                                        </strong>
-
-                                                        <strong>
-
-                                                            ₱ {Number(item.line_total).toLocaleString()}
-
-                                                        </strong>
-
-                                                    </div>
-
-                                                </div>
-
+                                                <span>Line Total</span>
+                                                <span>₱ {Number(item.line_total).toLocaleString()}</span>
                                             </div>
-
-                                        ))
-                                    }
-
-                                    <div className="quotation-summary mt-4">
-
-                                        <div>
-
-                                            <h4 className="mb-0">
-
-                                                Estimated Grand Total
-
-                                            </h4>
-
                                         </div>
-
-                                        <div>
-
-                                            <h2 className="mb-0 text-white">
-
-                                                ₱ {grandTotal.toLocaleString()}
-
-                                            </h2>
-
-                                        </div>
-
                                     </div>
+                                ))}
 
-                                    <div className="d-flex justify-content-between mt-4">
-
-                                        <button
-                                            className="btn btn-outline-secondary px-4"
-                                            onClick={() => navigate(-1)}
-                                        >
-
-                                            ← Back to RFQ
-
-                                        </button>
-
-                                        <button
-                                            className="btn btn-danger px-5"
-                                            disabled={!canProceedStep2}
-                                            onClick={() => setStep(2)}
-                                        >
-
-                                            Continue →
-
-                                        </button>
-
-                                    </div>
-
+                                <div
+                                    style={{
+                                        ...cardStyle,
+                                        backgroundColor: PRIMARY,
+                                        border: "none",
+                                        padding: "20px 24px",
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: "8px",
+                                        marginTop: "8px",
+                                    }}
+                                >
+                                    <h4 style={{ margin: 0, color: "#FFFFFF", fontWeight: 700, fontSize: "1.05rem" }}>
+                                        Estimated Grand Total
+                                    </h4>
+                                    <h2 style={{ margin: 0, color: "#FFFFFF", fontWeight: 700, fontSize: "1.6rem" }}>
+                                        ₱ {grandTotal.toLocaleString()}
+                                    </h2>
                                 </div>
 
-                            )}
-
-                            {step === 2 && (
-
-                                <div>
-                                    <div className="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h3 className="fw-bold">
-                                                Step 2 — Quotation Information
-                                            </h3>
-                                            <p className="text-muted">
-                                                Provide additional quotation information.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="row">
-
-                                        {/* LEFT */}
-
-                                        <div className="col-lg-6">
-
-                                            <div className="card shadow-sm border-0 h-100">
-
-                                                <div className="card-body p-2">
-
-                                                    <h4 className="fw-bold mb-2">
-
-                                                        Additional Remarks
-
-                                                    </h4>
-
-                                                    <label className="form-label fw-semibold">
-
-                                                        Remarks
-
-                                                    </label>
-
-                                                    <textarea
-
-                                                        className="form-control"
-
-                                                        rows={8}
-
-                                                        name="remarks"
-
-                                                        value={quotationInfo.remarks}
-
-                                                        onChange={handleInfoChange}
-
-                                                        placeholder="Enter any additional remarks for your quotation (notes, brand information, warranty, or conditions)..."
-
-                                                    />
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                        {/* RIGHT */}
-
-                                        <div className="col-lg-6">
-
-                                            <div className="card shadow-sm border-0 h-100">
-
-                                                <div className="card-body p-2">
-
-                                                    <h4 className="fw-bold mb-2">
-
-                                                        Upload Required Documents
-
-                                                    </h4>
-
-
-                                                    <label className="form-label fw-semibold">
-
-                                                        Required documents (Signed Quotations, etc.)
-
-                                                    </label>
-
-                                                    <div className="upload-box">
-
-                                                        <input
-
-                                                            type="file"
-
-                                                            accept=".pdf"
-
-                                                            onChange={handleFileChange}
-
-                                                        />
-
-                                                        <p className="mt-3">
-
-                                                            Upload your signed quotation (PDF)
-
-                                                        </p>
-
-                                                        <small className="text-muted">
-
-                                                            Maximum size: 10MB
-
-                                                        </small>
-
-                                                    </div>
-
-                                                    {
-
-                                                        quotationFile && (
-
-                                                            <div className="alert alert-light border mt-4">
-
-                                                                <strong>
-
-                                                                    {quotationFile.name}
-
-                                                                </strong>
-
-                                                                <br />
-
-                                                                {(quotationFile.size / 1024 / 1024).toFixed(2)} MB
-
-                                                            </div>
-
-                                                        )
-
-                                                    }
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                    <div className="d-flex justify-content-between mt-4">
-
-                                        <button
-
-                                            className="btn btn-outline-secondary"
-
-                                            onClick={() => setStep(1)}
-
-                                        >
-
-                                            ← Back
-
-                                        </button>
-
-                                        <button
-                                            className="btn btn-danger px-5"
-                                            disabled={!canProceedStep3}
-                                            onClick={() => setStep(3)}
-                                        >
-
-                                            Continue →
-
-                                        </button>
-
-                                    </div>
-
+                                <ActionsRow>
+                                    <button type="button" style={outlineBtn} onClick={() => navigate(-1)}>
+                                        ← Back to RFQ
+                                    </button>
+                                    <button
+                                        type="button"
+                                        style={primaryBtn(!canProceedStep2)}
+                                        disabled={!canProceedStep2}
+                                        onClick={() => setStep(2)}
+                                    >
+                                        Continue →
+                                    </button>
+                                </ActionsRow>
+                            </div>
+                        )}
+
+                        {/* ===================== STEP 2 — QUOTATION INFO ===================== */}
+                        {step === 2 && (
+                            <div>
+                                <div style={{ marginBottom: "20px" }}>
+                                    <h3 style={{ margin: 0, fontWeight: 700, fontSize: "1.2rem", color: INK }}>
+                                        Step 2 — Quotation Information
+                                    </h3>
+                                    <p style={{ margin: "4px 0 0", color: MUTED, fontSize: "0.9rem" }}>
+                                        Provide additional quotation information.
+                                    </p>
                                 </div>
 
-                            )}
-
-                            {step === 3 && (
-                                <div>
-
-                                    <div className="d-flex justify-content-between align-items-center mb-2">
-
-                                        <div>
-
-                                            <h3 className="fw-bold mb-1">
-
-                                                Step 3 — Review & Submit
-
-                                            </h3>
-
-                                            <p className="text-muted mb-0">
-
-                                                Verify all details before final submission.
-
-                                            </p>
-
+                                <div className="sq-grid-2">
+                                    <div style={cardStyle}>
+                                        <div style={{ padding: "20px" }}>
+                                            <h4 style={sectionTitleStyle}>Additional Remarks</h4>
+                                            <label style={labelStyle}>Remarks</label>
+                                            <textarea
+                                                style={{ ...inputStyle, resize: "vertical", minHeight: "160px" }}
+                                                rows={8}
+                                                name="remarks"
+                                                value={quotationInfo.remarks}
+                                                onChange={handleInfoChange}
+                                                placeholder="Enter any additional remarks for your quotation (notes, brand information, warranty, or conditions)..."
+                                            />
                                         </div>
-
                                     </div>
 
-                                    <div className="row g-4">
-
-                                        {/* LEFT */}
-
-                                        <div className="col-lg-5">
-
-                                            <div className="card shadow-sm border-0 h-100">
-
-                                                <div className="card-body">
-
-                                                    <h4 className="fw-bold mb-4">
-
-                                                        Quotation Summary
-
-                                                    </h4>
-
-                                                    <table className="table table-borderless align-middle">
-
-                                                        <tbody>
-
-                                                            <tr>
-
-                                                                <td className="text-muted">
-
-                                                                    RFQ Number
-
-                                                                </td>
-
-                                                                <td className="text-end fw-semibold">
-
-                                                                    {rfq.rfq_number}
-
-                                                                </td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td className="text-muted">
-
-                                                                    Procurement
-
-                                                                </td>
-
-                                                                <td className="text-end fw-semibold">
-
-                                                                    {rfq.title}
-
-                                                                </td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td className="text-muted">
-
-                                                                    Closing Date
-
-                                                                </td>
-
-                                                                <td className="text-end fw-semibold">
-
-                                                                    {new Date(rfq.closing_date).toLocaleDateString()}
-
-                                                                </td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td className="text-muted">
-
-                                                                    Remarks
-
-                                                                </td>
-
-                                                                <td className="text-end">
-
-                                                                    {quotationInfo.remarks || "-"}
-
-                                                                </td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td className="text-muted">
-
-                                                                    Uploaded File
-
-                                                                </td>
-
-                                                                <td className="text-end">
-
-                                                                    {
-
-                                                                        quotationFile
-
-                                                                            ?
-
-                                                                            quotationFile.name
-
-                                                                            :
-
-                                                                            "No file"
-
-                                                                    }
-
-                                                                </td>
-
-                                                            </tr>
-
-                                                        </tbody>
-
-                                                    </table>
-
-                                                    <hr />
-
-                                                    <div className="d-flex justify-content-between align-items-center">
-
-                                                        <h4 className="fw-bold mb-0">
-
-                                                            Grand Total
-
-                                                        </h4>
-
-                                                        <h2 className="text-danger fw-bold mb-0">
-
-                                                            ₱ {grandTotal.toLocaleString()}
-
-                                                        </h2>
-
-                                                    </div>
-
-                                                </div>
-
+                                    <div style={cardStyle}>
+                                        <div style={{ padding: "20px" }}>
+                                            <h4 style={sectionTitleStyle}>Upload Required Documents</h4>
+                                            <label style={labelStyle}>Required documents (Signed Quotations, etc.)</label>
+
+                                            <div
+                                                style={{
+                                                    border: `2px dashed ${BORDER}`,
+                                                    borderRadius: "12px",
+                                                    padding: "32px 16px",
+                                                    textAlign: "center",
+                                                    backgroundColor: "#FAFAFA",
+                                                }}
+                                            >
+                                                <input type="file" accept=".pdf" onChange={handleFileChange} />
+                                                <p style={{ margin: "12px 0 4px", color: INK, fontSize: "14px" }}>
+                                                    Upload your signed quotation (PDF)
+                                                </p>
+                                                <small style={{ color: MUTED }}>Maximum size: 10MB</small>
                                             </div>
 
-
+                                            {quotationFile && (
+                                                <div
+                                                    style={{
+                                                        marginTop: "16px",
+                                                        backgroundColor: "#F7F7F7",
+                                                        border: `1px solid ${DIVIDER}`,
+                                                        borderRadius: "10px",
+                                                        padding: "12px 16px",
+                                                    }}
+                                                >
+                                                    <strong style={{ color: INK, fontSize: "14px" }}>
+                                                        {quotationFile.name}
+                                                    </strong>
+                                                    <br />
+                                                    <span style={{ color: MUTED, fontSize: "12.5px" }}>
+                                                        {(quotationFile.size / 1024 / 1024).toFixed(2)} MB
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
+                                    </div>
+                                </div>
 
-                                        {/* RIGHT */}
+                                <ActionsRow>
+                                    <button type="button" style={outlineBtn} onClick={() => setStep(1)}>
+                                        ← Back
+                                    </button>
+                                    <button
+                                        type="button"
+                                        style={primaryBtn(!canProceedStep3)}
+                                        disabled={!canProceedStep3}
+                                        onClick={() => setStep(3)}
+                                    >
+                                        Continue →
+                                    </button>
+                                </ActionsRow>
+                            </div>
+                        )}
 
-                                        <div className="col-lg-7">
+                        {/* ===================== STEP 3 — REVIEW & SUBMIT ===================== */}
+                        {step === 3 && (
+                            <div>
+                                <div style={{ marginBottom: "20px" }}>
+                                    <h3 style={{ margin: 0, fontWeight: 700, fontSize: "1.2rem", color: INK }}>
+                                        Step 3 — Review & Submit
+                                    </h3>
+                                    <p style={{ margin: "4px 0 0", color: MUTED, fontSize: "0.9rem" }}>
+                                        Verify all details before final submission.
+                                    </p>
+                                </div>
 
-                                            <div className="card shadow-sm border-0">
+                                <div className="sq-review-grid">
+                                    {/* LEFT — summary */}
+                                    <div style={cardStyle}>
+                                        <div style={{ padding: "20px" }}>
+                                            <h4 style={sectionTitleStyle}>Quotation Summary</h4>
 
-                                                <div className="card-body">
+                                            {[
+                                                ["RFQ Number", rfq.rfq_number],
+                                                ["Procurement", rfq.title],
+                                                ["Closing Date", new Date(rfq.closing_date).toLocaleDateString()],
+                                                ["Remarks", quotationInfo.remarks || "-"],
+                                                ["Uploaded File", quotationFile ? quotationFile.name : "No file"],
+                                            ].map(([label, value]) => (
+                                                <div
+                                                    key={label}
+                                                    style={{
+                                                        display: "flex",
+                                                        justifyContent: "space-between",
+                                                        gap: "12px",
+                                                        padding: "10px 0",
+                                                        borderBottom: `1px solid ${BORDER_LIGHT}`,
+                                                        fontSize: "13.5px",
+                                                    }}
+                                                >
+                                                    <span style={{ color: MUTED }}>{label}</span>
+                                                    <span style={{ color: INK, fontWeight: 600, textAlign: "right" }}>
+                                                        {value}
+                                                    </span>
+                                                </div>
+                                            ))}
 
-                                                    <h4 className="fw-bold mb-4">
+                                            <div
+                                                style={{
+                                                    marginTop: "16px",
+                                                    paddingTop: "16px",
+                                                    borderTop: `1.5px solid ${DIVIDER}`,
+                                                    display: "flex",
+                                                    justifyContent: "space-between",
+                                                    alignItems: "center",
+                                                    flexWrap: "wrap",
+                                                    gap: "8px",
+                                                }}
+                                            >
+                                                <h4 style={{ margin: 0, fontWeight: 700, color: INK, fontSize: "1.05rem" }}>
+                                                    Grand Total
+                                                </h4>
+                                                <h2 style={{ margin: 0, fontWeight: 700, color: PRIMARY, fontSize: "1.5rem" }}>
+                                                    ₱ {grandTotal.toLocaleString()}
+                                                </h2>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                                        Items Breakdown
-
-                                                    </h4>
-
-                                                    <table className="table align-middle">
-
+                                    {/* RIGHT — items breakdown + confirm */}
+                                    <div>
+                                        <div style={cardStyle}>
+                                            <div style={{ padding: "20px" }}>
+                                                <h4 style={sectionTitleStyle}>Items Breakdown</h4>
+                                                <div className="sq-table-wrap">
+                                                    <table className="sq-table">
                                                         <thead>
-
                                                             <tr>
-
                                                                 <th>Item</th>
-
                                                                 <th>Qty</th>
-
                                                                 <th>Unit Price</th>
-
-                                                                <th className="text-end">
-
-                                                                    Total
-
-                                                                </th>
-
+                                                                <th style={{ textAlign: "right" }}>Total</th>
                                                             </tr>
-
                                                         </thead>
-
                                                         <tbody>
-
-                                                            {
-
-                                                                items.map(item => (
-
-                                                                    <tr key={item.id}>
-
-                                                                        <td>
-
-                                                                            {item.item_name}
-
-                                                                        </td>
-
-                                                                        <td>
-
-                                                                            {item.quantity}
-
-                                                                        </td>
-
-                                                                        <td>
-
-                                                                            ₱ {Number(item.unit_price).toLocaleString()}
-
-                                                                        </td>
-
-                                                                        <td className="text-end fw-semibold">
-
-                                                                            ₱ {Number(item.line_total).toLocaleString()}
-
-                                                                        </td>
-
-                                                                    </tr>
-
-                                                                ))
-
-                                                            }
-
+                                                            {items.map(item => (
+                                                                <tr key={item.id}>
+                                                                    <td>{item.item_name}</td>
+                                                                    <td>{item.quantity}</td>
+                                                                    <td>₱ {Number(item.unit_price).toLocaleString()}</td>
+                                                                    <td style={{ textAlign: "right" }}>
+                                                                        ₱ {Number(item.line_total).toLocaleString()}
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
                                                         </tbody>
-
                                                         <tfoot>
-
                                                             <tr>
-
-                                                                <th
-
-                                                                    colSpan={3}
-
-                                                                    className="text-end"
-
-                                                                >
-
+                                                                <td colSpan={3} style={{ textAlign: "right" }}>
                                                                     Grand Total
-
-                                                                </th>
-
-                                                                <th className="text-end text-danger">
-
+                                                                </td>
+                                                                <td style={{ textAlign: "right", color: PRIMARY }}>
                                                                     ₱ {grandTotal.toLocaleString()}
-
-                                                                </th>
-
+                                                                </td>
                                                             </tr>
-
                                                         </tfoot>
-
                                                     </table>
-
                                                 </div>
-
                                             </div>
-
-                                            <div className="card shadow-sm border-0 mt-4">
-
-                                                <div className="card-body">
-
-                                                    <div className="form-check">
-
-                                                        <input
-
-                                                            className="form-check-input"
-
-                                                            type="checkbox"
-
-                                                            checked={agree}
-
-                                                            onChange={(e) => setAgree(e.target.checked)}
-
-                                                        />
-
-                                                        <label className="form-check-label">
-
-                                                            I certify that all information submitted is accurate and I am authorized to submit this quotation on behalf of our company.
-
-                                                        </label>
-
-                                                    </div>
-
-                                                </div>
-
-                                            </div>
-
-                                            <div className="d-flex justify-content-between mt-4">
-
-                                                <button
-
-                                                    className="btn btn-outline-secondary"
-
-                                                    onClick={() => setStep(2)}
-
-                                                >
-
-                                                    ← Back
-
-                                                </button>
-
-                                                <button
-
-                                                    className="btn btn-danger px-5"
-
-                                                    disabled={!agree || submitting}
-
-                                                    onClick={handleSubmitQuotation}
-
-                                                >
-
-                                                    {
-
-                                                        submitting
-
-                                                            ?
-
-                                                            "Submitting..."
-
-                                                            :
-
-                                                            "Submit Quotation"
-
-                                                    }
-
-                                                </button>
-
-                                            </div>
-
                                         </div>
 
+                                        <div style={{ ...cardStyle, marginTop: "16px" }}>
+                                            <div style={{ padding: "20px" }}>
+                                                <label
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "flex-start",
+                                                        gap: "10px",
+                                                        cursor: "pointer",
+                                                        margin: 0,
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={agree}
+                                                        onChange={(e) => setAgree(e.target.checked)}
+                                                        style={{
+                                                            marginTop: "3px",
+                                                            width: "16px",
+                                                            height: "16px",
+                                                            accentColor: PRIMARY,
+                                                            flexShrink: 0,
+                                                        }}
+                                                    />
+                                                    <span style={{ fontSize: "13.5px", color: INK }}>
+                                                        I certify that all information submitted is accurate and I am
+                                                        authorized to submit this quotation on behalf of our company.
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <ActionsRow>
+                                            <button type="button" style={outlineBtn} onClick={() => setStep(2)}>
+                                                ← Back
+                                            </button>
+                                            <button
+                                                type="button"
+                                                style={primaryBtn(!agree || submitting)}
+                                                disabled={!agree || submitting}
+                                                onClick={handleSubmitQuotation}
+                                            >
+                                                {submitting ? (
+                                                    <>
+                                                        <span
+                                                            style={{
+                                                                width: "14px",
+                                                                height: "14px",
+                                                                borderRadius: "50%",
+                                                                border: "2px solid rgba(255,255,255,0.4)",
+                                                                borderTopColor: "#FFFFFF",
+                                                                animation: "sq-spin .8s linear infinite",
+                                                            }}
+                                                        />
+                                                        Submitting...
+                                                    </>
+                                                ) : (
+                                                    "Submit Quotation"
+                                                )}
+                                            </button>
+                                        </ActionsRow>
                                     </div>
-
                                 </div>
-
-                            )}
-
-                        </div>
+                            </div>
+                        )}
                     </>
                 )}
             </div>
-
-
-        </SupplierLayout >
-
-
+        </SupplierLayout>
     );
-
 }

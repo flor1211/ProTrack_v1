@@ -3,7 +3,7 @@ import PageHeader from "../../components/supplier/SupplierPageHeader";
 
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { FileCheck2, Clock3, Trophy, XCircle, Search } from "lucide-react";
+import { FileCheck2, Clock3, Trophy, XCircle, Search, Download, Filter } from "lucide-react";
 
 import { getMyQuotations } from "../../services/supplierQuotationService";
 
@@ -95,6 +95,7 @@ const styles = {
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
         padding: "18px 20px",
+        minWidth: 0,
     },
     statHeader: {
         display: "flex",
@@ -125,7 +126,7 @@ const styles = {
         fontFamily,
     },
 
-    /* ---------- Search / Filter bar ---------- */
+    /* ---------- Search / Filter bar (mirrors RFQList exactly) ---------- */
     searchBar: {
         backgroundColor: "#FFFFFF",
         borderRadius: "14px",
@@ -142,6 +143,7 @@ const styles = {
         position: "relative",
         flex: "1 1 260px",
         maxWidth: "340px",
+        width: "100%",
     },
     searchIcon: {
         position: "absolute",
@@ -167,7 +169,8 @@ const styles = {
     },
     select: {
         height: "40px",
-        minWidth: "200px",
+        minWidth: "180px",
+        maxWidth: "220px",
         borderRadius: "10px",
         border: "1px solid #E8E6E1",
         padding: "0 12px",
@@ -177,6 +180,47 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
         cursor: "pointer",
+        flex: "0 1 200px",
+    },
+    dateFieldWrap: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    dateLabel: {
+        fontSize: "13px",
+        color: MUTED,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+    dateInput: {
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    exportBtn: {
+        marginLeft: "auto",
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
     },
 
     actionBtn: {
@@ -194,14 +238,326 @@ const styles = {
     },
 };
 
+/* ---------- Simple CSV export helper (matches RFQList pattern) ---------- */
+const exportToCSV = (rows, filename) => {
+    if (!rows.length) return;
+
+    const headers = Object.keys(rows[0]);
+    const csvLines = [
+        headers.join(","),
+        ...rows.map((row) =>
+            headers
+                .map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`)
+                .join(",")
+        ),
+    ];
+
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+/* ---------- Responsive CSS ----------
+   Mirrors the RFQList pattern exactly: desktop/tablet keeps search input,
+   select, date range, and export button in one row via "display: contents"
+   wrappers. Mobile (<=768px) collapses the select/date/export group behind
+   a "Filters" toggle so the search bar doesn't dominate the screen. */
+const responsiveCss = `
+.mq-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-top: 8px;
+    margin-bottom: 16px;
+}
+@media (max-width: 992px) {
+    .mq-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (max-width: 576px) {
+    .mq-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Search / filter bar ---------- */
+.mq-search-bar {
+    flex-wrap: wrap;
+    row-gap: 12px;
+}
+
+.mq-search-row { display: contents; }
+.mq-filters-collapse { display: contents; }
+.mq-date-row { display: contents; }
+.mq-filters-toggle { display: none; }
+.mq-filters-badge { display: none; }
+
+@media (max-width: 992px) {
+    .mq-search-bar .mq-search-input-wrap {
+        flex: 1 1 220px;
+        max-width: none;
+    }
+    .mq-search-bar select {
+        flex: 0 1 200px !important;
+        min-width: 160px;
+        max-width: 200px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .mq-search-bar {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .mq-search-row {
+        display: flex;
+        width: 100%;
+        gap: 12px;
+        align-items: center;
+    }
+    .mq-search-row .mq-search-input-wrap {
+        flex: 1 1 auto !important;
+        max-width: none !important;
+    }
+
+    .mq-filters-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid #E8E6E1;
+        background: #FFFFFF;
+        color: ${CRIMSON};
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+        cursor: pointer;
+        font-family: inherit;
+        position: relative;
+    }
+    .mq-filters-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: ${CRIMSON};
+        color: #FFFFFF;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 0 4px;
+        line-height: 1;
+    }
+
+    .mq-filters-collapse {
+        display: none;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+    .mq-filters-collapse.is-open {
+        display: flex;
+    }
+    .mq-filters-collapse select {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: none !important;
+    }
+
+    .mq-date-row {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+    }
+    .mq-date-row .mq-date-field {
+        flex: 1 1 50%;
+        min-width: 0;
+    }
+    .mq-date-row .mq-date-field input {
+        min-width: 0;
+        flex: 1;
+        width: 100%;
+    }
+
+    .mq-filters-collapse .mq-export-btn {
+        margin-left: 0 !important;
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 420px) {
+    .mq-date-row {
+        flex-direction: column;
+    }
+    .mq-date-row .mq-date-field {
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+.mq-footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.75rem;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+@media (max-width: 576px) {
+    .mq-footer-row {
+        justify-content: center;
+        text-align: center;
+    }
+    .mq-footer-row nav {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+    }
+}
+
+.mq-action-btn {
+    width: auto;
+}
+@media (max-width: 576px) {
+    .mq-action-btn {
+        width: 100%;
+    }
+}
+
+/* ---------- Quotations table: fits its own container, never scrolls sideways ---------- */
+.mq-table {
+    table-layout: fixed;
+    width: 100%;
+}
+.mq-col-rfq { width: 34%; }
+.mq-col-status { width: 20%; }
+.mq-col-amount { width: 20%; }
+.mq-col-submitted { width: 14%; }
+.mq-col-action { width: 12%; }
+
+.mq-table th {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mq-table td {
+    overflow-wrap: break-word;
+}
+.mq-table .mq-label-short {
+    display: none;
+}
+.mq-table .mq-action-btn {
+    white-space: normal !important;
+    line-height: 1.15;
+    width: 100% !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 0.78rem !important;
+}
+
+@media (max-width: 992px) {
+    .mq-col-rfq { width: 32%; }
+    .mq-col-status { width: 20%; }
+    .mq-col-amount { width: 20%; }
+    .mq-col-submitted { width: 14%; }
+    .mq-col-action { width: 14%; }
+
+    .mq-table th, .mq-table td {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+        font-size: 0.82rem;
+    }
+    .mq-table .badge {
+        font-size: 0.68rem !important;
+        padding: 5px 8px !important;
+    }
+    .mq-table .mq-action-btn {
+        font-size: 0.72rem !important;
+        padding: 0 6px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .mq-col-rfq { width: 30%; }
+    .mq-col-status { width: 20%; }
+    .mq-col-amount { width: 20%; }
+    .mq-col-submitted { width: 15%; }
+    .mq-col-action { width: 15%; }
+
+    .mq-table th, .mq-table td {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        font-size: 0.72rem;
+    }
+    .mq-table .badge {
+        font-size: 0.6rem !important;
+        padding: 4px 5px !important;
+        white-space: normal;
+    }
+    .mq-table .mq-action-btn {
+        height: 30px !important;
+        padding: 0 6px !important;
+        font-size: 0.64rem !important;
+    }
+    .mq-table .mq-label-full {
+        display: none;
+    }
+    .mq-table .mq-label-short {
+        display: inline;
+    }
+}
+
+@media (max-width: 480px) {
+    .mq-col-rfq { width: 32%; }
+    .mq-col-status { width: 20%; }
+    .mq-col-amount { width: 20%; }
+    .mq-col-submitted { width: 13%; }
+    .mq-col-action { width: 15%; }
+
+    .mq-table th, .mq-table td {
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+        font-size: 0.62rem;
+    }
+    .mq-table .badge {
+        font-size: 0.52rem !important;
+        padding: 3px 4px !important;
+    }
+    .mq-table .mq-action-btn {
+        height: 26px !important;
+        padding: 0 3px !important;
+        font-size: 0.55rem !important;
+    }
+}
+`;
+
 const MyQuotations = () => {
 
     const navigate = useNavigate();
 
     const [statusFilter, setStatusFilter] = useState("All");
     const [search, setSearch] = useState("");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
     const [quotations, setQuotations] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    const [showFilters, setShowFilters] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
@@ -241,9 +597,22 @@ const MyQuotations = () => {
                 q.rfq_number?.toLowerCase().includes(keyword) ||
                 q.title?.toLowerCase().includes(keyword);
 
-            return matchesStatus && matchesSearch;
+            const submitted = q.submitted_at ? new Date(q.submitted_at) : null;
+
+            const matchesFrom =
+                !dateFrom || (submitted && submitted >= new Date(dateFrom));
+
+            const matchesTo =
+                !dateTo || (submitted && submitted <= new Date(dateTo));
+
+            return matchesStatus && matchesSearch && matchesFrom && matchesTo;
         });
-    }, [quotations, statusFilter, search]);
+    }, [quotations, statusFilter, search, dateFrom, dateTo]);
+
+    const activeFilterCount =
+        (statusFilter !== "All" ? 1 : 0) +
+        (dateFrom ? 1 : 0) +
+        (dateTo ? 1 : 0);
 
     useEffect(() => {
 
@@ -253,7 +622,7 @@ const MyQuotations = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [statusFilter, search]);
+    }, [statusFilter, search, dateFrom, dateTo]);
 
     const fetchQuotations = async () => {
         try {
@@ -266,12 +635,24 @@ const MyQuotations = () => {
         }
     }
 
+    const handleExport = () => {
+        const rows = filtered.map((q) => ({
+            "RFQ Number": q.rfq_number,
+            "Title": q.title,
+            "Status": STATUS_LABELS[q.status] || q.status,
+            "Quotation Amount": formatPeso(q.total_amount),
+            "Submitted": q.submitted_at ? new Date(q.submitted_at).toLocaleDateString() : "-",
+        }));
+        exportToCSV(rows, `my_quotations_${Date.now()}.csv`);
+    };
+
     const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
     const visibleQuotations = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
     return (
         <SupplierLayout>
+            <style>{responsiveCss}</style>
             <div style={{ fontFamily }}>
                 <PageHeader
                     title="My Quotations"
@@ -286,7 +667,7 @@ const MyQuotations = () => {
                 ) : (
                     <>
                         {/* KPI cards */}
-                        <div style={styles.cardGrid}>
+                        <div className="mq-kpi-grid">
 
                             <div style={styles.statCard}>
                                 <div style={styles.statHeader}>
@@ -330,31 +711,85 @@ const MyQuotations = () => {
 
                         </div>
 
-                        {/* Search / filter bar */}
-                        <div style={styles.searchBar}>
+                        {/* Search / filter / date range / export bar — matches RFQList exactly,
+                            including the mobile "Filters" collapse toggle */}
+                        <div className="mq-search-bar" style={styles.searchBar}>
 
-                            <div style={styles.searchInputWrap}>
-                                <span style={styles.searchIcon}>
-                                    <Search size={14} />
-                                </span>
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search RFQ number or title..."
-                                    style={styles.searchInput}
-                                />
+                            <div className="mq-search-row">
+
+                                <div className="mq-search-input-wrap" style={styles.searchInputWrap}>
+                                    <span style={styles.searchIcon}>
+                                        <Search size={14} />
+                                    </span>
+                                    <input
+                                        type="text"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search RFQ number or title..."
+                                        style={styles.searchInput}
+                                    />
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="mq-filters-toggle"
+                                    onClick={() => setShowFilters((prev) => !prev)}
+                                >
+                                    <Filter size={14} color={CRIMSON} />
+                                    Filters
+                                    {activeFilterCount > 0 && (
+                                        <span className="mq-filters-badge">{activeFilterCount}</span>
+                                    )}
+                                </button>
+
                             </div>
 
-                            <select
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                style={styles.select}
-                            >
-                                {TABS.map((tab) => (
-                                    <option key={tab.value} value={tab.value}>{tab.label}</option>
-                                ))}
-                            </select>
+                            <div className={`mq-filters-collapse${showFilters ? " is-open" : ""}`}>
+
+                                <select
+                                    value={statusFilter}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    style={styles.select}
+                                >
+                                    {TABS.map((tab) => (
+                                        <option key={tab.value} value={tab.value}>{tab.label}</option>
+                                    ))}
+                                </select>
+
+                                <div className="mq-date-row">
+
+                                    <div className="mq-date-field" style={styles.dateFieldWrap}>
+                                        <span style={styles.dateLabel}>From</span>
+                                        <input
+                                            type="date"
+                                            value={dateFrom}
+                                            onChange={(e) => setDateFrom(e.target.value)}
+                                            style={styles.dateInput}
+                                        />
+                                    </div>
+
+                                    <div className="mq-date-field" style={styles.dateFieldWrap}>
+                                        <span style={styles.dateLabel}>To</span>
+                                        <input
+                                            type="date"
+                                            value={dateTo}
+                                            onChange={(e) => setDateTo(e.target.value)}
+                                            style={styles.dateInput}
+                                        />
+                                    </div>
+
+                                </div>
+
+                                <button
+                                    className="mq-export-btn"
+                                    style={styles.exportBtn}
+                                    onClick={handleExport}
+                                >
+                                    <Download size={14} color="#FFFFFF" />
+                                    Export List
+                                </button>
+
+                            </div>
 
                         </div>
 
@@ -368,15 +803,25 @@ const MyQuotations = () => {
                                 <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>My Quotations</span>
                             </div>
 
-                            <div className="table-responsive">
-                                <table className="table align-middle mb-0">
+                            <div className="mq-table-scroll">
+                                <table className="table align-middle mb-0 mq-table">
+                                    <colgroup>
+                                        <col className="mq-col-rfq" />
+                                        <col className="mq-col-status" />
+                                        <col className="mq-col-amount" />
+                                        <col className="mq-col-submitted" />
+                                        <col className="mq-col-action" />
+                                    </colgroup>
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
                                             <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>RFQ</th>
                                             <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Quotation Amount</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                                <span className="mq-label-full">Quotation Amount</span>
+                                                <span className="mq-label-short">Amount</span>
+                                            </th>
                                             <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Submitted</th>
-                                            <th width="150" className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
+                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
                                         </tr>
                                     </thead>
 
@@ -426,6 +871,7 @@ const MyQuotations = () => {
 
                                                         <td className="text-center pe-3">
                                                             <button
+                                                                className="mq-action-btn"
                                                                 style={styles.actionBtn}
                                                                 onClick={() => navigate(`/supplier/quotations/${q.id}`)}
                                                             >
@@ -442,12 +888,12 @@ const MyQuotations = () => {
                         </div>
 
                         {/* Footer / pagination */}
-                        <div className="d-flex justify-content-between align-items-center mt-3">
+                        <div className="mq-footer-row">
                             <span className="small text-muted" style={{ fontFamily }}>
                                 Showing {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filtered.length)} of {filtered.length} quotations
                             </span>
                             <nav>
-                                <ul className="pagination pagination-sm mb-0">
+                                <ul className="pagination pagination-sm mb-0 flex-wrap">
                                     <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
                                         <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
                                             ‹
@@ -476,7 +922,7 @@ const MyQuotations = () => {
                 )}
 
             </div>
-        </SupplierLayout >
+        </SupplierLayout>
     );
 };
 
