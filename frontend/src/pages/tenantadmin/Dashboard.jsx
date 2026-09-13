@@ -1,567 +1,823 @@
+import { useEffect, useState } from "react";
 
+import {
+    Chart as ChartJS,
+    CategoryScale,
+    LinearScale,
+    BarElement,
+    ArcElement,
+    Tooltip,
+    Legend,
+} from "chart.js";
+
+import {
+    Bar,
+    Doughnut,
+} from "react-chartjs-2";
 
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
-import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
+import PageHeader from "../../components/procurement/ProcurementPageHeader";
+
 import {
-    Users,
-    Building2,
-    UserX,
-    ClipboardCheck,
-    ArrowUpRight,
-    UserPlus,
-    Wallet,
-    FileText,
-    Palette,
-} from "lucide-react";
+    getFiscalYears,
+    getTenantDashboard,
+} from "../../services/dashboardService";
 
-const maroon = "#7A1620";
-const borderColor = "#E8E1DF";
-const textMuted = "#8A8482";
-const textDark = "#2A2523";
-
-const statCards = [
-    {
-        label: "Total Users",
-        value: "47",
-        icon: <Users size={18} color={maroon} />,
-        note: "+3 this month",
-        noteColor: "#1E8E5A",
-        noteIcon: <ArrowUpRight size={13} color="#1E8E5A" />,
-    },
-    {
-        label: "Active Departments",
-        value: "8",
-        icon: <Building2 size={18} color={maroon} />,
-        note: "No change",
-        noteColor: textMuted,
-        noteIcon: null,
-    },
-    {
-        label: "Deactivated Accounts",
-        value: "2",
-        icon: <UserX size={18} color={maroon} />,
-        note: "Pending review",
-        noteColor: textMuted,
-        noteIcon: null,
-    },
-    {
-        label: "Audit Events Today",
-        value: "1,284",
-        icon: <ClipboardCheck size={18} color={maroon} />,
-        note: "System healthy",
-        noteColor: textMuted,
-        noteIcon: null,
-    },
-];
-
-const activityDays = [
-    { day: "Mon", value: 40 },
-    { day: "Tue", value: 65 },
-    { day: "Wed", value: 50 },
-    { day: "Thu", value: 80 },
-    { day: "Fri", value: 95 },
-    { day: "Sat", value: 30 },
-    { day: "Sun", value: 20 },
-];
-
-const usersByRole = [
-    { label: "Procurement Staff", pct: 22 },
-    { label: "Department Users", pct: 70 },
-    { label: "Supplier Accounts", pct: 18 },
-    { label: "Deactivated", pct: 5 },
-];
-
-const recentActivity = [
-    {
-        icon: <UserPlus size={16} color="#fff" />,
-        title: "Created user account",
-        text: (
-            <>
-                <strong>J. Dela Cruz</strong> — Department User (CICS)
-            </>
-        ),
-        time: "Today 9:14 AM",
-    },
-    {
-        icon: <Wallet size={16} color="#fff" />,
-        title: "Updated budget allocation",
-        text: (
-            <>
-                <strong>COE</strong> — ₱380,000 → ₱420,000
-            </>
-        ),
-        time: "Today 8:50 AM",
-    },
-    {
-        icon: <UserX size={16} color="#fff" />,
-        title: "Deactivated account",
-        text: (
-            <>
-                <strong>P. Ramos</strong> (resigned — Procurement Staff)
-            </>
-        ),
-        time: "Yesterday 4:22 PM",
-    },
-    {
-        icon: <FileText size={16} color="#fff" />,
-        title: "Added document type",
-        text: (
-            <>
-                <strong>Omnibus Sworn Statement</strong> (optional)
-            </>
-        ),
-        time: "May 7, 2025",
-    },
-    {
-        icon: <Palette size={16} color="#fff" />,
-        title: "Updated institution branding",
-        text: <>Logo and primary color changed</>,
-        time: "May 6, 2025",
-    },
-];
-
-const departmentBudgets = [
-    { dept: "CICS", budget: "₱500,000", utilization: 68, status: "Active" },
-    { dept: "COE", budget: "₱420,000", utilization: 55, status: "Active" },
-    { dept: "CBA", budget: "₱210,000", utilization: 40, status: "Active" },
-    { dept: "CAHS", budget: "₱175,000", utilization: 32, status: "Active" },
-];
-
-const cardStyle = {
-    background: "#fff",
-    border: `1px solid ${borderColor}`,
-    borderRadius: 10,
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-};
-
-const sectionTitleStyle = {
-    fontWeight: 700,
-    margin: 0,
-    color: maroon,
-    fontSize: 16,
-};
-
-const StatusBadge = ({ label }) => {
-    const styles = {
-        Active: { bg: "#E7F6EE", color: "#1E8E5A" },
-        Pending: { bg: "#FCF3D8", color: "#C08A1E" },
-    };
-    const s = styles[label] || styles.Active;
-    return (
-        <span
-            style={{
-                background: s.bg,
-                color: s.color,
-                fontSize: 12,
-                fontWeight: 700,
-                padding: "4px 12px",
-                borderRadius: 20,
-            }}
-        >
-            {label.toUpperCase()}
-        </span>
-    );
-};
-
-const ProgressBar = ({ pct, color }) => (
-    <div
-        style={{
-            background: "#EFEAE8",
-            borderRadius: 6,
-            height: 6,
-            width: "100%",
-            overflow: "hidden",
-        }}
-    >
-        <div
-            style={{
-                width: `${pct}%`,
-                background: color,
-                height: "100%",
-                borderRadius: 6,
-            }}
-        />
-    </div>
+ChartJS.register(
+    CategoryScale,
+    LinearScale,
+    BarElement,
+    ArcElement,
+    Tooltip,
+    Legend
 );
 
 const Dashboard = () => {
-    const maxActivity = Math.max(...activityDays.map((d) => d.value));
+
+    const [dashboard, setDashboard] = useState(null);
+
+    const [fiscalYears, setFiscalYears] = useState([]);
+    const [selectedFiscalYear, setSelectedFiscalYear] = useState("");
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const loadDashboard = async (year = selectedFiscalYear) => {
+        try {
+
+            setLoading(true);
+            setError("");
+
+            const response = await getTenantDashboard(year);
+            const data = response.data.data;
+            setDashboard(data);
+
+            if (!year && data?.fiscal_year?.year) {
+                setSelectedFiscalYear(
+                    String(data.fiscal_year.year)
+                );
+            }
+
+        } catch (err) {
+
+            console.error(
+                "Failed to load Tenant Admin dashboard:",
+                err
+            );
+
+            setError(
+                err?.response?.data?.message ||
+                "Failed to load Tenant Admin dashboard."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+    const loadFiscalYears = async () => {
+        try {
+            const response = await getFiscalYears();
+
+            setFiscalYears(
+                response.data.data || []
+            );
+
+        } catch (error) {
+            console.error(
+                "Failed to load fiscal years:",
+                error
+            );
+        }
+    };
+
+    useEffect(() => {
+        const initializeDashboard = async () => {
+            await loadFiscalYears();
+            await loadDashboard();
+        };
+
+        initializeDashboard();
+    }, []);
+
+    const handleFiscalYearChange = (event) => {
+        const year = event.target.value;
+        setSelectedFiscalYear(year);
+        loadDashboard(year);
+    };
+
+    const formatRole = (role) => {
+        if (!role) {
+            return "Unknown";
+        }
+        return role
+            .replaceAll("_", " ")
+            .toLowerCase()
+            .replace(/\b\w/g, char =>
+                char.toUpperCase()
+            );
+    };
+
+    const formatNumber = (value) => {
+
+        return Number(value || 0)
+            .toLocaleString("en-US");
+    };
+
+    const formatCurrency = (value) => {
+
+        return Number(value || 0)
+            .toLocaleString("en-PH", {
+                style: "currency",
+                currency: "PHP",
+            });
+    };
+
+    const formatDate = (date) => {
+
+        if (!date) {
+            return "-";
+        }
+
+        return new Date(date).toLocaleDateString(
+            "en-PH",
+            {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+            }
+        );
+    };
+
+    if (loading && !dashboard) {
+
+        return (
+            <TenantAdminLayout>
+
+                <PageHeader
+                    title="Tenant Admin Dashboard"
+                    subtitle="Loading dashboard..."
+                />
+
+                <div style={{ padding: "20px" }}>
+                    Loading...
+                </div>
+
+            </TenantAdminLayout>
+        );
+    }
+
+    if (error && !dashboard) {
+
+        return (
+            <TenantAdminLayout>
+
+                <PageHeader
+                    title="Tenant Admin Dashboard"
+                    subtitle="Tenant overview"
+                />
+
+                <div style={{ padding: "20px" }}>
+
+                    <p>{error}</p>
+
+                    <button
+                        onClick={() =>
+                            loadDashboard()
+                        }
+                    >
+                        Try Again
+                    </button>
+
+                </div>
+
+            </TenantAdminLayout>
+        );
+    }
+
+    if (!dashboard) {
+        return null;
+    }
+
+    const {
+        summary,
+        fiscal_year,
+        users,
+        departments,
+        budgets,
+        recent_activity,
+        charts,
+    } = dashboard;
+
+    const userRoleChartData = {
+
+        labels: (
+            charts?.user_role_distribution || []
+        ).map(
+            item => formatRole(item.role)
+        ),
+
+        datasets: [
+            {
+                label: "Users",
+
+                data: (
+                    charts?.user_role_distribution || []
+                ).map(
+                    item => item.count
+                ),
+            },
+        ],
+    };
+
+    const departmentBudgetChartData = {
+
+        labels: (
+            charts?.department_budget || []
+        ).map(
+            item => item.department
+        ),
+
+        datasets: [
+            {
+                label: "Allocated",
+
+                data: (
+                    charts?.department_budget || []
+                ).map(
+                    item => item.allocated
+                ),
+            },
+            {
+                label: "Committed",
+
+                data: (
+                    charts?.department_budget || []
+                ).map(
+                    item => item.committed
+                ),
+            },
+            {
+                label: "Utilized",
+
+                data: (
+                    charts?.department_budget || []
+                ).map(
+                    item => item.utilized
+                ),
+            },
+        ],
+    };
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        plugins: {
+            legend: {
+                display: true,
+            },
+        },
+    };
 
     return (
         <TenantAdminLayout>
+
             <PageHeader
-                title="Dashboard"
-                subtitle="Here's a summary of system activity for today."
+                title="Tenant Admin Dashboard"
+                subtitle="Manage and monitor your organization"
             />
 
-            {/* Stat Cards */}
-            <div
-                style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 16,
-                    marginBottom: 20,
-                }}
-            >
-                {statCards.map((card) => (
-                    <div key={card.label} style={{ ...cardStyle, padding: "18px 22px" }}>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 8,
-                                marginBottom: 12,
-                            }}
+            <div style={{ marginBottom: "30px" }}>
+
+                <label>
+                    <strong>
+                        Fiscal Year:
+                    </strong>
+                </label>
+
+                <select
+                    value={selectedFiscalYear}
+                    onChange={handleFiscalYearChange}
+                >
+                    {fiscalYears.map((fy) => (
+                        <option
+                            key={fy.id}
+                            value={fy.year}
                         >
-                            {card.icon}
-                            <small
-                                style={{
-                                    color: maroon,
-                                    fontWeight: 700,
-                                    fontSize: 12,
-                                    letterSpacing: 0.4,
-                                    textTransform: "uppercase",
-                                }}
-                            >
-                                {card.label}
-                            </small>
-                        </div>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "baseline",
-                                gap: 10,
-                            }}
-                        >
-                            <span style={{ fontSize: 28, fontWeight: 700, color: textDark }}>
-                                {card.value}
-                            </span>
-                            <span
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: 2,
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    color: card.noteColor,
-                                }}
-                            >
-                                {card.noteIcon}
-                                {card.note}
-                            </span>
-                        </div>
-                    </div>
-                ))}
+                            FY {fy.year}
+                        </option>
+                    ))}
+                </select>
+
             </div>
 
-            {/* Main Layout */}
+
+            <div style={{ marginBottom: "30px" }}>
+
+                <h2>
+                    Fiscal Year
+                </h2>
+
+                <p>
+                    FY {fiscal_year.year}
+                </p>
+
+                <p>
+                    Status:{" "}
+                    {fiscal_year.is_closed
+                        ? "Closed"
+                        : "Open"}
+                </p>
+
+            </div>
+
+
+            <h2>
+                Summary
+            </h2>
+
             <div
                 style={{
                     display: "grid",
-                    gridTemplateColumns: "1.3fr 1fr",
-                    gap: 16,
+                    gridTemplateColumns:
+                        "repeat(4, 1fr)",
+                    gap: "15px",
+                    marginBottom: "40px",
                 }}
             >
-                {/* Left column */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    {/* User Activity Chart */}
-                    <div style={{ ...cardStyle, padding: 24 }}>
-                        <div
-                            style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "flex-start",
-                                marginBottom: 24,
-                            }}
-                        >
-                            <div>
-                                <h6 style={sectionTitleStyle}>User Activity — Last 7 Days</h6>
-                                <small style={{ color: textMuted }}>
-                                    Logins and account changes per day
-                                </small>
-                            </div>
-                            <span
-                                style={{
-                                    border: `1px solid ${maroon}`,
-                                    color: maroon,
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    padding: "4px 12px",
-                                    borderRadius: 20,
-                                }}
-                            >
-                                ● Live
-                            </span>
-                        </div>
 
-                        <div style={{ width: "100%", display: "flex", justifyContent: "center", padding: "8px 0 6px" }}>
-                            {(() => {
-                                const graphHeight = 220;
-                                const margin = { top: 16, right: 20, bottom: 28, left: 44 };
-                                const width = 640;
-                                const height = graphHeight;
-                                const innerWidth = width - margin.left - margin.right;
-                                const innerHeight = height - margin.top - margin.bottom;
-                                const n = activityDays.length;
-                                const barWidth = innerWidth / n * 0.56;
-                                const ticks = 4;
-                                const tickValues = Array.from({ length: ticks + 1 }, (_, i) =>
-                                    Math.round((maxActivity * i) / ticks)
-                                );
+                <div>
+                    <h3>
+                        Total Users
+                    </h3>
 
-                                return (
-                                    <svg
-                                        viewBox={`0 0 ${width} ${height + margin.top + margin.bottom}`}
-                                        width="100%"
-                                        height={height + margin.top + margin.bottom}
-                                        preserveAspectRatio="xMidYMid meet"
-                                    >
-                                        <g transform={`translate(${margin.left}, ${margin.top})`}>
-                                            {tickValues.map((tv, i) => {
-                                                const y = innerHeight - (tv / maxActivity) * innerHeight;
-                                                return (
-                                                    <g key={i}>
-                                                        <line
-                                                            x1={0}
-                                                            x2={innerWidth}
-                                                            y1={y}
-                                                            y2={y}
-                                                            stroke="#EFEAE8"
-                                                            strokeWidth={1}
-                                                        />
-                                                        <text
-                                                            x={-10}
-                                                            y={y + 4}
-                                                            fontSize={11}
-                                                            fill="#5A5250"
-                                                            textAnchor="end"
-                                                        >
-                                                            {tv}
-                                                        </text>
-                                                    </g>
-                                                );
-                                            })}
-
-                                            {activityDays.map((d, i) => {
-                                                const x = i * (innerWidth / n) + (innerWidth / n - barWidth) / 2;
-                                                const h = (d.value / maxActivity) * innerHeight;
-                                                const y = innerHeight - h;
-                                                return (
-                                                    <g key={d.day}>
-                                                        <rect
-                                                            x={x}
-                                                            y={y}
-                                                            width={barWidth}
-                                                            height={h}
-                                                            rx={4}
-                                                            fill={maroon}
-                                                        />
-                                                        <text
-                                                            x={x + barWidth / 2}
-                                                            y={innerHeight + 18}
-                                                            fontSize={12}
-                                                            fill={textMuted}
-                                                            textAnchor="middle"
-                                                        >
-                                                            {d.day}
-                                                        </text>
-                                                    </g>
-                                                );
-                                            })}
-
-                                            <line
-                                                x1={0}
-                                                x2={innerWidth}
-                                                y1={innerHeight}
-                                                y2={innerHeight}
-                                                stroke="#E8E1DF"
-                                                strokeWidth={1}
-                                            />
-                                        </g>
-                                    </svg>
-                                );
-                            })()}
-                        </div>
-                    </div>
-
-                    {/* Department Budget Overview */}
-                    <div style={{ ...cardStyle, padding: 0, overflow: "hidden" }}>
-                        <div
-                            style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                padding: "20px 24px 16px",
-                            }}
-                        >
-                            <h6 style={sectionTitleStyle}>Department Budget Overview</h6>
-                            <a
-                                href="#"
-                                style={{
-                                    color: maroon,
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    textDecoration: "none",
-                                }}
-                            >
-                                View All
-                            </a>
-                        </div>
-
-                        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                            <thead>
-                                <tr style={{ background: maroon }}>
-                                    <th style={thStyle}>Department</th>
-                                    <th style={thStyle}>Budget</th>
-                                    <th style={thStyle}>Utilization</th>
-                                    <th style={thStyle}>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {departmentBudgets.map((row, i) => (
-                                    <tr
-                                        key={row.dept}
-                                        style={{
-                                            borderBottom:
-                                                i !== departmentBudgets.length - 1
-                                                    ? `1px solid ${borderColor}`
-                                                    : "none",
-                                        }}
-                                    >
-                                        <td style={tdStyle}>
-                                            <strong>{row.dept}</strong>
-                                        </td>
-                                        <td style={tdStyle}>{row.budget}</td>
-                                        <td style={{ ...tdStyle, width: 140 }}>
-                                            <ProgressBar pct={row.utilization} color="#C08A1E" />
-                                        </td>
-                                        <td style={tdStyle}>
-                                            <StatusBadge label={row.status} />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <strong>
+                        {formatNumber(
+                            summary.total_users
+                        )}
+                    </strong>
                 </div>
 
-                {/* Right column */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    {/* Users by Role */}
-                    <div style={{ ...cardStyle, padding: 24 }}>
-                        <h6 style={{ ...sectionTitleStyle, marginBottom: 20 }}>
-                            Users by Role
-                        </h6>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                            {usersByRole.map((role) => (
-                                <div key={role.label}>
-                                    <div
-                                        style={{
-                                            fontSize: 13,
-                                            color: textDark,
-                                            marginBottom: 6,
-                                        }}
-                                    >
-                                        {role.label}
-                                    </div>
-                                    <ProgressBar pct={role.pct} color={maroon} />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                <div>
+                    <h3>
+                        Active Users
+                    </h3>
 
-                    {/* Recent Admin Activity */}
-                    <div style={{ ...cardStyle, padding: 24 }}>
-                        <div
-                            style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                marginBottom: 18,
-                            }}
-                        >
-                            <h6 style={sectionTitleStyle}>Recent Admin Activity</h6>
-                            <a
-                                href="#"
-                                style={{
-                                    color: maroon,
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    textDecoration: "none",
-                                }}
-                            >
-                                View All
-                            </a>
-                        </div>
+                    <strong>
+                        {formatNumber(
+                            summary.active_users
+                        )}
+                    </strong>
+                </div>
 
-                        <div>
-                            {recentActivity.map((item, i) => (
-                                <div
-                                    key={i}
-                                    style={{
-                                        display: "flex",
-                                        gap: 14,
-                                        padding: "14px 0",
-                                        borderBottom:
-                                            i !== recentActivity.length - 1
-                                                ? `1px solid ${borderColor}`
-                                                : "none",
-                                    }}
+                <div>
+                    <h3>
+                        Departments
+                    </h3>
+
+                    <strong>
+                        {formatNumber(
+                            summary.total_departments
+                        )}
+                    </strong>
+                </div>
+
+                <div>
+                    <h3>
+                        Fiscal Years
+                    </h3>
+
+                    <strong>
+                        {formatNumber(
+                            summary.total_fiscal_years
+                        )}
+                    </strong>
+                </div>
+
+            </div>
+
+            <h2>
+                Budget Summary
+            </h2>
+
+            <div
+                style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                        "repeat(4, 1fr)",
+                    gap: "15px",
+                    marginBottom: "40px",
+                }}
+            >
+
+                <div>
+                    <h3>
+                        Allocated
+                    </h3>
+
+                    <strong>
+                        {formatCurrency(
+                            budgets.allocated
+                        )}
+                    </strong>
+                </div>
+
+                <div>
+                    <h3>
+                        Committed
+                    </h3>
+
+                    <strong>
+                        {formatCurrency(
+                            budgets.committed
+                        )}
+                    </strong>
+                </div>
+
+                <div>
+                    <h3>
+                        Utilized
+                    </h3>
+
+                    <strong>
+                        {formatCurrency(
+                            budgets.utilized
+                        )}
+                    </strong>
+                </div>
+
+                <div>
+                    <h3>
+                        Remaining
+                    </h3>
+
+                    <strong>
+                        {formatCurrency(
+                            budgets.remaining
+                        )}
+                    </strong>
+                </div>
+
+            </div>
+
+            <div
+                style={{
+                    height: "350px",
+                    marginBottom: "40px",
+                }}
+            >
+
+                <h2>
+                    User Distribution
+                </h2>
+
+                <Bar
+                    data={userRoleChartData}
+                    options={chartOptions}
+                />
+
+            </div>
+
+            {/* =====================================================
+                DEPARTMENT BUDGET
+            ===================================================== */}
+
+            <div
+                style={{
+                    height: "400px",
+                    marginBottom: "40px",
+                }}
+            >
+
+                <h2>
+                    Department Budget
+                </h2>
+
+                <Bar
+                    data={departmentBudgetChartData}
+                    options={chartOptions}
+                />
+
+            </div>
+
+            <div style={{ marginBottom: "40px" }}>
+
+                <h2>
+                    Department Overview
+                </h2>
+
+                <table
+                    border="1"
+                    cellPadding="10"
+                    width="100%"
+                >
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Department
+                            </th>
+
+                            <th>
+                                Users
+                            </th>
+
+                            <th>
+                                Active Users
+                            </th>
+
+                            <th>
+                                Allocated
+                            </th>
+
+                            <th>
+                                Committed
+                            </th>
+
+                            <th>
+                                Utilized
+                            </th>
+
+                            <th>
+                                Remaining
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {(
+                            departments?.data || []
+                        ).map(
+                            department => (
+
+                                <tr
+                                    key={
+                                        department.id
+                                    }
                                 >
-                                    <div
-                                        style={{
-                                            width: 34,
-                                            height: 34,
-                                            borderRadius: "50%",
-                                            background: maroon,
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        {item.icon}
-                                    </div>
-                                    <div>
-                                        <div
-                                            style={{
-                                                fontSize: 14,
-                                                fontWeight: 700,
-                                                color: textDark,
-                                            }}
-                                        >
-                                            <strong>{item.title}</strong>
-                                        </div>
-                                        <div style={{ fontSize: 13.5, color: "#5A5250" }}>
-                                            {item.text}
-                                        </div>
-                                        <small style={{ color: textMuted }}>{item.time}</small>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+
+                                    <td>
+                                        {
+                                            department.name
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatNumber(
+                                                department.users
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatNumber(
+                                                department.active_users
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatCurrency(
+                                                department
+                                                    .budget
+                                                    .allocated
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatCurrency(
+                                                department
+                                                    .budget
+                                                    .committed
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatCurrency(
+                                                department
+                                                    .budget
+                                                    .utilized
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            formatCurrency(
+                                                department
+                                                    .budget
+                                                    .remaining
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            department.is_active
+                                                ? "Active"
+                                                : "Inactive"
+                                        }
+                                    </td>
+
+                                </tr>
+
+                            )
+                        )}
+
+                    </tbody>
+
+                </table>
+
             </div>
+
+            <div style={{ marginBottom: "40px" }}>
+
+                <h2>
+                    User Role Distribution
+                </h2>
+
+                <table
+                    border="1"
+                    cellPadding="10"
+                >
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Role
+                            </th>
+
+                            <th>
+                                Users
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {(
+                            users?.role_distribution || []
+                        ).map(
+                            item => (
+
+                                <tr
+                                    key={item.role}
+                                >
+
+                                    <td>
+                                        {
+                                            formatRole(
+                                                item.role
+                                            )
+                                        }
+                                    </td>
+
+                                    <td>
+                                        {
+                                            item.count
+                                        }
+                                    </td>
+
+                                </tr>
+
+                            )
+                        )}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div>
+
+                <h2>
+                    Recent Activity
+                </h2>
+
+                {recent_activity?.length > 0 ? (
+
+                    <table
+                        border="1"
+                        cellPadding="10"
+                        width="100%"
+                    >
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Module
+                                </th>
+
+                                <th>
+                                    Action
+                                </th>
+
+                                <th>
+                                    Description
+                                </th>
+
+                                <th>
+                                    User
+                                </th>
+
+                                <th>
+                                    Date
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {recent_activity.map(
+                                activity => (
+
+                                    <tr
+                                        key={
+                                            activity.id
+                                        }
+                                    >
+
+                                        <td>
+                                            {
+                                                activity.module
+                                            }
+                                        </td>
+
+                                        <td>
+                                            {
+                                                activity.action
+                                            }
+                                        </td>
+
+                                        <td>
+                                            {
+                                                activity.description ||
+                                                "-"
+                                            }
+                                        </td>
+
+                                        <td>
+                                            {
+                                                activity.user ||
+                                                "Unknown"
+                                            }
+                                        </td>
+
+                                        <td>
+                                            {formatDate(
+                                                activity.created_at
+                                            )}
+                                        </td>
+
+                                    </tr>
+
+                                )
+                            )}
+
+                        </tbody>
+
+                    </table>
+
+                ) : (
+
+                    <p>
+                        No recent activity.
+                    </p>
+
+                )}
+
+            </div>
+
         </TenantAdminLayout>
     );
 };
-
-const thStyle = {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: 600,
-    textAlign: "left",
-    padding: "10px 24px",
-    textTransform: "uppercase",
-};
-
-const tdStyle = {
-    padding: "12px 24px",
-    fontSize: 13.5,
-    color: textDark,
-
-};
-
 
 export default Dashboard;

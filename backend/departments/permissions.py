@@ -7,3 +7,11 @@ class IsTenantAdmin(BasePermission):
             request.user.is_authenticated
             and request.user.role == 'TENANT_ADMIN'
         )
+
+class IsDepartmentHead(BasePermission):
+
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role == 'DEPARTMENT_HEAD'
+        )
