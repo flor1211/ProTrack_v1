@@ -21,12 +21,7 @@ export const updateTenant = async (tenantId, tenantData) => {
 };
 
 export const updateTenantStatus = async (tenantId, isActive) => {
-    const response = await api.patch(
-        `/superadmin/tenants/${tenantId}/status/`,
-        {
-            is_active: isActive,
-        }
-    );
+    const response = await api.patch(`/superadmin/tenants/${tenantId}/status/`, { is_active: isActive,});
     return response.data;
 };
 

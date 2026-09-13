@@ -17,6 +17,8 @@ import DeliveryConfirmationDetails from '../pages/department/deliveries/Delivery
 import AuditLogs from '../pages/audit/AuditLogsList';
 import Notifications from '../pages/notification/Notifications';
 
+import Profile from '../pages/department/Profile';
+
 const DepartmentRoutes = () => {
 
     return (
@@ -147,6 +149,16 @@ const DepartmentRoutes = () => {
                     </RoleGuard>
                 }
             />
+
+            <Route
+                path="profile"
+                element={
+                    <RoleGuard allowedRoles={["DEPARTMENT_HEAD"]}>
+                        <Profile />
+                    </RoleGuard>
+                }
+            />
+
 
         </Routes >
     );

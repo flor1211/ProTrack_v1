@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
     X,
@@ -498,11 +498,10 @@ const Field = ({
 };
 
 const styles = {
-
     overlay: {
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 23, 42, 0.35)",
+        background: "rgba(42, 37, 35, 0.45)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -514,41 +513,41 @@ const styles = {
         width: "100%",
         maxWidth: "580px",
         background: "#FFFFFF",
-        border: "1px solid #E5E7EB",
+        border: "1px solid #E8E1DF",
         borderRadius: "10px",
-        boxShadow:
-            "0 18px 45px rgba(15, 23, 42, 0.16)",
+        boxShadow: "0 18px 45px rgba(122, 22, 32, 0.16)",
         overflow: "hidden",
     },
 
     header: {
-        minHeight: "70px",
+        minHeight: "72px",
         padding: "16px 20px",
-        borderBottom: "1px solid #E5E7EB",
+        borderBottom: "1px solid #E8E1DF",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        background: "#FFFFFF",
     },
 
     title: {
         fontSize: "16px",
         fontWeight: 800,
-        color: "#1F2937",
+        color: "#7A1620",
     },
 
     subtitle: {
         marginTop: "5px",
         fontSize: "11px",
-        color: "#6B7280",
+        color: "#8A8482",
     },
 
     closeButton: {
         width: "34px",
         height: "34px",
-        border: "1px solid #E5E7EB",
-        borderRadius: "6px",
+        border: "1px solid #E8E1DF",
+        borderRadius: "7px",
         background: "#FFFFFF",
-        color: "#6B7280",
+        color: "#8A8482",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -561,8 +560,7 @@ const styles = {
 
     twoColumns: {
         display: "grid",
-        gridTemplateColumns:
-            "repeat(2, minmax(0, 1fr))",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
         gap: "16px",
     },
 
@@ -576,18 +574,20 @@ const styles = {
         gap: "6px",
         marginBottom: "7px",
         fontSize: "11px",
-        fontWeight: 600,
-        color: "#4B5563",
+        fontWeight: 700,
+        color: "#8A8482",
+        textTransform: "uppercase",
+        letterSpacing: "0.35px",
     },
 
     input: {
         width: "100%",
         height: "40px",
         padding: "0 12px",
-        border: "1px solid #D1D5DB",
-        borderRadius: "6px",
+        border: "1px solid #E8E1DF",
+        borderRadius: "7px",
         background: "#FFFFFF",
-        color: "#1F2937",
+        color: "#2A2523",
         fontSize: "12px",
         outline: "none",
         boxSizing: "border-box",
@@ -597,10 +597,10 @@ const styles = {
         width: "100%",
         height: "40px",
         padding: "0 12px",
-        border: "1px solid #E5E7EB",
-        borderRadius: "6px",
-        background: "#F9FAFB",
-        color: "#6B7280",
+        border: "1px solid #E8E1DF",
+        borderRadius: "7px",
+        background: "#F7F6F4",
+        color: "#8A8482",
         fontSize: "12px",
         display: "flex",
         alignItems: "center",
@@ -611,29 +611,30 @@ const styles = {
     readonlyNotice: {
         marginTop: "15px",
         padding: "11px 12px",
-        borderRadius: "6px",
-        background: "#F9FAFB",
-        color: "#6B7280",
+        border: "1px solid #E8E1DF",
+        borderRadius: "7px",
+        background: "#FDF8F8",
+        color: "#8A8482",
         fontSize: "10px",
     },
 
     error: {
         marginBottom: "15px",
         padding: "11px 12px",
-        border: "1px solid #FECACA",
-        borderRadius: "6px",
-        background: "#FEF2F2",
-        color: "#B91C1C",
+        border: "1px solid #F1C4C8",
+        borderRadius: "7px",
+        background: "#FFF5F5",
+        color: "#A61B2B",
         fontSize: "11px",
     },
 
     success: {
         marginBottom: "15px",
         padding: "11px 12px",
-        border: "1px solid #BBF7D0",
-        borderRadius: "6px",
-        background: "#F0FDF4",
-        color: "#15803D",
+        border: "1px solid #BFE3C7",
+        borderRadius: "7px",
+        background: "#F2FAF4",
+        color: "#2E7D42",
         fontSize: "11px",
         display: "flex",
         alignItems: "center",
@@ -643,20 +644,21 @@ const styles = {
     footer: {
         minHeight: "68px",
         padding: "14px 20px",
-        borderTop: "1px solid #E5E7EB",
+        borderTop: "1px solid #E8E1DF",
         display: "flex",
         alignItems: "center",
         justifyContent: "flex-end",
         gap: "9px",
+        background: "#FFFFFF",
     },
 
     cancelButton: {
         height: "38px",
         padding: "0 16px",
-        border: "1px solid #D1D5DB",
-        borderRadius: "6px",
+        border: "1px solid #E8E1DF",
+        borderRadius: "7px",
         background: "#FFFFFF",
-        color: "#4B5563",
+        color: "#5A5250",
         fontSize: "11px",
         fontWeight: 600,
         cursor: "pointer",
@@ -665,9 +667,9 @@ const styles = {
     saveButton: {
         height: "38px",
         padding: "0 18px",
-        border: "none",
-        borderRadius: "6px",
-        background: "#374151",
+        border: "1px solid #7A1620",
+        borderRadius: "7px",
+        background: "#7A1620",
         color: "#FFFFFF",
         fontSize: "11px",
         fontWeight: 700,

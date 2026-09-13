@@ -13,6 +13,7 @@ import {
 
 import SuperAdminLayout from "../../layouts/SuperAdminLayout";
 import EditProfileModal from "../../components/superadmin/modals/EditProfileModal";
+// TODO: Update Profile
 
 import { getCurrentUser, updateProfile, changePassword } from "../../services/authService";
 
@@ -40,33 +41,21 @@ const MyProfile = () => {
     }, []);
 
     const loadProfile = async () => {
-
         try {
             setLoading(true);
             setError("");
             const response = await getCurrentUser();
             setProfile(response.user);
         } catch (err) {
-
-            console.error(
-                "Failed to load profile:",
-                err
-            );
-
-            setError(
-                err?.response?.data?.message ||
-                "Failed to load profile."
-            );
-
+            console.error("Failed to load profile:", err);
+            setError(err?.response?.data?.message || "Failed to load profile.");
         } finally {
             setLoading(false);
         }
     };
 
     const handlePasswordChange = (e) => {
-
         const { name, value } = e.target;
-
         setPasswordForm((prev) => ({
             ...prev,
             [name]: value,
@@ -87,18 +76,14 @@ const MyProfile = () => {
             !passwordForm.new_password ||
             !passwordForm.confirm_password
         ) {
-            setPasswordError(
-                "Please complete all password fields."
-            );
+            setPasswordError("Please complete all password fields.");
             return;
         }
 
         if (
             passwordForm.new_password.length < 12
         ) {
-            setPasswordError(
-                "New password must be at least 12 characters."
-            );
+            setPasswordError("New password must be at least 12 characters.");
             return;
         }
 
@@ -106,9 +91,7 @@ const MyProfile = () => {
             passwordForm.new_password !==
             passwordForm.confirm_password
         ) {
-            setPasswordError(
-                "New passwords do not match."
-            );
+            setPasswordError("New passwords do not match.");
             return;
         }
 
@@ -116,12 +99,9 @@ const MyProfile = () => {
             passwordForm.current_password ===
             passwordForm.new_password
         ) {
-            setPasswordError(
-                "New password must be different from your current password."
-            );
+            setPasswordError("New password must be different from your current password.");
             return;
         }
-
 
         try {
 
@@ -131,7 +111,6 @@ const MyProfile = () => {
                 new_password: passwordForm.new_password,
             });
 
-
             if (response.success) {
                 setPasswordSuccess(response.message || "Password changed successfully.");
                 setPasswordForm({
@@ -139,7 +118,6 @@ const MyProfile = () => {
                     new_password: "",
                     confirm_password: "",
                 });
-
             } else {
                 setPasswordError(response.message || "Failed to change password.");
             }
@@ -167,17 +145,9 @@ const MyProfile = () => {
             return "?";
         }
 
-        const first =
-            profile.first_name
-                ?.charAt(0) || "";
-
-        const last =
-            profile.last_name
-                ?.charAt(0) || "";
-
-        return (
-            first + last
-        ).toUpperCase() || "SA";
+        const first = profile.first_name?.charAt(0) || "";
+        const last = profile.last_name?.charAt(0) || "";
+        return (first + last).toUpperCase() || "SA";
     };
 
     const getDisplayName = () => {
@@ -186,18 +156,11 @@ const MyProfile = () => {
             return "SuperAdmin";
         }
 
-        const name = [
-            profile.first_name,
-            profile.last_name,
-        ]
+        const name = [profile.first_name, profile.last_name]
             .filter(Boolean)
             .join(" ");
 
-        return (
-            name ||
-            profile.username ||
-            "SuperAdmin"
-        );
+        return (name || profile.username || "SuperAdmin");
     };
 
     const formatRole = (role) => {
@@ -242,15 +205,9 @@ const MyProfile = () => {
             <SuperAdminLayout>
 
                 <div style={styles.page}>
-
-                    <div
-                        style={
-                            styles.error
-                        }
-                    >
+                    <div style={styles.error}>
                         {error}
                     </div>
-
                 </div>
 
             </SuperAdminLayout>
@@ -265,21 +222,9 @@ const MyProfile = () => {
             <div style={styles.page}>
 
 
-                <div
-                    style={
-                        styles.pageHeader
-                    }
-                >
-
+                <div style={styles.pageHeader}>
                     <div>
-
-                        <h1
-                            style={
-                                styles.title
-                            }
-                        >
-                            My Profile
-                        </h1>
+                        <h1 tyle={styles.title}>My Profile</h1>
 
                         <p
                             style={
@@ -288,9 +233,7 @@ const MyProfile = () => {
                         >
                             SuperAdmin account management
                         </p>
-
                     </div>
-
                 </div>
 
                 <div
@@ -588,7 +531,7 @@ const MyProfile = () => {
                         </div>
 
 
-                        {/* New + Confirm Password */}
+                        {/* Password */}
 
                         <div style={styles.passwordGrid}>
 
@@ -601,12 +544,8 @@ const MyProfile = () => {
                                 <input
                                     type="password"
                                     name="new_password"
-                                    value={
-                                        passwordForm.new_password
-                                    }
-                                    onChange={
-                                        handlePasswordChange
-                                    }
+                                    value={passwordForm.new_password}
+                                    onChange={handlePasswordChange}
                                     placeholder="Min. 12 characters"
                                     disabled={changingPassword}
                                     style={styles.input}
@@ -624,12 +563,8 @@ const MyProfile = () => {
                                 <input
                                     type="password"
                                     name="confirm_password"
-                                    value={
-                                        passwordForm.confirm_password
-                                    }
-                                    onChange={
-                                        handlePasswordChange
-                                    }
+                                    value={passwordForm.confirm_password}
+                                    onChange={handlePasswordChange}
                                     placeholder="Re-enter password"
                                     disabled={changingPassword}
                                     style={styles.input}
@@ -643,14 +578,11 @@ const MyProfile = () => {
                         {/* Requirement */}
 
                         <div style={styles.passwordNotice}>
-
                             <ShieldCheck size={14} />
-
                             <span>
                                 SuperAdmin passwords must be at least
                                 12 characters.
                             </span>
-
                         </div>
 
 
@@ -663,9 +595,7 @@ const MyProfile = () => {
                             >
                                 <Key size={13} />
 
-                                {changingPassword
-                                    ? "Updating..."
-                                    : "Update Password"}
+                                {changingPassword ? "Updating..." : "Update Password"}
                             </button>
 
                         </div>

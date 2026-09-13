@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 
 import {
+    FaBell,
     FaChartLine,
     FaClipboardList,
     FaCalendarAlt,
@@ -14,8 +15,8 @@ import {
     FaCog,
     FaGavel,
     FaAward,
-    FaSignOutAlt
-    ,
+    FaSignOutAlt,
+    FaUserCircle,
 } from "react-icons/fa";
 
 import { TbTruckDelivery } from "react-icons/tb";
@@ -105,15 +106,21 @@ const Sidebar = ({ user, isOpen = true }) => {
             title: "System",
             items: [
                 {
+                    label: "My Profile",
+                    path: isHead ? "/head/profile" : "/staff/profile",
+                    icon: FaUserCircle,
+                },
+                {
+                    label: "Notifications",
+                    path: isHead ? "/head/notifications" : "/staff/notifications",
+                    icon: FaBell,
+                },
+                {
                     label: "Audit Logs",
                     path: isHead ? "/head/logs" : "/staff/logs",
                     icon: FaHistory,
                 },
-                {
-                    label: "Settings",
-                    path: isHead ? "/head/settings" : "/staff/settings",
-                    icon: FaCog,
-                },
+
             ],
         },
     ];
