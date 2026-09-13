@@ -6,6 +6,7 @@ import {
     FileText,
     User,
     LogOut,
+    Bell,
 } from "lucide-react";
 
 import { FaHistory } from "react-icons/fa";
@@ -19,31 +20,29 @@ const Sidebar = ({ isOpen = true }) => {
         {
             title: "MAIN",
             items: [
-                { name: "Dashboard", path: "/department/dashboard", icon: <LayoutDashboard size={17} /> },
+                { name: "Dashboard", path: "/department/dashboard", icon: <LayoutDashboard size={18} /> },
             ],
         },
         {
             title: "PLANNING",
             items: [
-                { name: "PPMP", path: "/department/ppmps", icon: <ClipboardList size={17} /> },
+                { name: "PPMP", path: "/department/ppmps", icon: <ClipboardList size={18} /> },
             ],
         },
         {
             title: "PROCUREMENT",
             items: [
-                { name: "Purchase Requests", path: "/department/pr", icon: <FileText size={17} /> },
-                { name: "Deliveries", path: "/department/deliveries", icon: <BiPackage size={17} /> },
+                { name: "Purchase Requests", path: "/department/pr", icon: <FileText size={18} /> },
+                { name: "Deliveries", path: "/department/deliveries", icon: <BiPackage size={18} /> },
             ],
         },
         {
-            title: "ACCOUNT",
+            title: "SYSTEM",
             items: [
-                {
-                    name: "Audit Logs",
-                    path: "/department/logs",
-                    icon: <FaHistory size={17} />,
-                },
-                { name: "Profile", path: "/department/profile", icon: <User size={17} /> },
+                { name: "Profile", path: "/department/profile", icon: <User size={18} /> },
+                { name: "Notifications", path: "/department/notifications", icon: <Bell size={18} /> },
+                { name: "Audit Logs", path: "/department/logs", icon: <FaHistory size={18} />, },
+
             ],
         },
     ];

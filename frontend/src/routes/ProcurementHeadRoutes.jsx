@@ -43,6 +43,8 @@ import Notifications from "../pages/notification/Notifications";
 
 import MarketBasketAnalytics from "../pages/analytics/MarketBasketAnalytics";
 
+import Profile from '../pages/procurement-head/Profile';
+
 export default function ProcurementHead() {
 
     return (
@@ -295,6 +297,16 @@ export default function ProcurementHead() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
                         <MarketBasketAnalytics />
+                    </RoleGuard>
+                }
+            />
+
+
+            <Route
+                path="profile"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
+                        <Profile />
                     </RoleGuard>
                 }
             />

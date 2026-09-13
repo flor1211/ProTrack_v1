@@ -619,18 +619,15 @@ def me_view(request):
             'last_login': user.last_login,
             'tenant_id': (
                 str(user.tenant.id)
-                if user.tenant
-                else None
+                if user.tenant else None
             ),
             'tenant_subdomain': (
                 user.tenant.subdomain
-                if user.tenant
-                else None
+                if user.tenant else None
             ),
             'department': (
                 user.department.name
-                if user.department
-                else None
+                if user.department else None
             )
         }
     })
