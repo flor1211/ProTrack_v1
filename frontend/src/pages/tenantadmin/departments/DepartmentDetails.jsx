@@ -19,16 +19,18 @@ import {
     getDepartmentDetails
 } from "../../../services/planningService";
 
-/* ---------- Design tokens (matches Fiscal Year List styling) ---------- */
-const CRIMSON = "#8B0000";
-const INK = "#1A1A1A";
-const MUTED = "#8A8A8A";
-const BORDER = "#E5E1DC";
-const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5c1018";
+const INK = "#1a1a1a";
+const MUTED = "#6b7280";
+const BORDER = "#e8e6e1";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const statusStyles = {
-    Active: { bg: "#E6F4EA", color: "#1E7E34" },
-    Inactive: { bg: "#EAEAEA", color: "#555555" },
+    Active: { bg: "#dcf0e3", color: "#145c30" },
+    Inactive: { bg: "#e5e7eb", color: "#374151" },
 };
 
 const styles = {
@@ -42,8 +44,6 @@ const styles = {
         alignItems: "center",
         justifyContent: "space-between",
         marginBottom: "24px",
-        flexWrap: "wrap",
-        gap: "12px",
     },
     topLeft: {
         display: "flex",
@@ -51,9 +51,9 @@ const styles = {
         gap: "12px",
     },
     backBtn: {
-        width: "40px",
-        height: "40px",
-        borderRadius: "10px",
+        width: "34px",
+        height: "34px",
+        borderRadius: "8px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
         display: "flex",
@@ -67,27 +67,24 @@ const styles = {
         fontWeight: 800,
         color: INK,
         margin: 0,
-        fontFamily,
     },
     pageSubtitle: {
         fontSize: "14px",
         color: MUTED,
         margin: "6px 0 0",
-        fontFamily,
     },
     topActions: {
         display: "flex",
         gap: "10px",
     },
 
-    /* ---------- Buttons (match Export List / Create Fiscal Year sizing) ---------- */
+    /* ---------- Buttons ---------- */
     actionBtn: {
-        height: "40px",
         border: "none",
-        borderRadius: "6px",
+        borderRadius: "8px",
         backgroundColor: CRIMSON,
-        padding: "0 18px",
-        fontSize: "14px",
+        padding: "8px 16px",
+        fontSize: "13px",
         fontWeight: 600,
         color: "#ffffff",
         cursor: "pointer",
@@ -95,15 +92,14 @@ const styles = {
         whiteSpace: "nowrap",
         display: "inline-flex",
         alignItems: "center",
-        gap: "8px",
+        gap: "6px",
     },
     outlineBtn: {
-        height: "40px",
         border: `1px solid ${CRIMSON}`,
-        borderRadius: "6px",
+        borderRadius: "8px",
         backgroundColor: "#ffffff",
-        padding: "0 18px",
-        fontSize: "14px",
+        padding: "8px 16px",
+        fontSize: "13px",
         fontWeight: 600,
         color: CRIMSON,
         cursor: "pointer",
@@ -111,7 +107,7 @@ const styles = {
         whiteSpace: "nowrap",
         display: "inline-flex",
         alignItems: "center",
-        gap: "8px",
+        gap: "6px",
     },
 
     /* ---------- KPI cards ---------- */
@@ -119,7 +115,6 @@ const styles = {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
         gap: "16px",
-        marginBottom: "16px",
     },
     statCard: {
         borderRadius: "12px",
@@ -134,12 +129,11 @@ const styles = {
         marginBottom: "14px",
     },
     statLabel: {
-        fontSize: "12px",
+        fontSize: "11px",
         fontWeight: 700,
         letterSpacing: "0.03em",
         color: CRIMSON,
         margin: 0,
-        fontFamily,
     },
     statValueRow: {
         display: "flex",
@@ -148,18 +142,16 @@ const styles = {
         flexWrap: "wrap",
     },
     statValue: {
-        fontSize: "28px",
+        fontSize: "22px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
         margin: 0,
-        fontFamily,
     },
     statSubtext: {
         fontSize: "12.5px",
         color: MUTED,
         margin: "6px 0 0",
-        fontFamily,
     },
 
     /* ---------- Panel ---------- */
@@ -167,7 +159,7 @@ const styles = {
         borderRadius: "14px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        boxShadow: "0 1px 3px rgba(17,17,17,0.04), 0 1px 2px rgba(17,17,17,0.03)",
     },
     panelHeader: {
         display: "flex",
@@ -181,7 +173,6 @@ const styles = {
         fontWeight: 700,
         color: CRIMSON,
         margin: 0,
-        fontFamily,
     },
     panelBody: {
         padding: "24px",
@@ -209,21 +200,12 @@ const styles = {
         color: MUTED,
         margin: "0 0 6px",
         textTransform: "uppercase",
-        fontFamily,
-    },
-    infoValue: {
-        fontSize: "14px",
-        fontWeight: 600,
-        color: INK,
-        margin: 0,
-        fontFamily,
     },
     infoValueBold: {
         fontSize: "17px",
         fontWeight: 700,
         color: INK,
         margin: 0,
-        fontFamily,
     },
     infoText: {
         fontSize: "14px",
@@ -231,7 +213,6 @@ const styles = {
         color: "#374151",
         margin: 0,
         lineHeight: 1.5,
-        fontFamily,
     },
 
     badge: {
@@ -242,7 +223,6 @@ const styles = {
         fontWeight: 700,
         letterSpacing: "0.02em",
         whiteSpace: "nowrap",
-        fontFamily,
     },
 };
 
@@ -366,7 +346,7 @@ const DepartmentDetails = () => {
                                 style={styles.outlineBtn}
                                 onClick={() => setShowEditModal(true)}
                             >
-                                <Pencil size={14} />
+                                <Pencil size={13} />
                                 Edit Department
                             </button>
 
@@ -374,7 +354,7 @@ const DepartmentDetails = () => {
                                 style={styles.actionBtn}
                                 onClick={() => setShowDeactivateModal(true)}
                             >
-                                <XCircle size={14} />
+                                <XCircle size={13} />
                                 Deactivate Department
                             </button>
 
