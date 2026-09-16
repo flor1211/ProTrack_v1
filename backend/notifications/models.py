@@ -78,7 +78,6 @@ class Notification(models.Model):
         #Quotation
         ("QUOTATION_SUBMITTED", "Quotation Submitted"),
         ("QUOTATION_RECOMMENDED", "Quotation Recommended"),
-        ("QUOTATION_REJECTED", "Quotation Rejected"),
         ("QUOTATION_AWARDED", "Quotation Awarded"),
         ("QUOTATION_REJECTED", "Quotation Rejected"),
 
@@ -86,12 +85,7 @@ class Notification(models.Model):
         ("PO_ISSUED", "Purchase Order Issued"),
         ("PO_ACCEPTED", "Purchase Order Accepted"),
         ("PO_REJECTED", "Purchase Order Rejected"),
-
-        #Delivery
-        ("DELIVERY_STARTED", "Delivery Started"),
-        ("DELIVERY_COMPLETED", "Delivery Completed"),
-        ("DELIVERY_RECEIVED", "Delivery Received"),
-        ("DELIVERY_CONFIRMED", "Delivery Confirmed"),
+        ("PO_CANCELLED", "Purchase Order Cancelled"),
 
         #Supplier Docu
         ("DOCUMENT_APPROVED", "Document Approved"),

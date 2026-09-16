@@ -29,11 +29,8 @@ import AwardRecommendationDetails from "../pages/procurement-head/award/AwardRec
 import AwardedRFQList from "../pages/procurement-head/awarded/AwardedRFQList";
 import AwardedRFQDetails from "../pages/procurement-head/awarded/AwardedRFQDetails";
 
-import PurchaseOrderList from "../pages/purchaseorders/PurchaseOrderList";
+import PurchaseOrderList from "../pages/procurement-head/purchase-order/PurchaseOrderList";
 import PurchaseOrderDetails from "../pages/procurement-head/purchase-order/PurchaseOrderDetails";
-
-// import DeliveryConfirmationList from "../pages/procurement-head/deliveries/DeliveryConfirmationList";
-// import DeliveryConfirmationDetails from "../pages/procurement-head/deliveries/DeliveryConfirmationDetails.jsx";
 
 import Suppliers from "../pages/procurement-head/supplier/Suppliers";
 import SupplierDetails from "../pages/procurement-head/supplier/SupplierDetails";
@@ -237,24 +234,6 @@ export default function ProcurementHead() {
                 }
             />
 
-            {/* <Route
-                path="delivery"
-                element={
-                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
-                        <DeliveryConfirmationList />
-                    </RoleGuard>
-                }
-            />
-
-            <Route
-                path="delivery/:id"
-                element={
-                    <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
-                        <DeliveryConfirmationDetails />
-                    </RoleGuard>
-                }
-            /> */}
-
             <Route
                 path="suppliers"
                 element={
@@ -272,7 +251,6 @@ export default function ProcurementHead() {
                     </RoleGuard>
                 }
             />
-
 
             <Route
                 path="logs"

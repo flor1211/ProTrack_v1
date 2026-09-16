@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import SupplierLayout from "../../layouts/SupplierLayout";
@@ -6,9 +6,6 @@ import PageHeader from "../../components/supplier/SupplierPageHeader";
 
 import AcceptPOModal from "../../components/supplier/modals/AcceptPOModal";
 import RejectPOModal from "../../components/supplier/modals/RejectPOModal";
-
-import StartDeliveryModal from "../../components/purchaseorders/modals/StartDeliveryModal";
-import DeliverItemsModal from "../../components/purchaseorders/modals/DeliverItemsModal";
 
 import UploadDocumentModal from "../../components/purchaseorders/modals/UploadDocumentModal";
 
@@ -18,51 +15,17 @@ import {
     getPurchaseOrderDetails,
     acceptPurchaseOrder,
     rejectPurchaseOrder,
-    startDelivery,
-    deliverPurchaseOrder,
     uploadPurchaseOrderDocument,
 
 } from "../../services/purchaseOrderService";
 
 const statusStyles = {
-    DRAFT: {
-        bg: "#F1F3F5",
-        color: "#495057",
-    },
-    ISSUED: {
-        bg: "#E7F1FF",
-        color: "#0D6EFD",
-    },
-    ACCEPTED: {
-        bg: "#D1FADF",
-        color: "#027A48",
-    },
-    DELIVERED: {
-        bg: "#FFF3CD",
-        color: "#856404",
-    },
-    RECEIVED: {
-        bg: "#CCE5FF",
-        color: "#004085",
-    },
-    COMPLETED: {
-        bg: "#E8F5E9",
-        color: "#2E7D32",
-    },
-    CANCELLED: {
-        bg: "#F8D7DA",
-        color: "#842029",
-    },
+    ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
+    ACCEPTED: { bg: "#E3F0FF", color: "#15bd82" },
+    REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
+    CANCELLED: { bg: "#FBE7E7", color: "#8B0000" },
 };
 
-// Responsive rules:
-// - Below the `lg` breakpoint, the items table and the total/action column
-//   stop sitting side-by-side and the total amount block stacks BELOW the
-//   table instead of squeezing into a narrow column.
-// - The PDF/Print buttons keep a fixed footprint (icon + short label) so they
-//   never grow/shrink or wrap awkwardly at different widths.
-// - The items table shrinks its padding/font smoothly as the viewport
-//   narrows, and falls back to horizontal scrolling only if it truly can't fit.
 const responsiveStyles = `
     /* ---- Header: title + status badge + action buttons share one row ---- */
     .po-title-row {
@@ -196,16 +159,7 @@ const PurchaseOrderDetails = () => {
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectLoading, setRejectLoading] = useState(false);
 
-    // Start Delivery
-    const [startDeliveryLoading, setStartDeliveryLoading] = useState(false);
-    const [showStartDeliveryModal, setShowStartDeliveryModal] = useState(false);
-
-    // Upload Delivery Receipt
-    const [showDeliverModal, setShowDeliverModal] = useState(false);
-    const [deliverLoading, setDeliverLoading] = useState(false);
-
     const [showUploadDocumentModal, setShowUploadDocumentModal] = useState(false);
-    const [documentLoading, setDocumentLoading] = useState(false);
 
     useEffect(() => {
         fetchPurchaseOrder();
@@ -244,9 +198,7 @@ const PurchaseOrderDetails = () => {
         );
     }
 
-    const formatCurrency = (value) =>
-        `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
-
+    const formatCurrency = (value) => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
 
     const badge = statusStyles[purchaseOrder.status] || statusStyles.ISSUED;
 
@@ -280,53 +232,6 @@ const PurchaseOrderDetails = () => {
             console.error(error);
         } finally {
             setRejectLoading(false);
-        }
-    };
-
-    const handleStartDelivery = async () => {
-        try {
-            setStartDeliveryLoading(true);
-            const response = await startDelivery(
-                purchaseOrder.id
-            );
-            alert(response.message);
-            setShowStartDeliveryModal(false);
-            await fetchPurchaseOrder();
-        } catch (error) {
-            console.error(error);
-            alert(
-                error.response?.data?.message ??
-                "Unable to start delivery."
-            );
-        } finally {
-            setStartDeliveryLoading(false);
-        }
-    };
-
-    const handleDeliverItems = async ({ referenceNumber, file, remarks }) => {
-        try {
-            setDeliverLoading(true);
-            const fileUrl = await uploadFile(file, "delivery_receipts");
-            await deliverPurchaseOrder(
-                purchaseOrder.id,
-                {
-                    delivery_receipt_number: referenceNumber,
-                    delivery_receipt_url: fileUrl,
-                    remarks,
-                }
-            );
-            alert("Delivery completed successfully.");
-            setShowDeliverModal(false);
-            await fetchPurchaseOrder();
-
-        } catch (error) {
-            console.error(error);
-            alert(
-                error.response?.data?.message ||
-                "Unable to complete delivery."
-            );
-        } finally {
-            setDeliverLoading(false);
         }
     };
 
@@ -521,11 +426,9 @@ const PurchaseOrderDetails = () => {
                     {purchaseOrder.status === "ISSUED" && (
 
                         <div className="card shadow-sm mt-4">
-
                             <div className="card-body">
-
                                 <h5 className="fw-bold mb-2">
-                                    Purchase Order Action
+                                    Purchase Order
                                 </h5>
 
                                 <p className="text-muted mb-4">
@@ -533,7 +436,6 @@ const PurchaseOrderDetails = () => {
                                 </p>
 
                                 <div className="d-flex flex-wrap justify-content-end gap-2">
-
                                     <button
                                         className="btn btn-outline-secondary"
                                         onClick={() => setShowRejectModal(true)}
@@ -560,141 +462,38 @@ const PurchaseOrderDetails = () => {
 
                     )}
                     {purchaseOrder.status === "ACCEPTED" && (
-
-                        <div className="card shadow-sm mt-4">
-
-                            <div className="card-body">
-
-                                <h5 className="fw-bold">
-                                    Delivery Required
-                                </h5>
-
-                                <p className="text-muted">
-
-                                    Prepare the items and upload the Delivery Receipt once the shipment has been dispatched.
-
-                                </p>
-
-                                <div className="text-end">
-
-                                    <button
-                                        className="btn"
-                                        style={{
-                                            backgroundColor: "#8B0000",
-                                            color: "#fff",
-                                        }}
-                                        onClick={() => setShowStartDeliveryModal(true)}
-                                    >
-                                        Start Delivery
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    )}
-                    {purchaseOrder.status === "DELIVERY_IN_PROGRESS" && (
-                        <div className="card shadow-sm mt-4">
-                            <div className="card-body">
-                                <h5 className="fw-bold">
-                                    Delivery In Progress
-                                </h5>
-
-                                <p className="text-muted">
-                                    Your delivery is currently in progress.
-                                    Once the items have been successfully delivered,
-                                    upload the Delivery Receipt to notify the procurement office.
-                                </p>
-                                <div className="d-flex flex-wrap justify-content-end gap-2">
-
-                                    <button
-                                        className="btn"
-                                        style={{
-                                            backgroundColor: "#8B0000",
-                                            color: "#fff",
-                                        }}
-                                        onClick={() => setShowDeliverModal(true)}
-                                    >
-                                        Deliver Items
-                                    </button>
-
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {purchaseOrder.status === "DELIVERED" && (
                         <div className="alert alert-success mt-4">
                             <h6 className="fw-bold mb-1">
-                                Delivery Completed
+                                Purchase Order Accepted
                             </h6>
-
                             <p className="mb-0">
-                                Your Delivery Receipt has been submitted successfully.
-                                The procurement office and requesting department have been notified.
-                                Please wait for the department to receive and inspect the delivered items.
+                                Purchase order accepted successfully. The procurement process is now complete.
                             </p>
-                        </div>
-                    )}
-                    {purchaseOrder.status === "RECEIVED" && (
-
-                        <div className="alert alert-info mt-4">
-
-                            <h6 className="fw-bold mb-1">
-
-                                Items Received
-
-                            </h6>
-
-                            <p className="mb-0">
-
-                                The department has confirmed receipt of your delivery.
-                                The procurement office is now completing the procurement process.
-
-                            </p>
-
                         </div>
 
                     )}
-                    {purchaseOrder.status === "COMPLETED" && (
-
-                        <div className="alert alert-success mt-4">
-
+                    {purchaseOrder.status === "REJECTED" && (
+                        <div className="alert alert-danger mt-4">
                             <h6 className="fw-bold mb-1">
-
-                                Procurement Completed
-
+                                Purchase Order Rejected
                             </h6>
-
                             <p className="mb-0">
-
-                                This Purchase Order has been successfully completed.
-                                Thank you for your participation.
-
+                                This Purchase Order has been rejected.
                             </p>
-
                         </div>
 
                     )}
                     {purchaseOrder.status === "CANCELLED" && (
-
                         <div className="alert alert-danger mt-4">
-
                             <h6 className="fw-bold mb-1">
-
                                 Purchase Order Cancelled
-
                             </h6>
 
                             <p className="mb-0">
-
                                 This Purchase Order has been cancelled and no further action is required.
-
                             </p>
 
                         </div>
-
                     )}
 
                 </div>
@@ -714,22 +513,16 @@ const PurchaseOrderDetails = () => {
                     <table className="table mb-0 po-items-table">
 
                         <thead>
-
                             <tr>
-
                                 <th className="text-uppercase small fw-semibold ps-3" style={{ width: "30%", color: "#fff", backgroundColor: "#8B0000" }}>Document</th>
                                 <th className="text-uppercase small fw-semibold" style={{ width: "25%", color: "#fff", backgroundColor: "#8B0000" }}>Reference No.</th>
                                 <th className="text-uppercase small fw-semibold" style={{ width: "25%", color: "#fff", backgroundColor: "#8B0000" }}>Uploaded Date</th>
                                 <th className="text-uppercase small fw-semibold text-end pe-3" style={{ width: "20%", color: "#fff", backgroundColor: "#8B0000" }}>Action</th>
-
                             </tr>
-
                         </thead>
 
                         <tbody>
-
                             {purchaseOrder.documents.map((doc) => (
-
                                 <tr key={doc.id}>
                                     <td className="ps-3 align-top">
                                         {doc.document_type_display}
@@ -759,7 +552,6 @@ const PurchaseOrderDetails = () => {
                 ) : (
 
                     <div className="text-center text-muted py-4">
-
                         <i
                             className="bi bi-folder2-open"
                             style={{
@@ -768,11 +560,8 @@ const PurchaseOrderDetails = () => {
                         ></i>
 
                         <p className="mt-2 mb-0">
-
                             No supplier documents uploaded yet.
-
                         </p>
-
                     </div>
 
                 )}
@@ -806,31 +595,15 @@ const PurchaseOrderDetails = () => {
                 onConfirm={handleRejectPO}
             />
 
-            <StartDeliveryModal
-                show={showStartDeliveryModal}
-                purchaseOrder={purchaseOrder}
-                loading={startDeliveryLoading}
-                onClose={() => setShowStartDeliveryModal(false)}
-                onConfirm={handleStartDelivery}
-            />
-
-            <DeliverItemsModal
-                show={showDeliverModal}
-                purchaseOrder={purchaseOrder}
-                loading={deliverLoading}
-                onClose={() => setShowDeliverModal(false)}
-                onConfirm={handleDeliverItems}
-            />
-
             <UploadDocumentModal
                 show={showUploadDocumentModal}
                 purchaseOrder={purchaseOrder}
-                loading={documentLoading}
+                loading={false}
                 onClose={() => setShowUploadDocumentModal(false)}
                 onConfirm={handleUploadDocument}
             />
 
-        </SupplierLayout>
+        </SupplierLayout >
     );
 };
 

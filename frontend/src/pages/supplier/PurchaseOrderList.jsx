@@ -5,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 
 import { getMyPurchaseOrders } from "../../services/purchaseOrderService";
 
-/* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
@@ -13,13 +12,11 @@ const BORDER = "#E5E1DC";
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const statusStyles = {
-    DRAFT: { bg: "#F1F3F5", color: "#495057" },
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
     ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
-    ACCEPTED: { bg: "#D1FADF", color: "#027A48" },
-    DELIVERED: { bg: "#FFF3CD", color: "#856404" },
-    RECEIVED: { bg: "#CCE5FF", color: "#004085" },
-    COMPLETED: { bg: "#E8F5E9", color: "#2E7D32" },
-    CANCELLED: { bg: "#F8D7DA", color: "#842029" },
+    ACCEPTED: { bg: "#E3F0FF", color: "#1560BD" },
+    REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
+    CANCELLED: { bg: "#FBE7E7", color: "#8B0000" },
 };
 
 const styles = {
@@ -157,7 +154,6 @@ const styles = {
     },
 };
 
-/* ---------- CSV export helper (same pattern as RFQList) ---------- */
 const exportToCSV = (rows, filename) => {
     if (!rows.length) return;
 
@@ -182,16 +178,6 @@ const exportToCSV = (rows, filename) => {
     URL.revokeObjectURL(url);
 };
 
-/* ---------- Responsive CSS ----------
-   Mirrors RFQList exactly:
-   - Desktop/tablet (>768px): search input, select, date range and export
-     button all sit in one row — the wrapper divs use "display: contents"
-     so they add no layout of their own.
-   - Mobile (<=768px): collapses to a compact "Search + Filters toggle"
-     row; the select / date range / export button hide behind the toggle.
-   - The table below uses table-layout:fixed with percentage columns so
-     it can never scroll sideways, with labels/paddings/fonts easing down
-     at each breakpoint the same way RFQList's table does. */
 const responsiveCss = `
 .po-kpi-grid {
     display: grid;
@@ -465,53 +451,47 @@ const responsiveCss = `
 /* ---------- Icons ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
-
 const IconTruck = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="7" width="12" height="9" rx="1.5" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M14 10h4l3 3v3h-7v-6z" stroke={CRIMSON} strokeWidth="1.7" strokeLinejoin="round"/>
-        <circle cx="7" cy="18.5" r="1.6" stroke={CRIMSON} strokeWidth="1.5"/>
-        <circle cx="17.5" cy="18.5" r="1.6" stroke={CRIMSON} strokeWidth="1.5"/>
+        <rect x="2" y="7" width="12" height="9" rx="1.5" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M14 10h4l3 3v3h-7v-6z" stroke={CRIMSON} strokeWidth="1.7" strokeLinejoin="round" />
+        <circle cx="7" cy="18.5" r="1.6" stroke={CRIMSON} strokeWidth="1.5" />
+        <circle cx="17.5" cy="18.5" r="1.6" stroke={CRIMSON} strokeWidth="1.5" />
     </svg>
 );
-
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
-
 const IconWallet = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="13" rx="2" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke={CRIMSON} strokeWidth="1.7"/>
-        <circle cx="17" cy="14" r="1.4" fill={CRIMSON}/>
+        <rect x="3" y="6" width="18" height="13" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M3 10h18" stroke={CRIMSON} strokeWidth="1.7" />
+        <circle cx="17" cy="14" r="1.4" fill={CRIMSON} />
     </svg>
 );
-
 const IconSearch = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
     </svg>
 );
-
 const IconFilter = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 5h16M7 12h10M10 19h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 5h16M7 12h10M10 19h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
-
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -580,11 +560,8 @@ const PurchaseOrderList = () => {
     const stats = useMemo(() => {
         return {
             total: purchaseOrders.length,
-
             issued: purchaseOrders.filter((po) => po.status === "ISSUED").length,
-
-            completed: purchaseOrders.filter((po) => po.status === "COMPLETED").length,
-
+            accepted: purchaseOrders.filter((po) => po.status === "ACCEPTED").length,
             totalValue: purchaseOrders.reduce(
                 (sum, po) => sum + Number(po.amount || 0),
                 0
@@ -694,10 +671,10 @@ const PurchaseOrderList = () => {
                     <div style={styles.statCard}>
                         <div style={styles.statHeader}>
                             <IconCheckCircle />
-                            <p style={styles.statLabel}>Completed</p>
+                            <p style={styles.statLabel}>Accepted</p>
                         </div>
                         <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>{stats.completed}</p>
+                            <p style={styles.statValue}>{stats.accepted}</p>
                         </div>
                     </div>
 

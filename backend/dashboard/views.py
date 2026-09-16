@@ -494,33 +494,17 @@ def procurement_staff_dashboard(request):
         "draft": po_qs.filter(
             status="DRAFT"
         ).count(),
-
         "issued": po_qs.filter(
             status="ISSUED"
         ).count(),
-
         "accepted": po_qs.filter(
             status="ACCEPTED"
         ).count(),
-
-        "delivery_in_progress": po_qs.filter(
-            status="DELIVERY_IN_PROGRESS"
-        ).count(),
-
-        "delivered": po_qs.filter(
-            status="DELIVERED"
-        ).count(),
-
-        "received": po_qs.filter(
-            status="RECEIVED"
-        ).count(),
-
-        "completed": po_qs.filter(
-            status="COMPLETED"
-        ).count(),
-
         "rejected": po_qs.filter(
             status="REJECTED"
+        ).count(),
+        "cancelled": po_qs.filter(
+            status="CANCELLED"
         ).count(),
     }
 
@@ -642,24 +626,12 @@ def procurement_staff_dashboard(request):
             "count": po_status["accepted"],
         },
         {
-            "status": "Delivery In Progress",
-            "count": po_status["delivery_in_progress"],
-        },
-        {
-            "status": "Delivered",
-            "count": po_status["delivered"],
-        },
-        {
-            "status": "Received",
-            "count": po_status["received"],
-        },
-        {
-            "status": "Completed",
-            "count": po_status["completed"],
-        },
-        {
             "status": "Rejected",
             "count": po_status["rejected"],
+        },
+        {
+            "status": "Cancelled",
+            "count": po_status["cancelled"],
         },
     ]
 
@@ -868,24 +840,12 @@ def procurement_head_dashboard(request):
             status="ACCEPTED"
         ).count(),
 
-        "delivery_in_progress": po_qs.filter(
-            status="DELIVERY_IN_PROGRESS"
-        ).count(),
-
-        "delivered": po_qs.filter(
-            status="DELIVERED"
-        ).count(),
-
-        "received": po_qs.filter(
-            status="RECEIVED"
-        ).count(),
-
-        "completed": po_qs.filter(
-            status="COMPLETED"
-        ).count(),
-
         "rejected": po_qs.filter(
             status="REJECTED"
+        ).count(),
+
+        "cancelled": po_qs.filter(
+            status="CANCELLED"
         ).count(),
     }
 
@@ -1023,26 +983,12 @@ def procurement_head_dashboard(request):
             "count": purchase_order_status["accepted"],
         },
         {
-            "status": "Delivery In Progress",
-            "count": purchase_order_status[
-                "delivery_in_progress"
-            ],
-        },
-        {
-            "status": "Delivered",
-            "count": purchase_order_status["delivered"],
-        },
-        {
-            "status": "Received",
-            "count": purchase_order_status["received"],
-        },
-        {
-            "status": "Completed",
-            "count": purchase_order_status["completed"],
-        },
-        {
             "status": "Rejected",
             "count": purchase_order_status["rejected"],
+        },
+        {
+            "status": "Cancelled",
+            "count": purchase_order_status["cancelled"],
         },
     ]
 

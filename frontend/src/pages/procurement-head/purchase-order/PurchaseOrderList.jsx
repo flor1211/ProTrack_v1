@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
-import ProcurementPageHeader from "../../components/procurement/ProcurementPageHeader";
+import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
+import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
-import { getPurchaseOrders } from "../../services/purchaseOrderService";
+import { getPurchaseOrders } from "../../../services/purchaseOrderService";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
@@ -161,31 +161,31 @@ const styles = {
 
 const IconList = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M14 3v5h5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M9 13h6M9 17h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v5h5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 13h6M9 17h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconPeso = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
 );
 
@@ -207,8 +207,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -216,13 +216,18 @@ const statusStyles = {
     DRAFT: { bg: "#EAEAEA", color: "#555555" },
     ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
     ACCEPTED: { bg: "#E3F0FF", color: "#1560BD" },
-    DELIVERED: { bg: "#FFF3CD", color: "#8A6D00" },
-    RECEIVED: { bg: "#E6F4EA", color: "#1E7E34" },
-    COMPLETED: { bg: "#EAEAEA", color: "#1A1A1A" },
+    REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
     CANCELLED: { bg: "#FBE7E7", color: "#8B0000" },
 };
 
-const statusOptions = ["ALL", "DRAFT", "ISSUED", "ACCEPTED", "DELIVERED", "RECEIVED", "COMPLETED", "CANCELLED"];
+const statusOptions = [
+    "ALL",
+    "DRAFT",
+    "ISSUED",
+    "ACCEPTED",
+    "REJECTED",
+    "CANCELLED",
+];
 
 const PurchaseOrderList = () => {
 
@@ -324,8 +329,8 @@ const PurchaseOrderList = () => {
         po => po.status === "DRAFT"
     ).length;
 
-    const issuedPOs = purchaseOrders.filter(
-        po => po.status === "ISSUED"
+    const acceptedPOs = purchaseOrders.filter(
+        po => po.status === "ACCEPTED"
     ).length;
 
     const totalAmount = purchaseOrders.reduce(
@@ -373,12 +378,12 @@ const PurchaseOrderList = () => {
                 <div style={styles.statCard}>
                     <div style={styles.statHeader}>
                         <IconCheckCircle />
-                        <p style={styles.statLabel}>ISSUED</p>
+                        <p style={styles.statLabel}>ACCEPTED</p>
                     </div>
                     <div style={styles.statValueRow}>
-                        <p style={{ ...styles.statValue, color: "#1E7E34" }}>{issuedPOs}</p>
+                        <p style={{ ...styles.statValue, color: "#1560BD" }}>{acceptedPOs}</p>
                     </div>
-                    <p style={styles.statSubtext}>Sent to supplier</p>
+                    <p style={styles.statSubtext}>Accepted by supplier</p>
                 </div>
 
                 <div style={styles.statCard}>

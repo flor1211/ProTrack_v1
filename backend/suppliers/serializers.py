@@ -1,3 +1,4 @@
+from django.utils import timezone
 from datetime import date, timedelta
 from rest_framework import serializers
 
@@ -8,18 +9,13 @@ from .models import (
     
 )
 
-from purchaseorders.models import SupplierPerformance
-
 class InviteSupplierSerializer(serializers.Serializer):
-
     email = serializers.EmailField()
     company_name = serializers.CharField()
     contact_person = serializers.CharField(
         required=False,
         allow_blank=True
     )
-
-from django.utils import timezone
 
 
 class SupplierDashboardSerializer(serializers.ModelSerializer):
@@ -213,35 +209,6 @@ class UpdateSupplierDocumentSerializer(serializers.Serializer):
     )
 
     file_url = serializers.URLField()
-
-class SupplierPerformanceSerializer(serializers.ModelSerializer):
-
-    class Meta:
-
-        model = SupplierPerformance
-        fields = '__all__'
-
-class EvaluateSupplierSerializer(serializers.Serializer):
-
-    delivery_score = serializers.DecimalField(
-        max_digits = 5,
-        decimal_places = 2
-    )
-
-    quality_score = serializers.DecimalField(
-        max_digits = 5,
-        decimal_places = 2
-    )
-    
-    compliance_score = serializers.DecimalField(
-        max_digits = 5,
-        decimal_places = 2
-    )
-
-    remarls = serializers.CharField(
-        required = False
-    )
-
 
 # Procurement
 

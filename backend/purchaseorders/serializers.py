@@ -44,7 +44,6 @@ class PurchaseOrderListSerializer(serializers.ModelSerializer):
             "amount",
             "status",
             "created_at",
-            "delivered_at",
         ]
 
 class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
@@ -80,13 +79,8 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
     )
 
     documents = serializers.SerializerMethodField()
-
     items = serializers.SerializerMethodField()
-
     timeline = serializers.SerializerMethodField()
-
-    received_by_name = serializers.SerializerMethodField()
-    completed_by_name = serializers.SerializerMethodField()
 
     class Meta:
 
@@ -105,14 +99,6 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "created_at",
             "issued_at",
             "accepted_at",
-            "delivery_started_at",
-            "delivered_at",
-            "received_at",
-            "received_by_name",
-            "completed_at",
-            "completed_by_name",
-            # "delivery_receipt_number",
-            # "inspection_remarks",
             "documents",
             "items",
             "timeline",
@@ -138,25 +124,11 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             })
         return items
     
-    def get_received_by_name(self, obj):
-        if obj.received_by:
-            return obj.received_by.get_full_name()
-        return None
-
-    def get_completed_by_name(self, obj):
-        if obj.completed_by:
-            return obj.completed_by.get_full_name()
-        return None
-    
     def get_timeline(self, obj):
         return {
             "generated_at": obj.created_at,
             "issued_at": obj.issued_at,
             "accepted_at": obj.accepted_at,
-            "delivery_started_at": obj.delivery_started_at,
-            "delivered_at": obj.delivered_at,
-            "received_at": obj.received_at,
-            "completed_at": obj.completed_at,
         }
 
 class PurchaseOrderDocumentSerializer(serializers.ModelSerializer):
@@ -190,9 +162,7 @@ class PurchaseOrderDocumentSerializer(serializers.ModelSerializer):
 class UploadPODocumentSerializer(serializers.Serializer):
 
     document_type = serializers.ChoiceField(
-        
-        choices = [
-            'DELIVERY_RECEIPT',
+        choices=[
             'INSPECTION_REPORT',
             'ACCEPTANCE_REPORT',
             'INVOICE',
@@ -212,17 +182,4 @@ class UploadPODocumentSerializer(serializers.Serializer):
     remarks = serializers.CharField(
         required = False,
         allow_blank = True
-    )
-
-class DeliverPurchaseOrderSerializer(serializers.Serializer):
-
-    delivery_receipt_number = serializers.CharField(
-        max_length=100
-    )
-
-    delivery_receipt_url = serializers.URLField()
-
-    remarks = serializers.CharField(
-        required=False,
-        allow_blank=True
     )
