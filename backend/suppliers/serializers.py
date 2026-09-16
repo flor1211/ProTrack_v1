@@ -11,11 +11,9 @@ from .models import (
 
 class InviteSupplierSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
     company_name = serializers.CharField()
-    contact_person = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
 
 
 class SupplierDashboardSerializer(serializers.ModelSerializer):
@@ -46,8 +44,6 @@ class SupplierProfileSerializer(serializers.ModelSerializer):
             'id',
 
             'company_name',
-            'contact_person',
-
             'email',
 
             'phone_number',
@@ -71,34 +67,16 @@ class SupplierProfileSerializer(serializers.ModelSerializer):
 
 class UpdateSupplierProfileSerializer(serializers.Serializer):
 
-    company_name = serializers.CharField(
-        max_length=255
-    )
+    company_name = serializers.CharField(max_length=255)
 
-    contact_person = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
+    first_name = serializers.CharField(max_length=100)
+    last_name = serializers.CharField(max_length=100)
 
-    phone_number = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
+    phone_number = serializers.CharField(required=False, allow_blank=True)
+    mobile_number = serializers.CharField(required=False, allow_blank=True)
 
-    mobile_number = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
-
-    business_type = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
-
-    address = serializers.CharField(
-        required=False,
-        allow_blank=True
-    )
+    business_type = serializers.CharField(required=False, allow_blank=True)
+    address = serializers.CharField(required=False, allow_blank=True)
 
 class SupplierDocumentRequirementSerializer(serializers.ModelSerializer):
     

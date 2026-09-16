@@ -773,7 +773,8 @@ def invite_user(request):
         role = data['role'],
 
         is_invited = True,
-        is_verified = False
+        is_verified = False,
+        is_active = False,
     )
 
     invitation_link = (

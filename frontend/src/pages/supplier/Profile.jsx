@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import SupplierLayout from "../../layouts/SupplierLayout";
 import PageHeader from "../../components/supplier/SupplierPageHeader";
@@ -42,17 +43,6 @@ const GREEN_MUTED = "#3f9163";
 const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-/* ============================================================
-   RESPONSIVE STYLES
-   Uses CSS Container Queries (not viewport media queries) so
-   the layout reacts to the actual rendered width of the page
-   content area — not the full browser viewport. This matters
-   because SupplierLayout's sidebar eats horizontal space, so
-   viewport width alone isn't a reliable signal.
-
-   Requires wrapping the page in a `.ptd-container` div with
-   `container-type: inline-size` (done below in the component).
-============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
         .ptd-container {
@@ -183,7 +173,7 @@ const styles = {
         fontFamily,
     },
 
-    /* ---------- Hero card ---------- */
+
     heroCard: {
         borderRadius: "14px",
         border: `1px solid ${BORDER}`,
@@ -561,11 +551,15 @@ const verificationDisplay = (status) => {
 };
 
 const Profile = () => {
+
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
     const [profile, setProfile] = useState({
         company_name: "",
-        contact_person: "",
+        first_name: "",
+        last_name: "",
         email: "",
         phone_number: "",
         mobile_number: "",
@@ -668,7 +662,7 @@ const Profile = () => {
                                     className="ptd-logo-img"
                                     style={styles.logoImg}
                                 />
-                                {/* Camera badge — triggers file input for logo upload */}
+
                                 <input
                                     id="logoUpload"
                                     type="file"
@@ -710,21 +704,19 @@ const Profile = () => {
                                 <div style={styles.repRow}>
                                     <PersonFill size={13} color="#9a9a9a" />
                                     <span>
-                                        Authorized Representative:{" "}
+                                        Contact Person:{" "}
                                         <span style={styles.repName}>
-                                            {profile.contact_person || "-"}
+                                            {profile.first_name + " " + profile.last_name || "-"}
                                         </span>
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Edit Profile button — opens existing EditProfileModal */}
                         <button
                             className="ptd-edit-profile-btn"
                             style={styles.editProfileBtn}
-                            data-bs-toggle="modal"
-                            data-bs-target="#editProfileModal"
+                            onClick={() => setShowEditProfileModal(true)}
                         >
                             <PencilFill size={12} />
                             Edit Profile
@@ -742,8 +734,7 @@ const Profile = () => {
                                 </div>
                                 <button
                                     style={styles.editLink}
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#editProfileModal"
+                                    onClick={() => setShowEditProfileModal(true)}
                                 >
                                     <PencilFill size={11} />
                                     Edit Account
@@ -754,7 +745,7 @@ const Profile = () => {
                                 <div className="ptd-avatar-box" style={styles.avatarBox}>{initials}</div>
                                 <div>
                                     <p style={styles.accName}>
-                                        {profile.contact_person || "-"}
+                                        {profile.first_name + " " + profile.last_name || "-"}
                                     </p>
                                     <p style={styles.accMeta}>{profile.email || "-"}</p>
                                     <p style={styles.accMeta}>
@@ -791,8 +782,7 @@ const Profile = () => {
                                 </div>
                                 <button
                                     style={styles.editLink}
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#editProfileModal"
+                                    onClick={() => setShowEditProfileModal(true)}
                                 >
                                     <PencilFill size={11} />
                                     Edit Info
@@ -810,6 +800,12 @@ const Profile = () => {
                                     <p style={styles.fieldLabel}>TELEPHONE NUMBER</p>
                                     <p style={styles.fieldValue}>
                                         {profile.phone_number || "-"}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p style={styles.fieldLabel}>MOBILE NUMBER</p>
+                                    <p style={styles.fieldValue}>
+                                        {profile.mobile_number || "-"}
                                     </p>
                                 </div>
                             </div>
@@ -856,7 +852,7 @@ const Profile = () => {
                                     : "Complete your document requirements to qualify for accreditation."}
                             </p>
 
-                            <button style={styles.viewDocsBtn}>
+                            <button style={styles.viewDocsBtn} onClick={() => navigate("/supplier/requirements")}>
                                 View Documents
                                 <BoxArrowUpRight size={13} />
                             </button>
@@ -909,7 +905,13 @@ const Profile = () => {
                 </div>
             </div>
 
-            <EditProfileModal profile={profile} onSave={handleSaveProfile} />
+            <EditProfileModal
+                show={showEditProfileModal}
+                profile={profile}
+                onSave={handleSaveProfile}
+                onClose={() => setShowEditProfileModal(false)}
+            />
+
         </SupplierLayout>
     );
 };
