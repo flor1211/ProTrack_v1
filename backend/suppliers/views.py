@@ -26,8 +26,6 @@ from .models import (
     SupplierDocument,
 )
 
-from purchaseorders.models import SupplierPerformance
-
 from .serializers import (
     InviteSupplierSerializer,
     SupplierProfileSerializer,
@@ -37,7 +35,6 @@ from .serializers import (
     UploadSupplierDocumentSerializer,
     UpdateSupplierDocumentSerializer,
     SupplierDashboardSerializer,
-    EvaluateSupplierSerializer
 )
 
 from .permissions import (
@@ -377,7 +374,6 @@ def invitation_details(request, token):
         )
 
     except User.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -405,51 +401,28 @@ def supplier_list(request):
         tenant=request.user.tenant
     ).select_related('user')
 
-
     data = []
-
     for supplier in suppliers:
-
         user = User.objects.get(
             tenant = request.user.tenant,
             id = supplier.user_id
         )
 
         data.append({
-
             'id': str(supplier.id),
-
-            'company_name':
-                supplier.company_name,
-
-            'contact_person':
-                supplier.contact_person,
-
-            'email':
-                supplier.email,
-
-            'is_active':
-                user.is_active,
-
-            'verification_status':
-                supplier.verification_status,
-
-            'profile_completion_percentage':
-                supplier.profile_completion_percentage,
-
-            'document_completion_percentage':
-                supplier.document_completion_percentage,
-
-            'created_at':
-                supplier.created_at
+            'company_name': supplier.company_name,
+            'contact_person': supplier.contact_person,
+            'email': supplier.email,
+            'is_active': user.is_active,
+            'verification_status': supplier.verification_status,
+            'profile_completion_percentage': supplier.profile_completion_percentage,
+            'document_completion_percentage': supplier.document_completion_percentage,
+            'created_at': supplier.created_at
         })
 
     return Response({
-
         'success': True,
-
         'count': len(data),
-
         'data': data
 
     })
@@ -460,12 +433,15 @@ def create_supplier_profile(request):
 
     if hasattr(request.user, 'supplier_profile'):
 
-        return Response(
-            {'error': 'Profile already exists'}, status = 400
+        return Response (
+            {
+                "success": False,
+                "message": 'Profile already exists',
+                "error": 'Profile already exists'
+            }, status = 400
         )
     
     profile = SupplierProfile.objects.create(
-
         tenant = request.user.tenant,
         user = request.user,
         company_name = request.data.get('company_name'),
@@ -473,11 +449,9 @@ def create_supplier_profile(request):
         email = request.data.get('email'),
         phone_number = request.data.get('phone_number'),
         address = request.data.get('address')
-
     )
 
     serializer = SupplierProfileSerializer(profile)
-
     return Response({
         'success': True,
         'data': serializer.data
@@ -488,7 +462,6 @@ def create_supplier_profile(request):
 def supplier_details(request, supplier_id):
 
     try:
-
 
         supplier = SupplierProfile.objects.get(
             tenant = request.user.tenant,
@@ -501,7 +474,6 @@ def supplier_details(request, supplier_id):
         )
 
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -510,53 +482,24 @@ def supplier_details(request, supplier_id):
         )
 
     return Response({
-
         'success': True,
         'data': {
-
             'id': str(supplier.id),
-
-            'company_name':
-                supplier.company_name,
-            'logo_url': 
-                supplier.logo_url,
-            'contact_person':
-                supplier.contact_person,
-
-            'email':
-                supplier.email,
-
-            'phone_number':
-                supplier.phone_number,
-
-            'mobile_number':
-                supplier.mobile_number,
-
-            'business_type':
-                supplier.business_type,
-
-            'address':
-                supplier.address,
-
-            'verification_status':
-                supplier.verification_status,
-
+            'company_name': supplier.company_name,
+            'logo_url': supplier.logo_url,
+            'contact_person':supplier.contact_person,
+            'email': supplier.email,
+            'phone_number': supplier.phone_number,
+            'mobile_number': supplier.mobile_number,
+            'business_type': supplier.business_type,
+            'address': supplier.address,
+            'verification_status': supplier.verification_status,
             'is_active': user.is_active,
-
-            'profile_completion_percentage':
-                supplier.profile_completion_percentage,
-
-            'document_completion_percentage':
-                supplier.document_completion_percentage,
-
-            'uploaded_documents_count':
-                supplier.uploaded_documents_count,
-
-            'required_documents_count':
-                supplier.required_documents_count,
-
-            'created_at':
-                supplier.created_at
+            'profile_completion_percentage': supplier.profile_completion_percentage,
+            'document_completion_percentage': supplier.document_completion_percentage,
+            'uploaded_documents_count': supplier.uploaded_documents_count,
+            'required_documents_count': supplier.required_documents_count,
+            'created_at': supplier.created_at
         }
     })
 
@@ -572,7 +515,6 @@ def supplier_documents(request, supplier_id):
         )
     
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -588,31 +530,19 @@ def supplier_documents(request, supplier_id):
     )
 
     data = []
-
     for document in documents:
-
         data.append({
-
             'id': str(document.id),
-
             'requirement_name': document.requirement.name,
-
             'document_number': document.document_number,
-
             'file_url': document.file_url,
-
             'status': document.status,
-
             'remarks': document.remarks,
-
             'uploaded_at': document.uploaded_at,
-
             'reviewed_at': document.reviewed_at,
-
             'reviewed_by': (
                 document.reviewed_by.username
-                if document.reviewed_by
-                else None
+                if document.reviewed_by else None
             )
         })
 
@@ -739,37 +669,6 @@ def update_profile(request):
         'success': True,
         'message': 'Profile updated successfully'
     })
-
-# @api_view(['PATCH'])
-# @permission_classes([IsSupplier])
-# def update_profile(request):
-
-#     try:
-
-#         profile = SupplierProfile.objects.get(
-#             user = request.user
-#         )
-
-#     except SupplierProfile.DoesNotExist:
-
-#         return Response(
-#             {'error': 'Profile not found'}, status = 404
-#         )
-    
-#     serializer = SupplierProfileSerializer(
-#         profile,
-#         data = request.data,
-#         partial = True
-#     )
-
-#     serializer.is_valid(raise_exception = True)
-
-#     serializer.save()
-
-#     return Response({
-#         'success': True,
-#         'data': serializer.data
-#     })
 
 
 @api_view(['PATCH'])
@@ -1025,41 +924,21 @@ def document_details(request, document_id):
         )
 
     return Response({
-
         'success': True,
         'data': {
-
             'id': str(document.id),
-
-            'requirement_name':
-                document.requirement.name,
-
-            'document_number':
-                document.document_number,
-            'file_url':
-                document.file_url,
-
-            'remarks':
-                document.remarks,
-
-            'status':
-                document.status,
-
-            'uploaded_at':
-                document.uploaded_at,
-
-            'reviewed_at':
-                document.reviewed_at,
-
+            'requirement_name': document.requirement.name,
+            'document_number': document.document_number,
+            'file_url': document.file_url,
+            'remarks': document.remarks,
+            'status': document.status,
+            'uploaded_at': document.uploaded_at,
+            'reviewed_at': document.reviewed_at,
             'reviewed_by': (
-
                 f"{document.reviewed_by.first_name} "
                 f"{document.reviewed_by.last_name}"
-
-                if document.reviewed_by
-                else None
+                if document.reviewed_by else None
             )
-
         }
     })
 
@@ -1209,210 +1088,3 @@ def pending_documents(request):
         'count': documents.count(),
         'data': serializer.data
     })
-
-
-@api_view(['GET'])
-@permission_classes([CanManageSuppliers])
-def supplier_performance_summary(request, supplier_id):
-
-    try:
-
-        supplier = SupplierProfile.objects.get(id = supplier_id)
-    
-    except SupplierProfile.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Supplier not found'
-            }, status = 404
-        )
-    
-    evaluations = (
-        SupplierPerformance.objects.filter(supplier = supplier)
-    )
-
-    total_evaluations = (evaluations.count())
-
-    if total_evaluations == 0:
-
-        return Response(
-            {
-                'success': True,
-                'supplier': supplier.company_name,
-                'total_evaluations': 0,
-                'average_score': 0,
-                'rating': 'NO DATA'
-            }
-        )
-    
-    average_score = (
-        evaluations.aggregate(
-            Avg('overall_score')
-        )['overall_score__avg']
-    )
-
-    rating = calculate_rating(average_score)
-
-    completed_pos = (
-        PurchaseOrder.objects.filter(
-            supplier = supplier,
-            status = 'COMPLETED'
-        ).count()
-    )
-
-    return Response({
-        'success': True,
-        'supplier': supplier.company_name,
-        'total_evaluations': total_evaluations,
-        'completed_pos': completed_pos,
-        'average_score': round(float(average_score), 2),
-        'rating': rating
-    })
-
-@api_view(['POST'])
-@permission_classes([CanManageSuppliers])
-def evaluate_supplier(request, po_id):
-
-    try:
-
-        po = PurchaseOrder.objects.get(id = po_id)
-
-    except PurchaseOrder.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Order not found'
-            }, status = 404
-        )
-    
-    if po.status != 'COMPLETED':
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Order is not yet completed'
-            }, status = 400
-        )
-    
-    if po.evaluation_status:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Supplier already evaluated'
-            }, status = 400
-        )
-    
-    serializer = EvaluateSupplierSerializer(data = request.data)
-
-    serializer.is_valid(raise_exception=True)
-
-    delivery_score = (serializer.validated_data['delivery_score'])
-    quality_score = (serializer.validated_data['quality_score'])
-    compliance_score = (serializer.validated_data['compliance_score'])
-    overall_score = round(
-        (
-            float(delivery_score) + 
-            float(quality_score) +
-            float(compliance_score)
-        ) / 3, 2
-    )
-
-    rating = calculate_rating(overall_score)
-
-    performance = (
-        SupplierPerformance.objects.create(
-            supplier = po.supplier,
-            purchase_order = po,
-            delivery_score = delivery_score,
-            quality_score = quality_score,
-            compliance_score = compliance_score,
-            overall_score = overall_score,
-            rating = rating,
-            remarks = serializer.validated_data.get('remarks'),
-            evaluated_by = request.user
-        )
-    )
-
-    po.evaluation_status = True
-    po.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'SUPPLIERS',
-        action = 'SUPPLIER_EVALUATED',
-        record_id = performance.id,
-        description = (
-            f'Supplier '
-            f'"{po.supplier.company_name}" '
-            f'evaluated with rating '
-            f'"{rating}" '
-            f'for Purchase Order '
-            f'{po.po_number}'
-        )
-    )
-
-    return Response(
-        {
-            'success': True,
-            'evaluation_id': str(performance.id),
-
-            'supplier': po.supplier.company_name,
-            'overall_score': overall_score,
-            'rating': rating
-        }
-    )
-    
-@api_view(['GET'])
-@permission_classes([CanManageSuppliers])
-def supplier_rankings(request):
-
-    suppliers = (
-        SupplierProfile.objects.filter(
-            tenant = request.user.tenant
-        )
-    )
-
-    rankings = []
-
-    for supplier in suppliers:
-
-        evaluations = (
-            SupplierPerformance.objects.filter(supplier=supplier)
-        )
-
-        total_evaluations = (evaluations.count())
-
-        if total_evaluations == 0:
-            continue
-
-        average_score = (
-            evaluations.aggregate(
-                Avg('overall_score')
-            )['overall_score__avg']
-        )
-
-        rating = calculate_rating(average_score)
-
-        rankings.append({
-            'supplier_id': str(supplier.id),
-            'supplier': supplier.company_name,
-            'average_score': round(float(average_score), 2),
-            'rating': rating,
-            'total_evaluations': total_evaluations
-        })
-    
-    rankings.sort(
-        key = lambda x: x['average_score'], reverse = True
-    )
-
-    return Response(
-        {
-            'succes': True,
-            'count': len(rankings),
-            'rankings': rankings
-        }
-    )

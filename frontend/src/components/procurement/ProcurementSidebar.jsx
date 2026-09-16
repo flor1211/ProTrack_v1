@@ -19,9 +19,6 @@ import {
     FaUserCircle,
 } from "react-icons/fa";
 
-import { TbTruckDelivery } from "react-icons/tb";
-
-
 const Sidebar = ({ user, isOpen = true }) => {
     const navigate = useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -65,22 +62,11 @@ const Sidebar = ({ user, isOpen = true }) => {
                     { label: "Award Recommendation", path: "/head/recommendations", icon: FaGavel },
                     { label: "Awards", path: "/head/awarded", icon: FaAward },
                     { label: "Purchase Orders", path: "/head/po", icon: FaBoxOpen },
-                    { label: "Deliveries", path: "/head/delivery", icon: TbTruckDelivery },
-
                 ]
                 : [
                     { label: "Purchase Requests", path: "/staff/pr", icon: FaFileAlt },
-                    { label: "Deliveries", path: "/staff/delivery", icon: TbTruckDelivery },
-                    // {
-                    //     label: "RFQ Management",
-                    //     path: "/staff/rfq",
-                    //     icon: FaFileInvoice,
-                    // },
-                    // {
-                    //     label: "Purchase Orders",
-                    //     path: "/staff/purchase-orders",
-                    //     icon: FaBoxOpen,
-                    // },
+                    { label: "RFQs", path: "/staff/rfq", icon: FaFileInvoice, },
+                    { label: "Purchase Orders", path: "/staff/purchase-orders", icon: FaBoxOpen, },
                 ],
         },
 

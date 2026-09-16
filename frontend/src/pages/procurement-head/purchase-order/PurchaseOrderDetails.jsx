@@ -110,7 +110,6 @@ const styles = {
     },
 };
 
-/* ---------- Icons (exact match to EvaluationDetails.jsx) ---------- */
 const BackButton = ({ onClick }) => (
     <button
         type="button"
@@ -129,30 +128,34 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
-/* ---------- Badge helper (pastel pills, same pattern as EvaluationDetails.jsx) ---------- */
 const poStatusBadge = (status) => {
     switch (status) {
         case "DRAFT":
             return { label: "Draft", bg: "#EAEAEA", color: "#555555" };
+
         case "ISSUED":
             return { label: "Issued", bg: "#E3F0FF", color: "#1560BD" };
+
         case "ACCEPTED":
             return { label: "Accepted", bg: "#E3F0FF", color: "#1560BD" };
-        case "DELIVERED":
-            return { label: "Delivered", bg: "#FFF3CD", color: "#8A6D00" };
-        case "RECEIVED":
-            return { label: "Received", bg: "#E6F4EA", color: "#1E7E34" };
-        case "COMPLETED":
-            return { label: "Completed", bg: "#EAEAEA", color: "#1A1A1A" };
+
+        case "REJECTED":
+            return { label: "Rejected", bg: "#FDEAEA", color: "#B00020" };
+
         case "CANCELLED":
             return { label: "Cancelled", bg: "#FDEAEA", color: "#B00020" };
+
         default:
-            return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
+            return {
+                label: status ? status.replaceAll("_", " ") : "-",
+                bg: "#EAEAEA",
+                color: "#555555"
+            };
     }
 };
 
@@ -378,11 +381,6 @@ const PurchaseOrderDetails = () => {
                                     </span>
                                 </div>
 
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>Delivery Receipt Number</p>
-                                    <p style={{ ...styles.infoValue, fontWeight: 500 }}>{purchaseOrder.delivery_receipt_number || "-"}</p>
-                                </div>
-
                             </div>
 
                         </div>
@@ -512,7 +510,6 @@ const PurchaseOrderDetails = () => {
                         <div className="row g-3">
 
                             {[
-                                "DELIVERY_RECEIPT",
                                 "INSPECTION_REPORT",
                                 "ACCEPTANCE_REPORT",
                                 "INVOICE",
@@ -627,9 +624,6 @@ const PurchaseOrderDetails = () => {
                             { label: "Purchase Order Generated", date: purchaseOrder.created_at },
                             { label: "Purchase Order Issued", date: timeline.issued_at },
                             { label: "Supplier Accepted", date: timeline.accepted_at },
-                            { label: "Items Delivered", date: timeline.delivered_at },
-                            { label: "Department Received", date: timeline.received_at },
-                            { label: "Procurement Completed", date: timeline.completed_at },
                         ].map((step, index, array) => (
 
                             <div key={step.label} className="d-flex align-items-start position-relative pb-4">
@@ -700,10 +694,9 @@ const PurchaseOrderDetails = () => {
                         <p style={{ ...styles.infoValue, fontWeight: 500, margin: 0 }}>
                             {purchaseOrder.status === "DRAFT" && "Review the Purchase Order before issuing it to the supplier."}
                             {purchaseOrder.status === "ISSUED" && "Purchase Order has been issued. Waiting for supplier acceptance."}
-                            {purchaseOrder.status === "ACCEPTED" && "Supplier accepted the Purchase Order. Waiting for delivery."}
-                            {purchaseOrder.status === "DELIVERED" && "Items delivered. Waiting for receiving and inspection."}
-                            {purchaseOrder.status === "RECEIVED" && "Items received successfully. Complete the Purchase Order."}
-                            {purchaseOrder.status === "COMPLETED" && "Purchase Order has been completed."}
+                            {purchaseOrder.status === "ACCEPTED" && "Supplier accepted the Purchase Order. The procurement process is complete."}
+                            {purchaseOrder.status === "REJECTED" && "The supplier rejected the Purchase Order."}
+                            {purchaseOrder.status === "CANCELLED" && "The Purchase Order has been cancelled."}
                         </p>
 
                         <div>
@@ -719,32 +712,42 @@ const PurchaseOrderDetails = () => {
                             )}
 
                             {purchaseOrder.status === "ISSUED" && (
-                                <button type="button" style={styles.actionBtnDisabled} disabled>
+                                <button
+                                    type="button"
+                                    style={styles.actionBtnDisabled}
+                                    disabled
+                                >
                                     Waiting for Supplier Acceptance
                                 </button>
                             )}
 
                             {purchaseOrder.status === "ACCEPTED" && (
-                                <button type="button" style={styles.actionBtnDisabled} disabled>
-                                    Supplier Preparing Delivery
+                                <button
+                                    type="button"
+                                    style={styles.actionBtnDisabled}
+                                    disabled
+                                >
+                                    Procurement Process Complete
                                 </button>
                             )}
 
-                            {purchaseOrder.status === "DELIVERED" && (
-                                <button type="button" style={styles.actionBtnDisabled} disabled>
-                                    Waiting for Department Receiving
+                            {purchaseOrder.status === "REJECTED" && (
+                                <button
+                                    type="button"
+                                    style={styles.actionBtnDisabled}
+                                    disabled
+                                >
+                                    Purchase Order Rejected
                                 </button>
                             )}
 
-                            {purchaseOrder.status === "RECEIVED" && (
-                                <button type="button" style={styles.actionBtn}>
-                                    Complete Purchase Order
-                                </button>
-                            )}
-
-                            {purchaseOrder.status === "COMPLETED" && (
-                                <button type="button" style={styles.actionBtnDisabled} disabled>
-                                    Purchase Order Completed
+                            {purchaseOrder.status === "CANCELLED" && (
+                                <button
+                                    type="button"
+                                    style={styles.actionBtnDisabled}
+                                    disabled
+                                >
+                                    Purchase Order Cancelled
                                 </button>
                             )}
                         </div>
