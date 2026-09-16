@@ -1,6 +1,6 @@
-import { useState } from "react"
-import { Modal } from "bootstrap"
-import { X } from "lucide-react"
+import { useState } from "react";
+import { Modal } from "bootstrap";
+import { X } from "lucide-react";
 
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5e1018";
@@ -15,24 +15,29 @@ const styles = {
     modalContent: {
         borderRadius: "16px",
         border: "none",
-        padding: "24px",
+        padding: 0,
         boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
         fontFamily,
+        overflow: "hidden",
+        backgroundColor: "#FFFFFF",
     },
+
     header: {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        marginBottom: "20px",
+        marginBottom: 0,
         border: "none",
-        padding: 0,
+        padding: "20px 24px",
     },
+
     title: {
         margin: 0,
         fontSize: "17px",
         fontWeight: 700,
         color: CRIMSON,
     },
+
     closeBtn: {
         background: "none",
         border: "none",
@@ -41,18 +46,24 @@ const styles = {
         padding: "4px",
         borderRadius: "6px",
         display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
     },
+
     divider: {
-        height: "0.5px",
+        height: "1px",
         backgroundColor: BORDER,
-        margin: "0 0 14px",
+        margin: 0,
     },
+
     body: {
-        padding: 0,
+        padding: "22px 24px",
     },
+
     field: {
         marginBottom: "14px",
     },
+
     label: {
         display: "block",
         fontSize: "11px",
@@ -62,18 +73,21 @@ const styles = {
         marginBottom: "6px",
         textTransform: "uppercase",
     },
+
     input: {
         width: "100%",
-        height: "38px",
+        height: "40px",
         borderRadius: "8px",
-        border: `1px solid ${BORDER}`,
-        padding: "0 10px",
+        border: `1px solid ${BORDER} `,
+        padding: "0 11px",
         fontSize: "14px",
         color: INK,
         outline: "none",
         fontFamily,
         boxSizing: "border-box",
+        backgroundColor: "#FFFFFF",
     },
+
     infoBox: {
         backgroundColor: "#e6f1fb",
         border: "1px solid #b5d4f4",
@@ -83,20 +97,22 @@ const styles = {
         color: "#0c447c",
         lineHeight: 1.5,
     },
+
     footer: {
         display: "flex",
         gap: "10px",
         justifyContent: "flex-end",
         alignItems: "center",
-        marginTop: "18px",
+        marginTop: 0,
         border: "none",
-        padding: 0,
+        padding: "18px 24px 22px",
     },
+
     cancelBtn: {
         minWidth: "110px",
         height: "40px",
         borderRadius: "8px",
-        border: `1px solid ${BORDER}`,
+        border: `1px solid ${BORDER} `,
         backgroundColor: "#ffffff",
         fontSize: "14px",
         fontWeight: 600,
@@ -105,6 +121,7 @@ const styles = {
         fontFamily,
         padding: "0 16px",
     },
+
     sendBtn: {
         minWidth: "150px",
         height: "40px",
@@ -120,11 +137,26 @@ const styles = {
     },
 };
 
-const HoverButton = ({ style, variant = "outline", children, type = "button", ...props }) => {
+const HoverButton = ({
+    style,
+    variant = "outline",
+    children,
+    type = "button",
+    ...props
+}) => {
     const [hover, setHover] = useState(false);
-    const hoverStyle = variant === "solid"
-        ? { backgroundColor: hover ? CRIMSON_DARK : style.backgroundColor }
-        : { backgroundColor: hover ? "#f4f4f4" : style.backgroundColor, border: style.border };
+
+    const hoverStyle =
+        variant === "solid"
+            ? {
+                backgroundColor: hover
+                    ? CRIMSON_DARK
+                    : style.backgroundColor,
+            }
+            : {
+                backgroundColor: hover ? "#f4f4f4" : style.backgroundColor,
+                border: style.border,
+            };
 
     return (
         <button
@@ -140,104 +172,88 @@ const HoverButton = ({ style, variant = "outline", children, type = "button", ..
 };
 
 const InviteSupplierModal = ({ onSubmit }) => {
-
     const [form, setForm] = useState({
-
         company_name: "",
-        contact_person: "",
-        email: ""
-
+        first_name: "",
+        last_name: "",
+        email: "",
     });
 
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
-
         setForm({
-
             ...form,
-            [e.target.name]: e.target.value
-
+            [e.target.name]: e.target.value,
         });
-
     };
 
     const handleSubmit = async () => {
-
         setLoading(true);
 
         try {
-
             await onSubmit(form);
 
-            const modalElement =
-                document.getElementById(
-                    "inviteSupplierModal"
-                );
+            const modalElement = document.getElementById("inviteSupplierModal");
 
-            let modal =
-                Modal.getInstance(
-                    modalElement
-                );
+            if (modalElement) {
+                let modal = Modal.getInstance(modalElement);
 
-            if (!modal) {
+                if (!modal) {
+                    modal = new Modal(modalElement);
+                }
 
-                modal =
-                    new Modal(
-                        modalElement
-                    );
+                modal.hide();
             }
 
-            modal.hide();
-
-            document.body.classList.remove(
-                "modal-open"
-            );
-
-            document.body.style.overflow =
-                "";
-
-            document.body.style.paddingRight =
-                "";
+            // Clean up Bootstrap modal state
+            document.body.classList.remove("modal-open");
+            document.body.style.overflow = "";
+            document.body.style.paddingRight = "";
 
             document
-                .querySelectorAll(
-                    ".modal-backdrop"
-                )
-                .forEach(
-                    backdrop =>
-                        backdrop.remove()
-                );
+                .querySelectorAll(".modal-backdrop")
+                .forEach((backdrop) => backdrop.remove());
 
+            // Reset form
             setForm({
                 company_name: "",
-                contact_person: "",
-                email: ""
+                first_name: "",
+                last_name: "",
+                email: "",
             });
-
         } finally {
-
             setLoading(false);
-
         }
-
     };
 
     return (
-
         <div
             className="modal fade"
             id="inviteSupplierModal"
             tabIndex="-1"
+            aria-labelledby="inviteSupplierModalLabel"
+            aria-hidden="true"
         >
-
-            <div className="modal-dialog">
-
-                <div className="modal-content" style={styles.modalContent}>
-
-                    <div className="modal-header" style={styles.header}>
-
-                        <h2 style={styles.title}>
+            <div className="modal-dialog modal-dialog-centered modal-md">
+                <div
+                    className="modal-content"
+                    style={{
+                        ...styles.modalContent,
+                        width: "100%",
+                        maxWidth: "520px",
+                        margin: "0 auto",
+                    }}
+                >
+                    {/* Header */}
+                    <div
+                        className="modal-header"
+                        style={styles.header}
+                    >
+                        <h2
+                            id="inviteSupplierModalLabel"
+                            style={styles.title}
+                        >
                             Invite Supplier
                         </h2>
 
@@ -245,18 +261,22 @@ const InviteSupplierModal = ({ onSubmit }) => {
                             type="button"
                             style={styles.closeBtn}
                             data-bs-dismiss="modal"
+                            aria-label="Close"
                         >
                             <X size={18} />
                         </button>
-
                     </div>
 
+                    {/* Divider */}
                     <div style={styles.divider} />
 
-                    <div className="modal-body" style={styles.body}>
-
+                    {/* Body */}
+                    <div
+                        className="modal-body"
+                        style={styles.body}
+                    >
+                        {/* Company Name */}
                         <div style={styles.field}>
-
                             <label style={styles.label}>
                                 Company Name
                             </label>
@@ -269,28 +289,58 @@ const InviteSupplierModal = ({ onSubmit }) => {
                                 value={form.company_name}
                                 onChange={handleChange}
                             />
-
                         </div>
 
-                        <div style={styles.field}>
+                        {/* First Name + Last Name */}
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns:
+                                    "repeat(2, minmax(0, 1fr))",
+                                gap: "10px",
+                                marginBottom: "14px",
+                            }}
+                        >
+                            {/* First Name */}
+                            <div>
+                                <label style={styles.label}>
+                                    First Name
+                                </label>
 
-                            <label style={styles.label}>
-                                Contact Person
-                            </label>
+                                <input
+                                    type="text"
+                                    name="first_name"
+                                    style={styles.input}
+                                    placeholder="e.g. Juan"
+                                    value={form.first_name}
+                                    onChange={handleChange}
+                                />
+                            </div>
 
-                            <input
-                                type="text"
-                                name="contact_person"
-                                style={styles.input}
-                                placeholder="e.g. Juan Dela Cruz"
-                                value={form.contact_person}
-                                onChange={handleChange}
-                            />
+                            {/* Last Name */}
+                            <div>
+                                <label style={styles.label}>
+                                    Last Name
+                                </label>
 
+                                <input
+                                    type="text"
+                                    name="last_name"
+                                    style={styles.input}
+                                    placeholder="e.g. Dela Cruz"
+                                    value={form.last_name}
+                                    onChange={handleChange}
+                                />
+                            </div>
                         </div>
 
-                        <div style={{ ...styles.field, marginBottom: "16px" }}>
-
+                        {/* Email */}
+                        <div
+                            style={{
+                                ...styles.field,
+                                marginBottom: "16px",
+                            }}
+                        >
                             <label style={styles.label}>
                                 Email Address
                             </label>
@@ -303,19 +353,21 @@ const InviteSupplierModal = ({ onSubmit }) => {
                                 value={form.email}
                                 onChange={handleChange}
                             />
-
                         </div>
 
+                        {/* Information Box */}
                         <div style={styles.infoBox}>
-                            The supplier will receive an email invitation to
-                            complete their profile and submit accreditation
-                            documents.
+                            The supplier will receive an email invitation
+                            to complete their profile and submit
+                            accreditation documents.
                         </div>
-
                     </div>
 
-                    <div className="modal-footer" style={styles.footer}>
-
+                    {/* Footer */}
+                    <div
+                        className="modal-footer"
+                        style={styles.footer}
+                    >
                         <HoverButton
                             type="button"
                             style={styles.cancelBtn}
@@ -329,30 +381,26 @@ const InviteSupplierModal = ({ onSubmit }) => {
                             type="button"
                             style={{
                                 ...styles.sendBtn,
-                                backgroundColor: loading ? "#c9a0a4" : CRIMSON,
-                                cursor: loading ? "not-allowed" : "pointer",
+                                backgroundColor: loading
+                                    ? "#c9a0a4"
+                                    : CRIMSON,
+                                cursor: loading
+                                    ? "not-allowed"
+                                    : "pointer",
                             }}
                             variant="solid"
                             onClick={handleSubmit}
                             disabled={loading}
                         >
-                            {
-                                loading
-                                    ? "Sending..."
-                                    : "Send Invitation"
-                            }
+                            {loading
+                                ? "Sending..."
+                                : "Send Invitation"}
                         </HoverButton>
-
                     </div>
-
                 </div>
-
             </div>
-
         </div>
-
     );
-
 };
 
 export default InviteSupplierModal;

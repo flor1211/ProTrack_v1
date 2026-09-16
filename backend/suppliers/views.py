@@ -2,6 +2,7 @@ from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Avg
 from django.db.models import Count
+from django.db import transaction
 
 from auditlogs.utils import create_audit_log
 
@@ -271,26 +272,25 @@ def invite_supplier(request):
         )
 
     user = User.objects.create(
-
         tenant = request.user.tenant,
         username = data['email'],
         email = data['email'],
         role = 'SUPPLIER',
-
+        first_name = data['first_name'],
+        last_name = data['last_name'],
         is_invited = True,
         is_verified = False,
         is_active = False
-
     )
 
-    profile = SupplierProfile.objects.create(
+    fullname = f"{data.get('first_name', '')} {data.get('last_name', '')}".strip()
 
+    profile = SupplierProfile.objects.create(
         tenant = request.user.tenant,
         user = user,
         company_name = data['company_name'],
-        contact_person = data.get('contact_person',''),
+        contact_person = fullname,
         email = data['email']
-
     )
 
     invitation_link = (
@@ -364,7 +364,6 @@ def invite_supplier(request):
 def invitation_details(request, token):
 
     try:
-
         user = User.objects.select_related(
             'supplier_profile',
             'tenant'
@@ -605,25 +604,25 @@ def supplier_document_details(request, supplier_id, document_id):
 @api_view(['GET'])
 @permission_classes([IsSupplier])
 def my_profile(request):
-
     try:
-
-        profile = SupplierProfile.objects.get(
-            user = request.user
-        )
-
+        profile = SupplierProfile.objects.get(user=request.user)
     except SupplierProfile.DoesNotExist:
-
         return Response(
-            {'error': 'Profile not found'}, status = 404
+            {'error': 'Profile not found'},
+            status=404
         )
-    
+
     serializer = SupplierProfileSerializer(profile)
+
+    data = serializer.data
+    data['first_name'] = request.user.first_name
+    data['last_name'] = request.user.last_name
 
     return Response({
         'success': True,
-        'data': serializer.data
+        'data': data
     })
+
 
 @api_view(['PATCH'])
 @permission_classes([IsSupplier])
@@ -637,33 +636,27 @@ def update_profile(request):
 
     serializer.is_valid(raise_exception=True)
 
-    profile = (request.user.supplier_profile)
+    user = request.user
+    profile = request.user.supplier_profile
 
-    profile.company_name = (
-        serializer.validated_data['company_name']
-    )
+    with transaction.atomic():
 
-    profile.contact_person = (
-        serializer.validated_data.get('contact_person','')
-    )
+        user.first_name = serializer.validated_data.get('first_name','')
+        user.last_name = serializer.validated_data.get('last_name','')
+        user.save(
+            update_fields=[
+                'first_name',
+                'last_name'
+            ]
+        )
 
-    profile.phone_number = (
-        serializer.validated_data.get('phone_number','')
-    )
-
-    profile.mobile_number = (
-        serializer.validated_data.get('mobile_number','')
-    )
-
-    profile.business_type = (
-        serializer.validated_data.get('business_type','')
-    )
-
-    profile.address = (
-        serializer.validated_data.get('address','')
-    )
-
-    profile.save()
+        profile.company_name = serializer.validated_data['company_name']
+        profile.contact_person = (f"{user.first_name} {user.last_name}").strip()
+        profile.phone_number = serializer.validated_data.get('phone_number','')
+        profile.mobile_number = serializer.validated_data.get('mobile_number','')
+        profile.business_type = serializer.validated_data.get('business_type','')
+        profile.address = serializer.validated_data.get('address','')
+        profile.save()
 
     return Response({
         'success': True,

@@ -13,8 +13,8 @@ import APPDetails from "../pages/procurement-staff/planning/APPDetails";
 import PRList from '../pages/procurement-staff/procurement/PRList';
 import PRReview from "../pages/procurement-staff/procurement/PRReview";
 
-import DeliveryList from "../pages/procurement-staff/deliveries/DeliveryList";
-import DeliveryDetails from "../pages/procurement-staff/deliveries/DeliveryDetails";
+import Suppliers from "../pages/procurement-staff/supplier/Suppliers";
+import SupplierDetails from "../pages/procurement-staff/supplier/SupplierDetails";
 
 import AuditLogs from "../pages/audit/AuditLogsList";
 import Notifications from "../pages/notification/Notifications";
@@ -96,31 +96,20 @@ export default function ProcurementStaff() {
                 }
             />
 
-
             <Route
-                path="delivery"
+                path="suppliers"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
-                        <DeliveryList />
-                    </RoleGuard>
-                }
-            />
-
-
-            <Route
-                path="delivery/:id"
-                element={
-                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
-                        <DeliveryDetails />
+                        <Suppliers />
                     </RoleGuard>
                 }
             />
 
             <Route
-                path="logs"
+                path="suppliers/:supplierId"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
-                        <AuditLogs />
+                        <SupplierDetails />
                     </RoleGuard>
                 }
             />
