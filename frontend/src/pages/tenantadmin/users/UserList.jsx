@@ -1,299 +1,51 @@
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+
+import {
+    BsFunnel,
+    BsPersonX,
+    BsPersonCheck,
+} from "react-icons/bs";
+
+import {
+    Search,
+    Eye,
+    Pencil,
+    ArrowClockwise,
+} from "react-bootstrap-icons";
 
 import TenantAdminLayout from "../../../layouts/TenantAdminLayout";
-import PageHeader from "../../../components/tenantadmin/TenantAdminPageHeader";
-
-import ViewUserModal from "../../../components/tenantadmin/ViewUserModal";
-import EditUserModal from "../../../components/tenantadmin/EditUserModal";
-import DeactivateAccountModal from "../../../components/tenantadmin/DeactivateAccountModal";
-import CreateUserModal from "../../../components/tenantadmin/CreateUserModal";
-
-const SearchIcon = ({ size = 16, color = "#111" }) => (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-            d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"
-            fill={color}
-        />
-    </svg>
-);
-
-const PlusIcon = ({ size = 16, color = "#fff" }) => (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-            d="M8 1a1 1 0 0 1 1 1v5h5a1 1 0 1 1 0 2H9v5a1 1 0 1 1-2 0V9H2a1 1 0 0 1 0-2h5V2a1 1 0 0 1 1-1z"
-            fill={color}
-        />
-    </svg>
-);
-
-const EyeIcon = ({ size = 18, color = "#8B0000" }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-        <path d="M1.5 12S5 5 12 5s10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12z" />
-        <circle cx="12" cy="12" r="3" />
-    </svg>
-);
-
-const EditIcon = ({ size = 18, color = "#8B0000" }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19 3 20l1-4L16.5 3.5z" />
-    </svg>
-);
-
-const DeactivateIcon = ({ size = 18, color = "#8B0000" }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="10" cy="7" r="3.2" />
-        <path d="M3.5 20c0-3.6 2.9-6.2 6.5-6.2 1 0 1.9.2 2.7.55" />
-        <circle cx="18" cy="17" r="4" />
-        <path d="M15.5 14.5l5 5" />
-    </svg>
-);
-
-const ActivateIcon = ({ size = 18, color = "#8B0000" }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="10" cy="7" r="3.2" />
-        <path d="M3.5 20c0-3.6 2.9-6.2 6.5-6.2 1 0 1.9.2 2.7.55" />
-        <circle cx="18" cy="17" r="4" />
-        <path d="M16 17l1.3 1.3L20 15.8" />
-    </svg>
-);
-
-const initialUsers = [
-    {
-        id: 1,
-        firstName: "Florencio Jr.",
-        lastName: "Rosales",
-        name: "Florencio Jr. Rosales",
-        email: "frosales@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "CICS",
-        departmentFull: "College of Informatics and Computing Sciences",
-        status: "Active",
-        lastLogin: "May 9, 2025",
-        lastLoginTime: "8:55 AM",
-        memberSince: "January 14, 2024",
-    },
-    {
-        id: 2,
-        firstName: "John Pauleen",
-        lastName: "Delas Alas",
-        name: "John Pauleen Delas Alas",
-        email: "jpdelasalas@batstate-u.edu.ph",
-        role: "Proc Staff",
-        roleFull: "Procurement Staff",
-        department: "—",
-        departmentFull: "—",
-        status: "Active",
-        lastLogin: "May 9, 2025",
-        lastLoginTime: "9:10 AM",
-        memberSince: "February 2, 2024",
-    },
-    {
-        id: 3,
-        firstName: "Ryan Paul",
-        lastName: "Palas",
-        name: "Ryan Paul Palas",
-        email: "rppalas@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "COE",
-        departmentFull: "College of Engineering",
-        status: "Active",
-        lastLogin: "May 8, 2025",
-        lastLoginTime: "3:40 PM",
-        memberSince: "March 18, 2024",
-    },
-    {
-        id: 4,
-        firstName: "Colleen Mhearl",
-        lastName: "Perez",
-        name: "Colleen Mhearl Perez",
-        email: "cmperez@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "CBA",
-        departmentFull: "College of Business Administration",
-        status: "Active",
-        lastLogin: "May 7, 2025",
-        lastLoginTime: "1:05 PM",
-        memberSince: "April 22, 2024",
-    },
-    {
-        id: 5,
-        firstName: "Aaron Vladimir",
-        lastName: "De Castro",
-        name: "Aaron Vladimir De Castro",
-        email: "avdecastro@batstate-u.edu.ph",
-        role: "Proc Staff",
-        roleFull: "Procurement Staff",
-        department: "—",
-        departmentFull: "—",
-        status: "Inactive",
-        lastLogin: "Apr 30, 2025",
-        lastLoginTime: "10:22 AM",
-        memberSince: "May 5, 2023",
-    },
-    {
-        id: 6,
-        firstName: "Mikaela Anne",
-        lastName: "Villanueva",
-        name: "Mikaela Anne Villanueva",
-        email: "mavillanueva@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "CAS",
-        departmentFull: "College of Arts and Sciences",
-        status: "Active",
-        lastLogin: "May 6, 2025",
-        lastLoginTime: "11:15 AM",
-        memberSince: "June 10, 2024",
-    },
-    {
-        id: 7,
-        firstName: "Kristoffer",
-        lastName: "Manalo",
-        name: "Kristoffer Manalo",
-        email: "kmanalo@batstate-u.edu.ph",
-        role: "Proc Staff",
-        roleFull: "Procurement Staff",
-        department: "—",
-        departmentFull: "—",
-        status: "Active",
-        lastLogin: "May 5, 2025",
-        lastLoginTime: "4:30 PM",
-        memberSince: "July 1, 2024",
-    },
-    {
-        id: 8,
-        firstName: "Angela Mae",
-        lastName: "Reyes",
-        name: "Angela Mae Reyes",
-        email: "amreyes@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "COED",
-        departmentFull: "College of Teacher Education",
-        status: "Active",
-        lastLogin: "May 4, 2025",
-        lastLoginTime: "2:20 PM",
-        memberSince: "August 15, 2024",
-    },
-    {
-        id: 9,
-        firstName: "Jerico",
-        lastName: "Salazar",
-        name: "Jerico Salazar",
-        email: "jsalazar@batstate-u.edu.ph",
-        role: "Proc Staff",
-        roleFull: "Procurement Staff",
-        department: "—",
-        departmentFull: "—",
-        status: "Active",
-        lastLogin: "May 3, 2025",
-        lastLoginTime: "9:45 AM",
-        memberSince: "September 9, 2024",
-    },
-    {
-        id: 10,
-        firstName: "Bianca",
-        lastName: "Fernandez",
-        name: "Bianca Fernandez",
-        email: "bfernandez@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "CAFENR",
-        departmentFull: "College of Agriculture, Forestry, Environment and Natural Resources",
-        status: "Active",
-        lastLogin: "May 2, 2025",
-        lastLoginTime: "1:00 PM",
-        memberSince: "October 2, 2024",
-    },
-    {
-        id: 11,
-        firstName: "Miguel",
-        lastName: "Torres",
-        name: "Miguel Torres",
-        email: "mtorres@batstate-u.edu.ph",
-        role: "Proc Staff",
-        roleFull: "Procurement Staff",
-        department: "—",
-        departmentFull: "—",
-        status: "Inactive",
-        lastLogin: "Apr 20, 2025",
-        lastLoginTime: "3:15 PM",
-        memberSince: "November 11, 2023",
-    },
-    {
-        id: 12,
-        firstName: "Trisha",
-        lastName: "Gonzales",
-        name: "Trisha Gonzales",
-        email: "tgonzales@batstate-u.edu.ph",
-        role: "Dept User",
-        roleFull: "Department User",
-        department: "CICS",
-        departmentFull: "College of Informatics and Computing Sciences",
-        status: "Active",
-        lastLogin: "May 1, 2025",
-        lastLoginTime: "10:05 AM",
-        memberSince: "December 5, 2024",
-    },
-];
-
-const roleStyles = {
-    "DEPARTMENT_HEAD": { bg: "#E7F1FF", color: "#0D6EFD" },
-    "PROCUREMENT_STAFF": { bg: "#FFF3CD", color: "#8A6D00" },
-    "PROCUREMENT_HEAD": { bg: "#FFF3CD", color: "#8A6D00" },
-    "BAC_MEMBER": { bg: "#ffcdfe", color: "#8a0088" },
-    "SUPPLIER": { bg: "#cdffcf", color: "#008a0e" },
-    "TENANT_ADMIN": { bg: "#a2a2a2", color: "#191919" },
-};
-
-const statusStyles = {
-    Active: { bg: "#E6F4EA", color: "#1E7E34" },
-    Inactive: { bg: "#F8D7DA", color: "#B02A37" },
-};
-
-const roleOptions = ["All roles", "Dept User", "Proc Staff"];
-const statusOptions = ["All statuses", "Active", "Inactive"];
-
-const PAGE_SIZE = 10;
-
-const iconBtnStyle = {
-    border: "1.5px solid #8B0000",
-    backgroundColor: "#fff",
-    width: "36px",
-    height: "36px",
-    padding: 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: "8px",
-    transition: "background-color 0.15s ease",
-};
-
 import { getUsers } from "../../../services/tenantSerivce";
 
-const Users = () => {
+
+import CreateUserModal from "../../../components/tenantadmin/modals/CreateUserModal";
+import ViewUserModal from "../../../components/tenantadmin/modals/ViewUserModal";
+import EditUserModal from "../../../components/tenantadmin/modals/EditUserModal";
+import UserStatusModal from "../../../components/tenantadmin/modals/UserStatusModal";
+
+
+const UserList = () => {
 
     const [users, setUsers] = useState([]);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [roleFilter, setRoleFilter] = useState("All roles");
-    const [statusFilter, setStatusFilter] = useState("All statuses");
-    const [currentPage, setCurrentPage] = useState(1);
-
     const [loading, setLoading] = useState(true);
 
-    const [viewUser, setViewUser] = useState(null);
-    const [editUser, setEditUser] = useState(null);
-    const [deactivateUser, setDeactivateUser] = useState(null);
+    const [search, setSearch] = useState("");
+    const [roleFilter, setRoleFilter] = useState("ALL");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [showViewModal, setShowViewModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showStatusModal, setShowStatusModal] = useState(false);
     const [showCreateModal, setShowCreateModal] = useState(false);
+
 
     const loadUsers = async () => {
         try {
             setLoading(true);
             const response = await getUsers();
-            if (response.success) { setUsers(response.data); }
+            if (response.success) {
+                setUsers(response.data);
+            }
         } catch (error) {
             console.error("Failed to fetch users:", error);
         } finally {
@@ -301,162 +53,273 @@ const Users = () => {
         }
     };
 
+
     useEffect(() => {
         loadUsers();
     }, []);
 
-    const filteredUsers = useMemo(() => {
-        const term = searchTerm.trim().toLowerCase();
-        return users.filter((u) => {
-            const matchesSearch =
-                term.length === 0 ||
-                u.name.toLowerCase().includes(term) ||
-                u.email.toLowerCase().includes(term);
-            const matchesRole = roleFilter === "All roles" || u.role === roleFilter;
-            const matchesStatus = statusFilter === "All statuses" || u.status === statusFilter;
-            return matchesSearch && matchesRole && matchesStatus;
-        });
-    }, [users, searchTerm, roleFilter, statusFilter]);
+    const filteredUsers = users.filter((user) => {
 
-    const pageCount = Math.max(Math.ceil(filteredUsers.length / PAGE_SIZE), 1);
-    const safePage = Math.min(currentPage, pageCount);
+        const searchValue = search.toLowerCase();
+        const fullName = `${user.first_name || ""} ${user.last_name || ""}`.toLowerCase();
+        const matchesSearch =
+            fullName.includes(searchValue) ||
+            user.username
+                ?.toLowerCase()
+                .includes(searchValue) ||
+            user.email
+                ?.toLowerCase()
+                .includes(searchValue) ||
+            user.tenant_name
+                ?.toLowerCase()
+                .includes(searchValue);
 
-    const paginatedUsers = useMemo(() => {
-        const start = (safePage - 1) * PAGE_SIZE;
-        return filteredUsers.slice(start, start + PAGE_SIZE);
-    }, [filteredUsers, safePage]);
 
-    const handleFilterChange = (setter) => (value) => {
-        setter(value);
-        setCurrentPage(1);
+        const matchesRole = roleFilter === "ALL" || user.role === roleFilter;
+
+        const matchesStatus =
+            statusFilter === "ALL" ||
+            (statusFilter === "ACTIVE"
+                ? user.is_active
+                : !user.is_active);
+
+        return (
+            matchesSearch &&
+            matchesRole &&
+            matchesStatus
+        );
+    });
+
+    const handleViewUser = (user) => {
+        setSelectedUser(user);
+        setShowViewModal(true);
     };
 
-    const activeCount = users.filter((u) => u.is_active === true).length;
-    const inactiveCount = users.filter((u) => u.is_active === false).length;
-
-    const handleCreateUser = (newUser) => {
-        setUsers((prev) => [
-            {
-                id: prev.length + 1,
-                ...newUser,
-                name: `${newUser.firstName} ${newUser.lastName}`,
-                status: "Active",
-                lastLogin: "—",
-                lastLoginTime: "",
-                memberSince: new Date().toLocaleDateString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                }),
-            },
-            ...prev,
-        ]);
-        setShowCreateModal(false);
-        setCurrentPage(1);
+    const handleEditUser = (user) => {
+        setSelectedUser(user);
+        setShowEditModal(true);
     };
 
-    const handleSaveEdit = (updatedUser) => {
-        setUsers((prev) =>
-            prev.map((u) =>
-                u.id === updatedUser.id
-                    ? { ...u, ...updatedUser, name: `${updatedUser.firstName} ${updatedUser.lastName}` }
-                    : u
+    const handleUserUpdated = (updatedUser) => {
+        setUsers((prevUsers) =>
+            prevUsers.map((user) =>
+                user.id === updatedUser.id ? updatedUser : user
             )
         );
-        setEditUser(null);
+        setSelectedUser(null);
+        setShowEditModal(false);
     };
 
-    const handleConfirmDeactivate = (userId) => {
-        setUsers((prev) =>
-            prev.map((u) => (u.id === userId ? { ...u, status: "Inactive" } : u))
-        );
-        setDeactivateUser(null);
+    const handleUserStatus = (user) => {
+        setSelectedUser(user);
+        setShowStatusModal(true);
     };
 
-    const handleActivate = (userId) => {
-        setUsers((prev) =>
-            prev.map((u) => (u.id === userId ? { ...u, is_active: true } : u))
-        );
+
+    const formatRole = (role) => {
+
+        if (!role) return "—";
+        return role
+            .replaceAll("_", " ")
+            .toLowerCase()
+            .replace(/\b\w/g, char =>
+                char.toUpperCase()
+            );
+    };
+
+    const formatDate = (date) => {
+        if (!date) return "—";
+        return new Date(date)
+            .toLocaleDateString(
+                "en-US",
+                {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                }
+            );
     };
 
     return (
+
         <TenantAdminLayout>
-            <div className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
-                <PageHeader
-                    title="User Management"
-                    subtitle="Manage tenant users and permissions"
-                />
-                <button
-                    className="btn d-flex align-items-center gap-2 justify-content-center"
-                    style={{ backgroundColor: "#8B0000", color: "#fff", whiteSpace: "nowrap" }}
-                    onClick={() => setShowCreateModal(true)}
-                >
-                    <PlusIcon /> Add User
-                </button>
-            </div>
 
-            <div className="mb-4">
-                <div className="d-flex flex-column flex-md-row gap-2">  
-                    <div className="input-group" style={{ flex: "0 0 70%" }}>
-                        <input
-                            type="text"
-                            className="form-control"
-                            placeholder="Search name or email"
-                            value={searchTerm}
-                            onChange={(e) => handleFilterChange(setSearchTerm)(e.target.value)}
-                        />
-                        <span className="input-group-text bg-white border-start-0">
-                            <SearchIcon />
+            <div style={styles.page}>
+
+                {/* Header */}
+
+                <div style={styles.header}>
+
+                    <div>
+
+                        <h1 style={styles.title}>
+                            Users
+                        </h1>
+
+                        <p style={styles.subtitle}>
+                            Manage users within your institution.
+                        </p>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setShowCreateModal(true)
+                        }
+                        style={styles.addButton}
+                    >
+
+                        <span
+                            style={{
+                                fontSize: "18px",
+                                lineHeight: 1,
+                            }}
+                        >
+                            +
                         </span>
-                    </div>
-                    <div className="d-flex gap-2" style={{ flex: "0 0 30%" }}>
-                        <select
-                            className="form-select"
-                            value={roleFilter}
-                            onChange={(e) => handleFilterChange(setRoleFilter)(e.target.value)}
-                        >
-                            {roleOptions.map((r) => (
-                                <option key={r} value={r}>
-                                    {r}
-                                </option>
-                            ))}
-                        </select>
-                        <select
-                            className="form-select"
-                            value={statusFilter}
-                            onChange={(e) => handleFilterChange(setStatusFilter)(e.target.value)}
-                        >
-                            {statusOptions.map((s) => (
-                                <option key={s} value={s}>
-                                    {s}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-            </div>
 
-            <div className="card shadow-sm">
-                <div className="card-body p-0">
-                    <div className="d-flex justify-content-between align-items-center px-3 py-3">
-                        <h6 className="mb-0 fw-bold" style={{ color: "#8B0000", fontSize: "1.1rem" }}>
-                            All System Users
-                        </h6>
-                        <div className="d-flex gap-2">
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{ backgroundColor: "#E6F4EA", color: "#1E7E34", fontWeight: 600 }}
-                            >
-                                {activeCount} Active
-                            </span>
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{ backgroundColor: "#F8D7DA", color: "#B02A37", fontWeight: 600 }}
-                            >
-                                {inactiveCount} Deactivated
-                            </span>
+                        Add User
+
+                    </button>
+
+                </div>
+
+
+                {/* Users Table */}
+
+                <div style={styles.tableCard}>
+
+
+                    {/* Filters */}
+
+                    <div style={styles.toolbar}>
+
+
+                        {/* Search */}
+
+                        <div style={styles.searchBox}>
+
+                            <Search
+                                size={18}
+                                color="#9CA3AF"
+                            />
+
+                            <input
+                                type="text"
+                                placeholder="Search users..."
+                                value={search}
+                                onChange={(e) =>
+                                    setSearch(
+                                        e.target.value
+                                    )
+                                }
+                                style={
+                                    styles.searchInput
+                                }
+                            />
+
                         </div>
+
+
+                        {/* Role Filter */}
+
+                        <div style={styles.selectWrapper}>
+
+                            <BsFunnel
+                                size={16}
+                                color="#6B7280"
+                            />
+
+                            <select
+                                value={roleFilter}
+                                onChange={(e) =>
+                                    setRoleFilter(
+                                        e.target.value
+                                    )
+                                }
+                                style={styles.select}
+                            >
+
+                                <option value="ALL">
+                                    All Roles
+                                </option>
+
+                                <option value="PROCUREMENT_HEAD">
+                                    Procurement Head
+                                </option>
+
+                                <option value="PROCUREMENT_STAFF">
+                                    Procurement Staff
+                                </option>
+
+                                <option value="BAC_MEMBER">
+                                    BAC Member
+                                </option>
+
+                                <option value="DEPARTMENT_HEAD">
+                                    Department Head
+                                </option>
+
+                                <option value="SUPPLIER">
+                                    Supplier
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        {/* Status */}
+
+                        <select
+                            value={statusFilter}
+                            onChange={(e) =>
+                                setStatusFilter(
+                                    e.target.value
+                                )
+                            }
+                            style={
+                                styles.statusSelect
+                            }
+                        >
+
+                            <option value="ALL">
+                                All Status
+                            </option>
+
+                            <option value="ACTIVE">
+                                Active
+                            </option>
+
+                            <option value="INACTIVE">
+                                Inactive
+                            </option>
+
+                        </select>
+
+
+                        {/* Refresh */}
+
+                        <button
+                            onClick={loadUsers}
+                            style={
+                                styles.refreshButton
+                            }
+                            title="Refresh"
+                        >
+
+                            <ArrowClockwise
+                                size={14}
+                            />
+
+                        </button>
+
                     </div>
+
+
+                    {/* Loading */}
 
                     {loading ? (
 
@@ -464,202 +327,706 @@ const Users = () => {
                             Loading users...
                         </div>
 
+
                     ) : filteredUsers.length === 0 ? (
 
                         <div style={styles.emptyState}>
                             No users found.
                         </div>
 
+
                     ) : (
 
-                        <table className="table align-middle mb-0">
-                            <thead>
-                                <tr style={{ backgroundColor: "#8B0000" }}>
-                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Name</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Email</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Role</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Last Login</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-center px-4 text-white" style={{ backgroundColor: "#8B0000" }}>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {paginatedUsers.length > 0 ? (
-                                    paginatedUsers.map((u) => {
-                                        const isInactive = u.status === "Inactive";
-                                        const textStyle = isInactive ? { color: "#adb5bd" } : {};
+                        <div style={styles.tableWrapper}>
 
-                                        const fullName = `${u.first_name} ${u.last_name}`;
-                                        console.log(fullName);
-                                        return (
-                                            <tr
-                                                key={u.id}
-                                                style={isInactive ? { backgroundColor: "#f7f7f8" } : {}}
-                                            >
-                                                <td className="ps-3 fw-bold" style={textStyle}>{fullName || "-"}</td>
-                                                <td style={textStyle} className={isInactive ? "" : "text-muted"}>{u.email}</td>
-                                                <td>
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: roleStyles[u.role]?.bg,
-                                                            color: roleStyles[u.role]?.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                            opacity: isInactive ? 0.6 : 1,
-                                                        }}
-                                                    >
-                                                        {u.role}
-                                                    </span>
-                                                </td>
-                                                <td style={textStyle}>{u.department_name || "-"}</td>
-                                                <td>
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: statusStyles[u.is_active ? "Active" : "Inactive"]?.bg,
-                                                            color: statusStyles[u.is_active ? "Active" : "Inactive"]?.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {u.is_active ? "Active" : "Inactive"}
-                                                    </span>
-                                                </td>
-                                                <td style={textStyle} className={u.is_active[false] ? "" : "text-muted"}>{u.last_login || "-"}</td>
-                                                <td className="px-4">
-                                                    <div className="d-flex gap-2 justify-content-center">
-                                                        <button
-                                                            className="btn btn-sm"
-                                                            style={iconBtnStyle}
-                                                            title="View"
-                                                            onClick={() => setViewUser(u)}
-                                                        >
-                                                            <EyeIcon />
-                                                        </button>
-                                                        <button
-                                                            className="btn btn-sm"
-                                                            style={iconBtnStyle}
-                                                            title="Edit"
-                                                            onClick={() => setEditUser(u)}
-                                                        >
-                                                            <EditIcon />
-                                                        </button>
-                                                        {u.status === "Active" ? (
-                                                            <button
-                                                                className="btn btn-sm"
-                                                                style={iconBtnStyle}
-                                                                title="Deactivate"
-                                                                onClick={() => setDeactivateUser(u)}
-                                                            >
-                                                                <DeactivateIcon />
-                                                            </button>
-                                                        ) : (
-                                                            <button
-                                                                className="btn btn-sm"
-                                                                style={iconBtnStyle}
-                                                                title="Activate"
-                                                                onClick={() => handleActivate(u.id)}
-                                                            >
-                                                                <ActivateIcon />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                ) : (
+                            <table style={styles.table}>
+
+                                <thead>
+
                                     <tr>
-                                        <td colSpan="7" className="text-center py-4 text-muted">
-                                            No users match your current filters.
-                                        </td>
+
+                                        <th style={styles.th}>
+                                            User
+                                        </th>
+
+                                        <th style={styles.th}>
+                                            Email Address
+                                        </th>
+
+                                        <th style={styles.th}>
+                                            Department
+                                        </th>
+
+                                        <th style={styles.th}>
+                                            Role
+                                        </th>
+
+                                        <th style={styles.th}>
+                                            Status
+                                        </th>
+
+                                        <th style={styles.th}>
+                                            Created
+                                        </th>
+
+                                        <th
+                                            style={{
+                                                ...styles.th,
+                                                textAlign: "right",
+                                            }}
+                                        >
+                                            Actions
+                                        </th>
+
                                     </tr>
-                                )}
-                            </tbody>
-                        </table>
+
+                                </thead>
+
+
+                                <tbody>
+
+                                    {filteredUsers.map(
+                                        (user) => (
+
+                                            <tr
+                                                key={user.id}
+                                                style={
+                                                    styles.tr
+                                                }
+                                            >
+
+                                                {/* User */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <div
+                                                        style={
+                                                            styles.userCell
+                                                        }
+                                                    >
+
+                                                        <div>
+
+                                                            <div
+                                                                style={
+                                                                    styles.userName
+                                                                }
+                                                            >
+
+                                                                {
+                                                                    user.first_name
+                                                                }{" "}
+
+                                                                {
+                                                                    user.last_name
+                                                                }
+
+                                                            </div>
+
+
+                                                            <div
+                                                                style={
+                                                                    styles.username
+                                                                }
+                                                            >
+
+                                                                @
+                                                                {
+                                                                    user.username
+                                                                }
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </td>
+
+
+                                                {/* Email */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <span style={styles.email}>
+                                                        {
+                                                            user.email ||
+                                                            "-"
+                                                        }
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* Department */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <span
+                                                        style={
+                                                            styles.department
+                                                        }
+                                                    >
+                                                        {
+                                                            user.department_name ||
+                                                            "-"
+                                                        }
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* Role */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <span
+                                                        style={
+                                                            styles.roleBadge
+                                                        }
+                                                    >
+                                                        {
+                                                            formatRole(
+                                                                user.role
+                                                            )
+                                                        }
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* Status */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <span
+                                                        style={{
+                                                            ...styles.statusBadge,
+
+                                                            ...(user.is_active
+                                                                ? styles.active
+                                                                : styles.inactive),
+                                                        }}
+                                                    >
+
+                                                        <span
+                                                            style={
+                                                                styles.statusDot
+                                                            }
+                                                        />
+
+                                                        {
+                                                            user.is_active
+                                                                ? "Active"
+                                                                : "Inactive"
+                                                        }
+
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* Created */}
+
+                                                <td
+                                                    style={
+                                                        styles.td
+                                                    }
+                                                >
+
+                                                    <span
+                                                        style={styles.date}
+                                                    >
+                                                        {formatDate(user.created_at)}
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* Actions */}
+
+                                                <td
+                                                    style={{
+                                                        ...styles.td,
+                                                        textAlign:
+                                                            "right",
+                                                    }}
+                                                >
+
+                                                    <div style={styles.rowActions}>
+
+                                                        {/* View */}
+
+                                                        <button
+                                                            type="button"
+                                                            style={styles.actionButton}
+                                                            title="View User"
+                                                            onClick={() => handleViewUser(user)}
+                                                        >
+
+                                                            <Eye size={14} />
+
+                                                        </button>
+
+
+                                                        {/* Edit */}
+
+                                                        <button
+                                                            type="button"
+                                                            style={styles.actionButton}
+                                                            title="Edit User"
+                                                            onClick={() => handleEditUser(user)}
+                                                        >
+                                                            <Pencil size={13} />
+                                                        </button>
+
+
+                                                        {/* Activate / Deactivate */}
+
+                                                        <button
+                                                            type="button"
+                                                            style={{
+                                                                ...styles.actionButton,
+                                                                ...(user.is_active
+                                                                    ? styles.deactivateButton
+                                                                    : styles.activateButton),
+                                                            }}
+                                                            title={
+                                                                user.is_active
+                                                                    ? "Deactivate User"
+                                                                    : "Activate User"
+                                                            }
+                                                            onClick={() => handleUserStatus(user)}
+                                                        >
+                                                            {user.is_active ? (
+                                                                <BsPersonX size={13} />
+                                                            ) : (
+                                                                <BsPersonCheck size={13} />
+                                                            )}
+
+                                                        </button>
+
+                                                    </div>
+
+                                                </td>
+
+                                            </tr>
+
+                                        )
+                                    )}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
 
                     )}
 
-                    <div className="d-flex justify-content-between align-items-center px-3 py-3">
-                        <span className="small text-muted">
-                            Showing {filteredUsers.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filteredUsers.length)} of {filteredUsers.length} users
-                        </span>
-                        <nav>
-                            <ul className="pagination pagination-sm mb-0">
-                                <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                                    <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
-                                        ‹
-                                    </button>
-                                </li>
-                                {Array.from({ length: pageCount }, (_, index) => (
-                                    <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                        <button
-                                            className="page-link"
-                                            style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
-                                            onClick={() => setCurrentPage(index + 1)}
-                                        >
-                                            {index + 1}
-                                        </button>
-                                    </li>
-                                ))}
-                                <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                                    <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
-                                        ›
-                                    </button>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
                 </div>
+
             </div>
 
-            <ViewUserModal
-                show={!!viewUser}
-                user={viewUser}
-                onClose={() => setViewUser(null)}
-                onEdit={(u) => {
-                    setViewUser(null);
-                    setEditUser(u);
-                }}
-                onDeactivate={(u) => {
-                    setViewUser(null);
-                    setDeactivateUser(u);
-                }}
-            />
+            {showCreateModal && (
+                <CreateUserModal
+                    show={showCreateModal}
+                    onClose={() => setShowCreateModal(false)}
+                    onCreated={() => {
+                        loadUsers();
+                    }}
+                />
+            )}
 
-            <EditUserModal
-                show={!!editUser}
-                user={editUser}
-                onClose={() => setEditUser(null)}
-                onSave={handleSaveEdit}
-            />
+            {showViewModal && (
+                <ViewUserModal
+                    user={selectedUser}
+                    onClose={() => {
+                        setShowViewModal(false);
+                        setSelectedUser(null);
+                    }}
+                />
+            )}
 
-            <DeactivateAccountModal
-                show={!!deactivateUser}
-                user={deactivateUser}
-                onClose={() => setDeactivateUser(null)}
-                onConfirm={handleConfirmDeactivate}
-            />
+            {showEditModal && (
+                <EditUserModal
+                    user={selectedUser}
+                    onClose={() => {
+                        setShowEditModal(false);
+                        setSelectedUser(null);
+                    }}
+                    onUpdated={handleUserUpdated}
+                />
+            )}
 
-            <CreateUserModal
-                show={showCreateModal}
-                onClose={() => setShowCreateModal(false)}
-                onCreate={handleCreateUser}
-            />
-        </TenantAdminLayout >
+            {showStatusModal && (
+                <UserStatusModal
+                    user={selectedUser}
+                    onClose={() => {
+                        setShowStatusModal(false);
+                        setSelectedUser(null);
+                    }}
+                    onUpdated={(updatedUser) => {
+                        setUsers((prevUsers) =>
+                            prevUsers.map((user) =>
+                                user.id === updatedUser.id
+                                    ? {
+                                        ...user,
+                                        is_active:
+                                            updatedUser.is_active,
+                                    }
+                                    : user
+                            )
+                        );
+                        setShowStatusModal(false);
+                        setSelectedUser(null);
+                    }}
+                />
+            )}
+
+        </TenantAdminLayout>
+
     );
+
 };
 
 const styles = {
+
+    page: {
+        width: "100%",
+        maxWidth: "1500px",
+        margin: "0 auto",
+        fontFamily: "'Inter', 'Segoe UI', sans-serif",
+    },
+
+
+    header: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: "24px",
+    },
+
+
+    title: {
+        margin: 0,
+        fontSize: "32px",
+        fontWeight: 700,
+        color: "#111827",
+    },
+
+
+    subtitle: {
+        margin: "6px 0 0",
+        fontSize: "16px",
+        color: "#6B7280",
+    },
+
+
+    addButton: {
+        display: "flex",
+        alignItems: "center",
+        gap: "7px",
+        height: "42px",
+        padding: "0 17px",
+        border: "none",
+        borderRadius: "7px",
+        background: "#8B0000",
+        color: "#FFFFFF",
+        fontSize: "15px",
+        fontWeight: 600,
+        cursor: "pointer",
+    },
+
+
+    toolbar: {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "16px 18px",
+        borderBottom: "1px solid #e5e7eb",
+    },
+
+
+    searchBox: {
+        flex: 1,
+        maxWidth: "420px",
+        height: "44px",
+        display: "flex",
+        alignItems: "center",
+        gap: "9px",
+        padding: "0 13px",
+        background: "#FFFFFF",
+        border: "1px solid #E5E7EB",
+        borderRadius: "8px",
+    },
+
+
+    searchInput: {
+        width: "100%",
+        border: "none",
+        outline: "none",
+        fontSize: "14px",
+        color: "#111827",
+    },
+
+
+    selectWrapper: {
+        height: "44px",
+        display: "flex",
+        alignItems: "center",
+        gap: "7px",
+        padding: "0 11px",
+        background: "#FFFFFF",
+        border: "1px solid #E5E7EB",
+        borderRadius: "8px",
+    },
+
+
+    select: {
+        border: "none",
+        outline: "none",
+        background: "transparent",
+        fontSize: "14px",
+        color: "#374151",
+        cursor: "pointer",
+    },
+
+
+    statusSelect: {
+        height: "44px",
+        padding: "0 11px",
+        background: "#FFFFFF",
+        border: "1px solid #E5E7EB",
+        borderRadius: "8px",
+        outline: "none",
+        fontSize: "14px",
+        color: "#374151",
+        cursor: "pointer",
+    },
+
+
+    refreshButton: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "38px",
+        height: "38px",
+        border: "1px solid #e5e7eb",
+        borderRadius: "7px",
+        backgroundColor: "#ffffff",
+        color: "#4b5563",
+        cursor: "pointer",
+        fontSize: "16px",
+    },
+
+
+    tableCard: {
+        background: "#FFFFFF",
+        border: "1px solid #E5E7EB",
+        borderRadius: "10px",
+        overflow: "hidden",
+    },
+
+
+    tableWrapper: {
+        overflowX: "auto",
+    },
+
+
+    table: {
+        width: "100%",
+        borderCollapse: "collapse",
+    },
+
+
+    th: {
+        padding: "12px 18px",
+        textAlign: "left",
+        fontSize: "12px",
+        fontWeight: 700,
+        color: "#9CA3AF",
+        textTransform: "uppercase",
+        letterSpacing: ".04em",
+        background: "#F8FAFC",
+        borderBottom: "1px solid #E5E7EB",
+        whiteSpace: "nowrap",
+    },
+
+
+    tr: {
+        borderBottom: "1px solid #F0F1F3",
+    },
+
+
+    td: {
+        padding: "16px 18px",
+        fontSize: "14px",
+        color: "#374151",
+        verticalAlign: "middle",
+    },
+
+
+    userCell: {
+        display: "flex",
+        alignItems: "center",
+        gap: "11px",
+    },
+
+
+    avatar: {
+        width: "38px",
+        height: "38px",
+        borderRadius: "8px",
+        background: "#EEF2FF",
+        color: "#6366F1",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "13px",
+        fontWeight: 700,
+        flexShrink: 0,
+    },
+
+
+    userName: {
+        fontSize: "14px",
+        fontWeight: 600,
+        color: "#111827",
+    },
+
+
+    username: {
+        marginTop: "2px",
+        fontSize: "12px",
+        color: "#9CA3AF",
+    },
+
+
+    email: {
+        color: "#4B5563",
+        fontSize: "14px",
+    },
+
+
+    department: {
+        color: "#4B5563",
+        fontSize: "14px",
+    },
+
+
+    roleBadge: {
+        display: "inline-flex",
+        padding: "6px 9px",
+        borderRadius: "5px",
+        background: "#F3F4F6",
+        color: "#4B5563",
+        fontSize: "12px",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+    },
+
+
+    statusBadge: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "6px",
+        padding: "6px 9px",
+        borderRadius: "5px",
+        fontSize: "12px",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+    },
+
+
+    active: {
+        background: "#ECFDF5",
+        color: "#059669",
+    },
+
+
+    inactive: {
+        background: "#FEF2F2",
+        color: "#DC2626",
+    },
+
+
+    statusDot: {
+        width: "6px",
+        height: "6px",
+        borderRadius: "50%",
+        background: "currentColor",
+    },
+
+
+    date: {
+        color: "#6B7280",
+        fontSize: "12px",
+        whiteSpace: "nowrap",
+    },
+
+
+    rowActions: {
+        display: "flex",
+        justifyContent: "flex-end",
+        alignItems: "center",
+        gap: "7px",
+    },
+
+
+    actionButton: {
+        width: "32px",
+        height: "32px",
+        borderRadius: "6px",
+        border: "1px solid #CFCFCF",
+        background: "#FFFFFF",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        color: "#6B7280",
+        transition: "all 0.2s ease",
+        fontSize: "15px",
+    },
+
+
+    deactivateButton: {
+        color: "#DC2626",
+    },
+
+
+    activateButton: {
+        color: "#059669",
+    },
+
+
     emptyState: {
         padding: "60px 20px",
         textAlign: "center",
         color: "#9CA3AF",
-        fontSize: "12px",
+        fontSize: "14px",
     },
-}
 
-export default Users;
+};
 
+
+export default UserList;

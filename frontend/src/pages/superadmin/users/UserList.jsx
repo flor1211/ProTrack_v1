@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     BsFunnel,
     BsBuilding,
@@ -391,7 +391,7 @@ const UserList = () => {
                                                     />
 
                                                     <span>
-                                                        {user.tenant_name || "—"}
+                                                        {user.tenant_name || "-"}
                                                     </span>
 
                                                 </div>
@@ -405,7 +405,7 @@ const UserList = () => {
                                                 <div style={styles.tenantCell}>
 
                                                     <span>
-                                                        {user.email || "—"}
+                                                        {user.email || "-"}
                                                     </span>
 
                                                 </div>

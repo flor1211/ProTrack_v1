@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from .models import Tenant
 from users.models import User
+from departments.models import Department
 
 class BrandingSerializer(serializers.ModelSerializer):
 
@@ -18,6 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     department_name = serializers.SerializerMethodField()
     department_id = serializers.UUIDField(source="department.id", read_only=True, allow_null= True)
+    tenant_id = serializers.UUIDField(source="tenant.id", read_only=True, allow_null= True)
 
     class Meta:
         model = User
@@ -35,6 +37,7 @@ class UserSerializer(serializers.ModelSerializer):
             "created_at",
             "department_id",
             "department_name",
+            "tenant_id",
         ]
 
     def get_department_name(self, obj):
@@ -43,4 +46,13 @@ class UserSerializer(serializers.ModelSerializer):
             if obj.department else None
         )
     
+class DepartmentSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Department
+        fields = [
+            "id",
+            "name",
+            "description",
+        ]
 

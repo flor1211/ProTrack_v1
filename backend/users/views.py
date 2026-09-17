@@ -341,9 +341,6 @@ def super_login(request):
 
     })
 
-
-
-
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def forgot_password(request):
@@ -733,13 +730,8 @@ def activate_account(request):
 @permission_classes([IsTenantAdmin])
 def invite_user(request):
 
-    serializer = InviteUserSerializer(
-        data = request.data
-    )
-
-    serializer.is_valid(
-        raise_exception = True
-    )
+    serializer = InviteUserSerializer(data = request.data)
+    serializer.is_valid(raise_exception = True)
 
     data = serializer.validated_data
 

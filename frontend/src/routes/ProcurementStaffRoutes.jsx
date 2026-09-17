@@ -16,9 +16,10 @@ import PRReview from "../pages/procurement-staff/procurement/PRReview";
 import Suppliers from "../pages/procurement-staff/supplier/Suppliers";
 import SupplierDetails from "../pages/procurement-staff/supplier/SupplierDetails";
 
+import MarketBasketAnalytics from "../pages/analytics/MarketBasketAnalytics";
+
 import AuditLogs from "../pages/audit/AuditLogsList";
 import Notifications from "../pages/notification/Notifications";
-
 import Profile from "../pages/procurement-staff/Profile";
 
 export default function ProcurementStaff() {
@@ -115,6 +116,15 @@ export default function ProcurementStaff() {
             />
 
             <Route
+                path="analytics"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <MarketBasketAnalytics />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
                 path="notifications"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
@@ -128,6 +138,15 @@ export default function ProcurementStaff() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
                         <Profile />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="logs"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <AuditLogs />
                     </RoleGuard>
                 }
             />

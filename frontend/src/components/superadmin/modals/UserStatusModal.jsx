@@ -3,6 +3,7 @@ import {
     X,
     CheckCircle,
     XCircle,
+    Person,
 } from "react-bootstrap-icons";
 
 import { updateUserStatus } from "../../../services/superadminService";
@@ -98,13 +99,16 @@ const UserStatusModal = ({
         `${user.first_name || ""} ${user.last_name || ""}`.trim();
 
 
+    const initials =
+        `${user.first_name?.[0] || ""}${user.last_name?.[0] || ""}`
+            .toUpperCase();
+
+
     return (
 
         <div style={styles.overlay}>
 
             <div style={styles.modal}>
-
-                {/* Header */}
 
                 <div style={styles.header}>
 
@@ -129,15 +133,14 @@ const UserStatusModal = ({
                         style={styles.closeButton}
                         disabled={saving}
                     >
-                        <X size={15} />
+                        <X size={17} />
                     </button>
 
                 </div>
 
-
-                {/* Content */}
-
                 <div style={styles.content}>
+
+                    {/* Status Icon */}
 
                     <div
                         style={{
@@ -149,13 +152,15 @@ const UserStatusModal = ({
                     >
 
                         {isActive ? (
-                            <XCircle size={25} />
+                            <XCircle size={28} />
                         ) : (
-                            <CheckCircle size={25} />
+                            <CheckCircle size={28} />
                         )}
 
                     </div>
 
+
+                    {/* Heading */}
 
                     <div style={styles.heading}>
 
@@ -166,27 +171,51 @@ const UserStatusModal = ({
                     </div>
 
 
+                    {/* User */}
+
+                    <div style={styles.userCard}>
+
+                        <div
+                            style={{
+                                ...styles.avatar,
+                                ...(isActive
+                                    ? styles.deactivateAvatar
+                                    : styles.activateAvatar),
+                            }}
+                        >
+                            {initials || (
+                                <Person size={17} />
+                            )}
+                        </div>
+
+                        <div style={styles.userInfo}>
+
+                            <div style={styles.userName}>
+                                {fullName ||
+                                    user.username ||
+                                    "User"}
+                            </div>
+
+                            <div style={styles.username}>
+                                @{user.username || "—"}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    {/* Description */}
+
                     <div style={styles.description}>
 
                         {isActive ? (
                             <>
-                                Are you sure you want to
-                                deactivate{" "}
-                                <strong>
-                                    {fullName || user.username}
-                                </strong>
-                                ? They will no longer be
-                                able to access ProTrack.
+                                Are you sure you want to deactivate <strong> {fullName || user.username}</strong>? They will no longer be able to access ProTrack.
                             </>
                         ) : (
                             <>
-                                Are you sure you want to
-                                activate{" "}
-                                <strong>
-                                    {fullName || user.username}
-                                </strong>
-                                ? They will regain access
-                                to ProTrack.
+                                Are you sure you want to activate <strong> {fullName || user.username}</strong>? They will regain access to ProTrack.
                             </>
                         )}
 
@@ -205,8 +234,6 @@ const UserStatusModal = ({
 
                 </div>
 
-
-                {/* Footer */}
 
                 <div style={styles.footer}>
 
@@ -255,8 +282,8 @@ const styles = {
     overlay: {
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 23, 42, 0.35)",
-        backdropFilter: "blur(3px)",
+        background: "rgba(15, 23, 42, 0.40)",
+        backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -266,12 +293,11 @@ const styles = {
 
     modal: {
         width: "100%",
-        maxWidth: "430px",
+        maxWidth: "450px",
         background: "#FFFFFF",
         border: "1px solid #E5E7EB",
-        borderRadius: "12px",
-        boxShadow:
-            "0 20px 50px rgba(15, 23, 42, 0.15)",
+        borderRadius: "13px",
+        boxShadow: "0 24px 60px rgba(15, 23, 42, 0.18)",
         overflow: "hidden",
     },
 
@@ -279,27 +305,29 @@ const styles = {
         display: "flex",
         alignItems: "flex-start",
         justifyContent: "space-between",
-        padding: "18px 20px",
+        padding: "20px 22px 18px",
         borderBottom: "1px solid #E5E7EB",
     },
 
     title: {
-        fontSize: "15px",
-        fontWeight: 800,
+        fontSize: "18px",
+        fontWeight: 700,
         color: "#111827",
     },
 
+
     subtitle: {
         marginTop: "4px",
-        fontSize: "11px",
-        color: "#9CA3AF",
+        fontSize: "13px",
+        color: "#6B7280",
     },
 
+
     closeButton: {
-        width: "28px",
-        height: "28px",
+        width: "32px",
+        height: "32px",
         border: "1px solid #E5E7EB",
-        borderRadius: "6px",
+        borderRadius: "7px",
         background: "#FFFFFF",
         color: "#6B7280",
         display: "flex",
@@ -309,89 +337,156 @@ const styles = {
     },
 
     content: {
-        padding: "28px 25px",
+        padding: "28px 26px 25px",
         textAlign: "center",
     },
 
+
     iconWrapper: {
-        width: "52px",
-        height: "52px",
-        margin: "0 auto 15px",
+        width: "60px",
+        height: "60px",
+        margin: "0 auto 17px",
         borderRadius: "50%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
     },
 
+
     deactivateIcon: {
         background: "#FEF2F2",
         color: "#DC2626",
     },
+
 
     activateIcon: {
         background: "#ECFDF5",
         color: "#059669",
     },
 
+
     heading: {
-        fontSize: "14px",
-        fontWeight: 800,
+        fontSize: "18px",
+        fontWeight: 700,
         color: "#111827",
     },
 
+    userCard: {
+        display: "flex",
+        alignItems: "center",
+        textAlign: "left",
+        gap: "11px",
+        marginTop: "18px",
+        padding: "12px 14px",
+        background: "#F8FAFC",
+        border: "1px solid #E5E7EB",
+        borderRadius: "9px",
+    },
+
+
+    avatar: {
+        width: "40px",
+        height: "40px",
+        borderRadius: "8px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "13px",
+        fontWeight: 700,
+        flexShrink: 0,
+    },
+
+
+    deactivateAvatar: {
+        background: "#FEE2E2",
+        color: "#DC2626",
+    },
+
+
+    activateAvatar: {
+        background: "#D1FAE5",
+        color: "#059669",
+    },
+
+
+    userInfo: {
+        minWidth: 0,
+    },
+
+
+    userName: {
+        fontSize: "14px",
+        fontWeight: 700,
+        color: "#111827",
+    },
+
+
+    username: {
+        marginTop: "2px",
+        fontSize: "12px",
+        color: "#6B7280",
+    },
+
+
     description: {
-        marginTop: "8px",
-        fontSize: "11px",
+        marginTop: "15px",
+        fontSize: "14px",
         lineHeight: 1.6,
         color: "#6B7280",
     },
 
+
     error: {
-        marginTop: "15px",
-        padding: "9px 11px",
-        borderRadius: "6px",
+        marginTop: "16px",
+        padding: "11px 13px",
+        borderRadius: "7px",
         background: "#FEF2F2",
         border: "1px solid #FECACA",
         color: "#DC2626",
-        fontSize: "10px",
+        fontSize: "13px",
         textAlign: "left",
     },
 
     footer: {
         display: "flex",
         justifyContent: "flex-end",
-        gap: "8px",
-        padding: "15px 20px",
+        alignItems: "center",
+        gap: "9px",
+        padding: "16px 22px",
         borderTop: "1px solid #E5E7EB",
         background: "#FAFAFA",
     },
 
+
     cancelButton: {
-        height: "34px",
-        padding: "0 15px",
+        height: "40px",
+        padding: "0 17px",
         border: "1px solid #D1D5DB",
-        borderRadius: "6px",
+        borderRadius: "7px",
         background: "#FFFFFF",
         color: "#374151",
-        fontSize: "10px",
+        fontSize: "13px",
         fontWeight: 600,
         cursor: "pointer",
     },
 
+
     actionButton: {
-        height: "34px",
-        padding: "0 17px",
+        height: "40px",
+        padding: "0 19px",
         border: "none",
-        borderRadius: "6px",
+        borderRadius: "7px",
         color: "#FFFFFF",
-        fontSize: "10px",
+        fontSize: "13px",
         fontWeight: 700,
         cursor: "pointer",
     },
 
+
     activateButton: {
         background: "#059669",
     },
+
 
     deactivateButton: {
         background: "#DC2626",
