@@ -5,6 +5,8 @@ import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
 import PasswordResetSuccess from "../pages/auth/PWResetSuccess";
 
+import ActivateAccount from "../pages/auth/ActivateAccount";
+
 import ProcurementHead from "./ProcurementHeadRoutes";
 import ProcurementStaff from "./ProcurementStaffRoutes";
 import DepartmentRoutes from "./DepartmentRoutes";
@@ -35,6 +37,11 @@ const InstitutionalRoutes = () => {
             <Route
                 path="password-reset-success"
                 element={<PasswordResetSuccess />}
+            />
+
+            <Route
+                path="activate/:token"
+                element={<ActivateAccount />}
             />
 
             <Route

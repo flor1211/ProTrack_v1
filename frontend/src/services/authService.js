@@ -106,13 +106,10 @@ export const getInvitation = async (token) => {
 }
 
 
-export const activateAccount = async (token, password) => {
+export const activateAccount = async (token, password, confirm_password) => {
 
     const response = await api.post(
-        "/auth/activate/", {
-        token,
-        password
-    }
+        "/auth/activate/", { token, password, confirm_password }
     )
 
     return response.data;
