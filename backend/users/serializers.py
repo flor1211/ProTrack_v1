@@ -10,8 +10,24 @@ class ActivateAccountSerializer(serializers.Serializer):
     token = serializers.UUIDField()
 
     password = serializers.CharField(
-        min_length = 8
+        min_length = 8,
+        write_only = True
     )
+
+    confirm_password = serializers.CharField(
+        min_length = 8,
+        write_only = True
+    )
+    
+    def validate(self, attrs):
+
+        if attrs['password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({
+                'confirm_password': 'Passwords do not match.'
+            })
+
+        return attrs
+
 
 class InviteUserSerializer(serializers.Serializer):
 
@@ -44,9 +60,7 @@ class UpdateProfileSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
 
-
 class ForgotPasswordSerializer(serializers.Serializer):
-
     email = serializers.EmailField()
 
 class ResetPasswordSerializer(serializers.Serializer):

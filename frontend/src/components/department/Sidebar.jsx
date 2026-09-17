@@ -33,7 +33,6 @@ const Sidebar = ({ isOpen = true }) => {
             title: "PROCUREMENT",
             items: [
                 { name: "Purchase Requests", path: "/department/pr", icon: <FileText size={18} /> },
-                { name: "Deliveries", path: "/department/deliveries", icon: <BiPackage size={18} /> },
             ],
         },
         {

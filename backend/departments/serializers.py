@@ -17,6 +17,17 @@ class DepartmentSerializer(serializers.ModelSerializer):
             'tenant'
         ]
 
+class DepartmentHeadSerializer(serializers.Serializer):
+
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    email = serializers.EmailField()
+    username = serializers.CharField()
+
+class CreateDepartmentSerializer(serializers.Serializer):
+
+    department = DepartmentSerializer()
+    department_head = DepartmentHeadSerializer()
 
 class DepartmentDetailsSerializer(serializers.ModelSerializer):
 

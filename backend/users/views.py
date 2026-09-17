@@ -694,26 +694,19 @@ def update_profile(request):
 @api_view(['POST'])
 def activate_account(request):
 
-    serializer = ActivateAccountSerializer(
-        data = request.data
-    )
-
-    serializer.is_valid(
-        raise_exception = True
-    )
+    serializer = ActivateAccountSerializer(data = request.data)
+    serializer.is_valid(raise_exception = True)
 
     token = serializer.validated_data['token']
     password = serializer.validated_data['password']
 
     try:
-
         user = User.objects.get(
             invitation_token = token,
             is_invited = True
         )
     
     except User.DoesNotExist:
-
         return Response(
             {
                 'success': False,
