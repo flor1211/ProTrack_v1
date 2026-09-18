@@ -7,6 +7,7 @@ from .models import (
     ProcurementCategory,
     BudgetObject,
     ProcurementRule,
+    ProcurementKnowledgeBase
 )
 
 class BudgetClassificationSerializer(serializers.ModelSerializer):
@@ -137,6 +138,59 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
 
 
 
+from rest_framework import serializers
+
+from .models import ProcurementKnowledgeBase
+
+
+class ProcurementKnowledgeBaseSerializer(serializers.ModelSerializer):
+
+    knowledge_type_display = serializers.CharField(
+        source="get_knowledge_type_display",
+        read_only=True
+    )
+
+    class Meta:
+        model = ProcurementKnowledgeBase
+        fields = [
+            "id",
+            "title",
+            "knowledge_type",
+            "knowledge_type_display",
+            "content",
+            "source_reference",
+            "active",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_title(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Knowledge title cannot be empty."
+            )
+
+        return value
+
+    def validate_content(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Knowledge content cannot be empty."
+            )
+
+        return value
+
+
+# AI Chatbot
 class AIChatSerializer(serializers.Serializer):
 
     message = serializers.CharField(
@@ -150,7 +204,6 @@ class AIChatSerializer(serializers.Serializer):
         allow_null=True
     )   
 
-
 class AIMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = AIMessage
@@ -160,7 +213,6 @@ class AIMessageSerializer(serializers.ModelSerializer):
             "message",
             "created_at",
         ]
-
 
 class AIConversationSerializer(serializers.ModelSerializer):
 

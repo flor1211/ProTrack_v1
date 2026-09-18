@@ -5,28 +5,24 @@ from django.utils import timezone
 
 
 # AI Model
-
 def build_ngpa_context():
 
-    records = (
-        ProcurementKnowledgeBase.objects.filter(active = True)
-    )
+    records = ProcurementKnowledgeBase.objects.filter(active = True)
 
     context = ""
 
     for record in records:
         context += f"""
-
         Title: {record.title}
+        Type: {record.get_knowledge_type_display()}
         Content: {record.content}
         Reference: {record.source_reference}
-
         ----------------
         """
 
     return context
 
-
+# AI Conversation Model
 def build_rfq_context(rfq):
     """
     Build a human-readable RFQ context for the AI assistant.

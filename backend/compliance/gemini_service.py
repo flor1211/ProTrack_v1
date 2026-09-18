@@ -10,7 +10,6 @@ from .context_service import (
 
 from .models import (
     ProcurementCategory,
-    ItemCategory,
     StandardizedItem,
 )
 
@@ -18,33 +17,38 @@ genai.configure(
     api_key=settings.GEMINI_API_KEY
 )
 
-def get_available_categories():
+ai_model = 'gemini-3.5-flash-lite'
+
+def get_available_categories(tenant):
 
     categories = []
-
     procurement_categories = (
-        ProcurementCategory.objects.prefetch_related('item_categories')
+        ProcurementCategory.objects
+        .filter(
+            tenant=tenant,
+            active=True
+        )
+        .prefetch_related(
+            'item_categories'
+        )
     )
 
     for procurement in procurement_categories:
-
         categories.append({
-
             'procurement_category': procurement.name,
             'item_categories': [
                 item.name
                 for item in procurement.item_categories.all()
             ]
-
         })
 
     return categories
 
-def categorize_item_with_ai(item_name):
+def categorize_item_with_ai(item_name, tenant):
 
     ngpa_context = (build_ngpa_context())
 
-    available_categories = (get_available_categories())
+    available_categories = (get_available_categories(tenant))
 
     standardized_items = list(
         StandardizedItem.objects.filter(
@@ -60,7 +64,7 @@ def categorize_item_with_ai(item_name):
         for name in standardized_items
     )
 
-    model = genai.GenerativeModel('gemini-3.5-flash-lite')
+    model = genai.GenerativeModel(ai_model)
 
     prompt = f"""
                 You are a procurement compliance expert.
@@ -72,12 +76,26 @@ def categorize_item_with_ai(item_name):
                 )}
                 Procurement Item: {item_name}
 
-                Instructions:
+                KNOWLEDGE BASE RULES:
+                - Use the Reference Knowledge Base as the primary reference
+                for procurement rules and guidance.
+                - Apply only knowledge that is relevant to the procurement item.
+                - Do not invent procurement rules, requirements, or classifications.
+                - If the Knowledge Base does not contain relevant information,
+                base the classification only on the provided item information
+                and Available Categories.
 
-                1. Select ONLY from the availabe categories.
-                2. Follow NGPA rules.
-                3. Provide confidence score.
-                4. Explain reasoning.
+                CATEGORIZATION RULES:
+
+                1. Select ONLY a procurement category and item category
+                that exist in the Available Categories.
+                2. Do NOT create, invent, rename, or modify category names.
+                3. The selected item category MUST belong to the selected
+                procurement category.
+                4. Follow the applicable NGPA rules and guidance provided
+                in the Reference Knowledge Base.
+                5. Provide a confidence score from 0 to 100.
+                6. Explain the reasoning for the classification.
 
                 STANDARDIZED ITEM RULES:
 
@@ -111,6 +129,12 @@ def categorize_item_with_ai(item_name):
 
                 Return JSON ONLY:
 
+                Do not include:
+                - Markdown
+                - Code fences
+                - Explanations outside the JSON
+                - Additional fields
+
                 {{
                     "procurement_category":"",
                     "item_category":"",
@@ -138,10 +162,10 @@ def categorize_item_with_ai(item_name):
         
     return json.loads(text)
 
-def categorize_items_with_ai(items):
+def categorize_items_with_ai(items, tenant):
 
     ngpa_context = (build_ngpa_context())
-    available_categories = (get_available_categories())
+    available_categories = (get_available_categories(tenant))
 
     standardized_items = list(
         StandardizedItem.objects.filter(
@@ -157,7 +181,7 @@ def categorize_items_with_ai(items):
         for name in standardized_items
     )
 
-    model = genai.GenerativeModel('gemini-3.5-flash-lite')
+    model = genai.GenerativeModel(ai_model)
 
     items_text = "\n\n".join(
         [
@@ -177,13 +201,29 @@ def categorize_items_with_ai(items):
         Available Categories:  {json.dumps(available_categories, indent=2)}
         Procurement Items: {items_text}
 
-        Instructions:
-        1. Analyze EVERY procurement item.
-        2. Select ONLY from the available categories.
-        3. Follow NGPA procurement rules.
-        4. Provide a confidence score.
-        5. Explain your reasoning.
-        6. Identify the standardized item for EVERY procurement item.
+        KNOWLEDGE BASE RULES:
+        - Use the Reference Knowledge Base as the primary reference
+        for procurement rules and guidance.
+        - Apply only knowledge that is relevant to each procurement item.
+        - Do not invent procurement rules, requirements, or classifications.
+        - If the Knowledge Base does not contain relevant information,
+        base the classification only on the provided item information
+        and Available Categories.
+
+        CATEGORIZATION RULES:
+
+        1. Analyze EVERY procurement item provided.
+        2. Select ONLY a procurement category and item category
+        that exist in the Available Categories.
+        3. Do NOT create, invent, rename, or modify category names.
+        4. The selected item category MUST belong to the selected
+        procurement category.
+        5. Follow the applicable NGPA rules and guidance provided
+        in the Reference Knowledge Base.
+        6. Provide a confidence score from 0 to 100 for EVERY item.
+        7. Explain the reasoning for EVERY item.
+        8. Do NOT skip, merge, or duplicate procurement items.
+        9. Return exactly ONE result for EACH procurement item.
 
         STANDARDIZED ITEM RULES:
 
@@ -217,6 +257,12 @@ def categorize_items_with_ai(items):
 
         Return JSON ONLY.
 
+        Do not include:
+        - Markdown
+        - Code fences
+        - Explanations outside the JSON
+        - Additional fields
+
         Return this format:
         [
             {{
@@ -228,6 +274,13 @@ def categorize_items_with_ai(items):
                 "reasoning":""
             }}
         ]
+
+        IMPORTANT:
+
+        - The "id" MUST exactly match the ID provided for each procurement item.
+        - Do not change or invent item IDs.
+        - The number of results MUST equal the number of procurement items provided.
+        - Every procurement item MUST have its own result.
 
         Confidence must be an integer from 0 to 100.
         """

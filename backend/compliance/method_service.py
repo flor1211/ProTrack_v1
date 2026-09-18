@@ -1,4 +1,39 @@
 from .models import ProcurementRule
+from .models import ItemCategorization
+
+def recommend_purchase_request_method(purchase_request):
+
+    categorization = None
+
+    for pr_item in purchase_request.items.select_related("ppmp_item"):
+
+        categorization = (
+            ItemCategorization.objects.filter(
+                ppmp_item = pr_item.ppmp_item
+            )
+            .order_by("-analyzed_at")
+            .first()
+        )
+
+        if categorization:
+            break
+
+    if not categorization:
+        return {
+            "success": False,
+            "reason": "No item categorization found."
+        }
+        
+    recommendation = evaluate_procurement_method(
+        categorization.suggested_procurement_category,
+        purchase_request.total_amount
+    )
+
+    recommendation["procurement_category"] = (
+        categorization.suggested_procurement_category.name
+    )
+
+    return recommendation
 
 def evaluate_procurement_method(category, amount):
 
@@ -41,40 +76,3 @@ def evaluate_procurement_method(category, amount):
         },
         'reason': rule.rule_description
     }
-
-from .models import ItemCategorization
-
-def recommend_purchase_request_method(purchase_request):
-
-    categorization = None
-
-    for pr_item in purchase_request.items.select_related("ppmp_item"):
-
-        categorization = (
-            ItemCategorization.objects.filter(
-                ppmp_item = pr_item.ppmp_item
-            )
-            .order_by("-analyzed_at")
-            .first()
-        )
-
-        if categorization:
-            break
-
-    if not categorization:
-        return {
-            "success": False,
-            "reason": "No item categorization found."
-        }
-        
-    recommendation = evaluate_procurement_method(
-        categorization.suggested_procurement_category,
-        purchase_request.total_amount
-    )
-
-    recommendation["procurement_category"] = (
-        categorization.suggested_procurement_category.name
-    )
-
-    return recommendation
-
