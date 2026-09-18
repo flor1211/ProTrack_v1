@@ -10,9 +10,14 @@ class BrandingSerializer(serializers.ModelSerializer):
         model = Tenant
         fields = [
             'organization_name',
+            'subdomain',
+            'address',
             'logo_url',
             'primary_color',
             'secondary_color'
+        ]
+        read_only_fields = [
+            'subdomain',
         ]
 
 class UserSerializer(serializers.ModelSerializer):
@@ -45,6 +50,41 @@ class UserSerializer(serializers.ModelSerializer):
             obj.department.name
             if obj.department else None
         )
+
+class UpdateProfileSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "email",
+            "username",
+        ]
+
+    def validate_username(self, value):
+        user = self.instance
+
+        if User.objects.exclude(pk=user.pk).filter(
+            username=value
+        ).exists():
+            raise serializers.ValidationError(
+                "This username is already taken."
+            )
+
+        return value
+
+    def validate_email(self, value):
+        user = self.instance
+
+        if User.objects.exclude(pk=user.pk).filter(
+            email=value
+        ).exists():
+            raise serializers.ValidationError(
+                "This email is already registered."
+            )
+
+        return value
     
 class DepartmentSerializer(serializers.ModelSerializer):
 

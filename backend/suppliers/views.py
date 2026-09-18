@@ -74,23 +74,102 @@ def create_requirement(request):
 def list_requirements(request):
 
     requirements = (
-        SupplierDocumentRequirement.objects.filter(
-            tenant = request.user.tenant,
-            is_active = True
+        SupplierDocumentRequirement.objects
+        .filter(
+            tenant=request.user.tenant,
+            is_active=True
         )
+        .order_by('name')
     )
 
-    serializer = (
-        SupplierDocumentRequirementSerializer(
-            requirements,
-            many = True
-        )
+    serializer = SupplierDocumentRequirementSerializer(
+        requirements,
+        many=True
     )
 
     return Response({
         'success': True,
         'count': requirements.count(),
         'data': serializer.data
+    })
+
+@api_view(['GET'])
+def manage_list_requirements(request):
+
+    requirements = (
+        SupplierDocumentRequirement.objects
+        .filter(
+            tenant=request.user.tenant,
+        )
+        .order_by('name')
+    )
+
+    serializer = SupplierDocumentRequirementSerializer(
+        requirements,
+        many=True
+    )
+
+    return Response({
+        'success': True,
+        'count': requirements.count(),
+        'data': serializer.data
+    })
+
+
+@api_view(['PATCH'])
+@permission_classes([IsTenantAdmin])
+def update_requirement(request, requirement_id):
+
+    try:
+        requirement = SupplierDocumentRequirement.objects.get(
+            id=requirement_id,
+            tenant=request.user.tenant
+        )
+    except SupplierDocumentRequirement.DoesNotExist:
+        return Response(
+            {
+                'success': False,
+                'message': 'Document requirement not found.'
+            }, status=404
+        )
+
+    serializer = SupplierDocumentRequirementSerializer(
+        requirement,
+        data=request.data,
+        partial=True
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        'success': True,
+        'data': serializer.data
+    })
+
+@api_view(['PATCH'])
+@permission_classes([IsTenantAdmin])
+def deactivate_requirement(request, requirement_id):
+
+    try:
+        requirement = SupplierDocumentRequirement.objects.get(
+            id=requirement_id,
+            tenant=request.user.tenant
+        )
+    except SupplierDocumentRequirement.DoesNotExist:
+        return Response(
+            {
+                'success': False,
+                'message': 'Document requirement not found.'
+            }, status=404
+        )
+
+    requirement.is_active = False
+    requirement.save(update_fields=['is_active'])
+
+    return Response({
+        'success': True,
+        'message': 'Document requirement disabled successfully.'
     })
 
 @api_view(['GET'])

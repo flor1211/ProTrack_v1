@@ -1,818 +1,1312 @@
-
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
 import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
-import EditInstitutionModal from "../../components/tenantadmin/EditInstitutionModal";
-import AddDocumentModal from "../../components/tenantadmin/AddDocumentModal";
-import EditDocumentModal from "../../components/tenantadmin/EditDocumentModal";
-import AddCategoryModal from "../../components/tenantadmin/AddCategoryModal";
-import EditCategoryModal from "../../components/tenantadmin/EditCategoryModal";
+
+import EditInstitutionModal from "../../components/tenantadmin/settings/EditInstitutionModal";
+import EditTenantAdminProfileModal from "../../components/tenantadmin/settings/EditProfileModal";
+import DocumentRequirementModal from "../../components/tenantadmin/settings/DocumentRequirementModal";
+
 import {
     Building2,
-    Tag,
-    FileText,
-    SlidersHorizontal,
     Pencil,
-    Plus,
-    Trash2,
-    RotateCcw,
-    Clock,
-    Bell,
+    Camera,
+    MapPin,
+    Globe2,
+    UserRound,
     Mail,
     ShieldCheck,
-    Save,
-    Camera,
+    AtSign,
+    FileText,
+    Plus,
 } from "lucide-react";
 
-const maroon = "#7A1620";
-const borderColor = "#E8E1DF";
-const textMuted = "#8A8482";
-const textDark = "#2A2523";
+import {
+    getInstitutionProfile,
+    updateInstitutionProfile,
+    updateMyProfile,
+    getDocumentRequirements,
+    createDocumentRequirement,
+    updateDocumentRequirement,
 
-const cardStyle = {
-    background: "#fff",
-    border: `1px solid ${borderColor}`,
-    borderRadius: 10,
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-};
+} from "../../services/tenantSerivce";
 
-const sectionTitleStyle = {
-    fontWeight: 700,
-    margin: 0,
-    color: maroon,
-    fontSize: 16,
-};
+import { getCurrentUser } from "../../services/authService";
 
-const thStyle = {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: 600,
-    textAlign: "left",
-    padding: "10px 24px",
-    textTransform: "uppercase",
-};
+import { uploadTenantLogo } from '../../services/uploadService';
 
-const tdStyle = {
-    padding: "12px 24px",
-    fontSize: 13.5,
-    color: textDark,
-};
+const CRIMSON = "#7A1620";
+const CRIMSON_DARK = "#5E1018";
+const CRIMSON_LIGHT = "#FBE8EC";
 
-// --- Mock data (replace with API data once settings endpoints are wired up) ---
-const DOCUMENT_TYPES = [
-    { id: 1, name: "Business Permit", required: "Mandatory", status: "Active" },
-    { id: 2, name: "BIR Cert. of Registration", required: "Mandatory", status: "Active" },
-    { id: 3, name: "PhilGEPS Certificate", required: "Mandatory", status: "Active" },
-    { id: 4, name: "Omnibus Sworn Statement", required: "Optional", status: "Active" },
-];
+const BORDER = "#E8E1DF";
+const MUTED = "#77706D";
+const INK = "#292322";
+const WHITE = "#FFFFFF";
 
-const PROCUREMENT_CATEGORIES = [
-    { id: 1, category: "Office Supplies", code: "200", status: "Active" },
-    { id: 2, category: "IT Equipment", code: "221", status: "Active" },
-    { id: 3, category: "Janitorial Supplies", code: "215", status: "Active" },
-    { id: 4, category: "Furniture & Fixtures", code: "222", status: "Inactive" },
-];
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-// --- Shared pieces ---
 
-function CardShell({ icon, title, action, children, noPadding }) {
-    return (
-        <div style={{ ...cardStyle, overflow: "hidden", marginBottom: 16 }}>
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "20px 24px 16px",
-                }}
-            >
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    {icon}
-                    <h6 style={sectionTitleStyle}>{title}</h6>
-                </div>
-                {action}
-            </div>
-            <div style={{ padding: noPadding ? 0 : "0 24px 24px" }}>{children}</div>
-        </div>
-    );
-}
+const Settings = () => {
 
-function MaroonButton({ icon, label, onClick, small }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                height: small ? 34 : 42,
-                padding: small ? "0 14px" : "0 24px",
-                borderRadius: 8,
-                border: "none",
-                background: maroon,
-                color: "#fff",
-                fontWeight: 600,
-                fontSize: small ? 13 : 14,
-                cursor: "pointer",
-            }}
-        >
-            {icon}
-            {label}
-        </button>
-    );
-}
+    const [institution, setInstitution] = useState(null);
+    const [institutionLoading, setInstitutionLoading] = useState(true);
+    const [institutionError, setInstitutionError] = useState("");
 
-function IconButton({ icon, onClick, title }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            title={title}
-            style={{
-                width: 30,
-                height: 30,
-                borderRadius: 7,
-                border: `1px solid ${maroon}`,
-                background: "#fff",
-                color: maroon,
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-            }}
-        >
-            {icon}
-        </button>
-    );
-}
+    const [adminProfile, setAdminProfile] = useState(null);
+    const [adminLoading, setAdminLoading] = useState(true);
+    const [adminError, setAdminError] = useState("");
 
-function StatusBadge({ status }) {
-    const styles = {
-        Active: { bg: "#E7F6EE", color: "#1E8E5A" },
-        Inactive: { bg: "#FBE8EC", color: "#B02A5B" },
+    const [showEditInstitution, setShowEditInstitution] = useState(false);
+    const [showEditAdmin, setShowEditAdmin] = useState(false);
+
+    const [documentRequirements, setDocumentRequirements] = useState([]);
+    const [documentsLoading, setDocumentsLoading] = useState(true);
+    const [documentsError, setDocumentsError] = useState("");
+
+    const [showDocumentModal, setShowDocumentModal] = useState(false);
+    const [editingDocument, setEditingDocument] = useState(null);
+
+    const loadInstitutionProfile = async () => {
+        try {
+            setInstitutionLoading(true);
+            setInstitutionError("");
+
+            const response = await getInstitutionProfile();
+
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load institutional profile."
+                );
+            }
+
+            setInstitution(response.data);
+        } catch (err) {
+            console.error("Failed to load institutional profile:", err);
+
+            setInstitutionError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load institutional profile."
+            );
+        } finally {
+            setInstitutionLoading(false);
+        }
     };
-    const s = styles[status] || styles.Active;
-    return (
-        <span
-            style={{
-                background: s.bg,
-                color: s.color,
-                fontSize: 12,
-                fontWeight: 700,
-                padding: "4px 12px",
-                borderRadius: 20,
-            }}
-        >
-            {status.toUpperCase()}
-        </span>
-    );
-}
 
-function RequiredPill({ level }) {
-    const isMandatory = level === "Mandatory";
-    return (
-        <span
-            style={{
-                background: isMandatory ? "#FBE8EC" : "#F1EEEC",
-                color: isMandatory ? "#B02A5B" : textMuted,
-                fontSize: 12,
-                fontWeight: 700,
-                padding: "4px 12px",
-                borderRadius: 20,
-            }}
-        >
-            {level.toUpperCase()}
-        </span>
-    );
-}
+    const loadAdminProfile = async () => {
+        try {
+            setAdminLoading(true);
+            setAdminError("");
 
-function Toggle({ checked, onChange }) {
-    return (
-        <button
-            type="button"
-            onClick={() => onChange(!checked)}
-            style={{
-                width: 44,
-                height: 24,
-                borderRadius: 999,
-                border: "none",
-                background: checked ? maroon : "#d9d5d0",
-                position: "relative",
-                cursor: "pointer",
-                transition: "background 0.15s",
-                flexShrink: 0,
-            }}
-        >
-            <span
-                style={{
-                    position: "absolute",
-                    top: 2,
-                    left: checked ? 22 : 2,
-                    width: 20,
-                    height: 20,
-                    borderRadius: "50%",
-                    background: "#fff",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
-                    transition: "left 0.15s",
-                }}
-            />
-        </button>
-    );
-}
+            const response = await getCurrentUser();
 
-function PreferenceRow({ icon, title, subtitle, children, isLast }) {
-    return (
-        <div
-            style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 16,
-                padding: "16px 0",
-                borderBottom: isLast ? "none" : `1px solid ${borderColor}`,
-            }}
-        >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div
-                    style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 8,
-                        background: maroon,
-                        color: "#fff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                    }}
-                >
-                    {icon}
-                </div>
-                <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: textDark }}>{title}</div>
-                    <div style={{ fontSize: 12.5, color: textMuted, marginTop: 1 }}>{subtitle}</div>
-                </div>
-            </div>
-            {children}
-        </div>
-    );
-}
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load administrator profile."
+                );
+            }
 
-// Editable preference input:
-// - Compact gray box by default (or right after Save)
-// - Turns into a white input the instant you click into it or start typing
-// - On Save Preferences, the typed value becomes the new saved value and it reverts to gray
-function EditablePrefInput({ value, onChange, isDirty, isFocused, onFocus, onBlur }) {
-    const isEditing = isFocused || isDirty;
-    return (
-        <input
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={onFocus}
-            onBlur={onBlur}
-            style={{
-                height: 32,
-                width: 96,
-                border: `1px solid ${isEditing ? maroon : borderColor}`,
-                borderRadius: 6,
-                padding: "0 10px",
-                fontSize: 13,
-                fontWeight: isEditing ? 600 : 400,
-                color: isEditing ? textDark : textMuted,
-                background: isEditing ? "#fff" : "#F1EEEC",
-                outline: "none",
-                textAlign: "right",
-                transition: "background 0.15s, border-color 0.15s",
-            }}
-        />
-    );
-}
+            setAdminProfile(response.user);
+        } catch (err) {
+            console.error(
+                "Failed to load administrator profile:",
+                err
+            );
 
-const Settings = ({ openModal }) => {
-    const navigate = useNavigate();
-    const [institutionData, setInstitutionData] = useState({
-        name: "Batangas State University – Lipa",
-        systemName: "BSU ProTrack",
-        address: "Lipa City, Batangas",
-        domain: "batstateu-lipa.protrack.ph",
-        primaryColor: maroon,
-        logoUrl: "",
-    });
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [focusLogoUpload, setFocusLogoUpload] = useState(false);
-    const [isAddDocumentModalOpen, setIsAddDocumentModalOpen] = useState(false);
-    const [isEditDocumentModalOpen, setIsEditDocumentModalOpen] = useState(false);
-    const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
-    const [isEditCategoryModalOpen, setIsEditCategoryModalOpen] = useState(false);
-    const [selectedDocument, setSelectedDocument] = useState(null);
-    const [selectedCategory, setSelectedCategory] = useState(null);
-    const [documentTypes, setDocumentTypes] = useState(DOCUMENT_TYPES);
-    const [procurementCategories, setProcurementCategories] = useState(PROCUREMENT_CATEGORIES);
+            setAdminError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load administrator profile."
+            );
+        } finally {
+            setAdminLoading(false);
+        }
+    };
 
-    // Live (editable) values
-    const [sessionTimeout, setSessionTimeout] = useState("10 minutes");
-    const [docExpiryWarning, setDocExpiryWarning] = useState("30 days");
 
-    // Last saved values — what shows once fields go back to gray
-    const [savedSessionTimeout, setSavedSessionTimeout] = useState("10 minutes");
-    const [savedDocExpiryWarning, setSavedDocExpiryWarning] = useState("30 days");
+    const loadDocumentRequirements = async () => {
+        try {
+            setDocumentsLoading(true);
+            setDocumentsError("");
 
-    // Focus tracking so the box goes white the moment it's clicked
-    const [sessionTimeoutFocused, setSessionTimeoutFocused] = useState(false);
-    const [docExpiryFocused, setDocExpiryFocused] = useState(false);
+            const response = await getDocumentRequirements();
 
-    const [emailNotifications, setEmailNotifications] = useState(true);
-    const [aiComplianceChecks, setAiComplianceChecks] = useState(true);
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load document requirements."
+                );
+            }
+
+            setDocumentRequirements(
+                response.data || []
+            );
+        } catch (err) {
+            console.error(
+                "Failed to load document requirements:",
+                err
+            );
+
+            setDocumentsError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load document requirements."
+            );
+        } finally {
+            setDocumentsLoading(false);
+        }
+    };
 
     useEffect(() => {
-        if (openModal === "add-document") {
-            setIsAddDocumentModalOpen(true);
-        } else if (openModal === "edit-document") {
-            setIsEditDocumentModalOpen(true);
-        } else if (openModal === "add-category") {
-            setIsAddCategoryModalOpen(true);
-        } else if (openModal === "edit-category") {
-            setIsEditCategoryModalOpen(true);
+        loadInstitutionProfile();
+        loadAdminProfile();
+        loadDocumentRequirements();
+    }, []);
+
+    const getInstitutionInitials = () => {
+        if (!institution?.organization_name) {
+            return "PT";
         }
-    }, [openModal]);
 
-    const goToSettings = () => navigate("/tenantadmin/settings");
+        return institution.organization_name
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(
+                (word) =>
+                    word[0]
+            )
+            .join("")
+            .toUpperCase();
+    };
 
-    const openModalRoute = (route) => navigate(`/tenantadmin/settings/${route}`);
+    const getAdminInitials = () => {
+        if (!adminProfile) {
+            return "TA";
+        }
+        const first = adminProfile.first_name?.charAt(0) || "";
+        const last = adminProfile.last_name?.charAt(0) || "";
 
-    const handleSavePreferences = () => {
-        setSavedSessionTimeout(sessionTimeout);
-        setSavedDocExpiryWarning(docExpiryWarning);
+        return (first + last).toUpperCase() || "TA";
+    };
+
+    const getAdminDisplayName = () => {
+        if (!adminProfile) {
+            return "Tenant Administrator";
+        }
+
+        const name = [
+            adminProfile.first_name,
+            adminProfile.last_name,
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        return (
+            name ||
+            adminProfile.username ||
+            "Tenant Administrator"
+        );
+    };
+
+    const formatRole = (role) => {
+        if (!role) {
+            return "-";
+        }
+
+        return role
+            .replaceAll("_", " ")
+            .toLowerCase()
+            .replace(
+                /\b\w/g,
+                (char) =>
+                    char.toUpperCase()
+            );
     };
 
     const handleInstitutionSave = async (form) => {
-        setInstitutionData(form);
-        return Promise.resolve();
-    };
+        try {
+            const payload = {
+                organization_name: form.name?.trim() || "",
+                address: form.address?.trim() || "",
+                primary_color: form.primaryColor || CRIMSON,
+                secondary_color: form.secondaryColor || WHITE,
+            };
 
-    const handleAddDocument = async (form) => {
-        setDocumentTypes((prev) => [
-            ...prev,
-            {
-                id: Date.now(),
-                name: form.name,
-                required: form.required,
-                status: "Active",
-                description: form.description,
-                formats: form.formats,
-            },
-        ]);
-        return Promise.resolve();
-    };
+            const response = await updateInstitutionProfile(payload);
 
-    const handleSaveDocument = async (form) => {
-        setDocumentTypes((prev) => prev.map((doc) => (doc.id === form.id ? { ...doc, ...form } : doc)));
-        return Promise.resolve();
-    };
+            if (!response?.success) {
+                throw new Error(
+                    response?.message || "Failed to update institutional profile."
+                );
+            }
 
-    const handleDeleteDocument = (doc) => {
-        if (window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) {
-            setDocumentTypes((prev) => prev.filter((d) => d.id !== doc.id));
+            await loadInstitutionProfile();
+            setShowEditInstitution(false);
+
+        } catch (err) {
+            console.error("Failed to update institutional profile:", err);
+            throw err;
         }
     };
 
-    const handleAddCategory = async (form) => {
-        setProcurementCategories((prev) => [
-            ...prev,
-            {
-                id: Date.now(),
-                category: form.category,
-                code: form.code,
-                status: "Active",
-                description: form.description,
-            },
-        ]);
-        return Promise.resolve();
+    const handleLogoUpload = async (file) => {
+        if (!file) return;
+
+        const logoUrl = await uploadTenantLogo(file);
+
+        const response = await updateInstitutionProfile({
+            logo_url: logoUrl,
+        });
+
+        if (!response?.success) {
+            throw new Error(
+                response?.message ||
+                "Failed to save institution logo."
+            );
+        }
+
+        await loadInstitutionProfile();
     };
 
-    const handleSaveCategory = async (form) => {
-        setProcurementCategories((prev) =>
-            prev.map((cat) => (cat.id === form.id ? { ...cat, ...form } : cat))
-        );
-        return Promise.resolve();
+    const handleAdminProfileSave = async (form) => {
+        const payload = {
+            first_name: form.firstName.trim(),
+            last_name: form.lastName.trim(),
+            email: form.email.trim(),
+            username: form.username.trim(),
+        };
+
+        const response = await updateMyProfile(payload);
+        if (!response?.success) {
+            throw new Error(
+                response?.message ||
+                "Failed to update administrator profile."
+            );
+        }
+        loadAdminProfile();
     };
 
-    const handleDeleteCategory = (cat) => {
-        if (window.confirm(`Delete "${cat.category}"? This cannot be undone.`)) {
-            setProcurementCategories((prev) => prev.filter((c) => c.id !== cat.id));
+    const handleDocumentSave = async (form) => {
+        try {
+            let response;
+
+            if (editingDocument) {
+                response = await updateDocumentRequirement(
+                    editingDocument.id,
+                    form
+                );
+            } else {
+                response = await createDocumentRequirement(form);
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save document requirement."
+                );
+            }
+
+            await loadDocumentRequirements();
+
+            setShowDocumentModal(false);
+            setEditingDocument(null);
+
+        } catch (err) {
+            console.error(
+                "Failed to save document requirement:",
+                err
+            );
+
+            throw err;
         }
     };
-
-    const sessionTimeoutIsDirty = sessionTimeout !== savedSessionTimeout;
-    const docExpiryIsDirty = docExpiryWarning !== savedDocExpiryWarning;
 
     return (
         <TenantAdminLayout>
-            <PageHeader
-                title="System Settings"
-                subtitle="Manage tenant configuration and preferences"
-            />
+            <style>
+                {`
+                    .tenant-settings-page {
+                        font-family: ${fontFamily};
+                    }
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                {/* LEFT COLUMN */}
-                <div>
-                    {/* Institution Profile */}
-                    <CardShell
-                        icon={<Building2 size={16} color={maroon} />}
-                        title="Institution Profile"
-                        action={
-                            <MaroonButton
-                                icon={<Pencil size={14} />}
-                                label="Edit"
-                                small
-                                onClick={() => setIsEditModalOpen(true)}
-                            />
+                    .settings-profile-card {
+                        background: #ffffff;
+                        border: 1px solid ${BORDER};
+                        border-radius: 10px;
+                        overflow: hidden;
+                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+                        margin-bottom: 16px;
+                    }
+
+                    .settings-card-header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 20px 26px 16px;
+                    }
+
+                    .settings-card-title {
+                        display: flex;
+                        align-items: center;
+                        gap: 9px;
+                    }
+
+                    .settings-card-title h2 {
+                        margin: 0;
+                        color: ${CRIMSON};
+                        font-size: 16px;
+                        font-weight: 700;
+                    }
+
+                    .settings-card-icon {
+                        color: ${CRIMSON};
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .settings-edit-button {
+                        height: 38px;
+                        padding: 0 16px;
+                        border: none;
+                        border-radius: 8px;
+                        background: ${CRIMSON};
+                        color: #ffffff;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 7px;
+                        font-family: ${fontFamily};
+                        font-size: 13px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.15s ease;
+                    }
+
+                    .settings-edit-button:hover {
+                        background: ${CRIMSON_DARK};
+                    }
+
+                    .settings-summary {
+                        display: flex;
+                        align-items: center;
+                        gap: 17px;
+                        padding: 0 26px 22px;
+                    }
+
+                    .settings-logo-wrapper {
+                        position: relative;
+                        width: 80px;
+                        height: 80px;
+                        min-width: 80px;
+                    }
+
+                    .settings-institution-logo {
+                        width: 80px;
+                        height: 80px;
+                        border-radius: 50%;
+                        background: ${CRIMSON_LIGHT};
+                        border: 1px solid #EFDADD;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        overflow: hidden;
+                        box-sizing: border-box;
+                    }
+
+                    .settings-institution-logo img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: contain;
+                        display: block;
+                    }
+
+                    .settings-institution-initials {
+                        color: ${CRIMSON};
+                        font-size: 21px;
+                        font-weight: 800;
+                    }
+
+                    .settings-camera-button {
+                        position: absolute;
+                        right: -2px;
+                        bottom: -1px;
+                        width: 27px;
+                        height: 27px;
+                        border-radius: 50%;
+                        border: 2px solid #ffffff;
+                        background: ${CRIMSON};
+                        color: #ffffff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0;
+                        cursor: pointer;
+                    }
+
+                    .settings-summary-info {
+                        min-width: 0;
+                    }
+
+                    .settings-main-name {
+                        color: ${INK};
+                        font-size: 16px;
+                        font-weight: 700;
+                        line-height: 1.35;
+                        word-break: break-word;
+                    }
+
+                    .settings-secondary-text {
+                        color: ${MUTED};
+                        font-size: 13px;
+                        margin-top: 4px;
+                        word-break: break-word;
+                    }
+
+                    .settings-color-row {
+                        display: flex;
+                        align-items: center;
+                        gap: 7px;
+                        margin-top: 7px;
+                    }
+
+                    .settings-color-label {
+                        color: ${MUTED};
+                        font-size: 12.5px;
+                    }
+
+                    .settings-color-badge {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 4px 9px;
+                        border-radius: 6px;
+                        color: #ffffff;
+                        font-size: 11.5px;
+                        font-weight: 700;
+                        font-family: monospace;
+                    }
+
+                    .settings-details {
+                        padding: 0 26px 16px;
+                    }
+
+                    .settings-detail-row {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 30px;
+                        min-height: 45px;
+                        border-top: 1px solid ${BORDER};
+                    }
+
+                    .settings-detail-label {
+                        color: ${MUTED};
+                        font-size: 13.5px;
+                        flex-shrink: 0;
+                    }
+
+                    .settings-detail-value {
+                        color: ${INK};
+                        font-size: 13.5px;
+                        font-weight: 600;
+                        text-align: right;
+                        word-break: break-word;
+                    }
+
+                    .settings-detail-value.domain {
+                        color: ${CRIMSON};
+                    }
+
+                    /* Administrator Profile */
+
+                    .admin-profile-summary {
+                        display: flex;
+                        align-items: center;
+                        gap: 17px;
+                        padding: 0 26px 22px;
+                    }
+
+                    .admin-avatar {
+                        width: 80px;
+                        height: 80px;
+                        min-width: 80px;
+                        border-radius: 50%;
+                        background: ${CRIMSON};
+                        color: #ffffff;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 22px;
+                        font-weight: 800;
+                        border: 4px solid ${CRIMSON_LIGHT};
+                        box-sizing: border-box;
+                    }
+
+                    .admin-name {
+                        color: ${INK};
+                        font-size: 16px;
+                        font-weight: 700;
+                        line-height: 1.35;
+                        word-break: break-word;
+                    }
+
+                    .admin-role {
+                        display: inline-flex;
+                        align-items: center;
+                        margin-top: 6px;
+                        padding: 4px 9px;
+                        border-radius: 6px;
+                        background: ${CRIMSON_LIGHT};
+                        color: ${CRIMSON};
+                        font-size: 11.5px;
+                        font-weight: 700;
+                    }
+
+                    .admin-details {
+                        padding: 0 26px 16px;
+                    }
+
+                    .admin-detail-content {
+                        display: flex;
+                        align-items: center;
+                        justify-content: flex-end;
+                        gap: 7px;
+                        color: ${INK};
+                        font-size: 13.5px;
+                        font-weight: 600;
+                        text-align: right;
+                        word-break: break-word;
+                    }
+
+                    .admin-detail-content svg {
+                        color: ${CRIMSON};
+                        flex-shrink: 0;
+                    }
+
+                    .settings-loading {
+                        min-height: 170px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: ${MUTED};
+                        font-size: 13.5px;
+                    }
+
+                    .settings-loading-content {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
+
+                    .settings-spinner {
+                        width: 18px;
+                        height: 18px;
+                        border: 2px solid ${CRIMSON_LIGHT};
+                        border-top-color: ${CRIMSON};
+                        border-radius: 50%;
+                        animation: settingsSpin 0.8s linear infinite;
+                    }
+
+                    .settings-error {
+                        margin: 0 26px 20px;
+                        padding: 13px 15px;
+                        border-radius: 9px;
+                        background: #FFF1F2;
+                        border: 1px solid #F2C7CC;
+                        color: #8B1E2B;
+                        font-size: 13px;
+                        line-height: 1.45;
+                    }
+
+                    .settings-not-available {
+                        color: ${MUTED};
+                        font-weight: 500;
+                    }
+
+                    .settings-table-wrapper {
+                        width: 100%;
+                        overflow-x: auto;
+                        padding: 0 26px 20px;
+                    }
+
+                    .settings-documents-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        min-width: 850px;
+                        font-family: ${fontFamily};
+                    }
+
+                    .settings-documents-table th {
+                        padding: 11px 12px;
+                        background: #FAF8F7;
+                        border-top: 1px solid ${BORDER};
+                        border-bottom: 1px solid ${BORDER};
+                        color: ${MUTED};
+                        font-size: 11.5px;
+                        font-weight: 700;
+                        text-align: left;
+                        white-space: nowrap;
+                    }
+
+                    .settings-documents-table td {
+                        padding: 13px 12px;
+                        border-bottom: 1px solid ${BORDER};
+                        color: ${INK};
+                        font-size: 12.5px;
+                        vertical-align: middle;
+                    }
+
+                    .settings-documents-table tbody tr:last-child td {
+                        border-bottom: none;
+                    }
+
+                    .settings-documents-table tbody tr:hover {
+                        background: #FEFCFC;
+                    }
+
+                    .document-name {
+                        color: ${INK};
+                        font-weight: 700;
+                        white-space: nowrap;
+                    }
+
+                    .document-description {
+                        max-width: 240px;
+                        color: ${MUTED};
+                        line-height: 1.4;
+                    }
+
+                    .document-status {
+                        display: inline-flex;
+                        align-items: center;
+                        padding: 4px 8px;
+                        border-radius: 6px;
+                        font-size: 10.5px;
+                        font-weight: 700;
+                        white-space: nowrap;
+                    }
+
+                    .document-status.required {
+                        background: ${CRIMSON_LIGHT};
+                        color: ${CRIMSON};
+                    }
+
+                    .document-status.optional {
+                        background: #F3F3F3;
+                        color: ${MUTED};
+                    }
+
+                    .document-edit-button {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 5px;
+                        height: 32px;
+                        padding: 0 10px;
+                        border: 1px solid ${BORDER};
+                        border-radius: 6px;
+                        background: ${WHITE};
+                        color: ${INK};
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.15s ease;
+                    }
+
+                    .document-edit-button:hover {
+                        border-color: ${CRIMSON};
+                        color: ${CRIMSON};
+                        background: ${CRIMSON_LIGHT};
+                    }
+
+                    .settings-table-empty {
+                        height: 100px;
+                        color: ${MUTED} !important;
+                        text-align: center !important;
+                    }
+
+                    @keyframes settingsSpin {
+                        to {
+                            transform: rotate(360deg);
                         }
-                    >
-                        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 18 }}>
-                            <div
-                                style={{
-                                    position: "relative",
-                                    width: 72,
-                                    height: 72,
-                                    minWidth: 72,
-                                    minHeight: 72,
-                                    flex: "0 0 auto",
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        width: 72,
-                                        height: 72,
-                                        borderRadius: "50%",
-                                        background: "#FBE8EC",
-                                        border: `1px solid ${borderColor}`,
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        fontWeight: 700,
-                                        fontSize: 18,
-                                        color: maroon,
-                                        overflow: "hidden",
-                                        boxSizing: "border-box",
-                                    }}
-                                >
-                                    {institutionData.logoUrl ? (
-                                        <img
-                                            src={institutionData.logoUrl}
-                                            alt="Institution logo"
-                                            style={{
-                                                width: "100%",
-                                                height: "100%",
-                                                objectFit: "cover",
-                                                display: "block",
-                                            }}
-                                        />
-                                    ) : (
-                                        institutionData.name
-                                            .split(" ")
-                                            .slice(0, 2)
-                                            .map((word) => word[0])
-                                            .join("")
-                                            .toUpperCase() || "BSU"
-                                    )}
-                                </div>
-                                <button
-                                    type="button"
-                                    title="Upload logo"
-                                    onClick={() => {
-                                        setFocusLogoUpload(true);
-                                        setIsEditModalOpen(true);
-                                    }}
-                                    style={{
-                                        position: "absolute",
-                                        bottom: "-2px",
-                                        right: "-2px",
-                                        width: 26,
-                                        height: 26,
-                                        minWidth: 26,
-                                        minHeight: 26,
-                                        borderRadius: "50%",
-                                        background: maroon,
-                                        border: "2px solid #fff",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        cursor: "pointer",
-                                        padding: 0,
-                                        boxSizing: "border-box",
-                                    }}
-                                >
-                                    <Camera size={12} color="#fff" />
-                                </button>
+                    }
+
+                    @media (max-width: 600px) {
+                        .settings-card-header {
+                            padding: 18px 18px 15px;
+                        }
+
+                        .settings-summary,
+                        .admin-profile-summary {
+                            padding: 0 18px 20px;
+                            align-items: flex-start;
+                        }
+
+                        .settings-details,
+                        .admin-details {
+                            padding: 0 18px 14px;
+                        }
+
+                        .settings-detail-row {
+                            align-items: flex-start;
+                            padding: 12px 0;
+                            gap: 15px;
+                        }
+
+                        .settings-detail-value,
+                        .admin-detail-content {
+                            text-align: right;
+                        }
+
+                        .settings-card-title h2 {
+                            font-size: 15px;
+                        }
+
+                        .settings-edit-button {
+                            height: 35px;
+                            padding: 0 12px;
+                        }
+
+                        .admin-profile-summary {
+                            flex-direction: row;
+                        }
+
+                        .settings-table-wrapper {
+                            padding-left: 18px;
+                            padding-right: 18px;
+                        }
+                    }
+                `}
+            </style>
+
+            <div className="tenant-settings-page">
+
+                <PageHeader
+                    title="System Settings"
+                    subtitle="Manage your institution profile and procurement configuration"
+                />
+
+                <div className="settings-profile-card">
+                    {/* Header */}
+
+                    <div className="settings-card-header">
+                        <div className="settings-card-title">
+                            <div className="settings-card-icon">
+                                <Building2
+                                    size={17}
+                                    strokeWidth={2}
+                                />
                             </div>
-                            <div>
-                                <div style={{ fontWeight: 700, fontSize: 15.5, color: textDark }}>
-                                    {institutionData.name}
-                                </div>
-                                <div style={{ fontSize: 13, color: textMuted }}>
-                                    {institutionData.domain}
-                                </div>
-                                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-                                    <span style={{ fontSize: 12.5, color: textMuted }}>Primary color:</span>
-                                    <span
-                                        style={{
-                                            background: institutionData.primaryColor || maroon,
-                                            color: "#fff",
-                                            borderRadius: 6,
-                                            padding: "2px 8px",
-                                            fontSize: 11.5,
-                                            fontWeight: 600,
+
+                            <h2>
+                                Institutional Profile
+                            </h2>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => setShowEditInstitution(true)}
+                        >
+                            <Pencil size={14} />
+                            Edit
+                        </button>
+                    </div>
+
+                    {institutionLoading ? (
+                        <div className="settings-loading">
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading institutional profile...
+                            </div>
+                        </div>
+                    ) : institutionError ? (
+                        <div className="settings-error">
+                            {institutionError}
+                        </div>
+                    ) : !institution ? (
+                        <div className="settings-error">
+                            No institutional profile found.
+                        </div>
+                    ) : (
+                        <>
+                            {/* Institution Summary */}
+
+                            <div className="settings-summary">
+                                <div className="settings-logo-wrapper">
+                                    <div className="settings-institution-logo">
+                                        {institution.logo_url ? (
+                                            <img
+                                                src={
+                                                    institution.logo_url
+                                                }
+                                                alt="Institution logo"
+                                            />
+                                        ) : (
+                                            <span className="settings-institution-initials">
+                                                {getInstitutionInitials()}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        className="settings-camera-button"
+                                        title="Change institution logo"
+                                        onClick={() => {
+                                            console.log(
+                                                "Change institution logo"
+                                            );
                                         }}
                                     >
-                                        {(institutionData.primaryColor || maroon).toUpperCase()}
+                                        <Camera
+                                            size={12}
+                                        />
+                                    </button>
+                                </div>
+
+                                <div className="settings-summary-info">
+                                    <div className="settings-main-name">
+                                        {
+                                            institution.organization_name
+                                        }
+                                    </div>
+
+                                    <div className="settings-secondary-text">
+                                        {institution.subdomain ||
+                                            "No subdomain configured"}
+                                    </div>
+
+                                    <div className="settings-color-row">
+                                        <span className="settings-color-label">
+                                            Primary colors:
+                                        </span>
+
+                                        <span
+                                            className="settings-color-badge"
+                                            style={{
+                                                backgroundColor: institution.primary_color || CRIMSON,
+                                            }}
+                                        >
+                                            {(institution.primary_color || CRIMSON).toUpperCase()}
+                                        </span>
+
+                                        <span className="settings-color-label">
+                                            Secondary colors:
+                                        </span>
+
+                                        <span
+                                            className="settings-color-badge"
+                                            style={{
+                                                backgroundColor: institution.secondary_color || "#FFFFFF",
+                                                color:
+                                                    institution.secondary_color === "#FFFFFF"
+                                                        ? "#343a40"
+                                                        : "#FFFFFF",
+                                                border:
+                                                    institution.secondary_color === "#FFFFFF"
+                                                        ? "1px solid #dee2e6"
+                                                        : "none",
+                                            }}
+                                        >
+                                            {(
+                                                institution.secondary_color || "#FFFFFF"
+                                            ).toUpperCase()}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Institution Details */}
+
+                            <div className="settings-details">
+                                {/* Address */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Address
+                                    </span>
+
+                                    <span className="settings-detail-value">
+                                        {institution.address ||
+                                            "Not provided"}
+                                    </span>
+                                </div>
+
+                                {/* System Name */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        System name
+                                    </span>
+
+                                    <span className="settings-detail-value">
+                                        ProTrack
+                                    </span>
+                                </div>
+
+                                {/* Tenant Domain */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Tenant domain
+                                    </span>
+
+                                    <span className="settings-detail-value domain">
+                                        {institution.subdomain ||
+                                            "Not configured"}
                                     </span>
                                 </div>
                             </div>
-                        </div>
-
-                        <div
-                            style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                padding: "10px 0",
-                                borderBottom: `1px solid ${borderColor}`,
-                            }}
-                        >
-                            <span style={{ fontSize: 13.5, color: textMuted }}>Address</span>
-                            <span style={{ fontSize: 13.5, fontWeight: 600, color: textDark }}>
-                                {institutionData.address}
-                            </span>
-                        </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 0" }}>
-                            <span style={{ fontSize: 13.5, color: textMuted }}>System name</span>
-                            <span style={{ fontSize: 13.5, fontWeight: 600, color: textDark }}>
-                                {institutionData.systemName}
-                            </span>
-                        </div>
-                    </CardShell>
-
-                    {/* Document Types */}
-                    <CardShell
-                        icon={<FileText size={16} color={maroon} />}
-                        title="Document Types"
-                        action={
-                            <MaroonButton
-                                icon={<Plus size={14} />}
-                                label="Add"
-                                small
-                                onClick={() => openModalRoute("add-document")}
-                            />
-                        }
-                        noPadding
-                    >
-                        <div style={{ overflowX: "auto" }}>
-                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                                <thead>
-                                    <tr style={{ background: maroon }}>
-                                        <th style={thStyle}>Document</th>
-                                        <th style={thStyle}>Required</th>
-                                        <th style={thStyle}>Status</th>
-                                        <th style={thStyle}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {documentTypes.map((d, i) => (
-                                        <tr
-                                            key={d.id}
-                                            style={{
-                                                borderBottom:
-                                                    i !== documentTypes.length - 1
-                                                        ? `1px solid ${borderColor}`
-                                                        : "none",
-                                            }}
-                                        >
-                                            <td style={{ ...tdStyle, fontWeight: 600 }}>{d.name}</td>
-                                            <td style={tdStyle}>
-                                                <RequiredPill level={d.required} />
-                                            </td>
-                                            <td style={tdStyle}>
-                                                <StatusBadge status={d.status} />
-                                            </td>
-                                            <td style={tdStyle}>
-                                                <div style={{ display: "inline-flex", gap: 6 }}>
-                                                    <IconButton
-                                                        icon={<Pencil size={14} />}
-                                                        title="Edit"
-                                                        onClick={() => {
-                                                            setSelectedDocument(d);
-                                                            openModalRoute("edit-document");
-                                                        }}
-                                                    />
-                                                    <IconButton
-                                                        icon={<Trash2 size={14} />}
-                                                        title="Delete"
-                                                        onClick={() => handleDeleteDocument(d)}
-                                                    />
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardShell>
+                        </>
+                    )}
                 </div>
 
-                {/* RIGHT COLUMN */}
-                <div>
-                    {/* Procurement Categories */}
-                    <CardShell
-                        icon={<Tag size={16} color={maroon} />}
-                        title="Procurement Categories"
-                        action={
-                            <MaroonButton
-                                icon={<Plus size={14} />}
-                                label="Add"
-                                small
-                                onClick={() => openModalRoute("add-category")}
+                <div className="settings-profile-card">
+                    {/* Header */}
+
+                    <div className="settings-card-header">
+                        <div className="settings-card-title">
+                            <div className="settings-card-icon">
+                                <UserRound
+                                    size={17}
+                                    strokeWidth={2}
+                                />
+                            </div>
+
+                            <h2>
+                                Tenant Administrator Profile
+                            </h2>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => setShowEditAdmin(true)}
+                        >
+                            <Pencil
+                                size={14}
                             />
-                        }
-                        noPadding
-                    >
-                        <div style={{ overflowX: "auto" }}>
-                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+
+                            Edit Profile
+                        </button>
+                    </div>
+
+                    {adminLoading ? (
+                        <div className="settings-loading">
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading administrator profile...
+                            </div>
+                        </div>
+                    ) : adminError ? (
+                        <div className="settings-error">
+                            {adminError}
+                        </div>
+                    ) : !adminProfile ? (
+                        <div className="settings-error">
+                            Administrator profile not found.
+                        </div>
+                    ) : (
+                        <>
+                            {/* Administrator Summary */}
+
+                            <div className="admin-profile-summary">
+                                <div className="admin-avatar">
+                                    {getAdminInitials()}
+                                </div>
+
+                                <div>
+                                    <div className="admin-name">
+                                        {getAdminDisplayName()}
+                                    </div>
+
+                                    <div className="admin-role">
+                                        <ShieldCheck
+                                            size={12}
+                                            style={{
+                                                marginRight: 5,
+                                            }}
+                                        />
+
+                                        {formatRole(
+                                            adminProfile.role
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Administrator Details */}
+
+                            <div className="admin-details">
+                                {/* Email */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Email address
+                                    </span>
+
+                                    <span className="admin-detail-content">
+                                        <Mail
+                                            size={14}
+                                        />
+
+                                        {adminProfile.email ||
+                                            "Not provided"}
+                                    </span>
+                                </div>
+
+                                {/* Username */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Username
+                                    </span>
+
+                                    <span className="admin-detail-content">
+                                        <AtSign
+                                            size={14}
+                                        />
+
+                                        {adminProfile.username ||
+                                            "Not provided"}
+                                    </span>
+                                </div>
+
+                                {/* Role */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Role
+                                    </span>
+
+                                    <span className="admin-detail-content">
+                                        <ShieldCheck
+                                            size={14}
+                                        />
+
+                                        {formatRole(
+                                            adminProfile.role
+                                        )}
+                                    </span>
+                                </div>
+
+                                {/* Tenant */}
+
+                                <div className="settings-detail-row">
+                                    <span className="settings-detail-label">
+                                        Tenant
+                                    </span>
+
+                                    <span className="admin-detail-content">
+                                        <Globe2
+                                            size={14}
+                                        />
+
+                                        {adminProfile.tenant_subdomain ||
+                                            "Not assigned"}
+                                    </span>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                <div className="settings-profile-card">
+
+                    {/* Header */}
+                    <div className="settings-card-header">
+                        <div className="settings-card-title">
+                            <div className="settings-card-icon">
+                                <FileText
+                                    size={17}
+                                    strokeWidth={2}
+                                />
+                            </div>
+
+                            <h2>
+                                Required Documents
+                            </h2>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => {
+                                setEditingDocument(null);
+                                setShowDocumentModal(true);
+                            }}
+                        >
+                            <Plus size={14} />
+                            Add Document
+                        </button>
+                    </div>
+
+                    {documentsLoading ? (
+                        <div className="settings-loading">
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading document requirements...
+                            </div>
+                        </div>
+                    ) : documentsError ? (
+                        <div className="settings-error">
+                            {documentsError}
+                        </div>
+                    ) : (
+                        <div className="settings-table-wrapper">
+
+                            <table className="settings-documents-table">
+
                                 <thead>
-                                    <tr style={{ background: maroon }}>
-                                        <th style={thStyle}>Category</th>
-                                        <th style={thStyle}>Object Code</th>
-                                        <th style={thStyle}>Status</th>
-                                        <th style={thStyle}>Actions</th>
+                                    <tr>
+                                        <th>Document</th>
+                                        <th>Description</th>
+                                        <th>Document No.</th>
+                                        <th>Required?</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
                                     </tr>
                                 </thead>
+
                                 <tbody>
-                                    {procurementCategories.map((c, i) => (
-                                        <tr
-                                            key={c.id}
-                                            style={{
-                                                borderBottom:
-                                                    i !== procurementCategories.length - 1
-                                                        ? `1px solid ${borderColor}`
-                                                        : "none",
-                                            }}
-                                        >
+
+                                    {documentRequirements.length === 0 ? (
+                                        <tr>
                                             <td
-                                                style={{
-                                                    ...tdStyle,
-                                                    fontWeight: 600,
-                                                    color: c.status === "Inactive" ? textMuted : textDark,
-                                                }}
+                                                colSpan="6"
+                                                className="settings-table-empty"
                                             >
-                                                {c.category}
-                                            </td>
-                                            <td style={{ ...tdStyle, fontWeight: 600, color: maroon }}>
-                                                {c.code}
-                                            </td>
-                                            <td style={tdStyle}>
-                                                <StatusBadge status={c.status} />
-                                            </td>
-                                            <td style={tdStyle}>
-                                                <div style={{ display: "inline-flex", gap: 6 }}>
-                                                    <IconButton
-                                                        icon={<Pencil size={14} />}
-                                                        title="Edit"
-                                                        onClick={() => {
-                                                            setSelectedCategory(c);
-                                                            openModalRoute("edit-category");
-                                                        }}
-                                                    />
-                                                    <IconButton
-                                                        icon={<Trash2 size={14} />}
-                                                        title="Delete"
-                                                        onClick={() => handleDeleteCategory(c)}
-                                                    />
-                                                </div>
+                                                No document requirements configured.
                                             </td>
                                         </tr>
-                                    ))}
+                                    ) : (
+                                        documentRequirements.map(
+                                            (document) => (
+                                                <tr key={document.id}>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {document.name}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-description">
+                                                            {document.description ||
+                                                                "-"}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        {document.document_number_label ||
+                                                            "-"}
+                                                    </td>
+
+                                                    <td>
+                                                        <span
+                                                            className={
+                                                                document.is_required
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {document.is_required
+                                                                ? "Yes"
+                                                                : "Optional"}
+                                                        </span>
+                                                    </td>
+
+                                                    <td>
+                                                        <span
+                                                            className={
+                                                                document.is_active
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {document.is_active
+                                                                ? "Active"
+                                                                : "Not Active"}
+                                                        </span>
+                                                    </td>
+
+
+
+                                                    <td>
+                                                        <button
+                                                            type="button"
+                                                            className="document-edit-button"
+                                                            onClick={() => {
+                                                                setEditingDocument(document);
+                                                                setShowDocumentModal(true);
+                                                            }}
+                                                        >
+                                                            <Pencil
+                                                                size={14}
+                                                            />
+                                                            Edit
+                                                        </button>
+                                                    </td>
+
+                                                </tr>
+                                            )
+                                        )
+                                    )}
+
                                 </tbody>
+
                             </table>
+
                         </div>
-                    </CardShell>
+                    )}
 
-                    {/* System Preferences */}
-                    <CardShell
-                        icon={<SlidersHorizontal size={16} color={maroon} />}
-                        title="System Preferences"
-                    >
-                        <PreferenceRow
-                            icon={<Clock size={17} />}
-                            title="Session timeout"
-                            subtitle="Auto-logout after inactivity"
-                        >
-                            <EditablePrefInput
-                                value={sessionTimeout}
-                                onChange={setSessionTimeout}
-                                isDirty={sessionTimeoutIsDirty}
-                                isFocused={sessionTimeoutFocused}
-                                onFocus={() => setSessionTimeoutFocused(true)}
-                                onBlur={() => setSessionTimeoutFocused(false)}
-                            />
-                        </PreferenceRow>
-
-                        <PreferenceRow
-                            icon={<Bell size={17} />}
-                            title="Doc expiry warning"
-                            subtitle="Notify suppliers before expiry"
-                        >
-                            <EditablePrefInput
-                                value={docExpiryWarning}
-                                onChange={setDocExpiryWarning}
-                                isDirty={docExpiryIsDirty}
-                                isFocused={docExpiryFocused}
-                                onFocus={() => setDocExpiryFocused(true)}
-                                onBlur={() => setDocExpiryFocused(false)}
-                            />
-                        </PreferenceRow>
-
-                        <PreferenceRow
-                            icon={<Mail size={17} />}
-                            title="Email notifications"
-                            subtitle="Send email alerts to users"
-                        >
-                            <Toggle checked={emailNotifications} onChange={setEmailNotifications} />
-                        </PreferenceRow>
-
-                        <PreferenceRow
-                            icon={<ShieldCheck size={17} />}
-                            title="AI compliance checks"
-                            subtitle="Gemini AI validation on PR items"
-                            isLast
-                        >
-                            <Toggle checked={aiComplianceChecks} onChange={setAiComplianceChecks} />
-                        </PreferenceRow>
-
-                        <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
-                            <MaroonButton
-                                icon={<Save size={15} />}
-                                label="Save Preferences"
-                                onClick={handleSavePreferences}
-                            />
-                        </div>
-                    </CardShell>
                 </div>
             </div>
 
             <EditInstitutionModal
-                open={isEditModalOpen}
-                initialData={institutionData}
-                focusPhoto={focusLogoUpload}
+                open={showEditInstitution}
+                initialData={{
+                    name: institution?.organization_name || "",
+                    address: institution?.address || "",
+                    domain: institution?.subdomain || "",
+                    primaryColor: institution?.primary_color || CRIMSON,
+                    secondaryColor: institution?.secondary_color || WHITE,
+                    logoUrl: institution?.logo_url || "",
+                }}
                 onSave={handleInstitutionSave}
-                onLogoUpload={() => { }}
-                onClose={() => {
-                    setIsEditModalOpen(false);
-                    setFocusLogoUpload(false);
-                    goToSettings();
-                }}
+                onLogoUpload={handleLogoUpload}
+                onClose={() => setShowEditInstitution(false)}
             />
-            <AddDocumentModal
-                open={isAddDocumentModalOpen}
-                onAdd={handleAddDocument}
-                onClose={() => {
-                    setIsAddDocumentModalOpen(false);
-                    goToSettings();
-                }}
-            />
-            <EditDocumentModal
-                open={isEditDocumentModalOpen}
-                initialData={selectedDocument || {}}
-                onSave={handleSaveDocument}
-                onClose={() => {
-                    setIsEditDocumentModalOpen(false);
-                    setSelectedDocument(null);
-                    goToSettings();
-                }}
-            />
-            <AddCategoryModal
-                open={isAddCategoryModalOpen}
-                onAdd={handleAddCategory}
-                onClose={() => {
-                    setIsAddCategoryModalOpen(false);
-                    goToSettings();
-                }}
-            />
-            <EditCategoryModal
-                open={isEditCategoryModalOpen}
-                initialData={selectedCategory || {}}
-                onSave={handleSaveCategory}
-                onClose={() => {
-                    setIsEditCategoryModalOpen(false);
-                    setSelectedCategory(null);
-                    goToSettings();
-                }}
 
+            <EditTenantAdminProfileModal
+                show={showEditAdmin}
+                onHide={() => setShowEditAdmin(false)}
+                initialData={{
+                    firstName: adminProfile?.first_name || "",
+                    lastName: adminProfile?.last_name || "",
+                    email: adminProfile?.email || "",
+                    username: adminProfile?.username || "",
+                    tenantName: institution?.organization_name || "",
+                }}
+                onSave={handleAdminProfileSave}
             />
+
+            <DocumentRequirementModal
+                show={showDocumentModal}
+                requirement={editingDocument}
+                onClose={() => {
+                    setShowDocumentModal(false);
+                    setEditingDocument(null);
+                }}
+                onSave={handleDocumentSave}
+            />
+
+
         </TenantAdminLayout>
     );
 };
 
 export default Settings;
-

@@ -171,7 +171,6 @@ class SupplierDocumentRequirement(models.Model):
         return self.name
 
     
-    
 class SupplierDocument(models.Model):
 
     STATUS_CHOICES = [

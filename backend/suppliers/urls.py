@@ -3,6 +3,10 @@ from django.urls import path
 from .views import (
     create_requirement,
     list_requirements,
+    manage_list_requirements,
+    update_requirement,
+    deactivate_requirement,
+    
     invite_supplier,
     invitation_details,
     supplier_list,
@@ -10,6 +14,7 @@ from .views import (
     supplier_documents,
     supplier_document_details,
     create_supplier_profile,
+
     my_profile,
     update_profile,
     update_logo,
@@ -18,6 +23,7 @@ from .views import (
     my_documents,
     document_details,
     supplier_dashboard,
+
     approve_document,
     reject_document,
     pending_documents,
@@ -28,7 +34,11 @@ urlpatterns = [
     path('dashboard/', supplier_dashboard),
 
     path('requirements/', list_requirements),
+    path('requirements/list/', manage_list_requirements),
     path('requirements/create/', create_requirement),
+    path('requirements/<uuid:requirement_id>/update/', update_requirement),
+    path('requirements/<uuid:requirement_id>/deactivate/', deactivate_requirement),
+
     path('invite/', invite_supplier),
     path('invitation/<uuid:token>/', invitation_details),
 
