@@ -4,10 +4,13 @@ from rest_framework.decorators import api_view, permission_classes
 from users.permissions import IsTenantAdmin
 
 from users.models import User
+from departments.models import Department
 
 from .serializers import (
     BrandingSerializer,
-    UserSerializer
+    UserSerializer,
+    DepartmentSerializer,
+    UpdateProfileSerializer
 )
 
 @api_view(['GET'])
@@ -19,6 +22,27 @@ def test_tenant(request):
         'storage_strategy': 'Supabase Storage + URL Metadata'
     })
     
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_my_profile(request):
+
+    user = request.user
+
+    serializer = UpdateProfileSerializer(
+        user,
+        data=request.data,
+        partial=True
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Profile updated successfully.",
+        "data": serializer.data
+    })
+
 
 @api_view(['GET'])
 @permission_classes([IsTenantAdmin])
@@ -71,3 +95,23 @@ def list_users(request):
         "count": users.count(),
         "data": serializer.data
     })
+
+@api_view(['GET'])
+@permission_classes([IsTenantAdmin])
+def list_departments(request):
+
+    departments = Department.objects.filter(
+        tenant_id= request.user.tenant,
+        is_active=True
+    ).order_by('name')
+
+    serializer = DepartmentSerializer(
+        departments,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "data": serializer.data
+    })
+

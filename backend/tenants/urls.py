@@ -4,7 +4,10 @@ from .views import (
     branding_settings,
     update_branding,
 
-    list_users
+    update_my_profile,
+
+    list_users,
+    list_departments
 )
 
 urlpatterns = [
@@ -12,5 +15,8 @@ urlpatterns = [
     path('branding/', branding_settings),
     path('branding/update/', update_branding),
 
+    path('profile/update/', update_my_profile),
+
     path('users/', list_users),
+    path('departments/', list_departments),
 ]

@@ -7,7 +7,11 @@ import {
     Envelope,
 } from "react-bootstrap-icons";
 
-import { updateUser, getTenantDepartments } from "../../../services/superadminService";
+import {
+    updateUser,
+    getTenantDepartments,
+} from "../../../services/superadminService";
+
 
 const EditUserModal = ({
     user,
@@ -20,7 +24,7 @@ const EditUserModal = ({
         last_name: "",
         role: "",
         email: "",
-        department_id: null,
+        department_id: "",
     });
 
     const [saving, setSaving] = useState(false);
@@ -29,114 +33,179 @@ const EditUserModal = ({
     const [departments, setDepartments] = useState([]);
     const [loadingDepartments, setLoadingDepartments] = useState(false);
 
-
     useEffect(() => {
+
         if (!user) return;
+
         setForm({
             first_name: user.first_name || "",
             last_name: user.last_name || "",
             role: user.role || "",
             email: user.email || "",
-            department_id: user.department_id || null,
+            department_id: user.department_id || "",
         });
 
     }, [user]);
 
     useEffect(() => {
+
         if (!user?.tenant_id) {
             setDepartments([]);
             return;
         }
 
         const loadDepartments = async () => {
-            try {
-                setLoadingDepartments(true);
-                const response = await getTenantDepartments(user.tenant_id);
 
-                if (response.success) {
-                    setDepartments(response.data);
-                }
+            try {
+
+                setLoadingDepartments(true);
+
+                const response = await getTenantDepartments(
+                    user.tenant_id
+                );
+
+                console.log(
+                    "Department response:",
+                    response
+                );
+
+                setDepartments(
+                    response?.data || []
+                );
 
             } catch (error) {
-                console.error("Failed to load departments:", error);
+
+                console.error(
+                    "Failed to load departments:",
+                    error
+                );
+
                 setDepartments([]);
+
             } finally {
+
                 setLoadingDepartments(false);
+
             }
+
         };
 
         loadDepartments();
 
     }, [user]);
 
+
     if (!user) return null;
 
 
     const handleChange = (e) => {
-        const { name, value, } = e.target;
+
+        const {
+            name,
+            value,
+        } = e.target;
+
         setForm((prev) => ({
             ...prev,
             [name]: value,
 
-            ...(name === "role" && value !== "DEPARTMENT_HEAD"
+            ...(name === "role" &&
+                value !== "DEPARTMENT_HEAD"
                 ? {
-                    department_id: null,
+                    department_id: "",
                 }
                 : {}),
         }));
 
     };
 
+
     const handleSubmit = async (e) => {
+
         e.preventDefault();
+
         setSaving(true);
         setError("");
 
         try {
+
             const payload = {
                 ...form,
+
                 department_id:
                     form.role === "DEPARTMENT_HEAD"
                         ? form.department_id
                         : null,
             };
-            const response = await updateUser(user.id, payload);
+
+            const response = await updateUser(
+                user.id,
+                payload
+            );
+
             if (!response?.success) {
-                throw new Error(response?.message || "Failed to update user.");
+
+                throw new Error(
+                    response?.message ||
+                    "Failed to update user."
+                );
+
             }
+
             onUpdated(response.data);
 
-            alert("User updated successfully")
+            alert("User updated successfully");
 
         } catch (err) {
-            console.error("Failed to update user:", err);
-            const backendError = err?.response?.data;
-            if (backendError && typeof backendError === "object") {
-                const firstError = Object.values(backendError)[0];
+
+            console.error(
+                "Failed to update user:",
+                err
+            );
+
+            const backendError =
+                err?.response?.data;
+
+            if (
+                backendError &&
+                typeof backendError === "object"
+            ) {
+
+                const firstError =
+                    Object.values(
+                        backendError
+                    )[0];
+
                 if (Array.isArray(firstError)) {
-                    setError(firstError[0]);
+
+                    setError(
+                        firstError[0]
+                    );
+
                 } else {
-                    setError(firstError || "Failed to update user.");
+
+                    setError(
+                        firstError ||
+                        "Failed to update user."
+                    );
+
                 }
+
             } else {
-                setError(err?.message || "Failed to update user.");
+
+                setError(
+                    err?.message ||
+                    "Failed to update user."
+                );
+
             }
+
         } finally {
+
             setSaving(false);
+
         }
 
-    };
-
-
-    const formatRole = (role) => {
-        if (!role) return "";
-
-        return role
-            .replaceAll("_", " ")
-            .toLowerCase()
-            .replace(/\b\w/g, char =>
-                char.toUpperCase()
-            );
     };
 
 
@@ -146,18 +215,25 @@ const EditUserModal = ({
 
             <div style={styles.modal}>
 
-                {/* Header */}
 
                 <div style={styles.header}>
 
-                    <div>
+                    <div style={styles.headerLeft}>
 
-                        <div style={styles.title}>
-                            Edit User
+                        <div style={styles.headerIcon}>
+                            <Person size={20} />
                         </div>
 
-                        <div style={styles.subtitle}>
-                            Update user account information
+                        <div>
+
+                            <div style={styles.title}>
+                                Edit User
+                            </div>
+
+                            <div style={styles.subtitle}>
+                                Update user account information
+                            </div>
+
                         </div>
 
                     </div>
@@ -169,7 +245,7 @@ const EditUserModal = ({
                         style={styles.closeButton}
                         disabled={saving}
                     >
-                        <X size={15} />
+                        <X size={18} />
                     </button>
 
                 </div>
@@ -177,43 +253,15 @@ const EditUserModal = ({
 
                 <form onSubmit={handleSubmit}>
 
-                    {/* User identification */}
-
-                    <div style={styles.userHeader}>
-
-                        <div style={styles.avatar}>
-
-                            {user.first_name
-                                ?.charAt(0)
-                                ?.toUpperCase() ||
-                                user.username
-                                    ?.charAt(0)
-                                    ?.toUpperCase() ||
-                                "U"}
-
-                        </div>
-
-                        <div>
-
-                            <div style={styles.userName}>
-                                {user.first_name}{" "}
-                                {user.last_name}
-                            </div>
-
-                            <div style={styles.userEmail}>
-                                {user.email}
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    {/* Form */}
-
                     <div style={styles.form}>
 
+                        <div style={styles.sectionTitle}>
+                            Personal Information
+                        </div>
+
                         <div style={styles.formRow}>
+
+                            {/* First Name */}
 
                             <div style={styles.field}>
 
@@ -224,22 +272,30 @@ const EditUserModal = ({
                                 <div style={styles.inputWrapper}>
 
                                     <Person
-                                        size={14}
+                                        size={17}
                                         color="#9CA3AF"
                                     />
 
                                     <input
                                         type="text"
                                         name="first_name"
-                                        value={form.first_name}
-                                        onChange={handleChange}
+                                        value={
+                                            form.first_name
+                                        }
+                                        onChange={
+                                            handleChange
+                                        }
                                         style={styles.input}
+                                        placeholder="Enter first name"
                                         required
                                     />
 
                                 </div>
 
                             </div>
+
+
+                            {/* Last Name */}
 
                             <div style={styles.field}>
 
@@ -250,16 +306,21 @@ const EditUserModal = ({
                                 <div style={styles.inputWrapper}>
 
                                     <Person
-                                        size={14}
+                                        size={17}
                                         color="#9CA3AF"
                                     />
 
                                     <input
                                         type="text"
                                         name="last_name"
-                                        value={form.last_name}
-                                        onChange={handleChange}
+                                        value={
+                                            form.last_name
+                                        }
+                                        onChange={
+                                            handleChange
+                                        }
                                         style={styles.input}
+                                        placeholder="Enter last name"
                                         required
                                     />
 
@@ -269,130 +330,219 @@ const EditUserModal = ({
 
                         </div>
 
+
+                        {/* Email */}
+
                         <div style={styles.field}>
+
                             <label style={styles.label}>
-                                Email
+                                Email Address
                             </label>
 
                             <div style={styles.inputWrapper}>
 
                                 <Envelope
-                                    size={14}
+                                    size={17}
                                     color="#9CA3AF"
                                 />
 
                                 <input
                                     type="email"
                                     name="email"
-                                    value={form.email}
-                                    onChange={handleChange}
+                                    value={
+                                        form.email
+                                    }
+                                    onChange={
+                                        handleChange
+                                    }
                                     style={styles.input}
+                                    placeholder="Enter email address"
                                     required
                                 />
-
-                            </div>
-                        </div>
-
-                        <div style={styles.field}>
-
-                            <label style={styles.label}>
-                                Role
-                            </label>
-
-                            <div style={styles.inputWrapper}>
-
-                                <Briefcase
-                                    size={14}
-                                    color="#9CA3AF"
-                                />
-
-                                <select
-                                    name="role"
-                                    value={form.role}
-                                    onChange={handleChange}
-                                    style={styles.select}
-                                    required
-                                >
-
-                                    <option value="">
-                                        Select role
-                                    </option>
-
-                                    <option value="TENANT_ADMIN">
-                                        Tenant Admin
-                                    </option>
-
-                                    <option value="PROCUREMENT_HEAD">
-                                        Procurement Head
-                                    </option>
-
-                                    <option value="PROCUREMENT_STAFF">
-                                        Procurement Staff
-                                    </option>
-
-                                    <option value="BAC_MEMBER">
-                                        BAC Member
-                                    </option>
-
-                                    <option value="DEPARTMENT_HEAD">
-                                        Department Head
-                                    </option>
-
-                                    <option value="SUPPLIER">
-                                        Supplier
-                                    </option>
-
-                                </select>
 
                             </div>
 
                         </div>
 
-                        {form.role === "DEPARTMENT_HEAD" && (
+                        <div
+                            style={{
+                                ...styles.sectionTitle,
+                                marginTop: "8px",
+                            }}
+                        >
+                            Access & Assignment
+                        </div>
+
+
+                        <div style={styles.formRow}>
+
+                            {/* Role */}
+
                             <div style={styles.field}>
 
                                 <label style={styles.label}>
-                                    Department
+                                    Role
                                 </label>
 
                                 <div style={styles.inputWrapper}>
 
-                                    <Building
-                                        size={14}
+                                    <Briefcase
+                                        size={17}
                                         color="#9CA3AF"
                                     />
 
                                     <select
-                                        name="department_id"
-                                        value={form.department_id}
-                                        onChange={handleChange}
+                                        name="role"
+                                        value={
+                                            form.role
+                                        }
+                                        onChange={
+                                            handleChange
+                                        }
                                         style={styles.select}
                                         required
                                     >
 
                                         <option value="">
-                                            {loadingDepartments
-                                                ? "Loading departments..."
-                                                : "Select department"}
+                                            Select role
                                         </option>
 
-                                        {departments.map((department) => (
-                                            <option
-                                                key={department.id}
-                                                value={department.id}
-                                            >
-                                                {department.name}
-                                            </option>
-                                        ))}
+                                        <option value="TENANT_ADMIN">
+                                            Tenant Admin
+                                        </option>
+
+                                        <option value="PROCUREMENT_HEAD">
+                                            Procurement Head
+                                        </option>
+
+                                        <option value="PROCUREMENT_STAFF">
+                                            Procurement Staff
+                                        </option>
+
+                                        <option value="BAC_MEMBER">
+                                            BAC Member
+                                        </option>
+
+                                        <option value="DEPARTMENT_HEAD">
+                                            Department Head
+                                        </option>
+
+                                        <option value="SUPPLIER">
+                                            Supplier
+                                        </option>
 
                                     </select>
 
                                 </div>
 
                             </div>
-                        )}
+
+
+                            {/* Department */}
+
+                            {form.role === "DEPARTMENT_HEAD" ? (
+
+                                <div style={styles.field}>
+
+                                    <label style={styles.label}>
+                                        Department
+                                    </label>
+
+                                    <div style={styles.inputWrapper}>
+
+                                        <Building
+                                            size={17}
+                                            color="#9CA3AF"
+                                        />
+
+                                        <select
+                                            name="department_id"
+                                            value={
+                                                form.department_id
+                                            }
+                                            onChange={
+                                                handleChange
+                                            }
+                                            style={styles.select}
+                                            required
+                                        >
+
+                                            <option value="">
+
+                                                {loadingDepartments
+                                                    ? "Loading departments..."
+                                                    : "Select department"}
+
+                                            </option>
+
+                                            {departments.map(
+                                                (department) => (
+
+                                                    <option
+                                                        key={
+                                                            department.id
+                                                        }
+                                                        value={
+                                                            department.id
+                                                        }
+                                                    >
+                                                        {
+                                                            department.name
+                                                        }
+                                                    </option>
+
+                                                )
+                                            )}
+
+                                        </select>
+
+                                    </div>
+
+                                </div>
+
+                            ) : (
+
+                                <div style={styles.field}>
+
+                                    <label style={styles.label}>
+                                        Department
+                                    </label>
+
+                                    <div
+                                        style={{
+                                            ...styles.inputWrapper,
+                                            background:
+                                                "#F9FAFB",
+                                        }}
+                                    >
+
+                                        <Building
+                                            size={17}
+                                            color="#D1D5DB"
+                                        />
+
+                                        <span
+                                            style={{
+                                                fontSize:
+                                                    "14px",
+                                                color:
+                                                    "#9CA3AF",
+                                            }}
+                                        >
+                                            Not applicable
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            )}
+
+                        </div>
+
 
                         {/* Error */}
+
                         {error && (
 
                             <div style={styles.error}>
@@ -404,7 +554,6 @@ const EditUserModal = ({
                     </div>
 
 
-                    {/* Footer */}
 
                     <div style={styles.footer}>
 
@@ -421,13 +570,17 @@ const EditUserModal = ({
                             type="submit"
                             style={{
                                 ...styles.saveButton,
-                                opacity: saving ? 0.6 : 1,
+                                opacity: saving
+                                    ? 0.6
+                                    : 1,
                             }}
                             disabled={saving}
                         >
+
                             {saving
                                 ? "Saving..."
                                 : "Save Changes"}
+
                         </button>
 
                     </div>
@@ -437,7 +590,9 @@ const EditUserModal = ({
             </div>
 
         </div>
+
     );
+
 };
 
 
@@ -446,8 +601,8 @@ const styles = {
     overlay: {
         position: "fixed",
         inset: 0,
-        background: "rgba(15, 23, 42, 0.35)",
-        backdropFilter: "blur(3px)",
+        background: "rgba(15, 23, 42, 0.45)",
+        backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -455,41 +610,68 @@ const styles = {
         padding: "20px",
     },
 
+
     modal: {
         width: "100%",
-        maxWidth: "520px",
+        maxWidth: "600px",
+        maxHeight: "90vh",
         background: "#FFFFFF",
         border: "1px solid #E5E7EB",
-        borderRadius: "12px",
-        boxShadow: "0 20px 50px rgba(15, 23, 42, 0.15)",
+        borderRadius: "14px",
+        boxShadow:
+            "0 24px 70px rgba(15, 23, 42, 0.20)",
         overflow: "hidden",
     },
 
     header: {
         display: "flex",
-        alignItems: "flex-start",
+        alignItems: "center",
         justifyContent: "space-between",
-        padding: "18px 20px",
+        padding: "20px 24px",
+        background: "#FFFFFF",
         borderBottom: "1px solid #E5E7EB",
     },
 
+
+    headerLeft: {
+        display: "flex",
+        alignItems: "center",
+        gap: "13px",
+    },
+
+
+    headerIcon: {
+        width: "42px",
+        height: "42px",
+        borderRadius: "9px",
+        background: "#FEF2F2",
+        color: "#8B0000",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+    },
+
+
     title: {
-        fontSize: "15px",
-        fontWeight: 800,
+        fontSize: "20px",
+        fontWeight: 700,
         color: "#111827",
     },
 
+
     subtitle: {
-        marginTop: "4px",
-        fontSize: "11px",
-        color: "#9CA3AF",
+        marginTop: "3px",
+        fontSize: "13px",
+        color: "#6B7280",
     },
 
+
     closeButton: {
-        width: "28px",
-        height: "28px",
+        width: "34px",
+        height: "34px",
         border: "1px solid #E5E7EB",
-        borderRadius: "6px",
+        borderRadius: "7px",
         background: "#FFFFFF",
         color: "#6B7280",
         display: "flex",
@@ -498,131 +680,165 @@ const styles = {
         cursor: "pointer",
     },
 
-    userHeader: {
+    userSummary: {
         display: "flex",
         alignItems: "center",
-        gap: "12px",
-        padding: "16px 20px",
-        background: "#F8FAFC",
+        gap: "13px",
+        padding: "16px 24px",
+        background: "#FAFAFA",
         borderBottom: "1px solid #F0F1F3",
     },
 
+
     avatar: {
-        width: "40px",
-        height: "40px",
+        width: "44px",
+        height: "44px",
         borderRadius: "9px",
-        background: "#EEF2FF",
-        color: "#6366F1",
+        background: "#FEE2E2",
+        color: "#8B0000",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         fontSize: "14px",
-        fontWeight: 800,
+        fontWeight: 700,
+        flexShrink: 0,
     },
 
+
     userName: {
-        fontSize: "13px",
+        fontSize: "15px",
         fontWeight: 700,
         color: "#111827",
     },
 
-    userEmail: {
+
+    userMeta: {
+        display: "flex",
+        alignItems: "center",
+        gap: "7px",
         marginTop: "3px",
-        fontSize: "10px",
-        color: "#9CA3AF",
+        fontSize: "12px",
+        color: "#6B7280",
+    },
+
+
+    dot: {
+        color: "#D1D5DB",
     },
 
     form: {
-        padding: "20px",
+        padding: "22px 24px",
+        maxHeight: "calc(90vh - 170px)",
+        overflowY: "auto",
     },
 
-    formRow: {
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "12px",
-    },
 
-    field: {
-        marginBottom: "15px",
-    },
-
-    label: {
-        display: "block",
-        marginBottom: "6px",
-        fontSize: "10px",
+    sectionTitle: {
+        marginBottom: "14px",
+        fontSize: "13px",
         fontWeight: 700,
         color: "#374151",
     },
 
+
+    formRow: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "14px",
+    },
+
+
+    field: {
+        marginBottom: "16px",
+    },
+
+
+    label: {
+        display: "block",
+        marginBottom: "7px",
+        fontSize: "13px",
+        fontWeight: 600,
+        color: "#374151",
+    },
+
+
     inputWrapper: {
-        height: "38px",
+        height: "44px",
         display: "flex",
         alignItems: "center",
-        gap: "8px",
-        padding: "0 10px",
+        gap: "9px",
+        padding: "0 12px",
         border: "1px solid #D1D5DB",
-        borderRadius: "7px",
+        borderRadius: "8px",
         background: "#FFFFFF",
+        transition: "border-color 0.2s ease",
     },
+
 
     input: {
         width: "100%",
         border: "none",
         outline: "none",
         background: "transparent",
-        fontSize: "12px",
+        fontSize: "14px",
         color: "#111827",
     },
+
 
     select: {
         width: "100%",
         border: "none",
         outline: "none",
         background: "transparent",
-        fontSize: "12px",
+        fontSize: "14px",
         color: "#111827",
         cursor: "pointer",
     },
 
     error: {
-        padding: "9px 11px",
-        borderRadius: "6px",
+        marginTop: "14px",
+        padding: "11px 13px",
+        borderRadius: "7px",
         background: "#FEF2F2",
         border: "1px solid #FECACA",
         color: "#DC2626",
-        fontSize: "10px",
+        fontSize: "13px",
     },
+
 
     footer: {
         display: "flex",
         justifyContent: "flex-end",
-        gap: "8px",
-        padding: "15px 20px",
+        alignItems: "center",
+        gap: "9px",
+        padding: "15px 24px",
         borderTop: "1px solid #E5E7EB",
         background: "#FAFAFA",
     },
 
+
     cancelButton: {
-        height: "34px",
-        padding: "0 15px",
+        height: "40px",
+        padding: "0 17px",
         border: "1px solid #D1D5DB",
-        borderRadius: "6px",
+        borderRadius: "7px",
         background: "#FFFFFF",
         color: "#374151",
-        fontSize: "10px",
+        fontSize: "13px",
         fontWeight: 600,
         cursor: "pointer",
     },
 
+
     saveButton: {
-        height: "34px",
-        padding: "0 17px",
+        height: "40px",
+        padding: "0 19px",
         border: "none",
-        borderRadius: "6px",
-        background: "#6366F1",
+        borderRadius: "7px",
+        background: "#8B0000",
         color: "#FFFFFF",
-        fontSize: "10px",
-        fontWeight: 700,
+        fontSize: "13px",
+        fontWeight: 600,
         cursor: "pointer",
     },
 

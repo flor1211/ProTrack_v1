@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 
-from .permissions import IsSuperAdmin
+from .permissions import IsSuperAdmin, CanManageUser
 
 from tenants.models import Tenant
 from users.models import User
@@ -192,7 +192,7 @@ def list_users(request):
     })
 
 @api_view(['GET'])
-@permission_classes([IsSuperAdmin])
+@permission_classes([CanManageUser])
 def list_departments(request, tenant_id):
 
     departments = Department.objects.filter(
@@ -210,9 +210,8 @@ def list_departments(request, tenant_id):
         "data": serializer.data
     })
 
-
 @api_view(['PUT'])
-@permission_classes([IsSuperAdmin])
+@permission_classes([CanManageUser])
 def update_user(request, user_id):
 
     try:
@@ -305,9 +304,8 @@ def update_user(request, user_id):
         "data": UserSerializer(user).data
     })
 
-
 @api_view(['PATCH'])
-@permission_classes([IsSuperAdmin])
+@permission_classes([CanManageUser])
 def update_user_status(request, user_id):
 
     try:
