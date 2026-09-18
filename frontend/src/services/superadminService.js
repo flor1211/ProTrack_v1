@@ -21,7 +21,7 @@ export const updateTenant = async (tenantId, tenantData) => {
 };
 
 export const updateTenantStatus = async (tenantId, isActive) => {
-    const response = await api.patch(`/superadmin/tenants/${tenantId}/status/`, { is_active: isActive,});
+    const response = await api.patch(`/superadmin/tenants/${tenantId}/status/`, { is_active: isActive, });
     return response.data;
 };
 
@@ -47,6 +47,21 @@ export const updateUser = async (userId, userData) => {
 
 export const updateUserStatus = async (userId) => {
     const response = await api.patch(`/superadmin/users/${userId}/status/`);
+    return response.data;
+};
+
+export const getKnowledgeBase = async () => {
+    const response = await api.get(`/compliance/knowledge-base/`);
+    return response.data;
+};
+
+export const updateKnowledgeBase = async (id, data) => {
+    const response = await api.patch(`/compliance/knowledge-base/${id}/update/`, data);
+    return response.data;
+};
+
+export const createKnowledgeBase = async (data) => {
+    const response = await api.post(`/compliance/knowledge-base/create/`, data);
     return response.data;
 };
 

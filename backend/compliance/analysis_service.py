@@ -11,16 +11,34 @@ from .gemini_service import (
 
 from .validation_service import (
     validate_categorization,
-    determine_compliance_status
-)
-
-from .budget_service import (
+    determine_compliance_status,
     determine_budget_object
 )
 
 from auditlogs.utils import (
     create_audit_log
 )
+
+def analyze_item_categorization(item, user, force=False):
+
+    existing = (
+        ItemCategorization.objects
+        .filter(ppmp_item = item)
+        .order_by('-analyzed_at')
+        .first()                                
+    )
+    
+    if existing and not force:
+        return existing
+
+    result = categorize_item_with_ai(item.item_name, user.tenant)
+
+    return create_item_categorization(
+        item = item,
+        result = result,
+        user = user,
+        force = force
+    )
 
 def create_item_categorization(item, result, user, force=False):
     procurement_category = (
@@ -57,7 +75,7 @@ def create_item_categorization(item, result, user, force=False):
         standardization_status = 'PENDING'
 
     validation = validate_categorization(procurement_category, item_category)
-    budget_object = determine_budget_object(procurement_category, item_category)
+    budget_object = determine_budget_object(procurement_category, item_category, user.tenant)
     ai_review = determine_compliance_status(result['confidence'])
 
     final_status = validation['status']
@@ -99,24 +117,4 @@ def create_item_categorization(item, result, user, force=False):
     return categorization
 
 
-def analyze_item_categorization(item, user, force=False):
-
-    existing = (
-        ItemCategorization.objects
-        .filter(ppmp_item = item)
-        .order_by('-analyzed_at')
-        .first()                                
-    )
-    
-    if existing and not force:
-        return existing
-
-    result = categorize_item_with_ai(item.item_name)
-
-    return create_item_categorization(
-        item = item,
-        result = result,
-        user = user,
-        force = force
-    )
 

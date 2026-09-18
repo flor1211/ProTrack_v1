@@ -5,6 +5,7 @@ from django.db.models import Count
 from django.db.models import Avg
 from django.utils import timezone
 
+from rest_framework import viewsets
 from rest_framework.decorators import (
     api_view,
     permission_classes
@@ -14,7 +15,6 @@ from rest_framework.response import Response
 
 from procurement.models import (
     PurchaseRequest,
-    PurchaseRequestItem
 )
 
 from .models import (
@@ -26,6 +26,7 @@ from .models import (
     ItemCategorization,
 
     BudgetObject,
+    ProcurementKnowledgeBase
 )
 
 from planning.models import PPMP, PPMPItem
@@ -36,7 +37,8 @@ from .permissions import (
     CanManagePR,
     IsSupplier,
     IsDepartmentHead,
-    IsTenantAdmin
+    IsTenantAdmin,
+    IsSuperAdmin
 )
 
 from .serializers import (
@@ -44,18 +46,11 @@ from .serializers import (
     ProcurementCategorySerializer,
     BudgetObjectSerializer,
     ProcurementRuleSerializer,
+    ProcurementKnowledgeBaseSerializer,
     AIChatSerializer
 )
 
-from .services import (
-    detect_procurement_category,
-    categorize_item,
-)
-
-from .validation_service import validate_categorization, determine_compliance_status
-
 # AI
-
 from .gemini_service import (
     categorize_item_with_ai,
     categorize_items_with_ai
@@ -212,7 +207,6 @@ def update_budget_object(request, budget_object_id):
     })
 
 # Procurement Rules
-
 @api_view(["GET"])
 @permission_classes([IsTenantAdmin])
 def list_procurement_rules(request):
@@ -304,136 +298,416 @@ def update_procurement_rule(request, rule_id):
         "data": serializer.data
     })
 
+# @api_view(['GET'])
+# @permission_classes([IsProcurementStaff])
+# def classification_history(request, pr_id):
 
-@api_view(['POST'])
-@permission_classes([IsProcurementStaff])
-def classify_purchase_request(request, pr_id):
+#     try:
 
-    try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant = request.user.tenant
-        )
+#         pr = PurchaseRequest.objects.get(
+#             id = pr_id,
+#             tenant = request.user.tenant
+#         )
 
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Request not found'
-            }, status = 404
-        )
+#     except PurchaseRequest.DoesNotExist:
+
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Purchase Request not found'
+#             }, status = 404 
+#         )
     
-    amount = Decimal(pr.total_amount)
+#     classifications = (
+#         BudgetClassification.objects.filter(
+#             purchase_request = pr
+#         ).order_by('-analyzed_at')
+#     )
 
-    description = (
-        pr.purpose
-        if pr.purpose
-        else ''
-    )
+#     serializer = (
+#         BudgetClassificationSerializer(
+#             classifications,
+#             many=True
+#         )
+#     )
 
-    category_name, budget_object, confidence = (
-        detect_procurement_category(description)
-    )
+#     return Response({
+#         'success': True,
+#         'count': classifications.count(),
+#         'data': serializer.data
+#     })
 
-    try:
-        procurement_category = ProcurementCategory.objects.get(
-            name=category_name
-        )
+# @api_view(['GET'])
+# @permission_classes([IsProcurementStaff])
+# def item_categorization_history(request, item_id):
 
-    except ProcurementCategory.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": (
-                    f'Procurement category "{category_name}" not found.'
-                )
-            }, status=400
-        )
-
-    recommendation = recommend_purchase_request_method(pr)
-
-    if not recommendation["success"]:
-        return Response(
-            {
-                "success": False,
-                "message": recommendation["reason"]
-            }, status = 400
-        )
-
-    classification = (
-        BudgetClassification.objects.create(
-            purchase_request = pr,
-            suggested_category = procurement_category.name,
-            suggested_procurement_method = recommendation["recommendation"],
-            suggested_budget_object = budget_object,
-            compliance_status = 'COMPLIANT',
-            risk_level = 'LOW',
-            confidence_score = confidence,
-            ai_reasoning = (
-
-                f'Classified as {procurement_category.name} '
-                f'with budget object '
-                f'{budget_object}. '
-                f'Recommended procurement '
-                f'method is '
-                f'{recommendation["recommended_method"]}.'
-            ),
-            analyzed_by = request.user
-        )
-    )
-
-    return Response(
-        {
-            'success': True,
-            'classification_id': str(classification.id),
-            'category': classification.suggested_category,
-            'budget_object': classification.suggested_budget_object,
-            'recommended_method': classification.suggested_procurement_method,
-            'compliance_status': classification.compliance_status,
-            'risk_level': classification.risk_level,
-            'confidence_score': classification.confidence_score,
-            'reasoning': classification.ai_reasoning
-        }
-    )
-
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def classification_history(request, pr_id):
-
-    try:
-
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant = request.user.tenant
-        )
-
-    except PurchaseRequest.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Request not found'
-            }, status = 404 
-        )
+#     try:
+#         item = PPMPItem.objects.get(id = item_id)
     
-    classifications = (
-        BudgetClassification.objects.filter(
-            purchase_request = pr
-        ).order_by('-analyzed_at')
+#     except PPMPItem.DoesNotExist:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Item not found'
+#             }, status = 404
+#         )
+    
+#     categorizations = (
+#         ItemCategorization.objects
+#         .filter(ppmp_item = item)
+#         .order_by('-analyzed_at')
+#     )
+
+#     data = []
+
+#     for record in categorizations:
+
+#         data.append({
+#             'id': str(record.id),
+#             'procurement_category': record.suggested_procurement_category.name,
+#             'budget_object': (record.suggested_budget_object.name if record.suggested_budget_object else None),
+#             'confidence': record.confidence_score,
+#             'compliance_status': record.compliance_status,
+#             "standardized_item": (
+#                 record.standardized_item.name
+#                 if record.standardized_item else None
+#             ),
+#             "suggested_standardized_item": (
+#                 record.suggested_standardized_item
+#                 if record.suggested_standardized_item  else None
+#             ),
+#             'compliance_notes': record.compliance_notes,
+#             'reasoning': record.ai_reasoning,
+#             'analyzed_by': (
+#                 f"{record.analyzed_by.first_name} "
+#                 f"{record.analyzed_by.last_name}"
+#                 if record.analyzed_by else None
+#             ),
+#             'analyzed_at': record.analyzed_at
+#         })
+
+#     return Response ({
+#         'success': True,
+#         'item': item.item_name,
+#         'count': len(data),
+#         'data': data
+#     })
+
+# @api_view(['GET'])
+# @permission_classes([IsProcurementStaff])
+# def compliance_dashboard(request):
+
+#     categorizations = ItemCategorization.objects.all()
+#     total_items = categorizations.count()
+
+#     compliant = categorizations.filter(
+#         compliance_status = 'COMPLIANT'
+#     ).count()
+
+#     review_required = categorizations.filter(
+#         compliance_status = 'REVIEW_REQUIRED'
+#     )
+
+#     manual_review = categorizations.filter(
+#         compliance_status = 'MANUAL_REVIEW'
+#     )
+
+#     non_compliant = categorizations.filter(
+#         compliance_status = 'NON_COMPLIANT'
+#     )
+
+#     average_confidence = (
+#         categorizations.aggregate(Avg('confidence_score'))['confidence_score__avg'] or 0
+#     )
+
+#     top_categories = []
+
+#     categories = (
+#         ItemCategorization.objects
+#         .values(
+#             'suggested_item_category__name'
+#         )
+#         .annotate(
+#             count=Count('id')
+#         )
+#         .order_by('-count')[:5]
+#     )
+
+#     for category in categories:
+
+#         top_categories.append({
+
+#             'category':
+#             category[
+#                 'suggested_item_category__name'
+#             ],
+
+#             'count':
+#             category['count']
+#         })
+
+#     return Response({
+#         'success': True,
+#         'summary': {
+#             'total_items_analyzed': total_items,
+#             'compliant': compliant,
+#             'review_required': review_required,
+#             'manual_review': manual_review,
+#             'non_compliant': non_compliant,
+#             'average_confidence': round(float(average_confidence), 2)
+#         },
+#         'top_categories': list(top_categories)
+#     })
+
+# @api_view(['GET'])
+# @permission_classes([IsProcurementStaff])
+# def recommend_method(request, pr_id):
+
+#     try:
+
+#         pr = PurchaseRequest.objects.get(id = pr_id)
+
+#     except PurchaseRequest.DoesNotExist:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Purchase Request not found'
+#             }, status = 404
+#         )
+    
+#     recommendation = recommend_purchase_request_method(pr)
+
+#     if not recommendation["success"]:
+#         return Response(
+#             {
+#                 "success": False,
+#                 "message": recommendation["reason"]
+#             },
+#             status=400
+#         )
+
+#     return Response(
+#         {
+#             'success': True,
+#             'purchase_request': pr.pr_number,
+#             'amount': pr.total_amount,
+#             'procurement_category': recommendation["procurement_category"],
+#             'recommended_method': recommendation["recommended_method"],
+#             'reason': recommendation['reason']
+#         }
+#     )
+
+# @api_view(['GET'])
+# @permission_classes([IsProcurementStaff])
+# def compliance_report(request, pr_id):
+
+#     try:
+#         pr = PurchaseRequest.objects.get(id = pr_id)
+
+#     except PurchaseRequest.DoesNotExist:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Purchase Request not found'
+#             }, status = 404
+#         )
+    
+#     pr_item = (
+#         pr.items
+#         .select_related("ppmp_item")
+#         .first()
+#     )
+
+#     if not pr_item or not pr_item.ppmp_item:
+
+#         return Response(
+#             {
+#                 "success": False,
+#                 "message": "No PPMP item not found"
+#             }, status = 400
+#         )
+
+#     categorization = (
+#         ItemCategorization.objects.filter(
+#             ppmp_item = pr_item.ppmp_item
+#         )
+#         .order_by("-analyzed_at")
+#         .first()
+#     )
+
+#     if not categorization:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'No categorization found'
+#             }, status = 400
+#         )
+
+#     recommendation = recommend_purchase_request_method(pr)
+
+#     if not recommendation["success"]:
+#         return Response(
+#             {
+#                 "success": False,
+#                 "message": recommendation["reason"]
+#             }, status=400
+#         )
+
+#     findings = []
+
+#     if (categorization.compliance_status != 'COMPLIANT'):
+        
+#         findings.append(categorization.compliance_notes)
+
+#     create_audit_log(
+#         tenant = request.user.tenant,
+#         user = request.user,
+#         module = 'COMPLIANCE',
+#         action = 'REPORT_GENERATED',
+#         record_id = pr.id,
+#         description = (
+#             f'Compliance report generated '
+#             f'for {pr.pr_number}'
+#         )
+#     )
+
+#     return Response(
+#         {
+#             'success': True,
+#             'purchase_request': pr.pr_number,
+#             'total_amount': pr.total_amount,
+#             'procurement_category': recommendation["procurement_category"],
+#             'budget_object': (
+#                 categorization.suggested_budget_object.name
+#                 if categorization.suggested_budget_object else None
+#             ),
+#             'recommended_method': recommendation["recommended_method"],
+#             'compliance_status': categorization.compliance_status,
+#             'confidence_score': categorization.confidence_score,
+#             'reasoning': categorization.ai_reasoning,
+#             'findings': findings,
+#             'generated_at': timezone.now()
+#         }
+#     )
+
+@api_view(["GET"])
+@permission_classes([IsSuperAdmin])
+def list_procurement_knowledge(request):
+
+    knowledge = ProcurementKnowledgeBase.objects.all().order_by(
+        "-created_at"
     )
 
-    serializer = (
-        BudgetClassificationSerializer(
-            classifications,
-            many=True
+    knowledge_type = request.query_params.get("knowledge_type")
+    active = request.query_params.get("active")
+    search = request.query_params.get("search")
+
+    if knowledge_type:
+        knowledge = knowledge.filter(
+            knowledge_type=knowledge_type
         )
+
+    if active is not None:
+
+        if active.lower() == "true":
+            knowledge = knowledge.filter(
+                active=True
+            )
+
+        elif active.lower() == "false":
+            knowledge = knowledge.filter(
+                active=False
+            )
+
+    if search:
+        from django.db.models import Q
+
+        knowledge = knowledge.filter(
+            Q(title__icontains=search)
+            | Q(content__icontains=search)
+            | Q(source_reference__icontains=search)
+        )
+
+    serializer = ProcurementKnowledgeBaseSerializer(
+        knowledge,
+        many=True
     )
 
     return Response({
-        'success': True,
-        'count': classifications.count(),
-        'data': serializer.data
+        "success": True,
+        "count": knowledge.count(),
+        "data": serializer.data
     })
+
+
+@api_view(["POST"])
+@permission_classes([IsSuperAdmin])
+def create_procurement_knowledge(request):
+
+    serializer = ProcurementKnowledgeBaseSerializer(data=request.data)
+    if serializer.is_valid():
+
+        knowledge = serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Procurement knowledge created successfully.",
+            "data": ProcurementKnowledgeBaseSerializer(
+                knowledge
+            ).data
+        }, status=201)
+
+    return Response({
+        "success": False,
+        "message": "Failed to create procurement knowledge.",
+        "errors": serializer.errors
+    }, status=400)
+
+
+@api_view(["PUT", "PATCH"])
+@permission_classes([IsSuperAdmin])
+def update_procurement_knowledge(request, knowledge_id):
+
+    try:
+        knowledge = ProcurementKnowledgeBase.objects.get(
+            id=knowledge_id
+        )
+
+    except ProcurementKnowledgeBase.DoesNotExist:
+
+        return Response({
+            "success": False,
+            "message": "Procurement knowledge not found."
+        }, status=400)
+
+    serializer = ProcurementKnowledgeBaseSerializer(
+        knowledge,
+        data=request.data,
+        partial=request.method == "PATCH"
+    )
+
+    if serializer.is_valid():
+
+        knowledge = serializer.save()
+
+        return Response({
+            "success": True,
+            "message": "Procurement knowledge updated successfully.",
+            "data": ProcurementKnowledgeBaseSerializer(
+                knowledge
+            ).data
+        })
+
+    return Response({
+        "success": False,
+        "message": "Failed to update procurement knowledge.",
+        "errors": serializer.errors
+    }, status=400)
+
+
+
+## START
+
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
@@ -555,7 +829,7 @@ def analyze_all_ppmp_items(request, ppmp_id):
     ]
 
     try:
-        results = categorize_items_with_ai(payload)
+        results = categorize_items_with_ai(payload, request.user.tenant)
         
     except Exception as e:
         return Response(
@@ -658,128 +932,8 @@ def ppmp_item_analysis(request, item_id):
         }
     })
 
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def item_categorization_history(request, item_id):
 
-    try:
-        item = PPMPItem.objects.get(id = item_id)
-    
-    except PPMPItem.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Item not found'
-            }, status = 404
-        )
-    
-    categorizations = (
-        ItemCategorization.objects
-        .filter(ppmp_item = item)
-        .order_by('-analyzed_at')
-    )
-
-    data = []
-
-    for record in categorizations:
-
-        data.append({
-            'id': str(record.id),
-            'procurement_category': record.suggested_procurement_category.name,
-            'budget_object': (record.suggested_budget_object.name if record.suggested_budget_object else None),
-            'confidence': record.confidence_score,
-            'compliance_status': record.compliance_status,
-            "standardized_item": (
-                record.standardized_item.name
-                if record.standardized_item else None
-            ),
-            "suggested_standardized_item": (
-                record.suggested_standardized_item
-                if record.suggested_standardized_item  else None
-            ),
-            'compliance_notes': record.compliance_notes,
-            'reasoning': record.ai_reasoning,
-            'analyzed_by': (
-                f"{record.analyzed_by.first_name} "
-                f"{record.analyzed_by.last_name}"
-                if record.analyzed_by else None
-            ),
-            'analyzed_at': record.analyzed_at
-        })
-
-    return Response ({
-        'success': True,
-        'item': item.item_name,
-        'count': len(data),
-        'data': data
-    })
-
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def compliance_dashboard(request):
-
-    categorizations = ItemCategorization.objects.all()
-    total_items = categorizations.count()
-
-    compliant = categorizations.filter(
-        compliance_status = 'COMPLIANT'
-    ).count()
-
-    review_required = categorizations.filter(
-        compliance_status = 'REVIEW_REQUIRED'
-    )
-
-    manual_review = categorizations.filter(
-        compliance_status = 'MANUAL_REVIEW'
-    )
-
-    non_compliant = categorizations.filter(
-        compliance_status = 'NON_COMPLIANT'
-    )
-
-    average_confidence = (
-        categorizations.aggregate(Avg('confidence_score'))['confidence_score__avg'] or 0
-    )
-
-    top_categories = []
-
-    categories = (
-        ItemCategorization.objects
-        .values(
-            'suggested_item_category__name'
-        )
-        .annotate(
-            count=Count('id')
-        )
-        .order_by('-count')[:5]
-    )
-
-    for category in categories:
-
-        top_categories.append({
-
-            'category':
-            category[
-                'suggested_item_category__name'
-            ],
-
-            'count':
-            category['count']
-        })
-
-    return Response({
-        'success': True,
-        'summary': {
-            'total_items_analyzed': total_items,
-            'compliant': compliant,
-            'review_required': review_required,
-            'manual_review': manual_review,
-            'non_compliant': non_compliant,
-            'average_confidence': round(float(average_confidence), 2)
-        },
-        'top_categories': list(top_categories)
-    })
-
+# TEST
 @api_view(['POST'])
 @permission_classes([IsProcurementStaff])
 def test_gemini_categorization(request):
@@ -795,7 +949,7 @@ def test_gemini_categorization(request):
             }, status = 400
         )
     
-    result = (categorize_item_with_ai(item_name))
+    result = (categorize_item_with_ai(item_name, request.user.tenant))
 
     return Response(
         {
@@ -805,140 +959,7 @@ def test_gemini_categorization(request):
     )
 
 
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def recommend_method(request, pr_id):
-
-    try:
-
-        pr = PurchaseRequest.objects.get(id = pr_id)
-
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Request not found'
-            }, status = 404
-        )
-    
-    recommendation = recommend_purchase_request_method(pr)
-
-    if not recommendation["success"]:
-        return Response(
-            {
-                "success": False,
-                "message": recommendation["reason"]
-            },
-            status=400
-        )
-
-    return Response(
-        {
-            'success': True,
-            'purchase_request': pr.pr_number,
-            'amount': pr.total_amount,
-            'procurement_category': recommendation["procurement_category"],
-            'recommended_method': recommendation["recommended_method"],
-            'reason': recommendation['reason']
-        }
-    )
-
-
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def compliance_report(request, pr_id):
-
-    try:
-        pr = PurchaseRequest.objects.get(id = pr_id)
-
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Request not found'
-            }, status = 404
-        )
-    
-    pr_item = (
-        pr.items
-        .select_related("ppmp_item")
-        .first()
-    )
-
-    if not pr_item or not pr_item.ppmp_item:
-
-        return Response(
-            {
-                "success": False,
-                "message": "No PPMP item not found"
-            }, status = 400
-        )
-
-    categorization = (
-        ItemCategorization.objects.filter(
-            ppmp_item = pr_item.ppmp_item
-        )
-        .order_by("-analyzed_at")
-        .first()
-    )
-
-    if not categorization:
-        return Response(
-            {
-                'success': False,
-                'message': 'No categorization found'
-            }, status = 400
-        )
-
-    recommendation = recommend_purchase_request_method(pr)
-
-    if not recommendation["success"]:
-        return Response(
-            {
-                "success": False,
-                "message": recommendation["reason"]
-            }, status=400
-        )
-
-    findings = []
-
-    if (categorization.compliance_status != 'COMPLIANT'):
-        
-        findings.append(categorization.compliance_notes)
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'COMPLIANCE',
-        action = 'REPORT_GENERATED',
-        record_id = pr.id,
-        description = (
-            f'Compliance report generated '
-            f'for {pr.pr_number}'
-        )
-    )
-
-    return Response(
-        {
-            'success': True,
-            'purchase_request': pr.pr_number,
-            'total_amount': pr.total_amount,
-            'procurement_category': recommendation["procurement_category"],
-            'budget_object': (
-                categorization.suggested_budget_object.name
-                if categorization.suggested_budget_object else None
-            ),
-            'recommended_method': recommendation["recommended_method"],
-            'compliance_status': categorization.compliance_status,
-            'confidence_score': categorization.confidence_score,
-            'reasoning': categorization.ai_reasoning,
-            'findings': findings,
-            'generated_at': timezone.now()
-        }
-    )
-
-
-
+# BAC 
 @api_view(['GET'])
 @permission_classes([CanManagePR])
 def pr_compliance_assessment(request, pr_id):
@@ -1015,7 +1036,6 @@ def pr_compliance_assessment(request, pr_id):
         )
 
     recommendation = recommend_purchase_request_method(pr)
-
     if not recommendation["success"]:
         return Response(
             {
@@ -1025,35 +1045,27 @@ def pr_compliance_assessment(request, pr_id):
         )
 
     findings = []
-
     for c in categorizations:
-
         if c.compliance_status != 'COMPLIANT':
             findings.append({
                 'item': c.purchase_request_item.item_name,
                 'issue': c.compliance_notes
             })
-
         if c.confidence_score < 85:
             findings.append({
                 'item': c.ppmp_item.item_name,
                 'issue': (
-                    f'AI confidence is low '
-                    f'({c.confidence_score}%). '
-                    f'Manual review recommended.'
+                    f'AI confidence is low ({c.confidence_score}%). Manual review recommended.'
                 )
             })   
 
     total_items = len(categorizations)
-
     compliant_items = sum(
         1
         for c in categorizations
         if c.compliance_status == 'COMPLIANT'
     )
-
     non_compliant_items = total_items - compliant_items
-
     average_confidence = round(
         sum(
             float(c.confidence_score)

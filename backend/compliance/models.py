@@ -423,16 +423,16 @@ class ItemKeyword(models.Model):
         )
 
 
-# AI Model
+# AI Base Model
 class ProcurementKnowledgeBase(models.Model):
-
-
+        
     KNOWLEDGE_TYPES = [
         ('CATEGORY', 'Category'),
         ('METHOD', 'Method'),
         ('THRESHOLD', 'Threshold'),
         ('DOCUMENT', 'Required Document'),
-        ('RULE', 'Rule')
+        ('RULE', 'Rule'),
+        ('DEFINITION', 'Definition'),
     ]
 
     id = models.UUIDField(
@@ -456,8 +456,8 @@ class ProcurementKnowledgeBase(models.Model):
     )
 
     active = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.title

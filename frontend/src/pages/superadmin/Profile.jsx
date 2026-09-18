@@ -13,7 +13,6 @@ import {
 
 import SuperAdminLayout from "../../layouts/SuperAdminLayout";
 import EditProfileModal from "../../components/superadmin/modals/EditProfileModal";
-// TODO: Update Profile
 
 import { getCurrentUser, updateProfile, changePassword } from "../../services/authService";
 

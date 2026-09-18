@@ -12,6 +12,7 @@ import UserList from "../pages/superadmin/users/UserList";
 
 import AuditLogs from "../pages/superadmin/AuditLogs";
 import MyProfile from "../pages/superadmin/Profile";
+import Settings from "../pages/superadmin/Settings"
 
 const SupplierRoutes = () => {
     return (
@@ -79,6 +80,15 @@ const SupplierRoutes = () => {
                 element={
                     <RoleGuard allowedRoles={["SUPER_ADMIN"]}>
                         <MyProfile />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="settings"
+                element={
+                    <RoleGuard allowedRoles={["SUPER_ADMIN"]}>
+                        <Settings />
                     </RoleGuard>
                 }
             />

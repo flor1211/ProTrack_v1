@@ -1,34 +1,22 @@
-def generate_bac_recommendation(
-    overall_risk,
-    non_compliant_items,
-    average_confidence
-):
+def generate_bac_recommendation(overall_risk, non_compliant_items, average_confidence):
     
     if non_compliant_items > 0:
 
         return {
             'recommendation': 'RECOMMNEDED_REJECTION',
-            'reason': (
-                'One or more items are non-compliant.'
-            )
+            'reason': 'One or more items are non-compliant.'
         }
     
     if overall_risk == 'HIGH':
-
         return {
             'recommendation': 'REVIEW_REQUIRED',
-            'reason': (
-                'High risk assessment required BAC review.'
-            )
+            'reason': 'High risk assessment required BAC review.'
         }
     
     if average_confidence < 85:
-        
         return {
             'recommendation': 'REVIEW_REQUIRED',
-            'reason':  (
-                'AI confidence is low. Manual verification recommended.'
-            )
+            'reason': 'AI confidence is low. Manual verification recommended.'
         }
     
     return {
@@ -67,7 +55,6 @@ def generate_executive_summary(
     )
 
     if findings_count > 0:
-
         summary += (
             f"\n\nThe AI identified {findings_count} finding"
             f"{'' if findings_count == 1 else 's'} "
@@ -75,7 +62,6 @@ def generate_executive_summary(
         )
 
     else:
-
         summary += (
             "\n\nNo significant procurement compliance issues "
             "were detected."

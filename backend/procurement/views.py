@@ -40,11 +40,6 @@ from .permissions import (
     IsBACMember,
     CanManagePR
 )
-from compliance.analysis_service import (
-    analyze_item_categorization
-)
-
-from compliance.models import ItemCategorization
 
 
 # @api_view(['GET'])
