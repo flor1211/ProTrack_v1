@@ -30,6 +30,63 @@ export const updateDocumentRequirement = async (id, data) => {
     return response.data;
 };
 
+// Procurement Categories
+export const getProcurementCategories = async () => {
+    const response = await api.get("/compliance/procurement-categories/");
+    return response.data;
+};
+
+export const createProcurementCategory = async (data) => {
+    const response = await api.post("/compliance/procurement-categories/create/", data);
+    return response.data;
+};
+
+export const updateProcurementCategory = async (id, data) => {
+    const response = await api.patch(`/compliance/procurement-categories/${id}/update/`, data);
+    return response.data;
+};
+
+// Budget Object
+export const getBudgetObjects = async () => {
+    const response = await api.get("/compliance/budget-objects/");
+    return response.data;
+};
+
+export const createBudgetObject = async (data) => {
+    const response = await api.post("/compliance/budget-objects/create/", data);
+    return response.data;
+};
+
+export const updateBudgetObject = async (id, data) => {
+    const response = await api.patch(`/compliance/budget-objects/${id}/update/`, data);
+    return response.data;
+};
+
+
+// Procurement Rule
+export const getProcurementRules = async () => {
+    const response = await api.get("/compliance/procurement-rules/");
+    return response.data;
+};
+
+export const createProcurementRule = async (data) => {
+    const response = await api.post("/compliance/procurement-rules/create/", data);
+    return response.data;
+};
+
+export const updateProcurementRule = async (id, data) => {
+    const response = await api.patch(`/compliance/procurement-rules/${id}/update/`, data);
+    return response.data;
+};
+
+
+
+
+
+
+
+
+
 export const getUsers = async () => {
     const response = await api.get("/tenant/users/");
     return response.data;

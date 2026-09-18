@@ -6,6 +6,9 @@ import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
 import EditInstitutionModal from "../../components/tenantadmin/settings/EditInstitutionModal";
 import EditTenantAdminProfileModal from "../../components/tenantadmin/settings/EditProfileModal";
 import DocumentRequirementModal from "../../components/tenantadmin/settings/DocumentRequirementModal";
+import ProcurementCategoryModal from "../../components/tenantadmin/settings/ProcurementCategoryModal";
+import BudgetObjectModal from "../../components/tenantadmin/settings/BudgetObjectModal";
+import ProcurementRuleModal from "../../components/tenantadmin/settings/ProcurementRuleModal";
 
 import {
     Building2,
@@ -19,6 +22,9 @@ import {
     AtSign,
     FileText,
     Plus,
+    Tag,
+    WalletCards,
+    Gavel,
 } from "lucide-react";
 
 import {
@@ -28,6 +34,18 @@ import {
     getDocumentRequirements,
     createDocumentRequirement,
     updateDocumentRequirement,
+
+    getProcurementCategories,
+    createProcurementCategory,
+    updateProcurementCategory,
+
+    getBudgetObjects,
+    createBudgetObject,
+    updateBudgetObject,
+
+    getProcurementRules,
+    createProcurementRule,
+    updateProcurementRule,
 
 } from "../../services/tenantSerivce";
 
@@ -66,6 +84,24 @@ const Settings = () => {
 
     const [showDocumentModal, setShowDocumentModal] = useState(false);
     const [editingDocument, setEditingDocument] = useState(null);
+
+    const [procurementCategories, setProcurementCategories] = useState([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [categoriesError, setCategoriesError] = useState("");
+    const [showCategoryModal, setShowCategoryModal] = useState(false);
+    const [editingCategory, setEditingCategory] = useState(null);
+
+    const [budgetObjects, setBudgetObjects] = useState([]);
+    const [budgetObjectsLoading, setBudgetObjectsLoading] = useState(true);
+    const [budgetObjectsError, setBudgetObjectsError] = useState("");
+    const [showBudgetModal, setShowBudgetModal] = useState(false);
+    const [editingBudgetObject, setEditingBudgetObject] = useState(null);
+
+    const [procurementRules, setProcurementRules] = useState([]);
+    const [rulesLoading, setRulesLoading] = useState(true);
+    const [rulesError, setRulesError] = useState("");
+    const [showRuleModal, setShowRuleModal] = useState(false);
+    const [editingRule, setEditingRule] = useState(null);
 
     const loadInstitutionProfile = async () => {
         try {
@@ -124,7 +160,6 @@ const Settings = () => {
         }
     };
 
-
     const loadDocumentRequirements = async () => {
         try {
             setDocumentsLoading(true);
@@ -157,10 +192,87 @@ const Settings = () => {
         }
     };
 
+    const loadProcurementCategories = async () => {
+        try {
+            setCategoriesLoading(true);
+            setCategoriesError("");
+
+            const response = await getProcurementCategories();
+
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load procurement categories."
+                );
+            }
+
+            setProcurementCategories(response.data || []);
+        } catch (err) {
+            console.error("Failed to load procurement categories:", err);
+            setCategoriesError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load procurement categories."
+            );
+        } finally {
+            setCategoriesLoading(false);
+        }
+    };
+
+    const loadBudgetObjects = async () => {
+        try {
+
+            setBudgetObjectsLoading(true);
+            setBudgetObjectsError("");
+            const response = await getBudgetObjects();
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load budget objects."
+                );
+            }
+            setBudgetObjects(response.data || []);
+        } catch (err) {
+            console.error("Failed to load budget objects:", err);
+            setBudgetObjectsError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load budget objects."
+            );
+        } finally {
+            setBudgetObjectsLoading(false);
+        }
+    };
+
+    const loadProcurementRules = async () => {
+        try {
+            setRulesLoading(true);
+            setRulesError("");
+
+            const response = await getProcurementRules();
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load procurement rules."
+                );
+            }
+            setProcurementRules(response.data || []);
+        } catch (err) {
+            console.error("Failed to load procurement rules:", err);
+            setRulesError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load procurement rules."
+            );
+        } finally {
+            setRulesLoading(false);
+        }
+    };
+
     useEffect(() => {
         loadInstitutionProfile();
         loadAdminProfile();
         loadDocumentRequirements();
+        loadProcurementCategories();
+        loadBudgetObjects();
+        loadProcurementRules();
     }, []);
 
     const getInstitutionInitials = () => {
@@ -318,6 +430,91 @@ const Settings = () => {
                 err
             );
 
+            throw err;
+        }
+    };
+
+    const handleCategorySave = async (form) => {
+        try {
+
+            let response;
+            if (editingCategory) {
+
+                response = await updateProcurementCategory(
+                    editingCategory.id,
+                    form
+                );
+
+            } else {
+                response = await createProcurementCategory(form);
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save procurement category."
+                );
+            }
+            await loadProcurementCategories();
+            setShowCategoryModal(false);
+            setEditingCategory(null);
+
+        } catch (err) {
+            console.error("Failed to save procurement category:", err);
+            throw err;
+        }
+    };
+
+    const handleBudgetObjectSave = async (form) => {
+        try {
+            let response;
+            if (editingBudgetObject) {
+                response = await updateBudgetObject(
+                    editingBudgetObject.id,
+                    form
+                );
+            } else {
+                response = await createBudgetObject(form);
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save budget object."
+                );
+            }
+
+            await loadBudgetObjects();
+
+            setShowBudgetModal(false);
+            setEditingBudgetObject(null);
+
+        } catch (err) {
+            console.error("Failed to save budget object:", err);
+            throw err;
+        }
+    };
+
+    const handleRuleSave = async (form) => {
+        try {
+            let response;
+            if (editingRule) {
+                response = await updateProcurementRule(editingRule.id, form);
+            } else {
+                response = await createProcurementRule(form);
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save procurement rule."
+                );
+            }
+            await loadProcurementRules();
+            setShowRuleModal(false);
+            setEditingRule(null);
+        } catch (err) {
+            console.error("Failed to save procurement rule:", err);
             throw err;
         }
     };
@@ -725,6 +922,27 @@ const Settings = () => {
                         height: 100px;
                         color: ${MUTED} !important;
                         text-align: center !important;
+                    }
+
+                    .rule-amount-range {
+                        min-width: 150px;
+                        color: ${INK};
+                        font-size: 11.5px;
+                        white-space: nowrap;
+                    }
+
+                    .rule-priority {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        min-width: 24px;
+                        height: 24px;
+                        padding: 0 6px;
+                        border-radius: 6px;
+                        background: #F3F3F3;
+                        color: ${INK};
+                        font-size: 11px;
+                        font-weight: 700;
                     }
 
                     @keyframes settingsSpin {
@@ -1264,6 +1482,576 @@ const Settings = () => {
                     )}
 
                 </div>
+
+                <div className="settings-profile-card">
+
+                    <div className="settings-card-header">
+
+                        <div className="settings-card-title">
+
+                            <div className="settings-card-icon">
+                                <Tag
+                                    size={17}
+                                    strokeWidth={2}
+                                />
+                            </div>
+
+                            <h2>
+                                Procurement Categories
+                            </h2>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => {
+                                setEditingCategory(null);
+                                setShowCategoryModal(true);
+                            }}
+                        >
+                            <Plus size={14} />
+                            Add Category
+                        </button>
+
+                    </div>
+
+                    {categoriesLoading ? (
+
+                        <div className="settings-loading">
+
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading procurement categories...
+                            </div>
+
+                        </div>
+
+                    ) : categoriesError ? (
+
+                        <div className="settings-error">
+                            {categoriesError}
+                        </div>
+
+                    ) : (
+
+                        <div className="settings-table-wrapper">
+
+                            <table className="settings-documents-table">
+
+                                <thead>
+
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Description</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {procurementCategories.length === 0 ? (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="4"
+                                                className="settings-table-empty"
+                                            >
+                                                No procurement categories configured.
+                                            </td>
+
+                                        </tr>
+
+                                    ) : (
+
+                                        procurementCategories.map(
+                                            (category) => (
+
+                                                <tr key={category.id}>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {category.name}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-description">
+                                                            {category.description || "-"}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                category.active
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {category.active
+                                                                ? "Active"
+                                                                : "Inactive"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <button
+                                                            type="button"
+                                                            className="document-edit-button"
+                                                            onClick={() => {
+                                                                setEditingCategory(
+                                                                    category
+                                                                );
+                                                                setShowCategoryModal(
+                                                                    true
+                                                                );
+                                                            }}
+                                                        >
+                                                            <Pencil
+                                                                size={14}
+                                                            />
+                                                            Edit
+                                                        </button>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            )
+                                        )
+
+                                    )}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    )}
+
+                </div>
+
+                <div className="settings-profile-card">
+
+                    <div className="settings-card-header">
+
+                        <div className="settings-card-title">
+
+                            <div className="settings-card-icon">
+                                <WalletCards
+                                    size={17}
+                                    strokeWidth={2}
+                                />
+                            </div>
+
+                            <h2>
+                                Budget Objects
+                            </h2>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => {
+                                setEditingBudgetObject(null);
+                                setShowBudgetModal(true);
+                            }}
+                        >
+                            <Plus size={14} />
+                            Add Budget Object
+                        </button>
+
+                    </div>
+
+                    {budgetObjectsLoading ? (
+
+                        <div className="settings-loading">
+
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading budget objects...
+                            </div>
+
+                        </div>
+
+                    ) : budgetObjectsError ? (
+
+                        <div className="settings-error">
+                            {budgetObjectsError}
+                        </div>
+
+                    ) : (
+
+                        <div className="settings-table-wrapper">
+
+                            <table className="settings-documents-table">
+
+                                <thead>
+
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Name</th>
+                                        <th>Description</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {budgetObjects.length === 0 ? (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="5"
+                                                className="settings-table-empty"
+                                            >
+                                                No budget objects configured.
+                                            </td>
+
+                                        </tr>
+
+                                    ) : (
+
+                                        budgetObjects.map(
+                                            (budgetObject) => (
+
+                                                <tr key={budgetObject.id}>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {budgetObject.code}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {budgetObject.name}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-description">
+                                                            {budgetObject.description || "-"}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                budgetObject.active
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {budgetObject.active
+                                                                ? "Active"
+                                                                : "Inactive"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <button
+                                                            type="button"
+                                                            className="document-edit-button"
+                                                            onClick={() => {
+                                                                setEditingBudgetObject(
+                                                                    budgetObject
+                                                                );
+
+                                                                setShowBudgetModal(
+                                                                    true
+                                                                );
+                                                            }}
+                                                        >
+                                                            <Pencil
+                                                                size={14}
+                                                            />
+                                                            Edit
+                                                        </button>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            )
+                                        )
+
+                                    )}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    )}
+
+                </div>
+
+                <div className="settings-profile-card">
+
+                    <div className="settings-card-header">
+
+                        <div className="settings-card-title">
+
+                            <div className="settings-card-icon">
+                                <Gavel
+                                    size={17}
+                                    strokeWidth={2}
+                                />
+                            </div>
+
+                            <h2>
+                                Procurement Rules
+                            </h2>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            className="settings-edit-button"
+                            onClick={() => {
+                                setEditingRule(null);
+                                setShowRuleModal(true);
+                            }}
+                        >
+                            <Plus size={14} />
+                            Add Rule
+                        </button>
+
+                    </div>
+
+                    {rulesLoading ? (
+
+                        <div className="settings-loading">
+
+                            <div className="settings-loading-content">
+                                <div className="settings-spinner" />
+                                Loading procurement rules...
+                            </div>
+
+                        </div>
+
+                    ) : rulesError ? (
+
+                        <div className="settings-error">
+                            {rulesError}
+                        </div>
+
+                    ) : (
+
+                        <div className="settings-table-wrapper">
+
+                            <table className="settings-documents-table">
+
+                                <thead>
+
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Procurement Method</th>
+                                        <th>Amount Range</th>
+                                        <th>BAC</th>
+                                        <th>Posting</th>
+                                        <th>Bid Security</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {procurementRules.length === 0 ? (
+
+                                        <tr>
+
+                                            <td
+                                                colSpan="9"
+                                                className="settings-table-empty"
+                                            >
+                                                No procurement rules configured.
+                                            </td>
+
+                                        </tr>
+
+                                    ) : (
+
+                                        procurementRules.map(
+                                            (rule) => (
+
+                                                <tr key={rule.id}>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {
+                                                                rule.procurement_category_name ||
+                                                                "-"
+                                                            }
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {
+                                                                rule.procurement_method
+                                                            }
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="rule-amount-range">
+                                                            ₱
+                                                            {Number(
+                                                                rule.minimum_amount
+                                                            ).toLocaleString(
+                                                                "en-PH",
+                                                                {
+                                                                    minimumFractionDigits: 2,
+                                                                }
+                                                            )}
+
+                                                            {" - "}
+
+                                                            ₱
+                                                            {Number(
+                                                                rule.maximum_amount
+                                                            ).toLocaleString(
+                                                                "en-PH",
+                                                                {
+                                                                    minimumFractionDigits: 2,
+                                                                }
+                                                            )}
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                rule.requires_bac
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {rule.requires_bac
+                                                                ? "Required"
+                                                                : "No"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                rule.require_public_posting
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {rule.require_public_posting
+                                                                ? "Required"
+                                                                : "No"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                rule.requires_bid_security
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {rule.requires_bid_security
+                                                                ? "Required"
+                                                                : "No"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+                                                        <span className="rule-priority">
+                                                            {rule.priority}
+                                                        </span>
+                                                    </td>
+
+                                                    <td>
+
+                                                        <span
+                                                            className={
+                                                                rule.active
+                                                                    ? "document-status required"
+                                                                    : "document-status optional"
+                                                            }
+                                                        >
+                                                            {rule.active
+                                                                ? "Active"
+                                                                : "Inactive"}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        <button
+                                                            type="button"
+                                                            className="document-edit-button"
+                                                            onClick={() => {
+
+                                                                setEditingRule(
+                                                                    rule
+                                                                );
+
+                                                                setShowRuleModal(
+                                                                    true
+                                                                );
+
+                                                            }}
+                                                        >
+                                                            <Pencil
+                                                                size={14}
+                                                            />
+                                                            Edit
+                                                        </button>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            )
+                                        )
+
+                                    )}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    )}
+
+                </div>
+
             </div>
 
             <EditInstitutionModal
@@ -1302,6 +2090,39 @@ const Settings = () => {
                     setEditingDocument(null);
                 }}
                 onSave={handleDocumentSave}
+            />
+
+            <ProcurementCategoryModal
+                show={showCategoryModal}
+                category={editingCategory}
+                onClose={() => {
+                    setShowCategoryModal(false);
+                    setEditingCategory(null);
+                }}
+                onSave={handleCategorySave}
+            />
+
+            <BudgetObjectModal
+                show={showBudgetModal}
+                category={editingBudgetObject}
+                onClose={() => {
+                    setShowBudgetModal(false);
+                    setEditingBudgetObject(null);
+                }}
+                onSave={handleBudgetObjectSave}
+            />
+
+            <ProcurementRuleModal
+                show={showRuleModal}
+                rule={editingRule}
+                procurementCategories={
+                    procurementCategories
+                }
+                onClose={() => {
+                    setShowRuleModal(false);
+                    setEditingRule(null);
+                }}
+                onSave={handleRuleSave}
             />
 
 

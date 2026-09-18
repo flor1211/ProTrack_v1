@@ -14,16 +14,28 @@ class ProcurementCategory(models.Model):
         editable = False
     )
 
-    name = models.CharField(
-        max_length = 100,
-        unique = True
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name = "procurement_categories"
     )
+
+    name = models.CharField(max_length = 100)
 
     description = models.TextField(blank=True)
 
     active = models.BooleanField(default = True)
 
     created_at = models.DateTimeField(auto_now_add = True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields = ['tenant', 'name'],
+                name = 'unique_procurement_category_per_tenant'
+            )
+        ]
+
 
     def __str__(self):
         return self.name
@@ -36,10 +48,13 @@ class BudgetObject(models.Model):
         editable = False
     )
 
-    code = models.CharField(
-        max_length = 20,
-        unique = True
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="budget_objects"
     )
+
+    code = models.CharField(max_length = 20)
 
     name = models.CharField(max_length=255)
 
@@ -49,8 +64,70 @@ class BudgetObject(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "code"],
+                name="unique_budget_object_code_per_tenant"
+            )
+        ]
+
     def __str__(self):
         return f"{self.code} - {self.name}"
+
+class ProcurementRule(models.Model):
+
+    id = models.UUIDField(
+        primary_key = True,
+        default = uuid.uuid4,
+        editable = False
+    )
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="procurement_rules"
+    )
+
+    procurement_category = models.ForeignKey(
+        ProcurementCategory,
+        on_delete=models.CASCADE
+    )
+
+    procurement_method = models.CharField(max_length = 100)
+
+    minimum_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2
+    )
+
+    maximum_amount = models.DecimalField(
+        max_digits = 15,
+        decimal_places = 2
+    )
+
+    rule_description = models.TextField()
+
+    require_public_posting = models.BooleanField(default=False)
+
+    requires_bac = models.BooleanField(default=True)
+
+    requires_bid_security = models.BooleanField(default=False)
+
+    priority = models.PositiveIntegerField(default=1)
+
+    active = models.BooleanField(default = True)
+
+    created_at = models.DateTimeField(auto_now_add = True)
+
+    def __str__(self):
+
+        return (
+            f"{self.procurement_category} - "
+            f"{self.procurement_method}"
+        )
+  
+
 
 class ItemCategory(models.Model):
 
@@ -218,7 +295,6 @@ class StandardizedItem(models.Model):
     def __str__(self):
         return self.name
 
-
 class StandardizedItemKeyword(models.Model):
 
     id = models.UUIDField(
@@ -248,52 +324,7 @@ class StandardizedItemKeyword(models.Model):
 
 
 
-class ProcurementRule(models.Model):
-
-    id = models.UUIDField(
-        primary_key = True,
-        default = uuid.uuid4,
-        editable = False
-    )
-
-    procurement_category = models.ForeignKey(
-        ProcurementCategory,
-        on_delete=models.CASCADE
-    )
-
-    procurement_method = models.CharField(max_length = 100)
-
-    minimum_amount = models.DecimalField(
-        max_digits=15,
-        decimal_places=2
-    )
-
-    maximum_amount = models.DecimalField(
-        max_digits = 15,
-        decimal_places = 2
-    )
-
-    rule_description = models.TextField()
-
-    require_public_posting = models.BooleanField(default=False)
-
-    requires_bac = models.BooleanField(default=True)
-
-    requires_bid_security = models.BooleanField(default=False)
-
-    priority = models.PositiveIntegerField(default=1)
-
-    active = models.BooleanField(default = True)
-
-    created_at = models.DateTimeField(auto_now_add = True)
-
-    def __str__(self):
-
-        return (
-            f"{self.procurement_category} - "
-            f"{self.procurement_method}"
-        )
-    
+  
 class BudgetClassification(models.Model):
 
     COMPLIANCE_CHOICES = [
@@ -432,7 +463,6 @@ class ProcurementKnowledgeBase(models.Model):
         return self.title
     
 # AI Message
-
 class AIConversation(models.Model):
     supplier = models.ForeignKey(
         User,

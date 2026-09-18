@@ -23,7 +23,9 @@ from .models import (
 
     ProcurementCategory,
     ItemCategory,
-    ItemCategorization
+    ItemCategorization,
+
+    BudgetObject,
 )
 
 from planning.models import PPMP, PPMPItem
@@ -33,11 +35,15 @@ from .permissions import (
     IsProcurementHead,
     CanManagePR,
     IsSupplier,
-    IsDepartmentHead
+    IsDepartmentHead,
+    IsTenantAdmin
 )
 
 from .serializers import (
     BudgetClassificationSerializer,
+    ProcurementCategorySerializer,
+    BudgetObjectSerializer,
+    ProcurementRuleSerializer,
     AIChatSerializer
 )
 
@@ -73,21 +79,230 @@ from auditlogs.utils import (
     create_audit_log
 )
 
-# Chatbot
+# Procurement Category
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def list_procurement_categories(request):
 
-from .context_service import build_rfq_context
-from .procurement_chat_service import chat_with_procurement_ai
-from rfq.models import RFQ, RFQSupplier
+    categories = ProcurementCategory.objects.filter(
+        tenant=request.user.tenant
+    ).order_by("name")
 
-from .models import (
-    AIConversation,
-    AIMessage
-)
+    serializer = ProcurementCategorySerializer(
+        categories,
+        many=True
+    )
 
-from .serializers import (
-    AIChatSerializer,
-    AIMessageSerializer
-)
+    return Response({
+        "success": True,
+        "count": categories.count(),
+        "data": serializer.data
+    })
+
+@api_view(["POST"])
+@permission_classes([IsTenantAdmin])
+def create_procurement_category(request):
+
+    serializer = ProcurementCategorySerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save(tenant=request.user.tenant)
+
+    return Response({
+        "success": True,
+        "message": "Procurement category created successfully.",
+        "data": serializer.data
+    }, status=201)
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_procurement_category(request, category_id):
+
+    try:
+        category = ProcurementCategory.objects.get(
+            id=category_id,
+            tenant=request.user.tenant
+        )
+
+    except ProcurementCategory.DoesNotExist:
+
+        return Response({
+            "success": False,
+            "message": "Procurement category not found."
+        }, status=404)
+
+    serializer = ProcurementCategorySerializer(
+        category,
+        data=request.data,
+        partial=True
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Procurement category updated successfully.",
+        "data": serializer.data
+    })
+
+# Budget Object
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def list_budget_objects(request):
+
+    budget_objects = BudgetObject.objects.filter(
+        tenant=request.user.tenant
+    ).order_by("code")
+
+    serializer = BudgetObjectSerializer(
+        budget_objects,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": budget_objects.count(),
+        "data": serializer.data
+    })
+
+@api_view(["POST"])
+@permission_classes([IsTenantAdmin])
+def create_budget_object(request):
+
+    serializer = BudgetObjectSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save(tenant=request.user.tenant)
+
+    return Response({
+        "success": True,
+        "message": "Budget object created successfully.",
+        "data": serializer.data
+    }, status=201)
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_budget_object(request, budget_object_id):
+
+    try:
+        budget_object = BudgetObject.objects.get(
+            id=budget_object_id,
+            tenant=request.user.tenant
+        )
+
+    except BudgetObject.DoesNotExist:
+
+        return Response({
+            "success": False,
+            "message": "Budget object not found."
+        }, status=404)
+
+    serializer = BudgetObjectSerializer(
+        budget_object,
+        data=request.data,
+        partial=True
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Budget object updated successfully.",
+        "data": serializer.data
+    })
+
+# Procurement Rules
+
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def list_procurement_rules(request):
+
+    rules = ProcurementRule.objects.filter(
+        tenant=request.user.tenant
+    ).select_related(
+        "procurement_category"
+    ).order_by(
+        "priority",
+        "procurement_category__name",
+        "minimum_amount"
+    )
+
+    serializer = ProcurementRuleSerializer(
+        rules,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": rules.count(),
+        "data": serializer.data
+    })
+
+@api_view(["POST"])
+@permission_classes([IsTenantAdmin])
+def create_procurement_rule(request):
+
+    serializer = ProcurementRuleSerializer(data=request.data, context={"tenant": request.user.tenant})
+    serializer.is_valid(raise_exception=True)
+
+    category = serializer.validated_data["procurement_category"]
+
+    if category.tenant_id != request.user.tenant_id:
+        return Response({
+            "success": False,
+            "message": "Invalid procurement category."
+        }, status=400)
+
+    serializer.save(tenant=request.user.tenant)
+
+    return Response({
+        "success": True,
+        "message": "Procurement rule created successfully.",
+        "data": serializer.data
+    }, status=201)
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_procurement_rule(request, rule_id):
+
+    try:
+        rule = ProcurementRule.objects.select_related(
+            "procurement_category"
+        ).get(
+            id=rule_id,
+            tenant=request.user.tenant
+        )
+
+    except ProcurementRule.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Procurement rule not found."
+        }, status=404)
+
+    serializer = ProcurementRuleSerializer(
+        rule,
+        data=request.data,
+        partial=True,
+        context= {"tenant": request.user.tenant}
+    )
+
+    serializer.is_valid(raise_exception=True)
+
+    category = serializer.validated_data.get("procurement_category")
+
+    if category and category.tenant_id != request.user.tenant_id:
+        return Response({
+            "success": False,
+            "message": "Invalid procurement category."
+        }, status=400)
+
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Procurement rule updated successfully.",
+        "data": serializer.data
+    })
 
 
 @api_view(['POST'])
@@ -219,50 +434,6 @@ def classification_history(request, pr_id):
         'count': classifications.count(),
         'data': serializer.data
     })
-
-# LEGACY code
-# @api_view(['POST'])
-# @permission_classes([IsProcurementStaff])
-# def categorize_pr_items(request, item_id):
-
-#     try:
-#         item = PurchaseRequestItem.objects.get(
-#             id = item_id
-#         )
-
-#     except PurchaseRequestItem.DoesNotExist:
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'Item not found'
-#             }, status = 404
-#         )
-    
-#     try:
-#         categorization = (
-#             analyze_purchase_request_item(item, request.user, force=True)
-#         )
-
-#         return Response({
-#             'success': True,
-#             'categorization_id': str(categorization.id),
-#             'item': item.item_name,
-#             'procurement_category': categorization.suggested_procurement_category.name,
-#             'item_category': categorization.suggested_item_category.name,
-#             'budget_object': (categorization.suggested_budget_object.name if categorization.suggested_budget_object else None),
-#             'confidence': categorization.confidence_score,
-#             'compliance_status': categorization.compliance_status,
-#             'reasoning': categorization.ai_reasoning
-#         })
-    
-#     except Exception as e:
-        
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': str(e)
-#             }, status = 500
-#         )
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
@@ -980,6 +1151,23 @@ def pr_compliance_assessment(request, pr_id):
             },
         }
     )
+
+
+# Chatbot
+
+from .context_service import build_rfq_context
+from .procurement_chat_service import chat_with_procurement_ai
+from rfq.models import RFQ, RFQSupplier
+
+from .models import (
+    AIConversation,
+    AIMessage
+)
+
+from .serializers import (
+    AIChatSerializer,
+    AIMessageSerializer
+)
 
 # Chatbot
 
