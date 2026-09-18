@@ -1,6 +1,20 @@
 from django.urls import path
 
 from .views import (
+
+    list_procurement_categories,
+    create_procurement_category,
+    update_procurement_category,
+
+    list_budget_objects,
+    create_budget_object,
+    update_budget_object,
+
+    list_procurement_rules,
+    create_procurement_rule,
+    update_procurement_rule,
+
+
     classify_purchase_request,
     classification_history,
     # categorize_pr_items,
@@ -28,6 +42,20 @@ from .views import (
 )
 
 urlpatterns = [
+
+    path("procurement-categories/", list_procurement_categories),
+    path("procurement-categories/create/", create_procurement_category),
+    path("procurement-categories/<uuid:category_id>/update/", update_procurement_category),
+
+    path("budget-objects/", list_budget_objects),
+    path("budget-objects/create/", create_budget_object),
+    path("budget-objects/<uuid:budget_object_id>/update/", update_budget_object),
+
+    path("procurement-rules/", list_procurement_rules),
+    path("procurement-rules/create/", create_procurement_rule),
+    path("procurement-rules/<uuid:rule_id>/update/", update_procurement_rule),
+
+
     path('classify-pr/<uuid:pr_id>/', classify_purchase_request),
     path('classifications/<uuid:pr_id>/', classification_history),
     # path('categorize-item/<uuid:item_id>/', categorize_pr_items),
