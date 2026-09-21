@@ -4,12 +4,30 @@ import api from "./api";
 
 export const loginUser = async (credentials) => {
 
+    const hostname = window.location.hostname;
+
+    let tenantSubdomain = null;
+
+    // Local development
+    if (hostname.endsWith(".protrack.localhost")) {
+        tenantSubdomain = hostname.split(".")[0];
+    }
+
+    // Prod
+    else if (hostname.endsWith(".protrack.com")) {
+        tenantSubdomain = hostname.split(".")[0];
+    }
+
     const response = await api.post(
         "/auth/login/",
-        credentials
+        credentials,
+        {
+            headers: tenantSubdomain ? { "X-Tenant": tenantSubdomain } : {},
+        }
     );
 
     console.log("institutional");
+    console.log("Tenant:", tenantSubdomain);
 
     return response.data;
 };
