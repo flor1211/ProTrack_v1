@@ -534,6 +534,7 @@ const Settings = () => {
                         overflow: hidden;
                         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
                         margin-bottom: 16px;
+                        height: 100%;
                     }
 
                     .settings-card-header {
@@ -1006,330 +1007,338 @@ const Settings = () => {
                     subtitle="Manage your institution profile and procurement configuration"
                 />
 
-                <div className="settings-profile-card">
-                    {/* Header */}
+                <div className="row g-3 mb-3">
+                    <div className="col-lg-6">
+                        <div className="settings-profile-card">
+                            {/* Header */}
 
-                    <div className="settings-card-header">
-                        <div className="settings-card-title">
-                            <div className="settings-card-icon">
-                                <Building2
-                                    size={17}
-                                    strokeWidth={2}
-                                />
+                            <div className="settings-card-header">
+                                <div className="settings-card-title">
+                                    <div className="settings-card-icon">
+                                        <Building2
+                                            size={17}
+                                            strokeWidth={2}
+                                        />
+                                    </div>
+
+                                    <h2>
+                                        Institutional Profile
+                                    </h2>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="settings-edit-button"
+                                    onClick={() => setShowEditInstitution(true)}
+                                >
+                                    <Pencil size={14} />
+                                    Edit
+                                </button>
                             </div>
 
-                            <h2>
-                                Institutional Profile
-                            </h2>
-                        </div>
+                            {institutionLoading ? (
+                                <div className="settings-loading">
+                                    <div className="settings-loading-content">
+                                        <div className="settings-spinner" />
+                                        Loading institutional profile...
+                                    </div>
+                                </div>
+                            ) : institutionError ? (
+                                <div className="settings-error">
+                                    {institutionError}
+                                </div>
+                            ) : !institution ? (
+                                <div className="settings-error">
+                                    No institutional profile found.
+                                </div>
+                            ) : (
+                                <>
+                                    {/* Institution Summary */}
 
-                        <button
-                            type="button"
-                            className="settings-edit-button"
-                            onClick={() => setShowEditInstitution(true)}
-                        >
-                            <Pencil size={14} />
-                            Edit
-                        </button>
-                    </div>
+                                    <div className="settings-summary">
+                                        <div className="settings-logo-wrapper">
+                                            <div className="settings-institution-logo">
+                                                {institution.logo_url ? (
+                                                    <img
+                                                        src={
+                                                            institution.logo_url
+                                                        }
+                                                        alt="Institution logo"
+                                                    />
+                                                ) : (
+                                                    <span className="settings-institution-initials">
+                                                        {getInstitutionInitials()}
+                                                    </span>
+                                                )}
+                                            </div>
 
-                    {institutionLoading ? (
-                        <div className="settings-loading">
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading institutional profile...
-                            </div>
-                        </div>
-                    ) : institutionError ? (
-                        <div className="settings-error">
-                            {institutionError}
-                        </div>
-                    ) : !institution ? (
-                        <div className="settings-error">
-                            No institutional profile found.
-                        </div>
-                    ) : (
-                        <>
-                            {/* Institution Summary */}
+                                            <button
+                                                type="button"
+                                                className="settings-camera-button"
+                                                title="Change institution logo"
+                                                onClick={() => {
+                                                    console.log(
+                                                        "Change institution logo"
+                                                    );
+                                                }}
+                                            >
+                                                <Camera
+                                                    size={12}
+                                                />
+                                            </button>
+                                        </div>
 
-                            <div className="settings-summary">
-                                <div className="settings-logo-wrapper">
-                                    <div className="settings-institution-logo">
-                                        {institution.logo_url ? (
-                                            <img
-                                                src={
-                                                    institution.logo_url
+                                        <div className="settings-summary-info">
+                                            <div className="settings-main-name">
+                                                {
+                                                    institution.organization_name
                                                 }
-                                                alt="Institution logo"
-                                            />
-                                        ) : (
-                                            <span className="settings-institution-initials">
-                                                {getInstitutionInitials()}
+                                            </div>
+
+                                            <div className="settings-secondary-text">
+                                                {institution.subdomain ||
+                                                    "No subdomain configured"}
+                                            </div>
+
+                                            <div className="settings-color-row">
+                                                <span className="settings-color-label">
+                                                    Primary colors:
+                                                </span>
+
+                                                <span
+                                                    className="settings-color-badge"
+                                                    style={{
+                                                        backgroundColor: institution.primary_color || CRIMSON,
+                                                    }}
+                                                >
+                                                    {(institution.primary_color || CRIMSON).toUpperCase()}
+                                                </span>
+
+                                                <span className="settings-color-label">
+                                                    Secondary colors:
+                                                </span>
+
+                                                <span
+                                                    className="settings-color-badge"
+                                                    style={{
+                                                        backgroundColor: institution.secondary_color || "#FFFFFF",
+                                                        color:
+                                                            institution.secondary_color === "#FFFFFF"
+                                                                ? "#343a40"
+                                                                : "#FFFFFF",
+                                                        border:
+                                                            institution.secondary_color === "#FFFFFF"
+                                                                ? "1px solid #dee2e6"
+                                                                : "none",
+                                                    }}
+                                                >
+                                                    {(
+                                                        institution.secondary_color || "#FFFFFF"
+                                                    ).toUpperCase()}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Institution Details */}
+
+                                    <div className="settings-details">
+                                        {/* Address */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Address
                                             </span>
-                                        )}
+
+                                            <span className="settings-detail-value">
+                                                {institution.address ||
+                                                    "Not provided"}
+                                            </span>
+                                        </div>
+
+                                        {/* System Name */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                System name
+                                            </span>
+
+                                            <span className="settings-detail-value">
+                                                ProTrack
+                                            </span>
+                                        </div>
+
+                                        {/* Tenant Domain */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Tenant domain
+                                            </span>
+
+                                            <span className="settings-detail-value domain">
+                                                {institution.subdomain ||
+                                                    "Not configured"}
+                                            </span>
+                                        </div>
                                     </div>
-
-                                    <button
-                                        type="button"
-                                        className="settings-camera-button"
-                                        title="Change institution logo"
-                                        onClick={() => {
-                                            console.log(
-                                                "Change institution logo"
-                                            );
-                                        }}
-                                    >
-                                        <Camera
-                                            size={12}
-                                        />
-                                    </button>
-                                </div>
-
-                                <div className="settings-summary-info">
-                                    <div className="settings-main-name">
-                                        {
-                                            institution.organization_name
-                                        }
-                                    </div>
-
-                                    <div className="settings-secondary-text">
-                                        {institution.subdomain ||
-                                            "No subdomain configured"}
-                                    </div>
-
-                                    <div className="settings-color-row">
-                                        <span className="settings-color-label">
-                                            Primary colors:
-                                        </span>
-
-                                        <span
-                                            className="settings-color-badge"
-                                            style={{
-                                                backgroundColor: institution.primary_color || CRIMSON,
-                                            }}
-                                        >
-                                            {(institution.primary_color || CRIMSON).toUpperCase()}
-                                        </span>
-
-                                        <span className="settings-color-label">
-                                            Secondary colors:
-                                        </span>
-
-                                        <span
-                                            className="settings-color-badge"
-                                            style={{
-                                                backgroundColor: institution.secondary_color || "#FFFFFF",
-                                                color:
-                                                    institution.secondary_color === "#FFFFFF"
-                                                        ? "#343a40"
-                                                        : "#FFFFFF",
-                                                border:
-                                                    institution.secondary_color === "#FFFFFF"
-                                                        ? "1px solid #dee2e6"
-                                                        : "none",
-                                            }}
-                                        >
-                                            {(
-                                                institution.secondary_color || "#FFFFFF"
-                                            ).toUpperCase()}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Institution Details */}
-
-                            <div className="settings-details">
-                                {/* Address */}
-
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Address
-                                    </span>
-
-                                    <span className="settings-detail-value">
-                                        {institution.address ||
-                                            "Not provided"}
-                                    </span>
-                                </div>
-
-                                {/* System Name */}
-
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        System name
-                                    </span>
-
-                                    <span className="settings-detail-value">
-                                        ProTrack
-                                    </span>
-                                </div>
-
-                                {/* Tenant Domain */}
-
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Tenant domain
-                                    </span>
-
-                                    <span className="settings-detail-value domain">
-                                        {institution.subdomain ||
-                                            "Not configured"}
-                                    </span>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </div>
-
-                <div className="settings-profile-card">
-                    {/* Header */}
-
-                    <div className="settings-card-header">
-                        <div className="settings-card-title">
-                            <div className="settings-card-icon">
-                                <UserRound
-                                    size={17}
-                                    strokeWidth={2}
-                                />
-                            </div>
-
-                            <h2>
-                                Tenant Administrator Profile
-                            </h2>
+                                </>
+                            )}
                         </div>
-
-                        <button
-                            type="button"
-                            className="settings-edit-button"
-                            onClick={() => setShowEditAdmin(true)}
-                        >
-                            <Pencil
-                                size={14}
-                            />
-
-                            Edit Profile
-                        </button>
                     </div>
 
-                    {adminLoading ? (
-                        <div className="settings-loading">
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading administrator profile...
-                            </div>
-                        </div>
-                    ) : adminError ? (
-                        <div className="settings-error">
-                            {adminError}
-                        </div>
-                    ) : !adminProfile ? (
-                        <div className="settings-error">
-                            Administrator profile not found.
-                        </div>
-                    ) : (
-                        <>
-                            {/* Administrator Summary */}
+                    <div className="col-lg-6">
 
-                            <div className="admin-profile-summary">
-                                <div className="admin-avatar">
-                                    {getAdminInitials()}
-                                </div>
+                        <div className="settings-profile-card">
+                            {/* Header */}
 
-                                <div>
-                                    <div className="admin-name">
-                                        {getAdminDisplayName()}
+                            <div className="settings-card-header">
+                                <div className="settings-card-title">
+                                    <div className="settings-card-icon">
+                                        <UserRound
+                                            size={17}
+                                            strokeWidth={2}
+                                        />
                                     </div>
 
-                                    <div className="admin-role">
-                                        <ShieldCheck
-                                            size={12}
-                                            style={{
-                                                marginRight: 5,
-                                            }}
-                                        />
+                                    <h2>
+                                        Tenant Administrator Profile
+                                    </h2>
+                                </div>
 
-                                        {formatRole(
-                                            adminProfile.role
-                                        )}
+                                <button
+                                    type="button"
+                                    className="settings-edit-button"
+                                    onClick={() => setShowEditAdmin(true)}
+                                >
+                                    <Pencil
+                                        size={14}
+                                    />
+
+                                    Edit Profile
+                                </button>
+                            </div>
+
+                            {adminLoading ? (
+                                <div className="settings-loading">
+                                    <div className="settings-loading-content">
+                                        <div className="settings-spinner" />
+                                        Loading administrator profile...
                                     </div>
                                 </div>
-                            </div>
-
-                            {/* Administrator Details */}
-
-                            <div className="admin-details">
-                                {/* Email */}
-
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Email address
-                                    </span>
-
-                                    <span className="admin-detail-content">
-                                        <Mail
-                                            size={14}
-                                        />
-
-                                        {adminProfile.email ||
-                                            "Not provided"}
-                                    </span>
+                            ) : adminError ? (
+                                <div className="settings-error">
+                                    {adminError}
                                 </div>
-
-                                {/* Username */}
-
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Username
-                                    </span>
-
-                                    <span className="admin-detail-content">
-                                        <AtSign
-                                            size={14}
-                                        />
-
-                                        {adminProfile.username ||
-                                            "Not provided"}
-                                    </span>
+                            ) : !adminProfile ? (
+                                <div className="settings-error">
+                                    Administrator profile not found.
                                 </div>
+                            ) : (
+                                <>
+                                    {/* Administrator Summary */}
 
-                                {/* Role */}
+                                    <div className="admin-profile-summary">
+                                        <div className="admin-avatar">
+                                            {getAdminInitials()}
+                                        </div>
 
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Role
-                                    </span>
+                                        <div>
+                                            <div className="admin-name">
+                                                {getAdminDisplayName()}
+                                            </div>
 
-                                    <span className="admin-detail-content">
-                                        <ShieldCheck
-                                            size={14}
-                                        />
+                                            <div className="admin-role">
+                                                <ShieldCheck
+                                                    size={12}
+                                                    style={{
+                                                        marginRight: 5,
+                                                    }}
+                                                />
 
-                                        {formatRole(
-                                            adminProfile.role
-                                        )}
-                                    </span>
-                                </div>
+                                                {formatRole(
+                                                    adminProfile.role
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                {/* Tenant */}
+                                    {/* Administrator Details */}
 
-                                <div className="settings-detail-row">
-                                    <span className="settings-detail-label">
-                                        Tenant
-                                    </span>
+                                    <div className="admin-details">
+                                        {/* Email */}
 
-                                    <span className="admin-detail-content">
-                                        <Globe2
-                                            size={14}
-                                        />
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Email address
+                                            </span>
 
-                                        {adminProfile.tenant_subdomain ||
-                                            "Not assigned"}
-                                    </span>
-                                </div>
-                            </div>
-                        </>
-                    )}
+                                            <span className="admin-detail-content">
+                                                <Mail
+                                                    size={14}
+                                                />
+
+                                                {adminProfile.email ||
+                                                    "Not provided"}
+                                            </span>
+                                        </div>
+
+                                        {/* Username */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Username
+                                            </span>
+
+                                            <span className="admin-detail-content">
+                                                <AtSign
+                                                    size={14}
+                                                />
+
+                                                {adminProfile.username ||
+                                                    "Not provided"}
+                                            </span>
+                                        </div>
+
+                                        {/* Role */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Role
+                                            </span>
+
+                                            <span className="admin-detail-content">
+                                                <ShieldCheck
+                                                    size={14}
+                                                />
+
+                                                {formatRole(
+                                                    adminProfile.role
+                                                )}
+                                            </span>
+                                        </div>
+
+                                        {/* Tenant */}
+
+                                        <div className="settings-detail-row">
+                                            <span className="settings-detail-label">
+                                                Tenant
+                                            </span>
+
+                                            <span className="admin-detail-content">
+                                                <Globe2
+                                                    size={14}
+                                                />
+
+                                                {adminProfile.tenant_subdomain ||
+                                                    "Not assigned"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
                 </div>
 
                 <div className="settings-profile-card">
