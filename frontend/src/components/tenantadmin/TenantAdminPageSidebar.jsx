@@ -20,42 +20,21 @@ const TenantAdminSidebar = ({ user, isOpen = true }) => {
     const navigate = useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-
     const menu = [
         {
             title: "Main",
             items: [
-                {
-                    label: "Dashboard",
-                    path: "/tenant/dashboard",
-                    icon: FaChartLine,
-                },
+                { label: "Dashboard", path: "/tenant/dashboard", icon: FaChartLine, },
             ],
         },
 
         {
             title: "Management",
             items: [
-                {
-                    label: "User Management",
-                    path: "/tenant/users",
-                    icon: FaUsers,
-                },
-                {
-                    label: "Departments",
-                    path: "/tenant/departments",
-                    icon: FaBuilding,
-                },
-                {
-                    label: "Department Budgets",
-                    path: "/tenant/budgets",
-                    icon: FaWallet,
-                },
-                {
-                    label: "Fiscal Years",
-                    path: "/tenant/fy",
-                    icon: FaCalendarAlt,
-                },
+                { label: "User Management", path: "/tenant/users", icon: FaUsers, },
+                { label: "Fiscal Years", path: "/tenant/fy", icon: FaCalendarAlt, },
+                { label: "Departments", path: "/tenant/departments", icon: FaBuilding, },
+                { label: "Department Budgets", path: "/tenant/budgets", icon: FaWallet, },
             ],
         },
 
