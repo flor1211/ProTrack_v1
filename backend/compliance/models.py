@@ -238,6 +238,23 @@ class ItemCategorization(models.Model):
 
     ai_reasoning = models.TextField()
 
+    analyzed_item_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
+
+    analyzed_description = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    analyzed_unit = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
+
     validation_result = models.JSONField(null=True, blank=True)
 
     compliance_status = models.CharField(

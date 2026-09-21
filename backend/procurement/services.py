@@ -9,7 +9,7 @@ from .models import (
     PurchaseRequestItem
 
 )
-from compliance.models import ItemCategorization
+from planning.utils import get_current_item_categorization
 from planning.models import APP
 
 from users.models import User
@@ -103,10 +103,11 @@ def submit_pr(pr, user):
         if not item.ppmp_item:
             raise ValueError(f'Item "{item.item_name}" is not linked to a PPMP Item')
 
-        if not ItemCategorization.objects.filter(
-            ppmp_item = item.ppmp_item
-        ).exists():
-            raise ValueError(f'PPMP Item "{item.item_name}" has not been analyzed by AI')
+        categorization = get_current_item_categorization(item.ppmp_item)
+        if not categorization:
+            raise ValueError(
+                f'PPMP Item {item.item_name} requires a new AI analysis'
+            )
 
     pr.status = "SUBMITTED"
     pr.submitted_at = timezone.now()
@@ -151,8 +152,11 @@ def validate_pr_quantities(pr):
                 ppmp_item=item.ppmp_item,
                 purchase_request__status__in=[
                     "SUBMITTED",
-                    "REVIEWED",
+                    "UNDER_REVIEW",
                     "APPROVED",
+                    "BAC_REVIEW",
+                    "BAC_RECOMMENDED",
+                    "BAC_RETURNED",
                 ]
             )
             .exclude(

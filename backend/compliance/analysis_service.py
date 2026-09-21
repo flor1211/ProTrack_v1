@@ -19,6 +19,8 @@ from auditlogs.utils import (
     create_audit_log
 )
 
+from planning.utils import is_item_analysis_current
+
 def analyze_item_categorization(item, user, force=False):
 
     existing = (
@@ -28,7 +30,7 @@ def analyze_item_categorization(item, user, force=False):
         .first()                                
     )
     
-    if existing and not force:
+    if existing and not force and is_item_analysis_current(item, existing):
         return existing
 
     result = categorize_item_with_ai(item.item_name, user.tenant)
@@ -97,7 +99,11 @@ def create_item_categorization(item, result, user, force=False):
             ai_reasoning = result['reasoning'],
             compliance_status = final_status,
             compliance_notes = final_notes,
-            analyzed_by = user
+            analyzed_by = user,
+
+            analyzed_item_name=item.item_name,
+            analyzed_description=item.description,
+            analyzed_unit=item.unit,
         )
     )
 

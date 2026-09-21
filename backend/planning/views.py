@@ -1,5 +1,4 @@
 from django.utils import timezone
-from django.db.models import Prefetch
 
 from auditlogs.utils import create_audit_log
 
@@ -24,6 +23,8 @@ from users.models import User
 from notifications.services import notify_user
 from compliance.models import ItemCategorization, StandardizedItem
 
+from .utils import get_current_item_categorization
+
 from .serializers import (
     FiscalYearSerializer,
     FiscalYearDetailsSerializer,
@@ -46,7 +47,13 @@ from .permissions import (
     IsProcurementHead,
     CanManagePPMP,
     CanManageAPP
-) 
+)
+
+from .utils import (
+    get_reserved_ppmp_item_quantity,
+    sync_ppmp_budget_commitment,
+    sync_app_budget
+)
 
 @api_view(["POST"])
 @permission_classes([IsTenantAdmin])
@@ -562,47 +569,80 @@ def ppmp_detail(request, ppmp_id):
 def add_ppmp_items(request, ppmp_id):
 
     try:
-
-        ppmp = PPMP.objects.get(
+        ppmp = PPMP.objects.select_related("department_budget").get(
             id = ppmp_id,
+            tenant = request.user.tenant,
             created_by = request.user
         )
 
     except PPMP.DoesNotExist:
-
         return Response(
             {'error': 'PPMP not found'}, status = 404
         )
-    
-    serializer = PPMPItemSerializer(data = request.data)
 
+    department_budget = ppmp.department_budget
+    old_ppmp_total = ppmp.total_budget
+
+    serializer = PPMPItemSerializer(data = request.data)
     serializer.is_valid(raise_exception=True)
+
+    quantity = serializer.validated_data.get("quantity", 0)
+    estimated_cost = serializer.validated_data.get("estimated_cost", 0)
+
+    new_item_total = quantity * estimated_cost
+    new_ppmp_total = ppmp.total_budget + new_item_total
+
+    if ppmp.status == "APPROVED":
+
+        # The old PPMP amount is already committed.
+        # Only the newly added amount needs additional budget.
+        budget_increase = new_item_total
+
+        if budget_increase > department_budget.remaining_budget:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Adding this item would exceed the department's remaining budget.",
+                    "remaining_budget": department_budget.remaining_budget,
+                    "required_additional_budget": budget_increase,
+                }, status=400
+            )
+
+    else:
+
+        if new_ppmp_total > department_budget.remaining_budget:
+            return Response(
+                {
+                    "success": True,
+                    "message": "Adding this item would exceed the department's remaining budget.",
+                    "remaining_budget": department_budget.remaining_budget,
+                    "new_ppmp_total": new_ppmp_total
+                },
+                status=400
+            )
+
 
     item = serializer.save(ppmp=ppmp)
 
-    total_budget = sum(
-        (
-            i.quantity * i.estimated_cost
-        )
-        for i in ppmp.items.all()
+    ppmp.total_budget = new_ppmp_total
+    ppmp.save(update_fields=["total_budget"])
+
+    sync_ppmp_budget_commitment(
+        ppmp=ppmp,
+        old_total=old_ppmp_total,
+        new_total=new_ppmp_total
     )
 
-    department_budget = ppmp.department_budget
+    sync_app_budget(ppmp)
 
-    if total_budget > department_budget.remaining_budget:
-
-        return Response(
-            {
-                "success": False,
-                "message": (
-                    "PPMP exceeds the allocated department budget."
-                )
-            },
-            status=400
-        )
-
-    ppmp.total_budget = total_budget
-    ppmp.save()
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PPMP",
+        action="ITEM_ADDED",
+        record_id=ppmp.id,
+        description=f'Added item {item.item_name} to PPMP {ppmp.id}'
+    )
 
     return Response({
         'success': True,
@@ -615,8 +655,9 @@ def add_ppmp_items(request, ppmp_id):
 def update_ppmp_item(request, item_id):
 
     try:
-        item = PPMPItem.objects.select_related("ppmp").get(
+        item = PPMPItem.objects.select_related("ppmp", "ppmp__department_budget").get(
             id=item_id,
+            ppmp__tenant = request.user.tenant,
             ppmp__created_by=request.user
         )
 
@@ -629,15 +670,11 @@ def update_ppmp_item(request, item_id):
             status=404
         )
 
-    # Prevent editing submitted PPMPs
-    if item.ppmp.status == "SUBMITTED":
-        return Response(
-            {
-                "success": False,
-                "message": "Submitted PPMPs can no longer be modified."
-            },
-            status=400
-        )
+    ppmp = item.ppmp
+
+    department_budget = ppmp.department_budget
+
+    old_ppmp_total = ppmp.total_budget
 
     serializer = PPMPItemSerializer(
         item,
@@ -646,29 +683,107 @@ def update_ppmp_item(request, item_id):
     )
 
     serializer.is_valid(raise_exception=True)
-    serializer.save()
 
-    # Recompute total budget
-    ppmp = item.ppmp
-
-    total_budget = sum(
-        i.quantity * i.estimated_cost
-        for i in ppmp.items.all()
+    classification_fields_changed = any(
+        field in serializer.validated_data
+        for field in [
+            "item_name",
+            "description",
+            "unit"
+        ]
     )
 
-    department_budget = ppmp.department_budget
+    # Calculate the item's possible new values first
+    new_quantity = serializer.validated_data.get("quantity", item.quantity)
+    reserved_quantity = get_reserved_ppmp_item_quantity(item)
 
-    if total_budget > department_budget.remaining_budget:
+    if new_quantity < reserved_quantity:
         return Response(
             {
-                "success": False,
-                "message": "PPMP exceeds the allocated department budget."
-            },
-            status=400
+                "error": (
+                    f"Quantity cannot be reduced below "
+                    f"{reserved_quantity}. "
+                    f"{reserved_quantity} unit(s) are already "
+                    f"reserved by Purchase Requests."
+                ),
+                "reserved_quantity": reserved_quantity,
+                "requested_quantity": new_quantity
+            }, status=400
         )
 
-    ppmp.total_budget = total_budget
-    ppmp.save()
+    new_estimated_cost = serializer.validated_data.get("estimated_cost", item.estimated_cost)
+    new_line_total = new_quantity * new_estimated_cost
+
+    # Calculate the total pf all OTHER PPMP items
+    other_items_total = sum(
+        ppmp_item.quantity * ppmp_item.estimated_cost
+        for ppmp_item in ppmp.items.exclude(id = item.id)
+    )
+
+    new_ppmp_total = other_items_total + new_line_total
+
+
+    if ppmp.status == "APPROVED":
+
+        # The current PPMP amount is already part of
+        # committed_budget, so only the increase matters.
+        budget_increase =  new_ppmp_total - old_ppmp_total
+        if budget_increase > department_budget.remaining_budget:
+            return Response(
+                {
+                    "error": (
+                        "The increase would exceed the "
+                        "department's remaining budget."
+                    ),
+                    "remaining_budget": (
+                        department_budget.remaining_budget
+                    ),
+                    "required_additional_budget": (
+                        budget_increase
+                    )
+                }, status=400
+            )
+    else:
+
+        # For non-approved PPMPs, the PPMP amount is not yet
+        # committed, so validate the full new total.
+        if new_ppmp_total > department_budget.remaining_budget:
+            return Response(
+                {
+                    "error": "Updating this item would exceed the department's remaining budget.",
+                    "remaining_budget": department_budget.remaining_budget,
+                    "new_ppmp_total": new_ppmp_total
+                }, status=400
+            )
+
+
+    serializer.save()
+
+    if classification_fields_changed:
+        item.standardized_item = None
+        item.save(
+            update_fields=["standardized_item"]
+        )
+
+    ppmp.total_budget = new_ppmp_total
+    ppmp.save(update_fields=["total_budget"])
+
+    sync_ppmp_budget_commitment(
+        ppmp = ppmp,
+        old_total = old_ppmp_total,
+        new_total = new_ppmp_total
+    )
+
+    sync_app_budget(ppmp)
+
+    create_audit_log(
+        tenant = request.user.tenant,
+        user = request.user,
+        module="PPMP",
+        action="ITEM_UPDATED",
+        record_id=ppmp.id,
+        description=f'Updated item {item.item_name} in PPMP {ppmp.id}'
+    )
 
     return Response({
         "success": True,
@@ -682,8 +797,9 @@ def update_ppmp_item(request, item_id):
 def delete_ppmp_item(request, item_id):
 
     try:
-        item = PPMPItem.objects.select_related("ppmp").get(
+        item = PPMPItem.objects.select_related("ppmp", "ppmp__department_budget").get(
             id=item_id,
+            ppmp__tenant = request.user.tenant,
             ppmp__created_by=request.user
         )
 
@@ -692,41 +808,62 @@ def delete_ppmp_item(request, item_id):
             {
                 "success": False,
                 "message": "PPMP item not found."
-            },
-            status=404
+            }, status=404
         )
 
     ppmp = item.ppmp
 
-    # Prevent deleting items from submitted PPMPs
-    if ppmp.status == "SUBMITTED":
+    reserved_quantity = get_reserved_ppmp_item_quantity(item)
+    if reserved_quantity > 0:
         return Response(
             {
                 "success": False,
-                "message": "Submitted PPMPs can no longer be modified."
-            },
-            status=400
+                "message": (
+                    f'This PPMP item cannot be deleted because '
+                    f'{reserved_quantity} unit(s) are already '
+                    f'reserved by Purchase Requests.'
+                ),
+                "reserved_quantity": reserved_quantity
+            }, status=400
         )
+    
+
+    old_ppmp_total = ppmp.total_budget
+
+    # Calculate the new PPMP total before deleting the item
+    deleted_line_total = item.quantity * item.estimated_cost
+    new_ppmp_total = ppmp.total_budget - deleted_line_total
+
+    new_ppmp_total = max(new_ppmp_total, 0)
+    item_name = item.item_name
 
     item.delete()
 
-    # Recalculate PPMP total budget
-    total_budget = sum(
-        i.quantity * i.estimated_cost
-        for i in ppmp.items.all()
+    ppmp.total_budget = new_ppmp_total
+    ppmp.save(update_fields=["total_budget"])
+
+    sync_ppmp_budget_commitment(
+        ppmp=ppmp,
+        old_total=old_ppmp_total,
+        new_total=new_ppmp_total
     )
 
-    ppmp.total_budget = total_budget
-    ppmp.save()
+    sync_app_budget(ppmp)
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PPMP",
+        action="ITEM_DELETED",
+        record_id=ppmp.id,
+        description=f'Deleted item {item_name} from PPMP {ppmp.id}'
+    )
 
     return Response({
         "success": True,
         "message": "PPMP item deleted successfully.",
         "total_budget": ppmp.total_budget
     })
-
-# from procurement.services import categorize_purchase_request_item
-from compliance.analysis_service import analyze_item_categorization
 
 @api_view(['PATCH'])
 @permission_classes([IsDepartmentHead])
@@ -739,47 +876,48 @@ def submit_ppmp(request, ppmp_id):
         )
 
     except PPMP.DoesNotExist:
-
         return Response(
-            {'error': 'PPMP not found'}, status = 404
+            {
+                "success": False,
+                'message': 'PPMP not found'
+            }, status = 404
         )
     
     if ppmp.status != 'DRAFT':
-
         return Response(
-            {'error': 'Only draft PPMP can be submitted'}, status = 400
+            {
+                "success": False,
+                'message': 'Only draft PPMP can be submitted'
+            }, status = 400
         )
     
     if ppmp.items.count() == 0:
-
         return Response(
-            {'error': 'PPMP must contain at least one item'}, status = 400
+            {
+                "success": False,
+                'message': 'PPMP must contain at least one item'
+            }, status = 400
         )
     
-    # Categorize Item - di na test (gagawa na lang ng button)
-    # analyze_purchase_request_item(ppmp.items, request.user)
-
-    unanalyzed_items = []
+    items_requiring_analysis = []
 
     for item in ppmp.items.all():
 
-        if not ItemCategorization.objects.filter(
-            ppmp_item = item
-        ).exists():
+        categorization = get_current_item_categorization(item)
 
-            unanalyzed_items.append(item.item_name)
+        if not categorization:
+            items_requiring_analysis.append(item.item_name)
 
-    if unanalyzed_items:
+    if items_requiring_analysis:
 
         return Response(
             {
                 "success": False,
                 "message": "All PPMP items must be analyzed by AI before submission.",
-                "unanalyzed_items": unanalyzed_items
+                "unanalyzed_items": items_requiring_analysis
             }, status = 400
         )
             
-
     ppmp.status = 'SUBMITTED'
     ppmp.submitted_at = timezone.now()
     ppmp.save()
@@ -857,7 +995,6 @@ def submitted_ppmp_detail(request, ppmp_id):
     })
 
 
-
 @api_view(['PATCH'])
 @permission_classes([IsProcurementStaff])
 def review_ppmp(request, ppmp_id):
@@ -928,10 +1065,7 @@ def approve_standardized_item(request, item_id):
             }, status = 404
         )
 
-    categorization = (
-        ItemCategorization.objects.filter(ppmp_item = item)
-            .order_by("-analyzed_at").first()
-    )
+    categorization = get_current_item_categorization(item)  
 
     if not categorization:
         return Response(
@@ -1014,10 +1148,7 @@ def reject_standardized_item(request, item_id):
             }, status = 404
         )
 
-    categorization = (
-        ItemCategorization.objects.filter(ppmp_item = item)
-            .order_by("-analyzed_at").first()
-    )
+    categorization = get_current_item_categorization(item)  
 
     if not categorization:
         return Response(
@@ -1114,12 +1245,16 @@ def assign_standardized_item(request, item_id):
             }, status = 404
         )
 
-    categorization = (
-        ItemCategorization.objects
-            .filter(ppmp_item=item)
-            .order_by("-analyzed_at")
-            .first()
-    )
+    categorization = get_current_item_categorization(item)
+
+    if not categorization:
+        return Response(
+            {
+                "error": (
+                    "This item requires a new AI analysis before a standardized item can be assigned."
+                )
+            }, status=400
+        )
 
     if categorization:
         if categorization.standardization_status not in [
@@ -1193,10 +1328,7 @@ def standardized_item_list(request):
     })
 
 
-
 # Action by PROCUREMENT HEAD
-
-
 @api_view(['GET'])
 @permission_classes([IsProcurementHead])
 def list_reviewed_ppmps(request):
@@ -1371,7 +1503,22 @@ def resubmit_ppmp(request, ppmp_id):
         return Response(
             {'error': 'Rejected PPMP not found'}, status = 404
         )
-    
+
+    for item in ppmp.items.all():
+        categorization = get_current_item_categorization(item)
+
+        if not categorization:
+            return Response(
+                {
+                    "error": (
+                        f'Item "{item.item_name}" '
+                        "requires a new AI analysis "
+                        "before the PPMP can be resubmitted."
+                    )
+                },
+                status=400
+            )
+
     ppmp.status = 'SUBMITTED'
     ppmp.rejected_at = None
     ppmp.rejected_by = None
