@@ -147,7 +147,7 @@ const PPMPApprovalDetails = () => {
                         PPMP Management Details
                     </h4>
                     <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
-                        View the details of the PPMP. 
+                        View the details of the PPMP.
                     </p>
                 </div>
             </div>
@@ -413,7 +413,7 @@ const PPMPApprovalDetails = () => {
                 ppmpId={ppmp.id}
                 onClose={() => setShowRejectModal(false)}
                 onSuccess={() => {
-                    showRejectModal(false);
+                    setShowRejectModal(false);
                     navigate("/head/ppmps")
                 }}
             />

@@ -4,6 +4,9 @@ import SupplierSidebar from "../components/supplier/SupplierSidebar";
 import SupplierTopBar from "../components/supplier/SupplierTopBar";
 
 const SupplierLayout = ({ children }) => {
+
+    const user = JSON.parse(localStorage.getItem("user"));
+
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
     const closeSidebar = () => {
@@ -12,11 +15,7 @@ const SupplierLayout = ({ children }) => {
 
     return (
         <div style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
-
-            <SupplierSidebar
-                isOpen={sidebarOpen}
-                onClose={closeSidebar}
-            />
+            <SupplierSidebar user={user} isOpen={sidebarOpen} />
 
             <div
                 style={{
@@ -28,7 +27,8 @@ const SupplierLayout = ({ children }) => {
                 }}
             >
 
-                <SupplierTopBar onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
+                <SupplierTopBar user={user} onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+
 
                 <div className="container-fluid p-3 p-md-4">
                     {children}

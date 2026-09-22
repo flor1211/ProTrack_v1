@@ -145,7 +145,7 @@ export const analyzeAllPPMPItem = (ppmpId) => {
 
 export const getPPMPItemAnalysis = (itemId) => {
     return api.get(
-        `compliance/ppmp-item/${itemId}/analysis/`
+        `/compliance/ppmp-item/${itemId}/analysis/`
     );
 }
 

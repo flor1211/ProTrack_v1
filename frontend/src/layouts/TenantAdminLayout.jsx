@@ -3,6 +3,9 @@ import TenantAdminSidebar from "../components/tenantadmin/TenantAdminPageSidebar
 import TenantAdminTopBar from "../components/tenantadmin/TenantAdminTopbar";
 
 const TenantAdminLayout = ({ children }) => {
+
+    const user = JSON.parse(localStorage.getItem("user"));
+
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
     const toggleSidebar = () => {
@@ -17,6 +20,7 @@ const TenantAdminLayout = ({ children }) => {
         <div className="d-flex flex-column flex-md-row vh-100">
 
             <TenantAdminSidebar
+                user={user}
                 isOpen={sidebarOpen}
                 onClose={closeSidebar}
             />
@@ -31,7 +35,7 @@ const TenantAdminLayout = ({ children }) => {
 
             <div className="flex-grow-1" style={{ minWidth: 0, overflowX: "hidden" }}>
 
-                <TenantAdminTopBar onToggleSidebar={toggleSidebar} />
+                <TenantAdminTopBar user={user} onToggleSidebar={toggleSidebar} />
 
                 <div className="container-fluid p-4">
                     {children}

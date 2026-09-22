@@ -10,9 +10,8 @@ import {
 } from "lucide-react";
 
 import { FaHistory } from "react-icons/fa";
-import { BiPackage } from "react-icons/bi";
 
-const Sidebar = ({ isOpen = true }) => {
+const Sidebar = ({ user, isOpen = true }) => {
     const navigate = useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -95,9 +94,14 @@ const Sidebar = ({ isOpen = true }) => {
 
                 {/* User Footer */}
                 <div style={styles.footer}>
-                    <div style={styles.avatar}>F</div>
+                    <div style={styles.avatar}>
+                        {(user?.first_name?.[0] ?? "")}
+                        {(user?.last_name?.[0] ?? "")}
+                    </div>
                     <div style={styles.userInfo}>
-                        <div style={styles.userName}>Florencio Rosales</div>
+                        <div style={styles.userName}>
+                            {user?.first_name} {user?.last_name}
+                        </div>
                         <div style={styles.userRole}>Department Head</div>
                     </div>
                     <button

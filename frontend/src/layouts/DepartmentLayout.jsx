@@ -3,6 +3,9 @@ import Sidebar from "../components/department/Sidebar";
 import Header from "../components/department/DepartmentTopBar";
 
 export default function DepartmentLayout({ children }) {
+
+    const user = JSON.parse(localStorage.getItem("user"));
+
     const [isOpen, setIsOpen] = useState(true);
 
     const toggleSidebar = () => setIsOpen((prev) => !prev);
@@ -10,11 +13,11 @@ export default function DepartmentLayout({ children }) {
     return (
         <div className="d-flex vh-100 bg-light">
 
-            <Sidebar isOpen={isOpen} />
+            <Sidebar user={user} isOpen={isOpen} />
 
             <div className="flex-grow-1 d-flex flex-column">
 
-                <Header onToggleSidebar={toggleSidebar} />
+                <Header user={user} onToggleSidebar={toggleSidebar} />
 
                 <main
                     className="flex-grow-1 p-4"

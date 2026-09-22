@@ -6,7 +6,7 @@ import NotificationDropdown from "../notifications/NotificationDropdown";
 
 const MAROON = "#3D0000";
 
-const TenantAdminTopbar = ({ onToggleSidebar }) => {
+const TenantAdminTopbar = ({ user, onToggleSidebar }) => {
     const navigate = useNavigate();
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -84,7 +84,7 @@ const TenantAdminTopbar = ({ onToggleSidebar }) => {
                                     fontSize: "13px", fontWeight: 600, color: "#111827",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    Kisha Alexandria F. Alejandro
+                                    {user?.first_name} {user?.last_name}
                                 </div>
                                 <div style={{ fontSize: "11px", color: "#6b7280" }}>
                                     Tenant Administrator
@@ -97,7 +97,8 @@ const TenantAdminTopbar = ({ onToggleSidebar }) => {
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 flexShrink: 0,
                             }}>
-                                A
+                                {(user?.first_name?.[0] ?? "")}
+                                {(user?.last_name?.[0] ?? "")}
                             </div>
 
                             {/* Full inverted (filled) triangle */}
@@ -139,7 +140,7 @@ const TenantAdminTopbar = ({ onToggleSidebar }) => {
                                 </div>
 
                                 <button
-                                    onClick={() => { setDropdownOpen(false); navigate("/tenantadmin/profile"); }}
+                                    onClick={() => { setDropdownOpen(false); navigate("/tenant/profile"); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}

@@ -54,6 +54,8 @@ from .serializers import GoogleLoginSerializer
 
 User = get_user_model()
 
+from suppliers.models import SupplierProfile
+
 @api_view(['POST'])
 def google_login(request):
 
@@ -281,24 +283,27 @@ def supplier_login_view(request):
 
     refresh = RefreshToken.for_user(user)
 
+    profile = SupplierProfile.objects.get(user=user)
+
     return Response({
         'success': True,
         'access': str(refresh.access_token),
         'refresh': str(refresh),
         'user': {
-            'id': str(user.id),
+            # 'id': str(user.id),
             'username': user.username,
             'email': user.email,
             'first_name': user.first_name,
             'last_name': user.last_name,
             'role': user.role,
-            'tenant_id': str(user.tenant_id) if user.tenant else None,
+            'company_name': profile.company_name,
+            # 'tenant_id': str(user.tenant_id) if user.tenant else None,
             'tenant_subdomain': (user.tenant.subdomain if user.tenant else None)
         }
 
     })
 
-@api_view(['POST'])
+@api_view(['POST']) # old?
 def super_login(request):
 
     username = request.data.get('username')

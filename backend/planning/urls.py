@@ -103,7 +103,7 @@ urlpatterns = [
     path('apps/<uuid:app_id>/attach-ppmps/', attach_ppmps_to_app),
     path('apps/<uuid:app_id>/submit/', submit_app),
     path('apps/<uuid:app_id>/approve/', approve_app),
-    path('<uuid:ppmp_id>/reject/', reject_app),
-    path('<uuid:ppmp_id>/resubmit/', resubmit_app),
+    path('apps/<uuid:ppmp_id>/reject/', reject_app),
+    path('apps/<uuid:ppmp_id>/resubmit/', resubmit_app),
       
 ]

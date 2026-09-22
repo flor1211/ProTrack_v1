@@ -9,11 +9,9 @@ import NotificationDropdown from "../notifications/NotificationDropdown";
 
 const MAROON = "#3D0000";
 
-const SupplierTopbar = ({ onToggleSidebar }) => {
+const SupplierTopbar = ({ user, onToggleSidebar }) => {
 
     const navigate = useNavigate();
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
-
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -64,47 +62,6 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                 {/* Right — Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
-                    {/* Notification Bell */}
-                    {/* <button
-                        // onClick={() => navigate("/supplier/notifications")}
-                        onClick={() => {
-                            const nextState = !dropdownOpen;
-                            setDropdownOpen(nextState);
-                            if (nextState) loadNotifications();
-                        }}
-                        style={{
-                            background: "none", border: "none", cursor: "pointer",
-                            color: "#374151", padding: "6px", display: "flex",
-                            alignItems: "center", position: "relative",
-                        }}
-                    >
-                        <Bell size={20} />
-                        {unreadCount > 0 && (
-                            <span
-                                style={{
-                                    position: "absolute",
-                                    top: "-3px",
-                                    right: "-5px",
-                                    minWidth: "17px",
-                                    height: "17px",
-                                    padding: "0 4px",
-                                    borderRadius: "20px",
-                                    backgroundColor: "#8B0000",
-                                    color: "#fff",
-                                    border: "2px solid #fff",
-                                    fontSize: "9px",
-                                    fontWeight: 700,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    lineHeight: 1,
-                                }}
-                            >
-                                {unreadCount > 99 ? "99+" : unreadCount}
-                            </span>
-                        )}
-                    </button> */}
-
                     <NotificationDropdown />
 
                     {/* Divider */}
@@ -124,13 +81,13 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                                     fontSize: "13px", fontWeight: 600, color: "#111827",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    {user?.full_name || "Pauleen Delas Alas"}
+                                    {user?.first_name} {user?.last_name}
                                 </div>
                                 <div style={{
                                     fontSize: "11px", color: "#6b7280",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    {user?.company || "Company A Corporation"}
+                                    {user?.company_name || "Supplier"}
                                 </div>
                             </div>
                             <div style={{
@@ -140,7 +97,7 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 flexShrink: 0,
                             }}>
-                                {(user?.full_name?.[0] || "P").toUpperCase()}
+                                {(user?.first_name[0]).toUpperCase()}{(user?.last_name[0]).toUpperCase()}
                             </div>
 
                             {/* Full inverted (filled) triangle */}
@@ -175,10 +132,10 @@ const SupplierTopbar = ({ onToggleSidebar }) => {
                             }}>
                                 <div className="d-md-none" style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0", marginBottom: "4px" }}>
                                     <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>
-                                        {user?.full_name || "Pauleen Delas Alas"}
+                                        {user?.first_name} {user?.last_name}
                                     </div>
                                     <div style={{ fontSize: "11px", color: "#6b7280" }}>
-                                        {user?.company || "Company A Corporation"}
+                                        {user?.company_name}
                                     </div>
                                 </div>
 

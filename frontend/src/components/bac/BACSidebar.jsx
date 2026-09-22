@@ -28,8 +28,8 @@ const Sidebar = ({ user, isOpen = true }) => {
             title: "Procurement",
             items: [
                 { label: "Purchase Requests", path: "/bac/pr", icon: FaFileAlt },
-                { label: "Evaluation Management", path: "/bac/evaluation", icon: FaFileInvoice },
-            ],
+                { label: "Quotation Evaluation", path: "/bac/evaluation", icon: FaFileInvoice },],
+
         },
         {
             title: "System",

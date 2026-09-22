@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { FaBars, FaUser, FaSignOutAlt } from "react-icons/fa";
 
 import NotificationDropdown from "../notifications/NotificationDropdown";
+import { PersonCircle } from "react-bootstrap-icons";
 
 const MAROON = "#3D0000";
 
@@ -81,7 +82,7 @@ const BACTopBar = ({ user, onToggleSidebar }) => {
                                     fontSize: "11px", color: "#6b7280",
                                     whiteSpace: "nowrap", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis",
                                 }}>
-                                    {user?.role || "BAC Member"}
+                                    BAC Member
                                 </div>
                             </div>
                             <div style={{
@@ -130,17 +131,17 @@ const BACTopBar = ({ user, onToggleSidebar }) => {
                                         {user?.first_name} {user?.last_name}
                                     </div>
                                     <div style={{ fontSize: "11px", color: "#6b7280" }}>
-                                        {user?.role || "BAC Member"}
+                                        BAC Member
                                     </div>
                                 </div>
 
                                 <button
-                                    onClick={() => { setDropdownOpen(false); navigate("/bac/settings"); }}
+                                    onClick={() => { setDropdownOpen(false); navigate("/bac/profile"); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
-                                    <FaUser size={14} /> Settings
+                                    <PersonCircle size={14} /> Profile
                                 </button>
                                 <button
                                     onClick={() => { setDropdownOpen(false); setShowLogoutModal(true); }}

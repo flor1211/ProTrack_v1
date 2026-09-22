@@ -14,6 +14,8 @@ from compliance.models import ItemCategorization
 
 from procurement.models import PurchaseRequestItem
 
+from planning.utils import get_current_item_categorization
+
 class FiscalYearSerializer(serializers.ModelSerializer):
 
     class Meta:
@@ -287,10 +289,8 @@ class PPMPItemSerializer(serializers.ModelSerializer):
         return obj.standardized_item.name
 
     def get_suggested_standardized_item(self, obj):
-        categorization = (
-            ItemCategorization.objects.filter(ppmp_item = obj)
-                .order_by("-analyzed_at").first()
-        )
+
+        categorization = get_current_item_categorization(obj)
 
         if not categorization:
             return None

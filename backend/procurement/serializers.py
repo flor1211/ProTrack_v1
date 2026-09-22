@@ -106,8 +106,11 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
                 app=obj.app,
                 status__in=[
                     "SUBMITTED",
-                    "REVIEWED",
+                    "UNDER_REVIEW",
                     "APPROVED",
+                    "BAC_REVIEW",
+                    "BAC_RECOMMENDED",
+                    "BAC_RETURNED",
                 ]
             )
             .exclude(id=obj.id)
