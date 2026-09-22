@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBars, FaCog, FaSignOutAlt } from "react-icons/fa";
 
-import NotificationDropdrown from "../notifications/NotificationDropdown";
+import NotificationDropdown from "../notifications/NotificationDropdown";
+import { PersonCircle } from "react-bootstrap-icons";
 
 const MAROON = "#3D0000";
 
@@ -58,7 +59,7 @@ const ProcurementTopBar = ({ user, onToggleSidebar }) => {
                 {/* Right — Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
-                    <NotificationDropdrown />
+                    <NotificationDropdown />
 
                     {/* Divider */}
                     <div style={{ width: "1px", height: "28px", backgroundColor: "#e5e7eb" }} className="d-none d-sm-block" />
@@ -137,12 +138,12 @@ const ProcurementTopBar = ({ user, onToggleSidebar }) => {
                                 </div>
 
                                 <button
-                                    onClick={() => { setDropdownOpen(false); navigate(isHead ? "/head/settings" : "/staff/settings"); }}
+                                    onClick={() => { setDropdownOpen(false); navigate(isHead ? "/head/profile" : "/staff/profile"); }}
                                     style={dropdownItemStyle}
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
-                                    <FaCog size={14} /> Settings
+                                    <PersonCircle size={14} /> Profile
                                 </button>
                                 <button
                                     onClick={() => { setDropdownOpen(false); setShowLogoutModal(true); }}

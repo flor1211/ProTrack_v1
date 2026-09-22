@@ -80,11 +80,11 @@ const SupplierSidebar = ({ user, isOpen }) => {
                     path: "/supplier/notifications",
                     icon: FaBell,
                 },
-                {
-                    label: "Settings",
-                    path: "/supplier/settings",
-                    icon: FaCog,
-                },
+                // {
+                //     label: "Settings",
+                //     path: "/supplier/settings",
+                //     icon: FaCog,
+                // },
             ],
         },
 
@@ -149,8 +149,8 @@ const SupplierSidebar = ({ user, isOpen }) => {
                 <div style={styles.footer}>
                     <div style={styles.avatar}>P</div>
                     <div style={styles.userInfo}>
-                        <div style={styles.userName}>Pauleen Delas Alas</div>
-                        <div style={styles.userRole}>Procurement Supplier</div>
+                        <div style={styles.userName}>{user?.first_name} {user?.last_name}</div>
+                        <div style={styles.userRole}>Supplier</div>
                     </div>
                     <button
                         onClick={() => setShowLogoutModal(true)}
