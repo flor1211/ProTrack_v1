@@ -29,7 +29,6 @@ const Sidebar = ({ user, isOpen = true }) => {
             items: [
                 { label: "Purchase Requests", path: "/bac/pr", icon: FaFileAlt },
                 { label: "Evaluation Management", path: "/bac/evaluation", icon: FaFileInvoice },
-                { label: "Purchase Orders", path: "/bac/purchase-orders", icon: FaBoxOpen },
             ],
         },
         {
