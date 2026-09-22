@@ -11,6 +11,8 @@ import UploadDocumentModal from "../../components/purchaseorders/modals/UploadDo
 
 import { uploadFile } from "../../services/uploadService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 import {
     getPurchaseOrderDetails,
     acceptPurchaseOrder,
@@ -147,6 +149,7 @@ const responsiveStyles = `
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { showAlert } = useAlert(); d
 
     const [purchaseOrder, setPurchaseOrder] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -172,6 +175,11 @@ const PurchaseOrderDetails = () => {
             setPurchaseOrder(response.data);
         } catch (error) {
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to fetch data. Please try again."
+            })
         } finally {
             setLoading(false);
         }
@@ -209,9 +217,19 @@ const PurchaseOrderDetails = () => {
             setAcceptLoading(true);
             await acceptPurchaseOrder(purchaseOrder.id);
             setShowAcceptModal(false);
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "PO accepted successfully"
+            })
             fetchPurchaseOrder();
         } catch (error) {
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to accept PO. Please try again."
+            })
         } finally {
             setAcceptLoading(false);
         }
@@ -228,8 +246,18 @@ const PurchaseOrderDetails = () => {
             );
             setShowRejectModal(false);
             await fetchPurchaseOrder();
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "PO rejected successfully"
+            })
         } catch (error) {
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to reject PO. Please try again."
+            })
         } finally {
             setRejectLoading(false);
         }
@@ -258,16 +286,21 @@ const PurchaseOrderDetails = () => {
                 }
             );
 
-            alert("Document uploaded successfully.");
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Document uploaded successfully"
+            })
             setShowUploadDocumentModal(false);
             await fetchPurchaseOrder();
 
         } catch (error) {
             console.error(error);
-            alert(
-                error.response?.data?.message ||
-                "Unable to upload document."
-            );
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to upload document. Please try again."
+            })
         }
     };
 

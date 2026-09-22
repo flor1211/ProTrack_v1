@@ -11,6 +11,8 @@ import { updateProfile } from "../../services/supplierService";
 import { uploadSupplierLogo } from "../../services/uploadService";
 import { updateLogo } from "../../services/supplierService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 import {
     PencilFill,
     PersonFill,
@@ -40,8 +42,7 @@ const GREEN_BG = "#eafbf1";
 const GREEN_ICON_BG = "#d3f3de";
 const GREEN_MUTED = "#3f9163";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const ResponsiveStyles = () => (
     <style>{`
@@ -552,6 +553,7 @@ const verificationDisplay = (status) => {
 
 const Profile = () => {
 
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -593,10 +595,18 @@ const Profile = () => {
         try {
             await updateProfile(updatedData);
             await loadProfile();
-            alert("Profile updated successfully");
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Profile updated successfully"
+            })
         } catch (error) {
             console.log(error);
-            alert(error.response?.data?.message || "Failed to update profile");
+            showAlert({
+                type: "failed",
+                title: "Failed",
+                message: "Failed to update profile. Try again later."
+            })
         }
     };
 
@@ -607,12 +617,20 @@ const Profile = () => {
             if (!file) return;
 
             if (!file.type.startsWith("image/")) {
-                alert("Please upload an image file.");
+                showAlert({
+                    type: "warning",
+                    title: "Invalid File Typr",
+                    message: "Please upload an image file."
+                })
                 return;
             }
 
             if (file.size > 2 * 1024 * 1024) {
-                alert("Maximum file size is 2MB.");
+                showAlert({
+                    type: "warning",
+                    title: "Invalid File Size",
+                    message: "Maximum file size is 2MB."
+                })
                 return;
             }
 
@@ -624,10 +642,18 @@ const Profile = () => {
 
             await loadProfile();
 
-            alert("Logo updated successfully");
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Logo updated successfully"
+            })
         } catch (error) {
             console.error(error);
-            alert("Upload failed");
+            showAlert({
+                type: "failed",
+                title: "Failed",
+                message: "An error occured. Try again later."
+            })
         } finally {
             setLoading(false);
         }

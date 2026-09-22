@@ -5,6 +5,8 @@ import { Ban, FileText, Download, Check, Info, ClipboardList, Folder, ArrowLeft,
 
 import { getQuotationDetails } from "../../services/supplierQuotationService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 const STATUS_NOTICE = {
 
     SUBMITTED: {
@@ -76,10 +78,9 @@ const STATUS_NOTICE = {
 
 };
 
-
-
 const QuotationDetails = () => {
 
+    const { showAlert } = useAlert();
     const { quotationId } = useParams();
 
     const navigate = useNavigate();
@@ -96,6 +97,11 @@ const QuotationDetails = () => {
             setQuotation(response.data.data);
         } catch (err) {
             console.error(err);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Failed to fetch data. Please try again."
+            })
         } finally {
             setLoading(false);
         }
