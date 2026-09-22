@@ -1177,7 +1177,7 @@ def evaluation_rfq_list(request):
         )
         .filter(
             tenant=request.user.tenant,
-            status__in=["CLOSED", "RECOMMENDED"]
+            status__in=["CLOSED", "AWARDED"]
         )
         .order_by("-closing_date")
     )
@@ -1213,7 +1213,7 @@ def evaluation_rfq_details(request, rfq_id):
             .get(
                 id=rfq_id,
                 tenant=request.user.tenant,
-                status__in=["CLOSED", "RECOMMENDED"]
+                status__in=["CLOSED", "AWARDED"]
             )
         )
 

@@ -1,5 +1,6 @@
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 
 from users.permissions import IsTenantAdmin
 
@@ -49,6 +50,24 @@ def update_my_profile(request):
 def branding_settings(request):
 
     tenant = request.user.tenant
+
+    serializer = BrandingSerializer(tenant)
+
+    return Response({
+        'success': True,
+        'data': serializer.data
+    })
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def public_branding(request):
+    tenant = request.tenant
+
+    if not tenant:
+        return Response({
+            'success': False,
+            'message': 'Tenant could not be identified.'
+        }, status=404)
 
     serializer = BrandingSerializer(tenant)
 

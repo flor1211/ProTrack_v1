@@ -166,6 +166,23 @@ def login_view(request):
                 'message': 'Invalid username or password'
             }, status = 400
         )
+
+    if user.role != "SUPER_ADMIN":
+        if not request.tenant :
+            return Response(
+                {
+                    "success": False,
+                    "message": 'Tenant could not be identified'
+                }, status = 400
+            )
+
+        if user.tenant_id != request.tenant.id:
+            return Response(
+                {
+                    "success": False,
+                    "message": 'This account does not belong to this institution'
+                }, status = 403
+            )
     
     if user.role == "SUPPLIER":
         return Response(

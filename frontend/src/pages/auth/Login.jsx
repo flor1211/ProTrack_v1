@@ -6,16 +6,28 @@ import { saveAuth } from "../../utils/auth";
 import { getDashboardRoute } from "../../utils/roleRedirect";
 import { initializeWebNotifications } from "../../services/notificationPermission";
 
+import { useTenant } from "../../contexts/TenantContext";
+
 import AlertModal from "./AlertModal";
 
 const Login = () => {
     const navigate = useNavigate();
+
+    const { tenant, loading: tenantLoading } = useTenant();
 
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [modal, setModal] = useState({ open: false, type: "error", title: "", message: "" });
+
+    const [isLoadingVisible, setIsLoadingVisible] = useState(true);
+    const [isFadingOut, setIsFadingOut] = useState(false);
+
+    const organizationName = tenant?.organization_name || "ProTrack";
+    const logoUrl = tenant?.logo_url || "/protrack-logo.png";
+    const primaryColor = tenant?.primary_color || "#8B0000";
+    const secondaryColor = tenant?.secondary_color || "#FFFFFF";
 
     useEffect(() => {
         const token = localStorage.getItem("access");
@@ -25,6 +37,18 @@ const Login = () => {
             navigate(getDashboardRoute(user.role));
         }
     });
+
+    useEffect(() => {
+        if (!tenantLoading) {
+            setIsFadingOut(true);
+
+            const timer = setTimeout(() => {
+                setIsLoadingVisible(false);
+            }, 450);
+
+            return () => clearTimeout(timer);
+        }
+    }, [tenantLoading]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -68,13 +92,102 @@ const Login = () => {
         });
     };
 
+    if (isLoadingVisible) {
+        return (
+            <div
+                className="d-flex flex-column justify-content-center align-items-center vh-100"
+                style={{
+                    backgroundColor: "#ffffff",
+                    fontFamily: "'Inter', 'Segoe UI', sans-serif",
+                    opacity: isFadingOut ? 0 : 1,
+                    transition: "opacity 450ms ease-in-out",
+                }}
+            >
+                {/* Logo */}
+                <div
+                    className="mb-4"
+                    style={{
+                        width: "90px",
+                        height: "90px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                    }}
+                >
+                    <img
+                        src="/protrack-logo.png"
+                        alt="ProTrack"
+                        style={{
+                            width: "250px",
+                            height: "250px",
+                            objectFit: "contain",
+                        }}
+                    />
+                </div>
+
+                {/* Spinner */}
+                <div
+                    style={{
+                        width: "36px",
+                        height: "36px",
+                        border: "3px solid #eeeeee",
+                        borderTop: "3px solid #8B0000",
+                        borderRadius: "50%",
+                        animation: "protrack-spin 0.8s linear infinite",
+                    }}
+                />
+
+                {/* Loading text */}
+                <div
+                    className="mt-3"
+                    style={{
+                        fontSize: "17px",
+                        fontWeight: 500,
+                        color: "#555",
+                    }}
+                >
+                    Loading ProTrack...
+                </div>
+
+                <div
+                    className="mt-1"
+                    style={{
+                        fontSize: "14px",
+                        color: "#999",
+                    }}
+                >
+                    Preparing your workspace
+                </div>
+
+                <style>
+                    {`
+                    @keyframes protrack-spin {
+                        from {
+                            transform: rotate(0deg);
+                        }
+
+                        to {
+                            transform: rotate(360deg);
+                        }
+                    }
+                `}
+                </style>
+            </div>
+        );
+    }
+
     return (
         <div style={{ height: "100vh", display: "flex", fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: "hidden" }}>
 
             {/* LEFT PANEL - 60% */}
             <div style={{
                 flex: "0 0 60%",
-                background: "linear-gradient(145deg, #7a0000 0%, #4a0000 40%, #1a0000 100%)",
+                background: `linear-gradient(
+                        145deg,
+                        ${primaryColor} 0%,
+                        color-mix(in srgb, ${primaryColor} 70%, #000) 40%,
+                        color-mix(in srgb, ${primaryColor} 35%, #000) 100%
+                    )`,
                 display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
                 padding: "32px 48px", position: "relative", overflow: "hidden",
             }}>
@@ -94,7 +207,7 @@ const Login = () => {
 
                     <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#fff", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
                         Streamlining Institutional<br />
-                        <span style={{ color: "#ff6b6b" }}>Procurement</span> Operations
+                        <span style={{ color: secondaryColor }}>Procurement</span> Operations
                     </h1>
                     <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "24px" }}>
                         The institutional-grade platform for department heads, BAC members, and procurement staff.
@@ -135,7 +248,7 @@ const Login = () => {
                             {[35, 55, 42, 68, 45, 78, 58, 88, 52, 72, 65, 95].map((h, i) => (
                                 <div key={i} style={{
                                     flex: 1, height: `${h}%`,
-                                    background: i === 11 ? "linear-gradient(to top, #ef4444, #ff6b6b)" : "rgba(255,255,255,0.18)",
+                                    background: i === 11 ? secondaryColor : "rgba(255,255,255,0.18)",
                                     borderRadius: "3px 3px 0 0",
                                 }} />
                             ))}
@@ -170,16 +283,16 @@ const Login = () => {
 
                     {/* Logo */}
                     <div style={{ textAlign: "center", marginBottom: "4px" }}>
-                        <img src="/protrack-logo.png" alt="ProTrack" style={{ height: "75px", objectFit: "contain" }} />
+                        <img src={logoUrl} alt={organizationName} style={{ height: "75px", objectFit: "contain" }} />
                     </div>
 
                     {/* Heading */}
                     <div style={{ textAlign: "center", marginBottom: "18px" }}>
                         <h2 style={{ fontWeight: 800, fontSize: "18px", color: "#111827", marginBottom: "4px", letterSpacing: "-0.3px" }}>
-                            Institutional Procurement Portal
+                            {organizationName}
                         </h2>
                         <p style={{ fontSize: "12px", color: "#9ca3af", lineHeight: 1.5 }}>
-                            Secure access for registered institutional accounts.
+                            Institutional Procurement Portal
                         </p>
                     </div>
 
@@ -222,7 +335,7 @@ const Login = () => {
                                             fontSize: "12px", color: "#374151", outline: "none",
                                             boxSizing: "border-box", background: "#f9fafb",
                                         }}
-                                        onFocus={e => e.target.style.borderColor = "#8B0000"}
+                                        onFocus={e => e.target.style.borderColor = primaryColor}
                                         onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                     />
                                 </div>
@@ -234,7 +347,7 @@ const Login = () => {
                                     <label style={{ fontSize: "10px", fontWeight: 700, color: "#374151", letterSpacing: "0.07em" }}>
                                         Password
                                     </label>
-                                    <Link to="/forgot-password" style={{ fontSize: "11px", color: "#8B0000", fontWeight: 600, textDecoration: "none" }}>
+                                    <Link to="/forgot-password" style={{ fontSize: "11px", color: primaryColor, fontWeight: 600, textDecoration: "none" }}>
                                         Forgot Password?
                                     </Link>
                                 </div>
@@ -256,7 +369,7 @@ const Login = () => {
                                             fontSize: "12px", color: "#374151", outline: "none",
                                             boxSizing: "border-box", background: "#f9fafb",
                                         }}
-                                        onFocus={e => e.target.style.borderColor = "#8B0000"}
+                                        onFocus={e => e.target.style.borderColor = primaryColor}
                                         onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                     />
                                     <button
@@ -283,7 +396,7 @@ const Login = () => {
 
                             {/* Remember Me */}
                             <div style={{ display: "flex", alignItems: "center", gap: "7px", marginBottom: "18px" }}>
-                                <input type="checkbox" id="remember" style={{ accentColor: "#8B0000", width: "13px", height: "13px", cursor: "pointer" }} />
+                                <input type="checkbox" id="remember" style={{ accentColor: primaryColor, width: "13px", height: "13px", cursor: "pointer" }} />
                                 <label htmlFor="remember" style={{ fontSize: "12px", color: "#6b7280", cursor: "pointer" }}>Keep me logged in</label>
                             </div>
 
@@ -294,14 +407,13 @@ const Login = () => {
                                 style={{
                                     width: "100%", padding: "11px",
                                     background: loading
-                                        ? "linear-gradient(135deg, #b05050, #8a3a3a)"
-                                        : "linear-gradient(135deg, #8B0000, #6b0000)",
+                                        ? `color-mix(in srgb, ${primaryColor} 55%, #ffffff)`
+                                        : primaryColor,
                                     color: "#fff", border: "none", borderRadius: "8px",
                                     fontSize: "13px", fontWeight: 700,
                                     cursor: loading ? "not-allowed" : "pointer",
                                     letterSpacing: "0.02em",
-                                    boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
-                                    opacity: loading ? 0.8 : 1,
+                                    boxShadow: `0 4px 14px color-mix(in srgb, ${primaryColor} 35%, transparent)`, opacity: loading ? 0.8 : 1,
                                     transition: "opacity 0.2s",
                                 }}
                                 onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.9"; }}

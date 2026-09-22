@@ -1,11 +1,10 @@
-
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import SidebarShell from "../../layouts/SidebarShell";
 import {
     BoxArrowRight
 } from "react-bootstrap-icons";
 
-import "./Sidebar.css";
 import {
     FaHome,
     FaBuilding,
@@ -17,9 +16,9 @@ import {
     FaBell,
 } from "react-icons/fa";
 
-const SupplierSidebar = ({ user, isOpen }) => {
+const SupplierSidebar = ({ user, isOpen, onClose }) => {
 
-    const navigate = new useNavigate();
+    const navigate = useNavigate();
     const [showLogoutModal, setShowLogoutModal] = useState(false);
 
     const menu = [
@@ -97,13 +96,7 @@ const SupplierSidebar = ({ user, isOpen }) => {
 
     return (
         <>
-            <aside style={{
-                ...styles.sidebar,
-                width: isOpen ? "240px" : "0px",
-                minWidth: isOpen ? "240px" : "0px",
-                overflow: "hidden",
-                transition: "width 0.25s ease, min-width 0.25s ease",
-            }}>
+            <SidebarShell isOpen={isOpen} onClose={onClose} bgColor={MAROON}>
 
                 {/* Logo */}
                 <div style={styles.logoSection}>
@@ -161,7 +154,7 @@ const SupplierSidebar = ({ user, isOpen }) => {
                     </button>
                 </div>
 
-            </aside>
+            </SidebarShell>
 
             {/* Logout confirmation modal */}
             {showLogoutModal && (
@@ -203,21 +196,7 @@ const TEXT = "#f0e6e6";
 const SUBTEXT = "#b08080";
 
 const styles = {
-    sidebar: {
-        width: "240px",
-        minWidth: "240px",
-        height: "100%",
-        minHeight: "100vh",
-        position: "sticky",
-        top: 0,
-        backgroundColor: MAROON,
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: "'Inter', 'Segoe UI', sans-serif",
-        overflow: "hidden",
-        flexShrink: 0,
-        alignSelf: "stretch",
-    },
+    // "sidebar" style removed — SidebarShell now owns positioning.
     logoSection: {
         padding: "18px 16px",
         borderBottom: `1px solid ${MAROON2}`,

@@ -9,16 +9,28 @@ const SupplierLayout = ({ children }) => {
 
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
+    const closeSidebar = () => {
+        setSidebarOpen(false);
+    };
+
     return (
         <div style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
-
             <SupplierSidebar user={user} isOpen={sidebarOpen} />
 
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "auto" }}>
+            <div
+                style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    overflow: "auto",
+                    minWidth: 0,
+                }}
+            >
 
                 <SupplierTopBar user={user} onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
-                <div className="container-fluid p-4">
+
+                <div className="container-fluid p-3 p-md-4">
                     {children}
                 </div>
 
