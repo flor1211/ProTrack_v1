@@ -16,6 +16,7 @@
     "bootstrap-icons": "^1.13.1",
     "chart.js": "^4.5.1",
     "firebase": "^12.19.0",
+    "jquery": "^4.0.0",
     "lucide-react": "^1.21.0",
     "react": "^19.2.6",
     "react-bootstrap": "^2.10.10",
@@ -24,7 +25,8 @@
     "react-dom": "^19.2.6",
     "react-icons": "^5.6.0",
     "react-router-dom": "^7.16.0",
-    "sweetalert2": "^11.26.25"
+    "sweetalert2": "^11.26.25",
+    "toastr": "^2.1.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -15,6 +15,8 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 
+import { useAlert } from "../../contexts/useAlert";
+
 import { supplierDashboard } from "../../services/supplierService";
 
 const CRIMSON = "#7a1620";
@@ -26,17 +28,7 @@ const SUBTLE_BG = "#ffffff";
 
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-/* ============================================================
-   RESPONSIVE STYLES
-   Uses CSS Container Queries (not viewport media queries) so
-   the layout reacts to the actual rendered width of the
-   dashboard content area — not the full browser viewport.
-   This matters here because SupplierLayout's sidebar eats
-   horizontal space, so viewport width alone isn't reliable.
 
-   Requires wrapping the page in a `.ptd-container` div with
-   `container-type: inline-size` (done below in the component).
-============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
         .ptd-container {
@@ -417,6 +409,8 @@ const formatActivityTime = (date) => {
 const Dashboard = () => {
     const navigate = useNavigate();
 
+    const { showAlert } = useAlert();
+
     const [dashboard, setDashboard] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -435,7 +429,6 @@ const Dashboard = () => {
                     );
                 }
                 setDashboard(response.data);
-                console.log(response.data);
             } catch (err) {
                 console.error("Failed to load supplier dashboard:", err);
 
