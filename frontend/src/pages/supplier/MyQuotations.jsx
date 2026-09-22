@@ -7,6 +7,8 @@ import { FileCheck2, Clock3, Trophy, XCircle, Search, Download, Filter } from "l
 
 import { getMyQuotations } from "../../services/supplierQuotationService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 const CRIMSON = "#7a1620";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
@@ -548,6 +550,7 @@ const responsiveCss = `
 
 const MyQuotations = () => {
 
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
 
     const [statusFilter, setStatusFilter] = useState("All");
@@ -615,9 +618,7 @@ const MyQuotations = () => {
         (dateTo ? 1 : 0);
 
     useEffect(() => {
-
         fetchQuotations();
-
     }, []);
 
     useEffect(() => {
@@ -629,6 +630,11 @@ const MyQuotations = () => {
             const response = await getMyQuotations();
             setQuotations(response.data.data);
         } catch (error) {
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to fetch data. Please try again."
+            })
             console.error(error);
         } finally {
             setLoading(false);

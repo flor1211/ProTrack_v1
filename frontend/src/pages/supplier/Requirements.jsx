@@ -10,6 +10,8 @@ import UploadDocumentModal from "../../components/supplier/modals/UploadDocument
 
 import { uploadFile } from "../../services/uploadService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 import {
     FileText,
     Search,
@@ -23,26 +25,6 @@ const MUTED = "#6b7280";
 const INK = "#1a1a1a";
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
-/* ============================================================
-   RESPONSIVE STYLES
-   Container query, not a viewport media query, because
-   SupplierLayout's sidebar eats horizontal space — viewport
-   width alone isn't a reliable signal of how much room this
-   page's content actually has.
-
-   `.req-container` needs `min-width: 0`: a flex/grid child
-   defaults to `min-width: auto`, which stops it shrinking below
-   its content's intrinsic width. Without this override, the
-   container can be held open at a "wide" size by its parent
-   even while it visually looks squeezed, and the query below
-   would never fire.
-
-   The 2-column grid and the side-by-side Document Number/button
-   row are the DEFAULT — they only switch to 1 column /
-   stacked-full-width once there's genuinely no room for 2
-   columns (~700px of container width, chosen so it flips before
-   titles wrap or badges crowd them, not after).
-============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
         .req-container {
@@ -74,9 +56,9 @@ const ResponsiveStyles = () => (
 
 const statusStyles = {
     COMPLIANT: { bg: "#dcf0e3", color: "#145c30" },
-    PENDING:   { bg: "#fef3cd", color: "#7a5c0a" },
-    REJECTED:  { bg: "#f4dede", color: CRIMSON_DARK },
-    MISSING:   { bg: "#f0f0f0", color: MUTED },
+    PENDING: { bg: "#fef3cd", color: "#7a5c0a" },
+    REJECTED: { bg: "#f4dede", color: CRIMSON_DARK },
+    MISSING: { bg: "#f0f0f0", color: MUTED },
 };
 
 const styles = {
@@ -415,6 +397,7 @@ const RequirementCard = ({ requirement, uploaded, onOpenUpload }) => {
 
 const Requirements = () => {
 
+    const { showAlert } = useAlert();
     const [requirements, setRequirements] = useState([]);
     const [documents, setDocuments] = useState([]);
     const [search, setSearch] = useState("");
@@ -436,6 +419,11 @@ const Requirements = () => {
 
         } catch (error) {
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An Error Occured",
+                message: error.response?.data?.message || "Failed to fetch documents. Try again later."
+            })
         }
     };
 
@@ -457,13 +445,21 @@ const Requirements = () => {
                 file_url: fileUrl,
             });
 
-            alert("Document uploaded successfully");
-
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Document uploaded successfully"
+            })
             await loadData();
 
         } catch (error) {
             console.error(error);
-            alert(error.response?.data?.message || "Upload failed");
+            // alert(error.response?.data?.message || "Upload failed");
+            showAlert({
+                type: "failed",
+                title: "Upload Failed",
+                message: error.response?.data?.message || "Upload failed. Please try again later"
+            })
         }
     };
 

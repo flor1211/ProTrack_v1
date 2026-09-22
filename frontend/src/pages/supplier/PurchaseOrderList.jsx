@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 
 import { getMyPurchaseOrders } from "../../services/purchaseOrderService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
@@ -497,6 +499,7 @@ const IconDownload = () => (
 
 const PurchaseOrderList = () => {
 
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
     const [purchaseOrders, setPurchaseOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -519,6 +522,11 @@ const PurchaseOrderList = () => {
             setPurchaseOrders(response.data);
         } catch (error) {
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to fetch data. Please try again."
+            })
         } finally {
             setLoading(false);
         }

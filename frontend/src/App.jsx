@@ -1,44 +1,48 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import './index.css'
 
 import InstitutionalRoutes from "./routes/InstitutionalRoutes";
 import SupplierRoutes from "./routes/SupplierRoutes";
 import Unauthorized from "./pages/common/Unauthorized";
 import SuperAdminRoutes from "./routes/SuperAdminRoutes";
+
 import { NotificationProvider } from "./contexts/NotificationContext";
+import { AlertProvider } from "./contexts/AlertContext";
 
 function App() {
   return (
     <BrowserRouter>
       <NotificationProvider>
+        <AlertProvider>
+          <Routes>
 
-        <Routes>
+            <Route
+              path="/supplier/*"
+              element={<SupplierRoutes />}
+            />
 
-          <Route
-            path="/supplier/*"
-            element={<SupplierRoutes />}
-          />
+            {/* Institutional Portal */}
 
-          {/* Institutional Portal */}
+            <Route
+              path="/*"
+              element={<InstitutionalRoutes />}
+            />
 
-          <Route
-            path="/*"
-            element={<InstitutionalRoutes />}
-          />
+            {/* Common */}
+            <Route
+              path="/unauthorized"
+              element={<Unauthorized />}
+            />
 
-          {/* Common */}
-          <Route
-            path="/unauthorized"
-            element={<Unauthorized />}
-          />
+            {/* Super Admin */}
+            <Route
+              path="/super/*"
+              element={<SuperAdminRoutes />}
+            />
 
-          {/* Super Admin */}
-          <Route
-            path="/super/*"
-            element={<SuperAdminRoutes />}
-          />
+          </Routes >
 
-        </Routes >
-
+        </AlertProvider>
       </NotificationProvider>
     </BrowserRouter >
   );

@@ -98,9 +98,9 @@ const documents = [
 
 const statusStyles = {
     COMPLIANT: { bg: "#dcf0e3", color: "#145c30" },
-    PENDING:   { bg: "#fef3cd", color: "#7a5c0a" },
-    EXPIRED:   { bg: "#f4dede", color: CRIMSON_DARK },
-    MISSING:   { bg: "#f0f0f0", color: MUTED },
+    PENDING: { bg: "#fef3cd", color: "#7a5c0a" },
+    EXPIRED: { bg: "#f4dede", color: CRIMSON_DARK },
+    MISSING: { bg: "#f0f0f0", color: MUTED },
 };
 
 const styles = {

@@ -11,6 +11,8 @@ import { uploadFile } from "../../services/uploadService";
 
 import { ArrowLeft, Pencil, Download, Copy } from "lucide-react";
 
+import { useAlert } from "../../contexts/useAlert";
+
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5c1018";
 const BORDER = "#e8e6e1";
@@ -70,7 +72,7 @@ const ResponsiveStyles = () => (
 const statusStyles = {
     APPROVED: { bg: "#dcf0e3", color: "#145c30", dot: "#1f8a4c", label: "APPROVED" },
     REJECTED: { bg: "#f4dede", color: CRIMSON_DARK, dot: "#c0392b", label: "REJECTED" },
-    PENDING:  { bg: "#fef3cd", color: "#7a5c0a", dot: "#c99a1f", label: "PENDING REVIEW" },
+    PENDING: { bg: "#fef3cd", color: "#7a5c0a", dot: "#c99a1f", label: "PENDING REVIEW" },
 };
 
 const styles = {
@@ -324,7 +326,8 @@ const HoverButton = ({ style, variant = "outline", children, type = "button", ..
 const DocumentDetails = () => {
 
     const { id } = useParams();
-    const navigate = useNavigate();
+
+    const { showAlert } = useAlert();
 
     const [document, setDocument] = useState(null);
     const [updateOpen, setUpdateOpen] = useState(false);
@@ -354,7 +357,12 @@ const DocumentDetails = () => {
                     file_url: fileUrl
                 }
             );
-            alert("Document updated successfully");
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Document updated successfully"
+            })
+
             await loadDocument();
         } catch (error) {
             console.error(error);
@@ -486,9 +494,9 @@ const DocumentDetails = () => {
                                 <div style={styles.docHeaderLeft}>
                                     <div style={styles.pdfIconBox}>
                                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                            <path d="M14 2v6h6" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                                            <path d="M9 13h6M9 17h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                            <path d="M14 2v6h6" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                            <path d="M9 13h6M9 17h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                         </svg>
                                     </div>
                                     <div style={{ minWidth: 0 }}>
