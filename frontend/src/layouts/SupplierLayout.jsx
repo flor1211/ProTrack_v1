@@ -15,7 +15,7 @@ const SupplierLayout = ({ children }) => {
 
     return (
         <div style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
-            <SupplierSidebar user={user} isOpen={sidebarOpen} />
+            <SupplierSidebar user={user} isOpen={sidebarOpen} onClose={closeSidebar} />
 
             <div
                 style={{
