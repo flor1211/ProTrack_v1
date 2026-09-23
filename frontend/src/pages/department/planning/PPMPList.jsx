@@ -8,6 +8,8 @@ import CreatePPMPModal from "../../../components/department/modals/CreatePPMPMod
 
 import { getPPMPs } from "../../../services/planningService";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const MUTED = "#8A8A8A";
@@ -182,6 +184,7 @@ const statusOptions = ["ALL", "DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", 
 const PPMPList = () => {
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [ppmps, setPPMPs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -213,6 +216,11 @@ const PPMPList = () => {
         } catch (error) {
 
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load PPMP. Please try again."
+            })
 
         } finally {
 

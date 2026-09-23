@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 import { addPPMPItem, updatePPMPItem } from "../../../services/planningService";
 
 const CRIMSON = "#7a1620";
@@ -71,6 +73,8 @@ const inputStyle = {
 export default function PPMPItemModal({ show, onClose, onSuccess, ppmpId, item }) {
     const isEdit = !!item;
 
+    const { showAlert } = useAlert();
+
     const [formData, setFormData] = useState({
         item_name: "",
         description: "",
@@ -113,16 +117,29 @@ export default function PPMPItemModal({ show, onClose, onSuccess, ppmpId, item }
         try {
             if (isEdit) {
                 await updatePPMPItem(item.id, formData);
+                showAlert({
+                    type: "success",
+                    title: "Success",
+                    message: "PPMP item updated successfully."
+                })
             } else {
                 await addPPMPItem(ppmpId, formData);
+                showAlert({
+                    type: "success",
+                    title: "Success",
+                    message: "PPMP item added successfully."
+                })
             }
 
             onSuccess();
             onClose();
         } catch (err) {
             console.error(err);
-
-            alert(err.response?.data?.message ?? "Unable to save item.");
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: err.response?.data?.message || "Failed to update item. Please try again."
+            })
         } finally {
             setLoading(false);
         }

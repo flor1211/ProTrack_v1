@@ -30,6 +30,8 @@ import {
     getFiscalYears,
 } from "../../services/dashboardService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -41,11 +43,6 @@ ChartJS.register(
     Legend
 );
 
-/* ============================================================
-   THEME TOKENS
-   Matches the Purchase Request List's palette/sizing so every
-   department page reads as one product.
-============================================================ */
 const CRIMSON = "#8B0000";
 const CRIMSON_DARK = "#6e0000";
 const CRIMSON_SOFT = "#a5434f";
@@ -70,12 +67,6 @@ const CHART_PALETTE = [
     MAROON_DEEP,
 ];
 
-/* ============================================================
-   RESPONSIVE STYLES
-   Container queries so the layout reacts to the rendered width
-   of the dashboard content area, consistent with the Purchase
-   Request List's approach.
-============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
         .dd-container {
@@ -369,6 +360,8 @@ const RECENT_PAGE_SIZE = 10;
 
 const Dashboard = () => {
 
+    const { showAlert } = useAlert();
+
     const [dashboard, setDashboard] = useState(null);
     const [fiscalYears, setFiscalYears] = useState([]);
     const [selectedFiscalYear, setSelectedFiscalYear] = useState("");
@@ -398,10 +391,11 @@ const Dashboard = () => {
         } catch (err) {
             console.error("Failed to load fiscal years:", err);
 
-            setError(
-                err?.response?.data?.message ||
-                "Failed to load fiscal years."
-            );
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load fiscal years. Please try again."
+            })
         }
     };
 
@@ -421,10 +415,11 @@ const Dashboard = () => {
                 err
             );
 
-            setError(
-                err?.response?.data?.message ||
-                "Failed to load department dashboard."
-            );
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load dashboard. Please try again."
+            })
         } finally {
             setLoading(false);
         }

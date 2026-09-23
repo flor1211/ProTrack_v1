@@ -19,6 +19,8 @@ import {
 
 import { getCurrentUser, updateProfile, changePassword } from "../../services/authService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 const maroon = "#7A1620";
 const borderColor = "#E8E1DF";
 const textMuted = "#8A8482";
@@ -154,6 +156,8 @@ const InfoRow = ({ icon, label, children }) => (
 );
 
 const Profile = () => {
+
+    const { showAlert } = useAlert();
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -189,7 +193,11 @@ const Profile = () => {
             setProfile(response.user);
         } catch (err) {
             console.error("Failed to load profile:", err);
-            setError(err?.response?.data?.message || "Failed to load profile.");
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load profile. Please try again."
+            })
         } finally {
             setLoading(false);
         }
@@ -256,6 +264,12 @@ const Profile = () => {
                     new_password: "",
                     confirm_password: "",
                 });
+
+                showAlert({
+                    type: "success",
+                    title: "Success",
+                    message: "Password changed successfully"
+                })
             } else {
                 setPasswordError(
                     response.message || "Failed to change password."
@@ -271,6 +285,12 @@ const Profile = () => {
             } else {
                 setPasswordError("Failed to change password.");
             }
+
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to update password. Please try again."
+            })
         } finally {
             setChangingPassword(false);
         }
