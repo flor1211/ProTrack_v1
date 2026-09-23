@@ -5,6 +5,8 @@ import {
     inviteSuppliers
 } from "../../../services/rfqService";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 const InviteSuppliersModal = ({
     show,
     onClose,
@@ -12,19 +14,16 @@ const InviteSuppliersModal = ({
     onSuccess
 }) => {
 
+    const { showAlert } = useAlert();
     const [suppliers, setSuppliers] = useState([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-
         if (show) {
-
             fetchSuppliers();
-
         }
-
     }, [show]);
 
     const fetchSuppliers = async () => {
@@ -41,6 +40,11 @@ const InviteSuppliersModal = ({
         } catch (error) {
 
             console.error(error);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load suppliers. Please try again."
+            })
 
         } finally {
 
@@ -90,6 +94,12 @@ const InviteSuppliersModal = ({
                 selectedSuppliers
             );
 
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "Supplier/s invited successfully."
+            })
+
             onSuccess();
 
             onClose();
@@ -98,10 +108,11 @@ const InviteSuppliersModal = ({
 
             console.error(error);
 
-            alert(
-                error.response?.data?.message ||
-                "Unable to invite suppliers."
-            );
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to invite suppliers. Please try again."
+            })
 
         } finally {
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Pencil, Trash2 } from "lucide-react";
 
@@ -16,6 +16,8 @@ import {
     analyzeAllPPMPItem
 } from "../../../services/planningService";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 const statusStyles = {
     APPROVED: { bg: "#E6F4EA", color: "#1E7E34" },
     SUBMITTED: { bg: "#E7F1FF", color: "#0D6EFD" },
@@ -28,6 +30,8 @@ const PPMPDetails = () => {
 
     const { id } = useParams();
     const navigate = useNavigate();
+
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
@@ -67,6 +71,11 @@ const PPMPDetails = () => {
             return updatedPPMP;
         } catch (err) {
             console.error(err);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load PPMP items. Please try again."
+            })
         } finally {
             setLoading(false);
         }
@@ -103,13 +112,24 @@ const PPMPDetails = () => {
                     Failed: ${response.data.failed}`
             );
 
+            showAlert({
+                type: "success",
+                title: "AI Analysis Complete",
+                message: "PPMP item/s analyzed successfully."
+            })
+
             // debugging for failed
             if (response.data.failed_items.length > 0) {
                 console.table(response.data.failed_items);
             }
         } catch (err) {
             console.error(err);
-            alert(err.response?.data?.message ?? "Unable to analyze all items.");
+            // alert(err.response?.data?.message ?? "Unable to analyze all items.");
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to analyze item/s. Please try again."
+            })
         } finally {
             setAnalyzingAll(false);
         }
@@ -127,12 +147,20 @@ const PPMPDetails = () => {
             // Reload PPMP details
             loadPPMP();
 
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "PPMP item deleted successfully."
+            })
+
         } catch (err) {
             console.error(err);
-            alert(
-                err.response?.data?.message ??
-                "Unable to delete item."
-            );
+
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to delete item. Please try again."
+            })
         }
 
     };
@@ -496,7 +524,7 @@ const PPMPDetails = () => {
                             </tr>
 
                         </thead>
- 
+
                         <tbody>
 
                             {

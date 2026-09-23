@@ -5,22 +5,24 @@ import {
     createPPMP
 } from "../../../services/planningService";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 export default function CreatePPMPModal({
     show,
     onClose,
     onSuccess
 }) {
 
+    const { showAlert } = useAlert();
+
     const [budget, setBudget] = useState(null);
     const [loading, setLoading] = useState(false);
     const [hasPPMP, setHasPPMP] = useState(false);
 
     useEffect(() => {
-
         if (show) {
             loadBudget();
         }
-
     }, [show]);
 
     const loadBudget = async () => {
@@ -43,9 +45,16 @@ export default function CreatePPMPModal({
 
             setHasPPMP(existingPPMP);
 
+
         } catch (err) {
 
             console.error(err);
+
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to load budget. Please try again."
+            })
 
             setBudget(null);
 
@@ -69,6 +78,12 @@ export default function CreatePPMPModal({
 
             onSuccess(response.data.data);
 
+            showAlert({
+                type: "success",
+                title: "Success",
+                message: "PPMP created successfully."
+            })
+
         } catch (err) {
 
             console.error(err);
@@ -77,6 +92,12 @@ export default function CreatePPMPModal({
                 err.response?.data?.message ??
                 "Unable to create PPMP."
             );
+
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Failed to create data. Please try again."
+            })
 
         } finally {
 
