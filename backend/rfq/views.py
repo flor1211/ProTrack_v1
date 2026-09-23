@@ -822,9 +822,19 @@ def submit_quotation(request, rfq_id):
     
     with transaction.atomic():
 
-        sequence = (Quotation.objects.filter(tenant = request.user.tenant).count() + 1)
-        quotation_number = f"Q-{timezone.now().year}-{sequence:05d}"
-        
+        current_year = timezone.now().year
+
+        sequence = (
+            Quotation.objects
+            .filter(
+                rfq__tenant=request.user.tenant,
+                submitted_at__year=current_year,
+            )
+            .count() + 1
+        )
+
+        quotation_number = f"Q-{current_year}-{sequence:05d}"
+
         quotation = Quotation.objects.create(
             rfq_id = rfq_id,
             quotation_number = quotation_number,
