@@ -441,11 +441,6 @@ const SupplierSidebar = ({ user, isOpen, onClose }) => {
                     path: "/supplier/notifications",
                     icon: FaBell,
                 },
-                {
-                    label: "Settings",
-                    path: "/supplier/settings",
-                    icon: FaCog,
-                },
             ],
         },
 
