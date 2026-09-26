@@ -152,35 +152,6 @@ const IconDownload = () => (
     </svg>
 );
 
-/* ---------- Only 3 colors, based on status meaning ---------- */
-// GREEN  = positive / final approval
-// RED    = negative / rejected
-// YELLOW = anything still pending / no decision yet (draft, submitted, under review)
-const STATUS_COLORS = {
-    GREEN: { bg: "#E6F4EA", color: "#1E7E34" },
-    RED: { bg: "#FBE7E7", color: "#8B0000" },
-    YELLOW: { bg: "#FFF3CD", color: "#8A6D00" },
-};
-
-const getStatusColor = (status) => {
-    switch (status) {
-        case "APPROVED":
-            return STATUS_COLORS.GREEN;
-
-        case "REJECTED":
-            return STATUS_COLORS.RED;
-
-        case "DRAFT":
-        case "SUBMITTED":
-        case "UNDER_REVIEW":
-        default:
-            return STATUS_COLORS.YELLOW; // wala pang final decision
-
-    }
-};
-
-const statusOptions = ["ALL", "DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED"];
-
 const PPMPList = () => {
 
     const navigate = useNavigate();
@@ -192,7 +163,6 @@ const PPMPList = () => {
     const [showCreateModal, setShowCreateModal] = useState(false);
 
     const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -204,17 +174,14 @@ const PPMPList = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [search, statusFilter, dateFrom, dateTo]);
+    }, [search, dateFrom, dateTo]);
 
     const loadPPMPs = async () => {
 
         try {
-
             const response = await getPPMPs();
             setPPMPs(response.data.data);
-
         } catch (error) {
-
             console.error(error);
             showAlert({
                 type: "failed",
@@ -233,11 +200,10 @@ const PPMPList = () => {
     const handleExport = () => {
         if (ppmps.length === 0) return;
 
-        const headers = ["Fiscal Year", "Status", "Department Budget", "Total Budget", "Remaining Budget", "Date Created"];
+        const headers = ["Fiscal Year", "Department Budget", "Total Budget", "Remaining Budget", "Date Created"];
 
         const rows = ppmps.map((ppmp) => [
             `FY ${ppmp.fiscal_year}`,
-            ppmp.status,
             ppmp.department_budget,
             ppmp.total_budget,
             ppmp.department_budget - ppmp.total_budget,
@@ -263,9 +229,6 @@ const PPMPList = () => {
         const keyword = search.toLowerCase();
 
         return ppmps.filter((ppmp) => {
-            const matchesStatus =
-                statusFilter === "ALL" || ppmp.status === statusFilter;
-
             const matchesSearch =
                 keyword.length === 0 ||
                 `fy ${ppmp.fiscal_year}`.toLowerCase().includes(keyword) ||
@@ -277,9 +240,9 @@ const PPMPList = () => {
             const matchesDateTo =
                 !dateTo || new Date(ppmp.created_at) <= new Date(dateTo);
 
-            return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
+            return matchesSearch && matchesDateFrom && matchesDateTo;
         });
-    }, [ppmps, search, statusFilter, dateFrom, dateTo]);
+    }, [ppmps, search, dateFrom, dateTo]);
 
     const pageCount = Math.max(1, Math.ceil(filteredPPMPs.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
@@ -311,18 +274,6 @@ const PPMPList = () => {
                         style={styles.searchInput}
                     />
                 </div>
-
-                <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    style={styles.select}
-                >
-                    {statusOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                            {opt === "ALL" ? "All Status" : opt}
-                        </option>
-                    ))}
-                </select>
 
                 <div style={styles.dateFieldWrap}>
                     <span style={styles.dateLabel}>From</span>
@@ -462,65 +413,55 @@ const PPMPList = () => {
                                             <tr key={ppmp.id}>
 
                                                 <td className="ps-3 fw-bold">
+                                                    {ppmp.ppmp_number || "-"}
+                                                </td>
 
+                                                <td className="text-center">
                                                     FY {ppmp.fiscal_year}
-
-                                                </td>
-
-                                                <td className="fw-bold text-center">
-
-                                                    ₱{Number(
-                                                        ppmp.department_budget
-                                                    ).toLocaleString()}
-
-                                                </td>
-
-                                                <td className="fw-bold text-center">
-
-                                                    ₱{Number(
-                                                        ppmp.total_budget
-                                                    ).toLocaleString()}
-
-                                                </td>
-
-                                                <td className="fw-bold text-center">
-
-                                                    ₱{Number(
-                                                        ppmp.department_budget - ppmp.total_budget
-                                                    ).toLocaleString()}
-
                                                 </td>
 
                                                 <td className="text-center">
-
-                                                    {
-                                                        new Date(
-                                                            ppmp.created_at
-                                                        ).toLocaleDateString()
-                                                    }
-
-                                                </td>
-
-                                                <td className="text-center">
-
                                                     <span
                                                         className="badge rounded-pill px-3 py-2"
                                                         style={{
-                                                            backgroundColor: getStatusColor(ppmp.status).bg,
-                                                            color: getStatusColor(ppmp.status).color,
+                                                            backgroundColor:
+                                                                ppmp.ppmp_type === "SUPPLEMENTAL"
+                                                                    ? "#FFF3CD"
+                                                                    : "#E6F4EA",
+                                                            color:
+                                                                ppmp.ppmp_type === "SUPPLEMENTAL"
+                                                                    ? "#8A6D00"
+                                                                    : "#1E7E34",
                                                             fontWeight: 600,
                                                             fontSize: "0.75rem",
                                                         }}
                                                     >
-
-                                                        {ppmp.status}
-
+                                                        {ppmp.ppmp_type === "SUPPLEMENTAL"
+                                                            ? "Supplemental"
+                                                            : "Regular"}
                                                     </span>
-
                                                 </td>
 
-                                                <td className="text-center" style={{ paddingRight: "0.75rem" }}>
+                                                <td className="text-center">
+                                                    {ppmp.source_of_funds || "—"}
+                                                </td>
 
+                                                <td className="fw-bold text-center">
+                                                    ₱{Number(
+                                                        ppmp.total_budget || 0
+                                                    ).toLocaleString()}
+                                                </td>
+
+                                                <td className="text-center">
+                                                    {new Date(
+                                                        ppmp.created_at
+                                                    ).toLocaleDateString()}
+                                                </td>
+
+                                                <td
+                                                    className="text-center"
+                                                    style={{ paddingRight: "0.75rem" }}
+                                                >
                                                     <button
                                                         className="btn btn-sm"
                                                         onClick={() =>
@@ -530,11 +471,8 @@ const PPMPList = () => {
                                                         }
                                                         style={styles.viewDetailsBtn}
                                                     >
-
                                                         View Details
-
                                                     </button>
-
                                                 </td>
 
                                             </tr>

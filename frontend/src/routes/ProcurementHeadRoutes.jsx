@@ -11,7 +11,7 @@ import DepartmentBudgetList from "../pages/procurement-head/planning/DepartmentB
 import DepartmentBudgetDetails from "../pages/procurement-head/planning/DepartmentBudgetDetails";
 
 import PPMPManagementList from "../pages/procurement-head/planning/PPMPList";
-import PPMPApprovalDetails from "../pages/procurement-head/planning/PPMPApprovalDetails";
+import PPMPDetails from "../pages/procurement-head/planning/PPMPDetails";
 
 import APPApprovalList from "../pages/procurement-head/planning/APPList";
 import APPApprovalDetails from "../pages/procurement-head/planning/APPApprovalDetails";
@@ -111,7 +111,7 @@ export default function ProcurementHead() {
                 path="ppmps/:id"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_HEAD"]}>
-                        <PPMPApprovalDetails />
+                        <PPMPDetails />
                     </RoleGuard>
                 }
             />

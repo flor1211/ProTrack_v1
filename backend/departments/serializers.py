@@ -52,6 +52,7 @@ class DepartmentDetailsSerializer(serializers.ModelSerializer):
             "id",
 
             "name",
+            "code",
 
             "description",
 

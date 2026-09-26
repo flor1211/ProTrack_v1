@@ -1,5 +1,55 @@
 from django.db.models import Sum
 from compliance.models import ItemCategorization
+from .models import PPMP
+
+def generate_ppmp_number(ppmp):
+    department_code = ppmp.department.code
+    fiscal_year = ppmp.fiscal_year
+
+    prefix = "PPMP" if ppmp.ppmp_type == "REGULAR" else "SPPMP"
+
+    base_number = f"{prefix}-{department_code}-{fiscal_year}-"
+
+    existing_numbers = PPMP.objects.filter(
+        tenant=ppmp.tenant,
+        department=ppmp.department,
+        fiscal_year=fiscal_year,
+        ppmp_type=ppmp.ppmp_type,
+        ppmp_number__startswith=base_number
+    ).exclude(
+        id=ppmp.id
+    ).values_list(
+        "ppmp_number",
+        flat=True
+    )
+
+    sequence = 1
+
+    for number in existing_numbers:
+        try:
+            current_sequence = int(number.split("-")[-1])
+            sequence = max(sequence, current_sequence + 1)
+        except (ValueError, IndexError):
+            continue
+
+    return f"{base_number}{sequence:03d}"
+
+def get_total_ppmp_planned_budget(department_budget, exclude_ppmp=None):
+    """
+    Calculate the total budget currently planned by PPMPs
+    under the same DepartmentBudget.
+    """
+
+    ppmps = department_budget.ppmps.all()
+
+    if exclude_ppmp:
+        ppmps = ppmps.exclude(id=exclude_ppmp.id)
+
+    return sum(
+        ppmp.total_budget
+        for ppmp in ppmps
+    )
+
 
 def get_reserved_ppmp_item_quantity(ppmp_item):
     from procurement.models import PurchaseRequestItem
@@ -21,47 +71,6 @@ def get_reserved_ppmp_item_quantity(ppmp_item):
 
     return reserved
 
-
-def sync_ppmp_budget_commitment(ppmp, old_total, new_total):
-    """
-    Synchronize DepartmentBudget.committed_budget when
-    an approved PPMP's total budget changes.
-    """
-
-    if ppmp.status != "APPROVED":
-        return
-
-    difference = new_total - old_total
-
-    if difference == 0:
-        return
-
-    department_budget = ppmp.department_budget
-
-    department_budget.committed_budget += difference
-
-    department_budget.save(
-        update_fields=["committed_budget"]
-    )
-
-def sync_app_budget(ppmp):
-    """
-    Recalculate the total budget of every APP that contains
-    the given PPMP.
-    """
-
-    apps = ppmp.apps.all()
-
-    for app in apps:
-        new_total = sum(
-            attached_ppmp.total_budget
-            for attached_ppmp in app.ppmps.all()
-        )
-
-        app.total_budget = new_total
-        app.save(
-            update_fields=["total_budget"]
-        )
 
 def is_item_analysis_current(item, categorization):
     """

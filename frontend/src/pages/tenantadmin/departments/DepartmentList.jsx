@@ -202,23 +202,23 @@ const styles = {
 
 const IconBuilding = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="4" y="3" width="12" height="18" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M16 9h4v12h-4" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M7.5 7h2M7.5 11h2M7.5 15h2M12 7h1M12 11h1M12 15h1" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round"/>
+        <rect x="4" y="3" width="12" height="18" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M16 9h4v12h-4" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M7.5 7h2M7.5 11h2M7.5 15h2M12 7h1M12 11h1M12 15h1" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCrossCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
 );
 
@@ -240,8 +240,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -348,6 +348,7 @@ const DepartmentList = () => {
             const matchesSearch =
                 keyword.length === 0 ||
                 department.name.toLowerCase().includes(keyword) ||
+                (department.code || "").toLowerCase().includes(keyword) ||
                 (department.description || "").toLowerCase().includes(keyword) ||
                 badge.label.toLowerCase().includes(keyword);
 
@@ -441,7 +442,7 @@ const DepartmentList = () => {
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by department or status..."
+                        placeholder="Search by department, code, or status..."
                         style={styles.searchInput}
                     />
                 </div>
@@ -503,8 +504,9 @@ const DepartmentList = () => {
                     >
 
                         <colgroup>
-                            <col style={{ width: "26%" }} />
-                            <col style={{ width: "32%" }} />
+                            <col style={{ width: "21%" }} />
+                            <col style={{ width: "7%" }} />
+                            <col style={{ width: "30%" }} />
                             <col style={{ width: "14%" }} />
                             <col style={{ width: "14%" }} />
                             <col style={{ width: "14%" }} />
@@ -515,6 +517,8 @@ const DepartmentList = () => {
                             <tr style={{ backgroundColor: "#8B0000" }}>
 
                                 <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Code</th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Description</th>
 
@@ -577,123 +581,138 @@ const DepartmentList = () => {
 
                                             return (
 
-                                            <tr
-                                                key={department.id}
-                                            >
-
-                                                <td
-                                                    className="ps-3 fw-bold"
-                                                    style={{
-                                                        verticalAlign: "top",
-                                                        paddingTop: "14px",
-                                                        paddingBottom: "14px",
-                                                        borderBottom: "1px solid #F0F0F0",
-                                                    }}
+                                                <tr
+                                                    key={department.id}
                                                 >
 
-                                                    {department.name}
-
-                                                </td>
-
-                                                <td
-                                                    style={{
-                                                        verticalAlign: "top",
-                                                        paddingTop: "14px",
-                                                        paddingBottom: "14px",
-                                                        borderBottom: "1px solid #F0F0F0",
-                                                    }}
-                                                >
-
-                                                    <div
+                                                    <td
+                                                        className="ps-3 fw-bold"
                                                         style={{
-                                                            display: "-webkit-box",
-                                                            WebkitLineClamp: 2,
-                                                            WebkitBoxOrient: "vertical",
-                                                            overflow: "hidden",
-                                                            textOverflow: "ellipsis",
-                                                            lineHeight: 1.4,
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
                                                         }}
                                                     >
 
-                                                        {department.description || "-"}
+                                                        {department.name}
 
-                                                    </div>
+                                                    </td>
 
-                                                </td>
-
-                                                <td
-                                                    style={{
-                                                        verticalAlign: "top",
-                                                        paddingTop: "14px",
-                                                        paddingBottom: "14px",
-                                                        borderBottom: "1px solid #F0F0F0",
-                                                    }}
-                                                >
-
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
+                                                    <td
                                                         style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
-
-                                                </td>
-
-                                                <td
-                                                    style={{
-                                                        verticalAlign: "top",
-                                                        paddingTop: "14px",
-                                                        paddingBottom: "14px",
-                                                        borderBottom: "1px solid #F0F0F0",
-                                                        whiteSpace: "nowrap",
-                                                    }}
-                                                >
-
-                                                    {formatDate(department.created_at)}
-
-                                                </td>
-
-                                                <td
-                                                    style={{
-                                                        verticalAlign: "top",
-                                                        paddingTop: "14px",
-                                                        paddingBottom: "14px",
-                                                        borderBottom: "1px solid #F0F0F0",
-                                                        textAlign: "right",
-                                                        paddingRight: "18px",
-                                                    }}
-                                                >
-
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={() =>
-                                                            navigate(
-                                                                `/tenant/departments/${department.id}`
-                                                            )
-                                                        }
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
                                                             whiteSpace: "nowrap",
                                                         }}
                                                     >
-                                                        VIEW DETAILS
-                                                    </button>
 
-                                                </td>
+                                                        {department.code}
 
-                                            </tr>
+                                                    </td>
 
-                                        );})
+                                                    <td
+                                                        style={{
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
+                                                        }}
+                                                    >
+
+                                                        <div
+                                                            style={{
+                                                                display: "-webkit-box",
+                                                                WebkitLineClamp: 2,
+                                                                WebkitBoxOrient: "vertical",
+                                                                overflow: "hidden",
+                                                                textOverflow: "ellipsis",
+                                                                lineHeight: 1.4,
+                                                            }}
+                                                        >
+
+                                                            {department.description || "-"}
+
+                                                        </div>
+
+                                                    </td>
+
+                                                    <td
+                                                        style={{
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
+                                                        }}
+                                                    >
+
+                                                        <span
+                                                            className="badge rounded-pill px-3 py-2"
+                                                            style={{
+                                                                backgroundColor: badge.bg,
+                                                                color: badge.color,
+                                                                fontWeight: 600,
+                                                                fontSize: "0.75rem",
+                                                            }}
+                                                        >
+                                                            {badge.label}
+                                                        </span>
+
+                                                    </td>
+
+                                                    <td
+                                                        style={{
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
+                                                            whiteSpace: "nowrap",
+                                                        }}
+                                                    >
+
+                                                        {formatDate(department.created_at)}
+
+                                                    </td>
+
+                                                    <td
+                                                        style={{
+                                                            verticalAlign: "top",
+                                                            paddingTop: "14px",
+                                                            paddingBottom: "14px",
+                                                            borderBottom: "1px solid #F0F0F0",
+                                                            textAlign: "right",
+                                                            paddingRight: "18px",
+                                                        }}
+                                                    >
+
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() =>
+                                                                navigate(
+                                                                    `/tenant/departments/${department.id}`
+                                                                )
+                                                            }
+                                                            style={{
+                                                                backgroundColor: "#8B0000",
+                                                                color: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 1.0rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                            }}
+                                                        >
+                                                            VIEW DETAILS
+                                                        </button>
+
+                                                    </td>
+
+                                                </tr>
+
+                                            );
+                                        })
 
                             }
 

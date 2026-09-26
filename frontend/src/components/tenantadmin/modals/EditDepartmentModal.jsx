@@ -11,8 +11,7 @@ const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const styles = {
     overlay: {
@@ -167,6 +166,7 @@ export default function EditDepartmentModal({
 }) {
 
     const [name, setName] = useState("");
+    const [code, setCode] = useState("");
     const [description, setDescription] = useState("");
 
     const [loading, setLoading] = useState(false);
@@ -174,10 +174,9 @@ export default function EditDepartmentModal({
     useEffect(() => {
 
         if (show && department) {
-
             setName(department.name);
+            setCode(department.code);
             setDescription(department.description || "");
-
         }
 
     }, [show, department]);
@@ -185,36 +184,27 @@ export default function EditDepartmentModal({
     if (!show) return null;
 
     const handleSubmit = async (e) => {
-
         e.preventDefault();
-
         setLoading(true);
-
         try {
 
             const response = await updateDepartment(
                 department.id,
                 {
                     name,
+                    code,
                     description
                 }
             );
-
             onSuccess(response.data.data);
-
         } catch (err) {
-
             console.error(err);
-
             alert(
                 err.response?.data?.message ??
                 "Unable to update department."
             );
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
@@ -260,6 +250,25 @@ export default function EditDepartmentModal({
                             value={name}
                             onChange={(e) =>
                                 setName(e.target.value)
+                            }
+                            required
+                        />
+
+                    </div>
+
+                    <div style={styles.field}>
+
+                        <label style={styles.label}>
+                            Department Code
+                        </label>
+
+                        <input
+                            type="text"
+                            style={styles.input}
+                            value={code}
+                            maxLength={20}
+                            onChange={(e) =>
+                                setCode(e.target.value.toUpperCase())
                             }
                             required
                         />

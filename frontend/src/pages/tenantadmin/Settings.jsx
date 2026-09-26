@@ -6,9 +6,11 @@ import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
 import EditInstitutionModal from "../../components/tenantadmin/settings/EditInstitutionModal";
 import EditTenantAdminProfileModal from "../../components/tenantadmin/settings/EditProfileModal";
 import DocumentRequirementModal from "../../components/tenantadmin/settings/DocumentRequirementModal";
-import ProcurementCategoryModal from "../../components/tenantadmin/settings/ProcurementCategoryModal";
+
 import BudgetObjectModal from "../../components/tenantadmin/settings/BudgetObjectModal";
 import ProcurementRuleModal from "../../components/tenantadmin/settings/ProcurementRuleModal";
+import ItemCategoryModal from "../../components/tenantadmin/settings/ItemCategoryModal";
+
 
 import {
     Building2,
@@ -36,8 +38,10 @@ import {
     updateDocumentRequirement,
 
     getProcurementCategories,
-    createProcurementCategory,
-    updateProcurementCategory,
+
+    getItemCategories,
+    createItemCategory,
+    updateItemCategory,
 
     getBudgetObjects,
     createBudgetObject,
@@ -88,8 +92,12 @@ const Settings = () => {
     const [procurementCategories, setProcurementCategories] = useState([]);
     const [categoriesLoading, setCategoriesLoading] = useState(true);
     const [categoriesError, setCategoriesError] = useState("");
-    const [showCategoryModal, setShowCategoryModal] = useState(false);
-    const [editingCategory, setEditingCategory] = useState(null);
+
+    const [itemCategories, setItemCategories] = useState([]);
+    const [itemCategoriesLoading, setItemCategoriesLoading] = useState(true);
+    const [itemCategoriesError, setItemCategoriesError] = useState("");
+    const [showItemCategoryModal, setShowItemCategoryModal] = useState(false);
+    const [editingItemCategory, setEditingItemCategory] = useState(null);
 
     const [budgetObjects, setBudgetObjects] = useState([]);
     const [budgetObjectsLoading, setBudgetObjectsLoading] = useState(true);
@@ -218,6 +226,38 @@ const Settings = () => {
         }
     };
 
+    const loadItemCategories = async () => {
+        try {
+            setItemCategoriesLoading(true);
+            setItemCategoriesError("");
+
+            const response = await getItemCategories();
+
+            if (!response?.success) {
+                throw new Error(
+                    "Failed to load item categories."
+                );
+            }
+
+            setItemCategories(response.data || []);
+
+        } catch (err) {
+            console.error(
+                "Failed to load item categories:",
+                err
+            );
+
+            setItemCategoriesError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Unable to load item categories."
+            );
+
+        } finally {
+            setItemCategoriesLoading(false);
+        }
+    };
+
     const loadBudgetObjects = async () => {
         try {
 
@@ -271,6 +311,7 @@ const Settings = () => {
         loadAdminProfile();
         loadDocumentRequirements();
         loadProcurementCategories();
+        loadItemCategories();
         loadBudgetObjects();
         loadProcurementRules();
     }, []);
@@ -434,37 +475,6 @@ const Settings = () => {
         }
     };
 
-    const handleCategorySave = async (form) => {
-        try {
-
-            let response;
-            if (editingCategory) {
-
-                response = await updateProcurementCategory(
-                    editingCategory.id,
-                    form
-                );
-
-            } else {
-                response = await createProcurementCategory(form);
-            }
-
-            if (!response?.success) {
-                throw new Error(
-                    response?.message ||
-                    "Failed to save procurement category."
-                );
-            }
-            await loadProcurementCategories();
-            setShowCategoryModal(false);
-            setEditingCategory(null);
-
-        } catch (err) {
-            console.error("Failed to save procurement category:", err);
-            throw err;
-        }
-    };
-
     const handleBudgetObjectSave = async (form) => {
         try {
             let response;
@@ -491,6 +501,41 @@ const Settings = () => {
 
         } catch (err) {
             console.error("Failed to save budget object:", err);
+            throw err;
+        }
+    };
+
+    const handleItemCategorySave = async (form) => {
+        try {
+            let response;
+
+            if (editingItemCategory) {
+                response = await updateItemCategory(
+                    editingItemCategory.id,
+                    form
+                );
+            } else {
+                response = await createItemCategory(form);
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save item category."
+                );
+            }
+
+            await loadItemCategories();
+
+            setShowItemCategoryModal(false);
+            setEditingItemCategory(null);
+
+        } catch (err) {
+            console.error(
+                "Failed to save item category:",
+                err
+            );
+
             throw err;
         }
     };
@@ -1506,7 +1551,7 @@ const Settings = () => {
                             </div>
 
                             <h2>
-                                Procurement Categories
+                                Item Categories
                             </h2>
 
                         </div>
@@ -1515,31 +1560,31 @@ const Settings = () => {
                             type="button"
                             className="settings-edit-button"
                             onClick={() => {
-                                setEditingCategory(null);
-                                setShowCategoryModal(true);
+                                setEditingItemCategory(null);
+                                setShowItemCategoryModal(true);
                             }}
                         >
                             <Plus size={14} />
-                            Add Category
+                            Add Item Category
                         </button>
 
                     </div>
 
-                    {categoriesLoading ? (
+                    {itemCategoriesLoading ? (
 
                         <div className="settings-loading">
 
                             <div className="settings-loading-content">
                                 <div className="settings-spinner" />
-                                Loading procurement categories...
+                                Loading item categories...
                             </div>
 
                         </div>
 
-                    ) : categoriesError ? (
+                    ) : itemCategoriesError ? (
 
                         <div className="settings-error">
-                            {categoriesError}
+                            {itemCategoriesError}
                         </div>
 
                     ) : (
@@ -1551,7 +1596,8 @@ const Settings = () => {
                                 <thead>
 
                                     <tr>
-                                        <th>Category</th>
+                                        <th>Procurement Category</th>
+                                        <th>Item Category</th>
                                         <th>Description</th>
                                         <th>Status</th>
                                         <th>Action</th>
@@ -1561,35 +1607,47 @@ const Settings = () => {
 
                                 <tbody>
 
-                                    {procurementCategories.length === 0 ? (
+                                    {itemCategories.length === 0 ? (
 
                                         <tr>
 
                                             <td
-                                                colSpan="4"
+                                                colSpan="5"
                                                 className="settings-table-empty"
                                             >
-                                                No procurement categories configured.
+                                                No item categories configured.
                                             </td>
 
                                         </tr>
 
                                     ) : (
 
-                                        procurementCategories.map(
-                                            (category) => (
+                                        itemCategories.map(
+                                            (itemCategory) => (
 
-                                                <tr key={category.id}>
+                                                <tr key={itemCategory.id}>
 
                                                     <td>
                                                         <div className="document-name">
-                                                            {category.name}
+                                                            {
+                                                                itemCategory.procurement_category_name ||
+                                                                "-"
+                                                            }
+                                                        </div>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="document-name">
+                                                            {itemCategory.name}
                                                         </div>
                                                     </td>
 
                                                     <td>
                                                         <div className="document-description">
-                                                            {category.description || "-"}
+                                                            {
+                                                                itemCategory.description ||
+                                                                "-"
+                                                            }
                                                         </div>
                                                     </td>
 
@@ -1597,12 +1655,12 @@ const Settings = () => {
 
                                                         <span
                                                             className={
-                                                                category.active
+                                                                itemCategory.active
                                                                     ? "document-status required"
                                                                     : "document-status optional"
                                                             }
                                                         >
-                                                            {category.active
+                                                            {itemCategory.active
                                                                 ? "Active"
                                                                 : "Inactive"}
                                                         </span>
@@ -1615,10 +1673,11 @@ const Settings = () => {
                                                             type="button"
                                                             className="document-edit-button"
                                                             onClick={() => {
-                                                                setEditingCategory(
-                                                                    category
+                                                                setEditingItemCategory(
+                                                                    itemCategory
                                                                 );
-                                                                setShowCategoryModal(
+
+                                                                setShowItemCategoryModal(
                                                                     true
                                                                 );
                                                             }}
@@ -2101,14 +2160,15 @@ const Settings = () => {
                 onSave={handleDocumentSave}
             />
 
-            <ProcurementCategoryModal
-                show={showCategoryModal}
-                category={editingCategory}
+            <ItemCategoryModal
+                show={showItemCategoryModal}
+                category={editingItemCategory}
+                procurementCategories={procurementCategories}
                 onClose={() => {
-                    setShowCategoryModal(false);
-                    setEditingCategory(null);
+                    setShowItemCategoryModal(false);
+                    setEditingItemCategory(null);
                 }}
-                onSave={handleCategorySave}
+                onSave={handleItemCategorySave}
             />
 
             <BudgetObjectModal

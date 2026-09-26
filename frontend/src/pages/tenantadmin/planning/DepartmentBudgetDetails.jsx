@@ -3,8 +3,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
     Wallet,
     TrendingDown,
-    Clock,
-    Activity,
     Pencil,
     XCircle,
     ArrowLeft,
@@ -113,7 +111,7 @@ const styles = {
     /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
-        gridTemplateColumns: "repeat(4, 1fr)",
+        gridTemplateColumns: "repeat(3, 1fr)",
         gap: "16px",
     },
     statCard: {
@@ -238,21 +236,13 @@ const DepartmentBudgetDetails = () => {
 
     const fetchDepartmentBudget = async () => {
         try {
-
             setLoading(true);
-
             const response = await getDepartmentBudgetDetails(id);
-
             setBudget(response.data.data);
-
         } catch (error) {
-
             console.error(error);
-
         } finally {
-
             setLoading(false);
-
         }
     };
 
@@ -401,17 +391,28 @@ const DepartmentBudgetDetails = () => {
 
                             <div>
                                 <p style={styles.infoLabel}>Department</p>
-                                <p style={styles.infoValue}>{budget.department_name}</p>
+                                <p style={styles.infoValue}>
+                                    {budget.department_name}
+                                </p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Fiscal Year</p>
+                                <p style={styles.infoValue}>
+                                    {budget.fiscal_year.year}
+                                </p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Source of Funds</p>
+                                <p style={styles.infoValue}>
+                                    {budget.source_of_funds || "—"}
+                                </p>
                             </div>
 
                             <div>
                                 <p style={styles.infoLabel}>Status</p>
                                 <StatusBadge status={budget.status} />
-                            </div>
-
-                            <div>
-                                <p style={styles.infoLabel}>Fiscal Year</p>
-                                <p style={styles.infoValue}>{budget.fiscal_year.year}</p>
                             </div>
 
                             <div>
@@ -438,56 +439,60 @@ const DepartmentBudgetDetails = () => {
 
                         <div style={styles.cardGrid}>
 
+                            {/* Allocated Budget */}
                             <div style={styles.statCard}>
                                 <div style={styles.statHeader}>
                                     <Wallet size={16} color={CRIMSON} strokeWidth={2} />
                                     <p style={styles.statLabel}>ALLOCATED BUDGET</p>
                                 </div>
+
                                 <div style={styles.statValueRow}>
                                     <p style={styles.statValue}>
                                         {formatCurrency(budget.allocated_budget)}
                                     </p>
                                 </div>
-                                <p style={styles.statSubtext}>Total planned budget</p>
+
+                                <p style={styles.statSubtext}>
+                                    Total department allocation
+                                </p>
                             </div>
 
+
+                            {/* PPMP Planned */}
                             <div style={styles.statCard}>
                                 <div style={styles.statHeader}>
                                     <TrendingDown size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>PPMP PLANNED</p>
+                                </div>
+
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.total_ppmp_planned_budget || 0)}
+                                    </p>
+                                </div>
+
+                                <p style={styles.statSubtext}>
+                                    Total planned through PPMPs
+                                </p>
+                            </div>
+
+
+                            {/* Remaining Budget */}
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Wallet size={16} color={CRIMSON} strokeWidth={2} />
                                     <p style={styles.statLabel}>REMAINING BUDGET</p>
                                 </div>
+
                                 <div style={styles.statValueRow}>
                                     <p style={styles.statValue}>
                                         {formatCurrency(budget.remaining_budget)}
                                     </p>
                                 </div>
-                                <p style={styles.statSubtext}>Available to commit</p>
-                            </div>
 
-                            <div style={styles.statCard}>
-                                <div style={styles.statHeader}>
-                                    <Clock size={16} color={CRIMSON} strokeWidth={2} />
-                                    <p style={styles.statLabel}>COMMITTED BUDGET</p>
-                                </div>
-                                <div style={styles.statValueRow}>
-                                    <p style={styles.statValue}>
-                                        {formatCurrency(budget.committed_budget)}
-                                    </p>
-                                </div>
-                                <p style={styles.statSubtext}>Already in use</p>
-                            </div>
-
-                            <div style={styles.statCard}>
-                                <div style={styles.statHeader}>
-                                    <Activity size={16} color={CRIMSON} strokeWidth={2} />
-                                    <p style={styles.statLabel}>UTILIZED BUDGET</p>
-                                </div>
-                                <div style={styles.statValueRow}>
-                                    <p style={styles.statValue}>
-                                        {formatCurrency(budget.utilized_budget)}
-                                    </p>
-                                </div>
-                                <p style={styles.statSubtext}>Actually spent</p>
+                                <p style={styles.statSubtext}>
+                                    Available for future PPMP planning
+                                </p>
                             </div>
 
                         </div>

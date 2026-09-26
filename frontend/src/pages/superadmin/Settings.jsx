@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import SuperAdminLayout from "../../layouts/SuperAdminLayout";
+
+import ProcurementCategoryModal from "../../components/superadmin/modals/ProcurementCategoryModal";
 import ProcurementKnowledgeModal from "../../components/superadmin/modals/ProcurementKnowledgeModal";
 
 import {
@@ -15,6 +17,9 @@ import {
     getKnowledgeBase,
     createKnowledgeBase,
     updateKnowledgeBase,
+    getProcurementCategories,
+    createProcurementCategory,
+    updateProcurementCategory,
 } from "../../services/superadminService";
 
 
@@ -30,7 +35,11 @@ const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 
-const ProcurementKnowledgeBase = () => {
+const SuperAdminSettings = () => {
+
+    /* =====================================================
+       KNOWLEDGE BASE STATE
+    ====================================================== */
 
     const [knowledge, setKnowledge] = useState([]);
     const [knowledgeLoading, setKnowledgeLoading] = useState(true);
@@ -39,9 +48,24 @@ const ProcurementKnowledgeBase = () => {
     const [showKnowledgeModal, setShowKnowledgeModal] = useState(false);
     const [editingKnowledge, setEditingKnowledge] = useState(null);
 
+
+    /* =====================================================
+       PROCUREMENT CATEGORY STATE
+    ====================================================== */
+
+    const [procurementCategories, setProcurementCategories] = useState([]);
+    const [procurementCategoriesLoading, setProcurementCategoriesLoading] =
+        useState(true);
+    const [procurementCategoriesError, setProcurementCategoriesError] =
+        useState("");
+
+    const [showCategoryModal, setShowCategoryModal] = useState(false);
+    const [editingCategory, setEditingCategory] = useState(null);
+
     const [searchTerm, setSearchTerm] = useState("");
     const [knowledgeTypeFilter, setKnowledgeTypeFilter] = useState("");
     const [activeFilter, setActiveFilter] = useState("");
+
 
     const loadKnowledge = async () => {
         try {
@@ -68,16 +92,22 @@ const ProcurementKnowledgeBase = () => {
                 setKnowledge(response.data || []);
             } else {
                 setKnowledge([]);
-                setKnowledgeError(response?.message || "Failed to load procurement knowledge base.");
+                setKnowledgeError(
+                    response?.message ||
+                    "Failed to load procurement knowledge base."
+                );
             }
 
         } catch (error) {
+
             console.error("Error loading knowledge base:", error);
 
             setKnowledge([]);
+
             setKnowledgeError(
                 error?.response?.data?.message ||
-                error?.message || "Failed to load procurement knowledge base."
+                error?.message ||
+                "Failed to load procurement knowledge base."
             );
 
         } finally {
@@ -86,30 +116,74 @@ const ProcurementKnowledgeBase = () => {
     };
 
 
+    const loadProcurementCategories = async () => {
+
+        try {
+            setProcurementCategoriesLoading(true);
+            setProcurementCategoriesError("");
+            const response = await getProcurementCategories();
+
+            if (response?.success) {
+                setProcurementCategories(
+                    response.data || []
+                );
+            } else {
+                setProcurementCategories([]);
+                setProcurementCategoriesError(
+                    response?.message ||
+                    "Failed to load procurement categories."
+                );
+            }
+        } catch (error) {
+            console.error(
+                "Error loading procurement categories:",
+                error
+            );
+            setProcurementCategories([]);
+            setProcurementCategoriesError(
+                error?.response?.data?.message ||
+                error?.message ||
+                "Failed to load procurement categories."
+            );
+        } finally {
+            setProcurementCategoriesLoading(false);
+        }
+    };
+
+
     useEffect(() => {
         loadKnowledge();
+        loadProcurementCategories();
     }, []);
 
-
     const handleKnowledgeSave = async (formData) => {
+
         try {
 
             let response;
+
             if (editingKnowledge) {
+
                 response = await updateKnowledgeBase(
                     editingKnowledge.id,
                     formData
                 );
 
             } else {
-                response = await createKnowledgeBase(formData);
+
+                response = await createKnowledgeBase(
+                    formData
+                );
+
             }
 
             if (!response?.success) {
+
                 throw new Error(
                     response?.message ||
                     "Failed to save knowledge base record."
                 );
+
             }
 
             setShowKnowledgeModal(false);
@@ -118,11 +192,15 @@ const ProcurementKnowledgeBase = () => {
             await loadKnowledge();
 
         } catch (error) {
-            console.error("Error saving knowledge base:", error);
+
+            console.error(
+                "Error saving knowledge base:",
+                error
+            );
+
             throw error;
         }
     };
-
 
     const handleAddKnowledge = () => {
         setEditingKnowledge(null);
@@ -135,8 +213,64 @@ const ProcurementKnowledgeBase = () => {
     };
 
     const handleCloseModal = () => {
+
         setShowKnowledgeModal(false);
         setEditingKnowledge(null);
+
+    };
+
+    const handleCategorySave = async (formData) => {
+        try {
+            let response;
+            if (editingCategory) {
+                response = await updateProcurementCategory(
+                    editingCategory.id,
+                    formData
+                );
+            } else {
+                response = await createProcurementCategory(
+                    formData
+                );
+            }
+
+            if (!response?.success) {
+                throw new Error(
+                    response?.message ||
+                    "Failed to save procurement category."
+                );
+            }
+
+            setShowCategoryModal(false);
+            setEditingCategory(null);
+
+            await loadProcurementCategories();
+
+        } catch (error) {
+
+            console.error(
+                "Error saving procurement category:",
+                error
+            );
+
+            throw error;
+        }
+    };
+
+    const handleAddCategory = () => {
+
+        setEditingCategory(null);
+        setShowCategoryModal(true);
+
+    };
+
+    const handleEditCategory = (category) => {
+        setEditingCategory(category);
+        setShowCategoryModal(true);
+    };
+
+    const handleCloseCategoryModal = () => {
+        setShowCategoryModal(false);
+        setEditingCategory(null);
     };
 
     const handleResetFilters = async () => {
@@ -153,9 +287,13 @@ const ProcurementKnowledgeBase = () => {
             const response = await getKnowledgeBase();
 
             if (response?.success) {
+
                 setKnowledge(response.data || []);
+
             } else {
+
                 setKnowledge([]);
+
                 setKnowledgeError(
                     response?.message ||
                     "Failed to reset knowledge base filters."
@@ -164,7 +302,10 @@ const ProcurementKnowledgeBase = () => {
 
         } catch (error) {
 
-            console.error("Error resetting filters:", error);
+            console.error(
+                "Error resetting filters:",
+                error
+            );
 
             setKnowledgeError(
                 error?.response?.data?.message ||
@@ -173,7 +314,9 @@ const ProcurementKnowledgeBase = () => {
             );
 
         } finally {
+
             setKnowledgeLoading(false);
+
         }
     };
 
@@ -182,52 +325,51 @@ const ProcurementKnowledgeBase = () => {
         if (event.key === "Enter") {
             loadKnowledge();
         }
+
     };
 
     const formatValue = (value) => {
-
         if (
             value === null ||
             value === undefined ||
             value === ""
         ) {
-            return "—";
+            return "-";
         }
-
         return String(value)
             .replace(/_/g, " ")
-            .replace(/\b\w/g, (letter) => letter.toUpperCase());
+            .replace(/\b\w/g, (letter) =>
+                letter.toUpperCase()
+            );
     };
 
+
     const getKnowledgeTypeClass = (type) => {
-
         switch (type) {
-
             case "CATEGORY":
                 return "type-category";
-
             case "METHOD":
                 return "type-method";
-
             case "THRESHOLD":
                 return "type-threshold";
-
             case "DOCUMENT":
                 return "type-document";
-
             case "RULE":
                 return "type-rule";
-
             case "DEFINITION":
                 return "type-definition";
-
             default:
                 return "type-default";
         }
     };
 
+
     const getStatusClass = (active) => {
-        return active ? "status-active" : "status-inactive";
+
+        return active
+            ? "status-active"
+            : "status-inactive";
+
     };
 
     return (
@@ -243,13 +385,16 @@ const ProcurementKnowledgeBase = () => {
                     <div className="page-header-left">
 
                         <div>
-                            <h1>Procurement Knowledge Base</h1>
+
+                            <h1>
+                                SuperAdmin Settings
+                            </h1>
 
                             <p>
-                                Manage procurement rules, definitions,
-                                thresholds, methods, and other knowledge
-                                used by ProTrack AI.
+                                Manage global procurement categories
+                                and the knowledge used by ProTrack AI.
                             </p>
+
                         </div>
 
                     </div>
@@ -261,6 +406,7 @@ const ProcurementKnowledgeBase = () => {
                         onClick={handleAddKnowledge}
                     >
                         <Plus size={18} />
+
                         Add Knowledge
                     </button>
 
@@ -272,14 +418,18 @@ const ProcurementKnowledgeBase = () => {
 
                         <div>
 
-                            <h2>Knowledge Records</h2>
+                            <h2>
+                                Procurement Knowledge Base
+                            </h2>
 
                             <p>
-                                Maintain the information that supports
-                                procurement-related AI analysis.
+                                Manage procurement rules,
+                                definitions, thresholds, methods,
+                                and other knowledge used by ProTrack AI.
                             </p>
 
                         </div>
+
 
                         <div className="record-count">
 
@@ -294,6 +444,9 @@ const ProcurementKnowledgeBase = () => {
                         </div>
 
                     </div>
+
+
+                    {/* FILTERS */}
 
                     <div className="filter-container">
 
@@ -311,7 +464,9 @@ const ProcurementKnowledgeBase = () => {
                                 placeholder="Search title, content, or source..."
                                 value={searchTerm}
                                 onChange={(event) =>
-                                    setSearchTerm(event.target.value)
+                                    setSearchTerm(
+                                        event.target.value
+                                    )
                                 }
                                 onKeyDown={handleSearch}
                             />
@@ -424,6 +579,9 @@ const ProcurementKnowledgeBase = () => {
 
                     </div>
 
+
+                    {/* ERROR */}
+
                     {knowledgeError && (
 
                         <div className="error-message">
@@ -439,6 +597,9 @@ const ProcurementKnowledgeBase = () => {
                         </div>
 
                     )}
+
+
+                    {/* KNOWLEDGE TABLE */}
 
                     <div className="table-container">
 
@@ -532,10 +693,15 @@ const ProcurementKnowledgeBase = () => {
 
                                                 <button
                                                     type="button"
-                                                    onClick={handleAddKnowledge}
+                                                    onClick={
+                                                        handleAddKnowledge
+                                                    }
                                                 >
+
                                                     <Plus size={17} />
+
                                                     Add Knowledge
+
                                                 </button>
 
                                             </div>
@@ -567,11 +733,15 @@ const ProcurementKnowledgeBase = () => {
                                                     <div>
 
                                                         <div className="knowledge-title">
+
                                                             {record.title}
+
                                                         </div>
 
                                                         <div className="knowledge-id">
+
                                                             ID: {record.id}
+
                                                         </div>
 
                                                     </div>
@@ -590,10 +760,12 @@ const ProcurementKnowledgeBase = () => {
                                                         record.knowledge_type
                                                     )}`}
                                                 >
+
                                                     {record.knowledge_type_display ||
                                                         formatValue(
                                                             record.knowledge_type
                                                         )}
+
                                                 </span>
 
                                             </td>
@@ -607,7 +779,9 @@ const ProcurementKnowledgeBase = () => {
                                                     className="content-preview"
                                                     title={record.content}
                                                 >
+
                                                     {record.content || "—"}
+
                                                 </div>
 
                                             </td>
@@ -625,9 +799,11 @@ const ProcurementKnowledgeBase = () => {
                                                             record.source_reference
                                                         }
                                                     >
+
                                                         {
                                                             record.source_reference
                                                         }
+
                                                     </div>
 
                                                 ) : (
@@ -703,6 +879,303 @@ const ProcurementKnowledgeBase = () => {
 
                 </div>
 
+                <div className="knowledge-card procurement-category-card">
+
+                    <div className="knowledge-card-header">
+
+                        <div>
+
+                            <h2>
+                                Procurement Categories
+                            </h2>
+
+                            <p>
+                                Manage the global procurement categories
+                                used across all tenants.
+                            </p>
+
+                        </div>
+
+
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "12px",
+                            }}
+                        >
+
+                            <div className="record-count">
+
+                                <span>
+                                    {procurementCategories.length}
+                                </span>
+
+                                {procurementCategories.length === 1
+                                    ? " Category"
+                                    : " Categories"}
+
+                            </div>
+
+
+                            <button
+                                type="button"
+                                className="add-knowledge-button"
+                                onClick={handleAddCategory}
+                            >
+
+                                <Plus size={18} />
+
+                                Add Category
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    {/* CATEGORY ERROR */}
+
+                    {procurementCategoriesError && (
+
+                        <div className="error-message">
+
+                            <strong>
+                                Error:
+                            </strong>
+
+                            <span>
+                                {procurementCategoriesError}
+                            </span>
+
+                        </div>
+
+                    )}
+
+
+                    {/* CATEGORY TABLE */}
+
+                    <div className="table-container">
+
+                        <table className="knowledge-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>
+                                        Name
+                                    </th>
+
+                                    <th>
+                                        Description
+                                    </th>
+
+                                    <th>
+                                        Status
+                                    </th>
+
+                                    <th className="action-header">
+                                        Action
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody>
+
+                                {procurementCategoriesLoading ? (
+
+                                    <tr>
+
+                                        <td
+                                            colSpan="4"
+                                            className="loading-cell"
+                                        >
+
+                                            <div className="loading-container">
+
+                                                <div className="loading-spinner"></div>
+
+                                                <span>
+                                                    Loading procurement categories...
+                                                </span>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                ) : procurementCategories.length === 0 ? (
+
+                                    <tr>
+
+                                        <td
+                                            colSpan="4"
+                                            className="empty-cell"
+                                        >
+
+                                            <div className="empty-container">
+
+                                                <div className="empty-icon">
+
+                                                    <BookOpen
+                                                        size={28}
+                                                    />
+
+                                                </div>
+
+                                                <h3>
+                                                    No Procurement Categories
+                                                </h3>
+
+                                                <p>
+                                                    No procurement categories
+                                                    were found.
+                                                </p>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={
+                                                        handleAddCategory
+                                                    }
+                                                >
+
+                                                    <Plus size={17} />
+
+                                                    Add Category
+
+                                                </button>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                ) : (
+
+                                    procurementCategories.map(
+                                        (category) => (
+
+                                            <tr key={category.id}>
+
+                                                {/* NAME */}
+
+                                                <td>
+
+                                                    <div className="title-cell">
+
+                                                        <div className="title-icon">
+
+                                                            <BookOpen
+                                                                size={17}
+                                                            />
+
+                                                        </div>
+
+                                                        <div>
+
+                                                            <div className="knowledge-title">
+
+                                                                {category.name}
+
+                                                            </div>
+
+                                                            <div className="knowledge-id">
+
+                                                                ID: {category.id}
+
+                                                            </div>
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </td>
+
+
+                                                {/* DESCRIPTION */}
+
+                                                <td>
+
+                                                    <div className="content-preview">
+
+                                                        {
+                                                            category.description ||
+                                                            "-"
+                                                        }
+
+                                                    </div>
+
+                                                </td>
+
+
+                                                {/* STATUS */}
+
+                                                <td>
+
+                                                    <span
+                                                        className={`status-badge ${getStatusClass(
+                                                            category.active
+                                                        )}`}
+                                                    >
+
+                                                        <span className="status-dot"></span>
+
+                                                        {category.active
+                                                            ? "Active"
+                                                            : "Inactive"}
+
+                                                    </span>
+
+                                                </td>
+
+
+                                                {/* ACTION */}
+
+                                                <td className="action-cell">
+
+                                                    <button
+                                                        type="button"
+                                                        className="edit-button"
+                                                        onClick={() =>
+                                                            handleEditCategory(
+                                                                category
+                                                            )
+                                                        }
+                                                        title="Edit procurement category"
+                                                    >
+
+                                                        <Pencil size={16} />
+
+                                                        <span>
+                                                            Edit
+                                                        </span>
+
+                                                    </button>
+
+                                                </td>
+
+                                            </tr>
+
+                                        )
+                                    )
+
+                                )}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
                 {showKnowledgeModal && (
 
                     <ProcurementKnowledgeModal
@@ -710,6 +1183,17 @@ const ProcurementKnowledgeBase = () => {
                         onClose={handleCloseModal}
                         onSave={handleKnowledgeSave}
                         editingKnowledge={editingKnowledge}
+                    />
+
+                )}
+
+                {showCategoryModal && (
+
+                    <ProcurementCategoryModal
+                        show={showCategoryModal}
+                        category={editingCategory}
+                        onClose={handleCloseCategoryModal}
+                        onSave={handleCategorySave}
                     />
 
                 )}
@@ -818,6 +1302,7 @@ const ProcurementKnowledgeBase = () => {
                     border-radius: 14px;
                     overflow: hidden;
                     box-shadow: 0 2px 8px rgba(40, 30, 28, 0.04);
+                    margin-bottom: 24px;
                 }
 
 
@@ -1362,9 +1847,11 @@ const ProcurementKnowledgeBase = () => {
 
 
                 @keyframes spin {
+
                     to {
                         transform: rotate(360deg);
                     }
+
                 }
 
 
@@ -1445,9 +1932,11 @@ const ProcurementKnowledgeBase = () => {
                         padding: 20px;
                     }
 
+
                     .knowledge-table {
                         min-width: 950px;
                     }
+
 
                     .table-container {
                         overflow-x: auto;
@@ -1513,4 +2002,4 @@ const ProcurementKnowledgeBase = () => {
 };
 
 
-export default ProcurementKnowledgeBase;
+export default SuperAdminSettings;

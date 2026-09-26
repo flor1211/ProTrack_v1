@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.db import transaction
 from django.utils import timezone
 
 from auditlogs.utils import create_audit_log
@@ -16,14 +19,17 @@ from .models import (
     DepartmentBudget,
     PPMP,
     PPMPItem,
+    PPMPItemQuarter,
     APP
 ) 
 
-from users.models import User
-from notifications.services import notify_user
-from compliance.models import ItemCategorization, StandardizedItem
+from procurement.models import (
+    Product
+)
 
-from .utils import get_current_item_categorization
+from compliance.models import StandardizedItem
+
+from compliance.analysis_service import analyze_ppmp_item
 
 from .serializers import (
     FiscalYearSerializer,
@@ -35,6 +41,9 @@ from .serializers import (
 
     PPMPSerializer,
     PPMPItemSerializer,
+
+    PPMPItemAIReviewSerializer,
+
     APPListSerializer,
     APPSerializer,
     ApprovedAPPSerializer
@@ -50,9 +59,10 @@ from .permissions import (
 )
 
 from .utils import (
+    generate_ppmp_number,
+    get_total_ppmp_planned_budget,
+
     get_reserved_ppmp_item_quantity,
-    sync_ppmp_budget_commitment,
-    sync_app_budget
 )
 
 @api_view(["POST"])
@@ -285,7 +295,6 @@ def activate_fiscal_year(request, fiscal_year_id):
 # =====================================================
 # DEPARTMENT BUDGET MANAGEMENT
 # =====================================================
-
 @api_view(["POST"])
 @permission_classes([IsTenantAdmin])
 def create_department_budget(request):
@@ -314,8 +323,18 @@ def create_department_budget(request):
         tenant=request.user.tenant,
         fiscal_year=fiscal_year,
         department=department,
+        source_of_funds=serializer.validated_data["source_of_funds"],
         allocated_budget=serializer.validated_data["allocated_budget"],
         created_by=request.user
+    )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module='BUDGET',
+        action='CREATE',
+        record_id=budget.id,
+        description=f'Budget allocated successfully for {department.name} - {serializer.validated_data["allocated_budget"]} ({serializer.validated_data["allocated_budget"]})  '
     )
 
     return Response(
@@ -323,8 +342,7 @@ def create_department_budget(request):
             "success": True,
             "message": "Department Budget created successfully.",
             "data": DepartmentBudgetSerializer(budget).data
-        },
-        status=201
+        }
     )
 
 @api_view(["GET"])
@@ -358,25 +376,19 @@ def list_department_budgets(request):
 @permission_classes([IsDepartmentHead])
 def my_department_budget(request):
 
-    try:
+    budgets = DepartmentBudget.objects.select_related(
+        "department",
+        "fiscal_year"
+    ).filter(
+        tenant=request.user.tenant,
+        department=request.user.department,
+        fiscal_year__is_active=True
+    )
 
-        budget = DepartmentBudget.objects.get(
-            tenant=request.user.tenant,
-            department=request.user.department,
-            fiscal_year__is_active=True
-        )
-
-    except DepartmentBudget.DoesNotExist:
-
-        return Response(
-            {
-                "success": False,
-                "message": "No budget allocation found for your department."
-            },
-            status=404
-        )
-
-    serializer = DepartmentBudgetSerializer(budget)
+    serializer = DepartmentBudgetSerializer(
+        budgets,
+        many=True
+    )
 
     return Response({
         "success": True,
@@ -419,21 +431,30 @@ def get_department_budget(request, budget_id):
 def update_department_budget(request, budget_id):
 
     try:
-
         budget = DepartmentBudget.objects.get(
             id=budget_id,
             tenant=request.user.tenant
         )
 
     except DepartmentBudget.DoesNotExist:
-
         return Response(
             {
                 "success": False,
                 "message": "Department Budget not found."
-            },
-            status=404
+            }, status=404
         )
+
+    # Only DRAFT budgets can be modified
+    # if budget.status != "DRAFT":
+    #     return Response(
+    #         {
+    #             "success": False,
+    #             "message": (
+    #                 "Only draft department budgets can be modified. "
+    #                 "Approved and closed budgets cannot be edited."
+    #             )
+    #         }, status=400
+    #     )
 
     serializer = UpdateDepartmentBudgetSerializer(
         budget,
@@ -443,12 +464,155 @@ def update_department_budget(request, budget_id):
 
     serializer.is_valid(raise_exception=True)
 
+    new_allocated_budget = serializer.validated_data.get(
+        "allocated_budget",
+        budget.allocated_budget
+    )
+
+    # PPMP amounts already planned cannot be exceeded by reducing
+    # the department allocation.
+    total_ppmp_planned = budget.total_ppmp_planned_budget
+
+    if new_allocated_budget < total_ppmp_planned:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    f"Allocated budget cannot be reduced below the "
+                    f"current PPMP planned amount of "
+                    f"₱{total_ppmp_planned:,.2f}."
+                )
+            }, status=400
+        )
+
     serializer.save()
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="BUDGET",
+        action="UPDATE",
+        record_id=budget.id,
+        description=(
+            f"Department Budget updated for "
+            f"{budget.department.name} - "
+            f"{budget.source_of_funds}. "
+            f"Allocated budget: {budget.allocated_budget}"
+        )
+    )
 
     return Response(
         {
             "success": True,
             "message": "Department Budget updated successfully.",
+            "data": DepartmentBudgetSerializer(budget).data
+        }
+    )
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def approve_department_budget(request, budget_id):
+
+    try:
+        budget = DepartmentBudget.objects.select_related(
+            "department",
+            "fiscal_year"
+        ).get(
+            id=budget_id,
+            tenant=request.user.tenant
+        )
+
+    except DepartmentBudget.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Department Budget not found."
+            }, status=404
+        )
+
+    if budget.status != "DRAFT":
+        return Response(
+            {
+                "success": False,
+                "message": "Only draft department budgets can be approved."
+            }, status=400
+        )
+
+    budget.status = "APPROVED"
+    budget.save(update_fields=["status", "updated_at"])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="BUDGET",
+        action="APPROVE",
+        record_id=budget.id,
+        description=(
+            f"Department Budget approved for "
+            f"{budget.department.name} - "
+            f"{budget.source_of_funds} - "
+            f"{budget.allocated_budget}"
+        )
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Department Budget approved successfully.",
+            "data": DepartmentBudgetSerializer(budget).data
+        }
+    )
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def close_department_budget(request, budget_id):
+
+    try:
+        budget = DepartmentBudget.objects.select_related(
+            "department",
+            "fiscal_year"
+        ).get(
+            id=budget_id,
+            tenant=request.user.tenant
+        )
+
+    except DepartmentBudget.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Department Budget not found."
+            }, status=404
+        )
+
+    if budget.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "Only approved department budgets can be closed."
+            }, status=400
+        )
+
+    budget.status = "CLOSED"
+    budget.save(update_fields=["status", "updated_at"])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="BUDGET",
+        action="CLOSE",
+        record_id=budget.id,
+        description=(
+            f"Department Budget closed for "
+            f"{budget.department.name} - "
+            f"{budget.source_of_funds} - "
+            f"{budget.allocated_budget}"
+        )
+    )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Department Budget closed successfully.",
             "data": DepartmentBudgetSerializer(budget).data
         }
     )
@@ -460,45 +624,82 @@ def update_department_budget(request, budget_id):
 @permission_classes([IsDepartmentHead])
 def create_ppmp(request):
 
-    budget = DepartmentBudget.objects.get(
-        id=request.data["department_budget"],
-        tenant=request.user.tenant,
-        department=request.user.department
-    )
+    try:
+        budget = DepartmentBudget.objects.select_related(
+            "fiscal_year",
+            "department"
+        ).get(
+            id=request.data.get("department_budget"),
+            tenant=request.user.tenant,
+            department=request.user.department
+        )
 
-    existing_ppmp = PPMP.objects.filter(
-        tenant=request.user.tenant,
-        department=request.user.department,
-        department_budget=budget
-    ).exists()
-
-    if existing_ppmp:
+    except DepartmentBudget.DoesNotExist:
         return Response(
             {
                 "success": False,
-                "message": f"A PPMP for Fiscal Year {budget.fiscal_year.year} already exists."
-            },
-            status=400
+                "message": "Department budget not found."
+            }, status=404
         )
 
-    if budget.fiscal_year.is_closed:
+    fiscal_year = budget.fiscal_year
 
+    if fiscal_year.is_closed:
         return Response(
             {
                 "success": False,
                 "message": "Fiscal Year is already closed."
-            },
-            status=400
+            }, status=400
         )
 
-    if not budget.fiscal_year.is_active:
-
+    if not fiscal_year.is_active:
         return Response(
             {
                 "success": False,
                 "message": "Fiscal Year is not active."
-            },
-            status=400
+            }, status=400
+        )
+
+    ppmp_type = request.data.get(
+        "ppmp_type",
+        "REGULAR"
+    )
+
+    if ppmp_type not in [
+        "REGULAR",
+        "SUPPLEMENTAL"
+    ]:
+        return Response(
+            {
+                "success": False,
+                "message": "Invalid PPMP type."
+            }, status=400
+        )
+
+    # The PPMP inherits the source of funds
+    # from the selected DepartmentBudget.
+    source_of_funds = budget.source_of_funds
+
+    if not source_of_funds:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "The selected Department Budget "
+                    "does not have a source of funds."
+                )
+            }, status=400
+        )
+
+    project_description = str(request.data.get("project_description", "")
+    ).strip()
+
+    if not project_description:
+        return Response(
+            {
+                "success": False,
+                "message": "Project description is required."
+            }, status=400
         )
 
     ppmp = PPMP.objects.create(
@@ -506,31 +707,55 @@ def create_ppmp(request):
         department=request.user.department,
         department_budget=budget,
         created_by=request.user,
-        fiscal_year=budget.fiscal_year.year
+        fiscal_year=fiscal_year.year,
+        ppmp_type=ppmp_type,
+        source_of_funds=source_of_funds,
+        project_description = project_description
     )
 
+    ppmp.ppmp_number = generate_ppmp_number(ppmp)
+
+    ppmp.save( update_fields=["ppmp_number"])
+
     create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PPMP',
-        action = 'CREATED',
-        record_id = ppmp.id,
-        description = f'PPMP created for FY {ppmp.fiscal_year}'
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PPMP",
+        action="CREATED",
+        record_id=ppmp.id,
+        description=f"PPMP created for FY {ppmp.fiscal_year}"
     )
 
     serializer = PPMPSerializer(ppmp)
 
     return Response({
-        'success': True,
-        'data': serializer.data
+        "success": True,
+        "data": serializer.data
     })
 
 @api_view(['GET'])
 @permission_classes([IsDepartmentHead])
 def list_ppmps(request):
 
-    ppmps = PPMP.objects.filter(created_by = request.user).order_by('-created_at')
-
+    ppmps = (
+        PPMP.objects
+        .filter(
+            tenant=request.user.tenant,
+            created_by=request.user,
+        )
+        .select_related(
+            "department",
+            "department_budget",
+        )
+        .prefetch_related(
+            "items",
+            "items__quarter_allocations",
+        )
+        .order_by(
+            "-fiscal_year",
+            "-created_at",
+        )
+    )
     serializer = PPMPSerializer(ppmps, many=True)
 
     return Response({
@@ -539,101 +764,425 @@ def list_ppmps(request):
         'data': serializer.data
     })
 
-@api_view(['GET'])
+@api_view(["GET"])
 @permission_classes([IsDepartmentHead])
 def ppmp_detail(request, ppmp_id):
 
     try:
-
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            created_by = request.user
+        ppmp = (
+            PPMP.objects
+            .select_related(
+                "department",
+                "department_budget",
+                "created_by",
+            )
+            .prefetch_related(
+                "items",
+                "items__product",
+                "items__product__procurement_category",
+                "items__product__item_category",
+                "items__product__standardized_item",
+                "items__quarter_allocations",
+            )
+            .get(
+                id=ppmp_id,
+                tenant=request.user.tenant,
+                created_by=request.user,
+            )
         )
 
     except PPMP.DoesNotExist:
-
         return Response(
-            {'error': 'PPMP not found'},
-            status = 404
+            {
+                "success": False,
+                "message": "PPMP not found."
+            },
+            status=404
         )
 
     serializer = PPMPSerializer(ppmp)
 
     return Response({
-        'success': True,
-        'data': serializer.data
+        "success": True,
+        "data": serializer.data
     })
 
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsDepartmentHead])
 def add_ppmp_items(request, ppmp_id):
 
     try:
-        ppmp = PPMP.objects.select_related("department_budget").get(
-            id = ppmp_id,
-            tenant = request.user.tenant,
-            created_by = request.user
+        ppmp = PPMP.objects.select_related(
+            "department_budget"
+        ).get(
+            id=ppmp_id,
+            tenant=request.user.tenant,
+            created_by=request.user
         )
 
     except PPMP.DoesNotExist:
         return Response(
-            {'error': 'PPMP not found'}, status = 404
+            {
+                "success": False,
+                "message": "PPMP not found."
+            },
+            status=404
+        )
+
+    if ppmp.department != request.user.department:
+        return Response(
+            {
+                "success": False,
+                "message": "You can only modify PPMPs for your department."
+            },
+            status=403
+        )
+
+    if ppmp.status != "DRAFT":
+        return Response(
+            {
+                "success": False,
+                "message": "Only draft PPMPs can be modified."
+            },
+            status=400
         )
 
     department_budget = ppmp.department_budget
-    old_ppmp_total = ppmp.total_budget
 
-    serializer = PPMPItemSerializer(data = request.data)
-    serializer.is_valid(raise_exception=True)
+    if not department_budget:
+        return Response(
+            {
+                "success": False,
+                "message": "This PPMP has no Department Budget allocation."
+            },
+            status=400
+        )
 
-    quantity = serializer.validated_data.get("quantity", 0)
-    estimated_cost = serializer.validated_data.get("estimated_cost", 0)
+    product_id = request.data.get("product")
+    requested_product_name = request.data.get("requested_product_name")
+    specification = request.data.get("specification")
+    reason = request.data.get("reason")
+    quantity = request.data.get("quantity")
+    unit = request.data.get("unit")
+    estimated_unit_cost = request.data.get("estimated_unit_cost")
+    quarter_allocations = request.data.get("quarter_allocations", [])
 
-    new_item_total = quantity * estimated_cost
-    new_ppmp_total = ppmp.total_budget + new_item_total
+    if not product_id and not requested_product_name:
+        return Response(
+            {
+                "success": False,
+                "message": "Please select an existing product or enter a new product name."
+            },
+            status=400
+        )
 
-    if ppmp.status == "APPROVED":
+    if requested_product_name:
+        requested_product_name = str(
+            requested_product_name
+        ).strip()
 
-        # The old PPMP amount is already committed.
-        # Only the newly added amount needs additional budget.
-        budget_increase = new_item_total
-
-        if budget_increase > department_budget.remaining_budget:
+        if not requested_product_name:
             return Response(
                 {
                     "success": False,
-                    "message": "Adding this item would exceed the department's remaining budget.",
-                    "remaining_budget": department_budget.remaining_budget,
-                    "required_additional_budget": budget_increase,
+                    "message": "New product name cannot be empty."
                 }, status=400
             )
 
-    else:
+    if not specification or not str(specification).strip():
+        return Response(
+            {
+                "success": False,
+                "message": "Specification is required."
+            }, status=400
+        )
 
-        if new_ppmp_total > department_budget.remaining_budget:
+    if not reason or not str(reason).strip():
+        return Response(
+            {
+                "success": False,
+                "message": "Reason / Purpose is required."
+            }, status=400
+        )
+
+    if not quantity:
+        return Response(
+            {
+                "success": False,
+                "message": "Quantity is required."
+            },
+            status=400
+        )
+
+    if not unit or not str(unit).strip():
+        return Response(
+            {
+                "success": False,
+                "message": "Unit is required."
+            },
+            status=400
+        )
+
+    if estimated_unit_cost is None:
+        return Response(
+            {
+                "success": False,
+                "message": "Estimated unit cost is required."
+            },
+            status=400
+        )
+
+    try:
+        quantity = int(quantity)
+    except (TypeError, ValueError):
+        return Response(
+            {
+                "success": False,
+                "message": "Quantity must be a valid whole number."
+            },
+            status=400
+        )
+
+    if quantity <= 0:
+        return Response(
+            {
+                "success": False,
+                "message": "Quantity must be greater than zero."
+            },
+            status=400
+        )
+
+    try:
+        estimated_unit_cost = Decimal(str(estimated_unit_cost))
+    except Exception:
+        return Response(
+            {
+                "success": False,
+                "message": "Estimated unit cost must be a valid amount."
+            },
+            status=400
+        )
+
+    if estimated_unit_cost <= 0:
+        return Response(
+            {
+                "success": False,
+                "message": "Estimated unit cost must be greater than zero."
+            },
+            status=400
+        )
+
+    product = None
+    item_status = "FOR_REVIEW"
+
+    if product_id:
+        try:
+            product = Product.objects.select_related(
+                "procurement_category",
+                "item_category",
+                "standardized_item"
+            ).get(
+                id=product_id,
+                tenant=request.user.tenant
+            )
+
+        except Product.DoesNotExist:
             return Response(
                 {
-                    "success": True,
-                    "message": "Adding this item would exceed the department's remaining budget.",
-                    "remaining_budget": department_budget.remaining_budget,
-                    "new_ppmp_total": new_ppmp_total
+                    "success": False,
+                    "message": "Product not found."
+                },
+                status=404
+            )
+
+        if product.status != "APPROVED":
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "Only approved products from the Product List "
+                        "can be used in a PPMP."
+                    )
                 },
                 status=400
             )
 
+        item_status = "READY"
 
-    item = serializer.save(ppmp=ppmp)
+    else:
+        # New product entered by the Department Head.
+        # It will be reviewed by Procurement.
+        product = None
+        item_status = "FOR_REVIEW"
 
-    ppmp.total_budget = new_ppmp_total
-    ppmp.save(update_fields=["total_budget"])
+    if not isinstance(quarter_allocations, list):
+        return Response(
+            {
+                "success": False,
+                "message": "Quarter allocations must be a list."
+            },
+            status=400
+        )
 
-    sync_ppmp_budget_commitment(
-        ppmp=ppmp,
-        old_total=old_ppmp_total,
-        new_total=new_ppmp_total
+    allowed_quarters = {"Q1", "Q2", "Q3", "Q4"}
+
+    quarter_totals = {
+        "Q1": 0,
+        "Q2": 0,
+        "Q3": 0,
+        "Q4": 0,
+    }
+
+    for allocation in quarter_allocations:
+
+        if not isinstance(allocation, dict):
+            return Response(
+                {
+                    "success": False,
+                    "message": "Invalid quarter allocation format."
+                },
+                status=400
+            )
+
+        quarter = allocation.get("quarter")
+        quarter_quantity = allocation.get("quantity")
+
+        if quarter not in allowed_quarters:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        f"Invalid quarter '{quarter}'. "
+                        "Allowed values are Q1, Q2, Q3, and Q4."
+                    )
+                },
+                status=400
+            )
+
+        try:
+            quarter_quantity = int(quarter_quantity)
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        f"Quantity for {quarter} must be a valid "
+                        "whole number."
+                    )
+                },
+                status=400
+            )
+
+        if quarter_quantity <= 0:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        f"Quantity for {quarter} must be greater than zero."
+                    )
+                },
+                status=400
+            )
+
+        if quarter_totals[quarter] > 0:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        f"{quarter} has been entered more than once."
+                    )
+                },
+                status=400
+            )
+
+        quarter_totals[quarter] = quarter_quantity
+
+    total_quarter_quantity = sum(quarter_totals.values())
+
+    if total_quarter_quantity != quantity:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "The total quantity of the quarter allocations "
+                    "must equal the PPMP item quantity."
+                ),
+                "item_quantity": quantity,
+                "quarter_quantity": total_quarter_quantity,
+                "quarter_allocations": quarter_totals
+            },
+            status=400
+        )
+
+
+    new_item_total = (
+        Decimal(quantity) * estimated_unit_cost
     )
 
-    sync_app_budget(ppmp)
+    old_ppmp_total = ppmp.total_budget
+
+    new_ppmp_total = (
+        old_ppmp_total + new_item_total
+    )
+
+    other_ppmps_planned = get_total_ppmp_planned_budget(
+        department_budget,
+        exclude_ppmp=ppmp
+    )
+
+    available_for_this_ppmp = (
+        department_budget.allocated_budget
+        - other_ppmps_planned
+    )
+
+    if new_ppmp_total > available_for_this_ppmp:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Adding this item would exceed the "
+                    "available department budget."
+                ),
+                "available_budget": available_for_this_ppmp,
+                "current_ppmp_total": old_ppmp_total,
+                "new_item_total": new_item_total,
+                "new_ppmp_total": new_ppmp_total,
+                "other_ppmps_planned": other_ppmps_planned
+            },
+            status=400
+        )
+
+    item = PPMPItem.objects.create(
+        ppmp=ppmp,
+        product=product,
+        requested_product_name=requested_product_name,
+        specification=str(specification).strip(),
+        reason=str(reason).strip(),
+        quantity=quantity,
+        unit=str(unit).strip(),
+        estimated_unit_cost=estimated_unit_cost,
+        status=item_status
+    )
+
+    for quarter, quarter_quantity in quarter_totals.items():
+        if quarter_quantity > 0:
+            PPMPItemQuarter.objects.create(
+                ppmp_item=item,
+                quarter=quarter,
+                quantity=quarter_quantity
+            )
+
+    ppmp.total_budget = new_ppmp_total
+
+    ppmp.save(
+        update_fields=["total_budget"]
+    )
+
+    product_label = (
+        product.name
+        if product
+        else requested_product_name
+    )
 
     create_audit_log(
         tenant=request.user.tenant,
@@ -641,24 +1190,40 @@ def add_ppmp_items(request, ppmp_id):
         module="PPMP",
         action="ITEM_ADDED",
         record_id=ppmp.id,
-        description=f'Added item {item.item_name} to PPMP {ppmp.id}'
+        description=(
+            f"Added product {product_label} "
+            f"to PPMP {ppmp.ppmp_number} "
+            f"with status {item_status}"
+        )
     )
 
-    return Response({
-        'success': True,
-        'item': PPMPItemSerializer(item).data,
-        'total_budget': ppmp.total_budget
-    })
+    return Response(
+        {
+            "success": True,
+            "message": "PPMP item added successfully.",
+            "item": PPMPItemSerializer(item).data,
+            "total_budget": ppmp.total_budget
+        },
+        status=201
+    )
 
 @api_view(["PATCH"])
 @permission_classes([IsDepartmentHead])
 def update_ppmp_item(request, item_id):
 
     try:
-        item = PPMPItem.objects.select_related("ppmp", "ppmp__department_budget").get(
-            id=item_id,
-            ppmp__tenant = request.user.tenant,
-            ppmp__created_by=request.user
+        item = (
+            PPMPItem.objects
+            .select_related(
+                "ppmp",
+                "ppmp__department_budget",
+                "product"
+            )
+            .get(
+                id=item_id,
+                ppmp__tenant=request.user.tenant,
+                ppmp__created_by=request.user
+            )
         )
 
     except PPMPItem.DoesNotExist:
@@ -671,287 +1236,604 @@ def update_ppmp_item(request, item_id):
         )
 
     ppmp = item.ppmp
-
     department_budget = ppmp.department_budget
 
-    old_ppmp_total = ppmp.total_budget
-
-    serializer = PPMPItemSerializer(
-        item,
-        data=request.data,
-        partial=True
-    )
-
-    serializer.is_valid(raise_exception=True)
-
-    classification_fields_changed = any(
-        field in serializer.validated_data
-        for field in [
-            "item_name",
-            "description",
-            "unit"
-        ]
-    )
-
-    # Calculate the item's possible new values first
-    new_quantity = serializer.validated_data.get("quantity", item.quantity)
-    reserved_quantity = get_reserved_ppmp_item_quantity(item)
-
-    if new_quantity < reserved_quantity:
+    if ppmp.status != "DRAFT":
         return Response(
             {
-                "error": (
+                "success": False,
+                "message": "Only draft PPMPs can be modified."
+            },
+            status=400
+        )
+
+    if not department_budget:
+        return Response(
+            {
+                "success": False,
+                "message": "This PPMP has no Department Budget allocation."
+            },
+            status=400
+        )
+
+    # ---------------------------------------------------------
+    # GET COMMON PPMP ITEM DATA
+    # ---------------------------------------------------------
+
+    requested_product_name = request.data.get(
+        "requested_product_name",
+        item.requested_product_name
+    )
+
+    specification = request.data.get(
+        "specification",
+        item.specification
+    )
+
+    reason = request.data.get(
+        "reason",
+        item.reason
+    )
+
+    quantity = request.data.get(
+        "quantity",
+        item.quantity
+    )
+
+    unit = request.data.get(
+        "unit",
+        item.unit
+    )
+
+    estimated_unit_cost = request.data.get(
+        "estimated_unit_cost",
+        item.estimated_unit_cost
+    )
+
+    quarter_allocations = request.data.get(
+        "quarter_allocations",
+        None
+    )
+
+    # ---------------------------------------------------------
+    # PRODUCT HANDLING
+    # ---------------------------------------------------------
+
+    product_id = request.data.get(
+        "product",
+        str(item.product_id) if item.product_id else None
+    )
+
+    # ---------------------------------------------------------
+    # REJECTED NEW PRODUCT RESUBMISSION
+    # ---------------------------------------------------------
+
+    is_rejected_new_product = (
+        item.status == "REJECTED"
+        and not item.product
+    )
+
+    if is_rejected_new_product:
+
+        if not requested_product_name or not str(
+            requested_product_name
+        ).strip():
+            return Response(
+                {
+                    "success": False,
+                    "message": "Product name is required."
+                },
+                status=400
+            )
+
+        if not specification or not str(specification).strip():
+            return Response(
+                {
+                    "success": False,
+                    "message": "Specification is required."
+                },
+                status=400
+            )
+
+        if not reason or not str(reason).strip():
+            return Response(
+                {
+                    "success": False,
+                    "message": "Reason / purpose is required."
+                },
+                status=400
+            )
+
+    # ---------------------------------------------------------
+    # NORMAL PRODUCT VALIDATION
+    # ---------------------------------------------------------
+
+    if not product_id and not is_rejected_new_product:
+        return Response(
+            {
+                "success": False,
+                "message": "Product is required."
+            },
+            status=400
+        )
+
+    product = None
+
+    if product_id:
+
+        try:
+            product = (
+                Product.objects
+                .select_related(
+                    "procurement_category",
+                    "item_category",
+                    "standardized_item"
+                )
+                .get(
+                    id=product_id,
+                    tenant=request.user.tenant
+                )
+            )
+
+        except Product.DoesNotExist:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Product not found."
+                },
+                status=404
+            )
+
+        if product.status != "APPROVED":
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "Only approved products from the Product List "
+                        "can be used in a PPMP."
+                    )
+                },
+                status=400
+            )
+
+    # ---------------------------------------------------------
+    # COMMON FIELD VALIDATION
+    # ---------------------------------------------------------
+
+    if not specification or not str(specification).strip():
+        return Response(
+            {
+                "success": False,
+                "message": "Specification is required."
+            },
+            status=400
+        )
+
+    if not unit or not str(unit).strip():
+        return Response(
+            {
+                "success": False,
+                "message": "Unit is required."
+            },
+            status=400
+        )
+
+    try:
+        quantity = int(quantity)
+
+    except (TypeError, ValueError):
+        return Response(
+            {
+                "success": False,
+                "message": "Quantity must be a valid whole number."
+            },
+            status=400
+        )
+
+    if quantity <= 0:
+        return Response(
+            {
+                "success": False,
+                "message": "Quantity must be greater than zero."
+            },
+            status=400
+        )
+
+    reserved_quantity = get_reserved_ppmp_item_quantity(item)
+
+    if quantity < reserved_quantity:
+        return Response(
+            {
+                "success": False,
+                "message": (
                     f"Quantity cannot be reduced below "
                     f"{reserved_quantity}. "
                     f"{reserved_quantity} unit(s) are already "
                     f"reserved by Purchase Requests."
                 ),
                 "reserved_quantity": reserved_quantity,
-                "requested_quantity": new_quantity
-            }, status=400
+                "requested_quantity": quantity
+            },
+            status=400
         )
-
-    new_estimated_cost = serializer.validated_data.get("estimated_cost", item.estimated_cost)
-    new_line_total = new_quantity * new_estimated_cost
-
-    # Calculate the total pf all OTHER PPMP items
-    other_items_total = sum(
-        ppmp_item.quantity * ppmp_item.estimated_cost
-        for ppmp_item in ppmp.items.exclude(id = item.id)
-    )
-
-    new_ppmp_total = other_items_total + new_line_total
-
-
-    if ppmp.status == "APPROVED":
-
-        # The current PPMP amount is already part of
-        # committed_budget, so only the increase matters.
-        budget_increase =  new_ppmp_total - old_ppmp_total
-        if budget_increase > department_budget.remaining_budget:
-            return Response(
-                {
-                    "error": (
-                        "The increase would exceed the "
-                        "department's remaining budget."
-                    ),
-                    "remaining_budget": (
-                        department_budget.remaining_budget
-                    ),
-                    "required_additional_budget": (
-                        budget_increase
-                    )
-                }, status=400
-            )
-    else:
-
-        # For non-approved PPMPs, the PPMP amount is not yet
-        # committed, so validate the full new total.
-        if new_ppmp_total > department_budget.remaining_budget:
-            return Response(
-                {
-                    "error": "Updating this item would exceed the department's remaining budget.",
-                    "remaining_budget": department_budget.remaining_budget,
-                    "new_ppmp_total": new_ppmp_total
-                }, status=400
-            )
-
-
-    serializer.save()
-
-    if classification_fields_changed:
-        item.standardized_item = None
-        item.save(
-            update_fields=["standardized_item"]
-        )
-
-    ppmp.total_budget = new_ppmp_total
-    ppmp.save(update_fields=["total_budget"])
-
-    sync_ppmp_budget_commitment(
-        ppmp = ppmp,
-        old_total = old_ppmp_total,
-        new_total = new_ppmp_total
-    )
-
-    sync_app_budget(ppmp)
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module="PPMP",
-        action="ITEM_UPDATED",
-        record_id=ppmp.id,
-        description=f'Updated item {item.item_name} in PPMP {ppmp.id}'
-    )
-
-    return Response({
-        "success": True,
-        "message": "PPMP item updated successfully.",
-        "item": PPMPItemSerializer(item).data,
-        "total_budget": ppmp.total_budget
-    })
-
-@api_view(["DELETE"])
-@permission_classes([IsDepartmentHead])
-def delete_ppmp_item(request, item_id):
 
     try:
-        item = PPMPItem.objects.select_related("ppmp", "ppmp__department_budget").get(
-            id=item_id,
-            ppmp__tenant = request.user.tenant,
-            ppmp__created_by=request.user
+        estimated_unit_cost = Decimal(
+            str(estimated_unit_cost)
         )
 
-    except PPMPItem.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "PPMP item not found."
-            }, status=404
-        )
-
-    ppmp = item.ppmp
-
-    reserved_quantity = get_reserved_ppmp_item_quantity(item)
-    if reserved_quantity > 0:
+    except Exception:
         return Response(
             {
                 "success": False,
                 "message": (
-                    f'This PPMP item cannot be deleted because '
-                    f'{reserved_quantity} unit(s) are already '
-                    f'reserved by Purchase Requests.'
+                    "Estimated unit cost must be a valid amount."
+                )
+            },
+            status=400
+        )
+
+    if estimated_unit_cost <= 0:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Estimated unit cost must be greater than zero."
+                )
+            },
+            status=400
+        )
+
+    # ---------------------------------------------------------
+    # QUARTER ALLOCATION VALIDATION
+    # ---------------------------------------------------------
+
+    if quarter_allocations is None:
+
+        # Keep existing quarter allocations
+        quarter_totals = {
+            "Q1": 0,
+            "Q2": 0,
+            "Q3": 0,
+            "Q4": 0,
+        }
+
+        for allocation in item.quarter_allocations.all():
+            quarter_totals[allocation.quarter] = allocation.quantity
+
+    else:
+
+        if not isinstance(quarter_allocations, list):
+            return Response(
+                {
+                    "success": False,
+                    "message": "Quarter allocations must be a list."
+                },
+                status=400
+            )
+
+        allowed_quarters = {
+            "Q1",
+            "Q2",
+            "Q3",
+            "Q4"
+        }
+
+        quarter_totals = {
+            "Q1": 0,
+            "Q2": 0,
+            "Q3": 0,
+            "Q4": 0,
+        }
+
+        for allocation in quarter_allocations:
+
+            if not isinstance(allocation, dict):
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "Invalid quarter allocation format."
+                        )
+                    },
+                    status=400
+                )
+
+            quarter = allocation.get("quarter")
+            quarter_quantity = allocation.get("quantity")
+
+            if quarter not in allowed_quarters:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            f"Invalid quarter '{quarter}'. "
+                            "Allowed values are Q1, Q2, Q3, and Q4."
+                        )
+                    },
+                    status=400
+                )
+
+            try:
+                quarter_quantity = int(quarter_quantity)
+
+            except (TypeError, ValueError):
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            f"Quantity for {quarter} must be "
+                            "a valid whole number."
+                        )
+                    },
+                    status=400
+                )
+
+            if quarter_quantity <= 0:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            f"Quantity for {quarter} "
+                            "must be greater than zero."
+                        )
+                    }, status=400
+                )
+
+            if quarter_totals[quarter] > 0:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            f"{quarter} has been entered more than once."
+                        )
+                    }, status=400
+                )
+
+            quarter_totals[quarter] = quarter_quantity
+
+    total_quarter_quantity = sum(
+        quarter_totals.values()
+    )
+
+    if total_quarter_quantity != quantity:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "The total quantity of the quarter allocations "
+                    "must equal the PPMP item quantity."
                 ),
-                "reserved_quantity": reserved_quantity
+                "item_quantity": quantity,
+                "quarter_quantity": total_quarter_quantity,
+                "quarter_allocations": quarter_totals
+            },
+            status=400
+        )
+
+    # ---------------------------------------------------------
+    # BUDGET VALIDATION
+    # ---------------------------------------------------------
+
+    new_line_total = Decimal(quantity) * estimated_unit_cost
+
+    other_items_total = sum(
+        (
+            Decimal(ppmp_item.quantity)
+            * ppmp_item.estimated_unit_cost
+        )
+        for ppmp_item in ppmp.items.exclude(
+            id=item.id
+        )
+    )
+
+    new_ppmp_total = other_items_total + new_line_total
+
+    other_ppmps_planned = get_total_ppmp_planned_budget(
+        department_budget,
+        exclude_ppmp=ppmp
+    )
+
+    available_for_this_ppmp = department_budget.allocated_budget - other_ppmps_planned
+
+    if new_ppmp_total > available_for_this_ppmp:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Updating this item would exceed "
+                    "the available department budget allocation."
+                ),
+                "available_budget": available_for_this_ppmp,
+                "new_ppmp_total": new_ppmp_total,
+                "other_ppmps_planned": other_ppmps_planned
             }, status=400
         )
-    
 
-    old_ppmp_total = ppmp.total_budget
+    # ---------------------------------------------------------
+    # UPDATE PPMP ITEM
+    # ---------------------------------------------------------
 
-    # Calculate the new PPMP total before deleting the item
-    deleted_line_total = item.quantity * item.estimated_cost
-    new_ppmp_total = ppmp.total_budget - deleted_line_total
+    item.product = product
 
-    new_ppmp_total = max(new_ppmp_total, 0)
-    item_name = item.item_name
+    item.requested_product_name = (
+        str(requested_product_name).strip()
+        if requested_product_name
+        else None
+    )
 
-    item.delete()
+    item.specification = str(specification).strip()
 
+    item.reason = (
+        str(reason).strip()
+        if reason
+        else ""
+    )
+
+    item.quantity = quantity
+
+    item.unit = str(unit).strip()
+
+    item.estimated_unit_cost = estimated_unit_cost
+
+    # ---------------------------------------------------------
+    # RESUBMISSION STATUS
+    # ---------------------------------------------------------
+
+    if is_rejected_new_product:
+        item.status = "FOR_REVIEW"
+
+    item.save()
+
+    # ---------------------------------------------------------
+    # UPDATE QUARTER ALLOCATIONS
+    # ---------------------------------------------------------
+
+    item.quarter_allocations.all().delete()
+    for quarter, quarter_quantity in quarter_totals.items():
+
+        if quarter_quantity > 0:
+            PPMPItemQuarter.objects.create(
+                ppmp_item=item,
+                quarter=quarter,
+                quantity=quarter_quantity
+            )
+            
     ppmp.total_budget = new_ppmp_total
     ppmp.save(update_fields=["total_budget"])
 
-    sync_ppmp_budget_commitment(
-        ppmp=ppmp,
-        old_total=old_ppmp_total,
-        new_total=new_ppmp_total
+    if is_rejected_new_product:
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PPMP",
+            action="PPMP_ITEM_RESUBMITTED",
+            record_id=item.id,
+            description=(
+                f'Resubmitted rejected new product '
+                f'"{item.requested_product_name}" '
+                f'for Procurement Staff review '
+                f'in PPMP {ppmp.ppmp_number}.'
+            )
+        )
+
+    else:
+
+        product_name = (
+            product.name
+            if product
+            else item.requested_product_name
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PPMP",
+            action="ITEM_UPDATED",
+            record_id=ppmp.id,
+            description=(
+                f"Updated product {product_name} "
+                f"in PPMP {ppmp.ppmp_number}"
+            )
+        )
+
+    if is_rejected_new_product:
+        return Response(
+            {
+                "success": True,
+                "message": (
+                    "PPMP item updated and resubmitted "
+                    "for Procurement Staff review."
+                ),
+                "item": PPMPItemSerializer(item).data,
+                "total_budget": ppmp.total_budget
+            }
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": "PPMP item updated successfully.",
+            "item": PPMPItemSerializer(item).data,
+            "total_budget": ppmp.total_budget
+        }
     )
 
-    sync_app_budget(ppmp)
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated, CanManagePPMP])
+def delete_ppmp_item(request, item_id):
+    try:
+        item = PPMPItem.objects.select_related(
+            "ppmp",
+            "ppmp__department_budget",
+            "product"
+        ).get(
+            id=item_id,
+            ppmp__tenant=request.user.tenant
+        )
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {"error": "PPMP item not found."},
+            status=404
+        )
 
+    ppmp = item.ppmp
+
+    # Only draft PPMPs can be edited
+    if ppmp.status != "DRAFT":
+        return Response(
+            {"error": "Only draft PPMPs can be edited."},
+            status=400
+        )
+
+    # Check if this item is already being used by a PR
+    reserved_quantity = get_reserved_ppmp_item_quantity(item)
+
+    if reserved_quantity > 0:
+        return Response(
+            {
+                "error": (
+                    "This PPMP item cannot be deleted because "
+                    f"{reserved_quantity} unit(s) have already been requested "
+                    "through a Purchase Request."
+                )
+            },
+            status=400
+        )
+
+    product_name = item.product.name if item.product else "Unknown Product"
+
+    # Delete quarter allocations and item
+    item.delete()
+
+    # Recalculate PPMP total
+    ppmp.total_budget = sum(
+        existing_item.estimated_total_cost
+        for existing_item in ppmp.items.all()
+    )
+
+    ppmp.save(update_fields=["total_budget"])
+    
     create_audit_log(
         tenant=request.user.tenant,
         user=request.user,
         module="PPMP",
         action="ITEM_DELETED",
         record_id=ppmp.id,
-        description=f'Deleted item {item_name} from PPMP {ppmp.id}'
+        description=(
+            f"Deleted product {product_name} "
+            f"in PPMP {ppmp.ppmp_number}"
+        )
     )
 
-    return Response({
-        "success": True,
-        "message": "PPMP item deleted successfully.",
-        "total_budget": ppmp.total_budget
-    })
-
-@api_view(['PATCH'])
-@permission_classes([IsDepartmentHead])
-def submit_ppmp(request, ppmp_id):
-
-    try:
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            created_by = request.user
-        )
-
-    except PPMP.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                'message': 'PPMP not found'
-            }, status = 404
-        )
-    
-    if ppmp.status != 'DRAFT':
-        return Response(
-            {
-                "success": False,
-                'message': 'Only draft PPMP can be submitted'
-            }, status = 400
-        )
-    
-    if ppmp.items.count() == 0:
-        return Response(
-            {
-                "success": False,
-                'message': 'PPMP must contain at least one item'
-            }, status = 400
-        )
-    
-    items_requiring_analysis = []
-
-    for item in ppmp.items.all():
-
-        categorization = get_current_item_categorization(item)
-
-        if not categorization:
-            items_requiring_analysis.append(item.item_name)
-
-    if items_requiring_analysis:
-
-        return Response(
-            {
-                "success": False,
-                "message": "All PPMP items must be analyzed by AI before submission.",
-                "unanalyzed_items": items_requiring_analysis
-            }, status = 400
-        )
-            
-    ppmp.status = 'SUBMITTED'
-    ppmp.submitted_at = timezone.now()
-    ppmp.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PPMP',
-        action = 'SUBMITTED_PPMP',
-        record_id = ppmp_id,
-        description = f"PPMP {ppmp_id} submitted"
+    return Response(
+        {
+            "message": "PPMP item deleted successfully.",
+            "ppmp_total_budget": ppmp.total_budget,
+        }
     )
 
-    procurement_staff = User.objects.filter(
-        tenant = ppmp.tenant,
-        role = "PROCUREMENT_STAFF",
-        is_active = True,
-    )
 
-    for user in procurement_staff:
-        notify_user(
-            user=user,
-            title="New PPMP Submitted",
-            message=(
-                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been submitted for review."
-            ),
-            notification_type="PPMP_SUBMITTED",
-            reference_id=ppmp.id,
-        ) 
-
-    return Response({
-        'success': True,
-        'status': ppmp.status
-    })
 
 # Action by PROCUREMENT STAFF
 
@@ -959,7 +1841,26 @@ def submit_ppmp(request, ppmp_id):
 @permission_classes([CanManagePPMP])
 def procurement_list_ppmps(request):
 
-    ppmps = PPMP.objects.exclude(status="DRAFT" ).order_by('-created_at')
+    ppmps = (
+        PPMP.objects
+        .filter(
+            tenant=request.user.tenant
+        )
+        .select_related(
+            "department",
+            "department_budget",
+            "created_by",
+        )
+        .prefetch_related(
+            "items",
+            "items__quarter_allocations",
+        )
+        .order_by(
+            "-fiscal_year",
+            "department__name",
+            "ppmp_number",
+        )
+    )
 
     serializer = PPMPSerializer(ppmps, many=True)
 
@@ -969,592 +1870,917 @@ def procurement_list_ppmps(request):
         'data': serializer.data
     })
 
-
-@api_view(['GET'])
-@permission_classes([IsProcurementStaff])
-def submitted_ppmp_detail(request, ppmp_id):
-
+@api_view(["GET"])
+@permission_classes([CanManagePPMP])
+def procurement_ppmp_detail(request, ppmp_id):
     try:
-
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
+        ppmp = (
+            PPMP.objects
+            .filter(
+                id=ppmp_id,
+                tenant=request.user.tenant,
+            )
+            .select_related(
+                "department",
+                "department_budget",
+                "created_by",
+            )
+            .prefetch_related(
+                "items",
+                "items__product",
+                "items__product__procurement_category",
+                "items__product__item_category",
+                "items__product__standardized_item",
+                "items__quarter_allocations",
+            )
+            .get()
         )
 
     except PPMP.DoesNotExist:
-
         return Response(
-            {'error': 'PPMP not found'},
-            status = 404
+            {
+                "success": False,
+                "message": "PPMP not found.",
+            }, status=404,
         )
 
     serializer = PPMPSerializer(ppmp)
 
-    return Response({
-        'success': True,
-        'data': serializer.data
-    })
-
-
-@api_view(['PATCH'])
-@permission_classes([IsProcurementStaff])
-def review_ppmp(request, ppmp_id):
-
-    try:
-
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            status = 'SUBMITTED'
-        )
-
-    except PPMP.DoesNotExist:
-
-        return Response(
-            {'error': 'PPMP not found'}, status = 404
-        )
-    
-    ppmp.status = 'UNDER_REVIEW'
-    ppmp.reviewed_at = timezone.now()
-    ppmp.reviewed_by = request.user
-    ppmp.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PPMP',
-        action = 'REVIEWED_PPMP',
-        record_id = ppmp_id,
-        description = f"PPMP {ppmp_id} reviewed"
-    )
-
-    procurement_heads = User.objects.filter(
-        tenant=request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
-    )
-
-    for user in procurement_heads:
-        notify_user(
-            user=user,
-            title="PPMP Ready for Approval",
-            message=(
-                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been reviewed and is ready for approval."
-            ),
-            notification_type="PPMP_REVIEWED",
-            reference_id=ppmp.id,
-        )
-
-    return Response({
-        'success': True,
-        'status': ppmp.status
-    })
-
-
-# if may suggested_standardized_item
-@api_view(['POST'])
-@permission_classes([IsProcurementStaff])
-def approve_standardized_item(request, item_id):
-
-    try:
-        item = PPMPItem.objects.select_related("ppmp").get(id=item_id)
-
-    except PPMPItem.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "PPMP item not found"
-            }, status = 404
-        )
-
-    categorization = get_current_item_categorization(item)  
-
-    if not categorization:
-        return Response(
-            {   
-                "success": False,
-                "message": "No AI categorization found for this item"
-            }, status = 400
-        )
-
-    if categorization.standardization_status != "PENDING":
-        return Response(
-            {
-                "success": False,
-                "message": "This standardized item suggestion is no longer pending."
-            },
-            status=400
-        )
-
-    suggested_name = categorization.suggested_standardized_item
-
-    if not suggested_name:
-        return Response(
-            {
-                "success": False,
-                "message": "This item has no suggested standardized item"
-            }, status = 400
-        )
-
-    #if may existing
-    standardized_item, created = (
-        StandardizedItem.objects.get_or_create(
-            name = suggested_name,
-            defaults = {
-                "item_category": categorization.suggested_item_category,
-                "active": True,
-            }
-        )
-    )
-
-    item.standardized_item = standardized_item
-    categorization.suggested_standardized_item = None
-    categorization.standardization_status = "APPROVED"
-    categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
-    item.save(update_fields = ["standardized_item"])
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = "PPMP",
-        action = "APPROVED_STANDARDIZED_ITEM",
-        record_id = item.id,
-        description = f'Approved standardized item {standardized_item.name} for PPMP item {item.item_name}'
-    )
-
     return Response(
         {
             "success": True,
-            "message": "Standardized item approved successfully",
-            "data": {
-                "ppmp_item_id": str(item.id),
-                "item_name": item.item_name,
-                "standardized_item": standardized_item.name,
-                "created": created,
-            }
+            "data": serializer.data,
         }
     )
 
-@api_view(['POST'])
-@permission_classes([IsProcurementStaff])
-def reject_standardized_item(request, item_id):
+@api_view(["GET"])
+@permission_classes([CanManagePPMP])
+def procurement_items_for_review(request):
 
-    try:
-        item = PPMPItem.objects.select_related("ppmp").get(id=item_id)
-
-    except PPMPItem.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "PPMP item not found"
-            }, status = 404
+    items = (
+        PPMPItem.objects
+        .filter(
+            ppmp__tenant=request.user.tenant,
+            status="FOR_REVIEW"
         )
-
-    categorization = get_current_item_categorization(item)  
-
-    if not categorization:
-        return Response(
-            {   
-                "success": False,
-                "message": "No AI categorization found for this item"
-            }, status = 400
+        .select_related(
+            "ppmp",
+            "ppmp__department",
+            "product",
+            "product__procurement_category",
+            "product__item_category",
+            "product__standardized_item",
         )
-
-    if categorization.standardization_status != "PENDING":
-        return Response(
-            {
-                "success": False,
-                "message": "This standardized item suggestion is no longer pending."
-            },
-            status=400
+        .prefetch_related(
+            "quarter_allocations",
+            "created_products",
         )
-
-    if not categorization.suggested_standardized_item:
-        return Response(
-            {
-                "success": False,
-                "message": "This item has no suggested standardized item"
-            }, status = 400
+        .order_by(
+            "ppmp__department__name",
+            "ppmp__ppmp_number",
+            "-created_at"
         )
-
-    rejected_suggestion = categorization.suggested_standardized_item
-    categorization.suggested_standardized_item = None
-    categorization.standardization_status = "REJECTED"
-    categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = "PPMP",
-        action = "REJECTED_STANDARDIZED_ITEM",
-        record_id = item.id,
-        description = f'Rejected standardized item suggestion {rejected_suggestion} for PPMP item {item.item_name}'
     )
 
-    return Response(
-        {
-            "success": True,
-            "message": "Standardized item suggestion rejected",
-            "data": {
-                "ppmp_item_id": str(item.id),
-                "item_name": item.item_name,
-                "rejected_standardized_item": rejected_suggestion,
-                "standardized_item": (
-                    item.standardized_item.name
-                    if item.standardized_item else None
-                )
-            }
-        }
+    serializer = PPMPItemSerializer(
+        items,
+        many=True
     )
 
-# if rejeccted, mag mamanual standardization 
-@api_view(['POST'])
-@permission_classes([IsProcurementStaff])
-def assign_standardized_item(request, item_id):
+    return Response({
+        "success": True,
+        "count": items.count(),
+        "data": serializer.data
+    })
+
+@api_view(["GET"])
+@permission_classes([CanManagePPMP])
+def procurement_ppmp_item_review_detail(request, item_id):
 
     try:
-        item = PPMPItem.objects.get(id = item_id)
-    except PPMPItem.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "PPMP Item not found"
-            }, status = 404
-        )
-
-    standardized_item_id = request.data.get("standardized_item_id")
-
-    if not standardized_item_id:
-        return Response(
-            {
-                "success": False,
-                "message": "Standardized Item ID not found"
-            }, status = 400
-        )
-
-    try:
-
-        standardized_item = StandardizedItem.objects.get(
-            id = standardized_item_id,
-            active = True
-        )
-
-    except StandardizedItem.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "Active standardized item not found"
-            }, status = 404
-        )
-
-    categorization = get_current_item_categorization(item)
-
-    if not categorization:
-        return Response(
-            {
-                "error": (
-                    "This item requires a new AI analysis before a standardized item can be assigned."
-                )
-            }, status=400
-        )
-
-    if categorization:
-        if categorization.standardization_status not in [
-            "PENDING",
-            "REJECTED",
-        ]:
-            return Response(
-                {
-                    "success": False,
-                    "message": (
-                        "This item already has an approved "
-                        "standardized item."
-                    )
-                },
-                status=400
+        item = (
+            PPMPItem.objects
+            .select_related(
+                "ppmp",
+                "ppmp__department",
+                "ppmp__department_budget",
+                "product",
+                "product__procurement_category",
+                "product__item_category",
+                "product__standardized_item",
             )
+            .prefetch_related("quarter_allocations", "created_products",)
+            .get(
+                id=item_id,
+                ppmp__tenant=request.user.tenant,
+                status="FOR_REVIEW",
+            )
+        )
 
-    item.standardized_item = standardized_item
-    item.save(update_fields=["standardized_item"])
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP item for review not found."
+            }, status=404
+        )
 
-    if categorization:
-        categorization.suggested_standardized_item = None
-        categorization.standardization_status = "APPROVED"
-        categorization.save(update_fields=["suggested_standardized_item", "standardization_status"])
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = "PPMP",
-        action = "ASSIGNED_STANDARDIZED_ITEM",
-        record_id = item.id,
-        description = f'Manually assigned standardization item {standardized_item.name} to PPMP item {item.item_name}'
+    categorization = (
+        item.categorizations
+        .select_related(
+            "suggested_procurement_category",
+            "suggested_item_category",
+            "suggested_budget_object",
+        )
+        .order_by("-analyzed_at")
+        .first()
     )
 
-    return Response(
-        {
-            "success": True,
-            "message": "Standardized item assigned successfully",
-            "data": {
-                "ppmp_item_id": str(item.id),
-                "item_name": item.item_name,
-                "standardized_item": standardized_item.name,
-                "standardization_status": "APPROVED"
-            }
+    item_serializer = PPMPItemSerializer(item)
+
+    return Response({
+        "success": True,
+        "data": {
+            **item_serializer.data,
+            "ai_review": (
+                PPMPItemAIReviewSerializer(categorization).data
+                if categorization
+                else None
+            ),
         }
-    )
-    
-@api_view(['GET'])
+    })
+
+# STANDARDIZATION
+@api_view(["GET"])
 @permission_classes([IsProcurementStaff])
 def standardized_item_list(request):
 
     standardized_items = (
-        StandardizedItem.objects.filter(active = True)
-            .select_related("item_category")
-            .order_by("name")
+        StandardizedItem.objects
+        .filter(
+            tenant=request.user.tenant,
+            active=True
+        )
+        .select_related("item_category")
+        .order_by("name")
     )
 
     data = [
         {
             "id": str(item.id),
             "name": item.name,
-            "category": item.item_category.name
+            "category": item.item_category.name,
         }
-
         for item in standardized_items
     ]
 
     return Response({
         "success": True,
+        "count": len(data),
         "data": data,
     })
 
-
-# Action by PROCUREMENT HEAD
-@api_view(['GET'])
-@permission_classes([IsProcurementHead])
-def list_reviewed_ppmps(request):
-
-    ppmps = PPMP.objects.filter(status ="UNDER_REVIEW").order_by('-created_at')
-
-    serializer = PPMPSerializer(ppmps, many=True)
-
-    return Response({
-        'success': True,
-        'count': ppmps.count(),
-        'data': serializer.data
-    })
-
-@api_view(['GET'])
-@permission_classes([IsProcurementHead])
-def reviewed_ppmp_detail(request, ppmp_id):
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def assign_standardized_item(request, item_id):
 
     try:
-
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
+        item = (
+            PPMPItem.objects
+            .select_related("ppmp")
+            .get(
+                id=item_id,
+                ppmp__tenant=request.user.tenant,
+                status="REJECTED",
+            )
         )
 
-    except PPMP.DoesNotExist:
-
+    except PPMPItem.DoesNotExist:
         return Response(
-            {'error': 'PPMP not found'},
-            status = 404
+            {
+                "success": False,
+                "message": (
+                    "PPMP item not found or is not available "
+                    "for manual standardization."
+                ),
+            },
+            status=404,
         )
 
-    serializer = PPMPSerializer(ppmp)
+    # ---------------------------------------------------------
+    # GET CURRENT AI CATEGORIZATION
+    # ---------------------------------------------------------
 
-    return Response({
-        'success': True,
-        'data': serializer.data
-    })
-
-@api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
-def approve_ppmp(request, ppmp_id):
-
-    try:
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            status = 'UNDER_REVIEW'
+    categorization = (
+        item.categorizations
+        .select_related(
+            "suggested_procurement_category",
+            "suggested_item_category",
         )
+        .order_by("-analyzed_at")
+        .first()
+    )
 
-    except PPMP.DoesNotExist:
+    if not categorization:
         return Response(
-            {'error': 'PPMP not found'}, status = 404
-        )
-    
-    ppmp.status = 'APPROVED'
-    ppmp.approved_at = timezone.now()
-    ppmp.approved_by = request.user
-    ppmp.save()
-    
-    budget = ppmp.department_budget
-    budget.committed_budget += ppmp.total_budget
-    budget.save(
-        update_fields=[
-            "committed_budget"
-        ]
-    )
-
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module='PPMP',
-        action='APPROVED_PPMP',
-        record_id=ppmp.id,
-        description=f"PPMP {ppmp.id} approved"
-    )
-
-    department_heads = User.objects.filter(
-        tenant = ppmp.tenant,
-        role = "DEPARTMENT_HEAD",
-        department = ppmp.department,
-        is_active = True,
-    )
-
-    for user in department_heads:
-        notify_user(
-            user=user,
-            title="PPMP Approved",
-            message=(
-                f"Your department's PPMP for {ppmp.fiscal_year} has been approved."
-            ),
-            notification_type="PPMP_APPROVED",
-            reference_id=ppmp.id,
+            {
+                "success": False,
+                "message": "No AI categorization found for this item.",
+            },
+            status=400,
         )
 
-    return Response({
-        'success': True,
-        'status': ppmp.status
-    })
-
-@api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
-def reject_ppmp(request, ppmp_id):
-
-    remarks = request.data.get(
-        'remarks', ''
-    )
-
-    try: 
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            status = 'UNDER_REVIEW'
-        )
-
-    except PPMP.DoesNotExist:
+    if categorization.standardization_status not in [
+        "PENDING",
+        "REJECTED",
+    ]:
         return Response(
-            {'error': 'PPMP not found'}, status = 404
+            {
+                "success": False,
+                "message": (
+                    "This item no longer requires "
+                    "standardization assignment."
+                ),
+            },
+            status=400,
         )
-    
-    ppmp.status = 'REJECTED'
-    ppmp.rejected_at = timezone.now()
-    ppmp.rejected_by = request.user
-    ppmp.remarks = remarks
 
-    ppmp.save()
+    # ---------------------------------------------------------
+    # GET REQUEST DATA
+    # ---------------------------------------------------------
 
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module='PPMP',
-        action='REJECTED_PPMP',
-        record_id=ppmp.id,
-        description=remarks
+    standardized_item_id = request.data.get(
+        "standardized_item_id"
     )
 
-    department_heads = User.objects.filter(
-        tenant = ppmp.tenant,
-        role = "DEPARTMENT_HEAD",
-        department = ppmp.department,
-        is_active = True,
+    new_standardized_item_name = request.data.get(
+        "new_standardized_item_name"
     )
 
-    for user in department_heads:
-        notify_user(
-            user=user,
-            title="PPMP Rejected",
-            message=(
-                f"Your department's PPMP for {ppmp.fiscal_year} has been rejected. Please review the remarks."
-            ),
-            notification_type="PPMP_REJECTED",
-            reference_id=ppmp.id,
-        )
-
-    return Response({
-        'success': True,
-        'status': ppmp.status
-    })
-
-# Action  by DEPARTMENT HEAD
-@api_view(['PATCH'])
-@permission_classes([IsDepartmentHead])
-def resubmit_ppmp(request, ppmp_id):
-
-    try:
-
-        ppmp = PPMP.objects.get(
-            id = ppmp_id,
-            created_by = request.user,
-            status = 'REJECTED'
-        )
-
-    except PPMP.DoesNotExist:
-
+    if not standardized_item_id and not new_standardized_item_name:
         return Response(
-            {'error': 'Rejected PPMP not found'}, status = 404
+            {
+                "success": False,
+                "message": (
+                    "Please select an existing standardized item "
+                    "or provide a new standardized item name."
+                ),
+            },
+            status=400,
         )
 
-    for item in ppmp.items.all():
-        categorization = get_current_item_categorization(item)
+    # ---------------------------------------------------------
+    # DETERMINE STANDARDIZED ITEM
+    # ---------------------------------------------------------
 
-        if not categorization:
-            return Response(
-                {
-                    "error": (
-                        f'Item "{item.item_name}" '
-                        "requires a new AI analysis "
-                        "before the PPMP can be resubmitted."
-                    )
-                },
-                status=400
+    standardized_item = None
+    standardized_item_created = False
+
+    # ---------------------------------------------------------
+    # OPTION 1: EXISTING STANDARDIZED ITEM
+    # ---------------------------------------------------------
+
+    if standardized_item_id:
+
+        try:
+            standardized_item = (
+                StandardizedItem.objects
+                .select_related("item_category")
+                .get(
+                    id=standardized_item_id,
+                    tenant=request.user.tenant,
+                    active=True,
+                )
             )
 
-    ppmp.status = 'SUBMITTED'
-    ppmp.rejected_at = None
-    ppmp.rejected_by = None
-    ppmp.remarks = None
-    ppmp.save()
+        except StandardizedItem.DoesNotExist:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "Active standardized item not found."
+                    ),
+                },
+                status=404,
+            )
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PPMP',
-        action = 'RESUBMITTED_PPMP',
-        record_id = ppmp_id,
-        description = f'PPMP {ppmp.id} resubmitted'
-    )
+    # ---------------------------------------------------------
+    # OPTION 2: CREATE NEW STANDARDIZED ITEM
+    # ---------------------------------------------------------
 
-    procurement_staff = User.objects.filter(
-        tenant = ppmp.tenant,
-        role = "PROCUREMENT_STAFF",
-        is_active = True,
-    )
+    else:
 
-    for user in procurement_staff:
-        notify_user(
-            user=user,
-            title="PPMP Resubmitted",
-            message=(
-                f"PPMP for {ppmp.department.name} FY {ppmp.fiscal_year} has been resubmitted for review."
-            ),
-            notification_type="PPMP_RESUBMITTED",
-            reference_id=ppmp.id,
+        new_name = str(
+            new_standardized_item_name
+        ).strip()
+
+        if not new_name:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "New standardized item name is required."
+                    ),
+                },
+                status=400,
+            )
+
+        if not categorization.suggested_item_category:
+            return Response(
+                {
+                    "success": False,
+                    "message": (
+                        "The current AI categorization does not "
+                        "have an item category."
+                    ),
+                },
+                status=400,
+            )
+
+        # Check for existing standardized item
+        existing_standardized_item = (
+            StandardizedItem.objects
+            .select_related("item_category")
+            .filter(
+                tenant=request.user.tenant,
+                name__iexact=new_name,
+            )
+            .first()
         )
 
+        if existing_standardized_item:
+
+            if not existing_standardized_item.active:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "A standardized item with this name "
+                            "already exists but is inactive."
+                        ),
+                    },
+                    status=400,
+                )
+
+            standardized_item = existing_standardized_item
+
+        else:
+
+            standardized_item = StandardizedItem.objects.create(
+                tenant=request.user.tenant,
+                name=new_name,
+                item_category=(
+                    categorization.suggested_item_category
+                ),
+                active=True,
+            )
+
+            standardized_item_created = True
+
+    # ---------------------------------------------------------
+    # PREVENT DUPLICATE PRODUCT
+    # ---------------------------------------------------------
+
+    existing_product = (
+        Product.objects
+        .filter(
+            tenant=request.user.tenant,
+            name__iexact=item.requested_product_name,
+        )
+        .exclude(status="REJECTED")
+        .first()
+    )
+
+    if existing_product:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "A product with this name already exists "
+                    "in the Product List or is pending approval."
+                ),
+                "product_id": str(existing_product.id),
+                "product_status": existing_product.status,
+            },
+            status=400,
+        )
+
+    # ---------------------------------------------------------
+    # APPROVE STANDARDIZATION + CREATE PRODUCT
+    # ---------------------------------------------------------
+
+    with transaction.atomic():
+
+        categorization.standardization_status = "APPROVED"
+        categorization.suggested_standardized_item = None
+
+        categorization.save(
+            update_fields=[
+                "standardization_status",
+                "suggested_standardized_item",
+            ]
+        )
+
+        product = Product.objects.create(
+            tenant=request.user.tenant,
+            source_ppmp_item=item,
+            name=item.requested_product_name,
+            procurement_category=(
+                categorization.suggested_procurement_category
+            ),
+            item_category=(
+                categorization.suggested_item_category
+            ),
+            standardized_item=standardized_item,
+            unit=item.unit,
+            status="PENDING",
+            created_by=request.user,
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PRODUCT",
+            action=(
+                "PRODUCT_CREATED_FROM_MANUAL_STANDARDIZATION"
+            ),
+            record_id=product.id,
+            description=(
+                f'Product "{product.name}" was created from '
+                f'a manually assigned standardized item and '
+                f'is pending Procurement Head approval.'
+            ),
+        )
+
+    # ---------------------------------------------------------
+    # RESPONSE
+    # ---------------------------------------------------------
+
+    return Response(
+        {
+            "success": True,
+            "message": (
+                "Standardization assigned successfully. "
+                "The product is now pending Procurement Head approval."
+            ),
+            "data": {
+                "item_id": str(item.id),
+                "standardization_status": (
+                    categorization.standardization_status
+                ),
+                "standardized_item": {
+                    "id": str(standardized_item.id),
+                    "name": standardized_item.name,
+                    "item_category": (
+                        standardized_item.item_category.name
+                    ),
+                    "created": standardized_item_created,
+                },
+                "product": {
+                    "id": str(product.id),
+                    "name": product.name,
+                    "status": product.status,
+                    "procurement_category": (
+                        product.procurement_category.name
+                    ),
+                    "item_category": (
+                        product.item_category.name
+                    ),
+                    "standardized_item": (
+                        product.standardized_item.name
+                    ),
+                    "unit": product.unit,
+                },
+            },
+        }
+    )
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def analyze_ppmp_item_ai(request, item_id):
+
+    try:
+        item = (
+            PPMPItem.objects
+            .select_related(
+                "ppmp",
+                "ppmp__department",
+            )
+            .get(
+                id=item_id,
+                ppmp__tenant=request.user.tenant,
+                status="FOR_REVIEW",
+            )
+        )
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP item for review not found."
+            },
+            status=404
+        )
+
+    if not item.requested_product_name:
+        return Response(
+            {
+                "success": False,
+                "message": "Requested product name is required for AI analysis."
+            },
+            status=400
+        )
+
+    try:
+        ai_result = analyze_ppmp_item(
+            ppmp_item=item,
+            user=request.user
+        )
+
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": "AI analysis failed.",
+                "error": str(e)
+            },
+            status=500
+        )
+
+    serializer = PPMPItemAIReviewSerializer(ai_result)
+
     return Response({
-        'success': True,
-        'status': ppmp.status
+        "success": True,
+        "message": "PPMP item analyzed successfully.",
+        "data": serializer.data,
     })
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def approve_ppmp_item_ai(request, item_id):
+
+    try:
+        item = (
+            PPMPItem.objects
+            .select_related(
+                "ppmp",
+                "product",
+            )
+            .get(
+                id=item_id,
+                ppmp__tenant=request.user.tenant,
+                status="FOR_REVIEW",
+            )
+        )
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP item for review not found."
+            }, status=404
+        )
+
+    # Get the latest AI categorization
+    categorization = (
+        item.categorizations
+        .select_related(
+            "suggested_procurement_category",
+            "suggested_item_category",
+            "suggested_budget_object",
+        )
+        .order_by("-analyzed_at")
+        .first()
+    )
+
+    if not categorization:
+        return Response(
+            {
+                "success": False,
+                "message": "No AI analysis found for this PPMP item."
+            }, status=400
+        )
+
+    # AI analysis must still be pending
+    if categorization.standardization_status == "REJECTED":
+        return Response(
+            {
+                "success": False,
+                "message": "This AI analysis has already been rejected."
+            }, status=400
+        )
+
+    if categorization.standardization_status == "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "This AI analysis has already been approved."
+            }, status=400
+        )
+
+    # CASE 1: EXISTING PRODUCT
+    if item.product:
+
+        categorization.standardization_status = "APPROVED"
+        categorization.save(update_fields=["standardization_status"])
+        item.status = "READY"
+        item.save(update_fields=["status"])
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PPMP",
+            action="PPMP_ITEM_AI_APPROVED",
+            record_id=item.id,
+            description=(
+                f'AI analysis approved for PPMP item '
+                f'"{item.product.name}".'
+            )
+        )
+
+        return Response(
+            {
+                "success": True,
+                "message": "PPMP item AI analysis approved successfully.",
+                "data": {
+                    "item_id": str(item.id),
+                    "status": item.status,
+                    "standardization_status": categorization.standardization_status,
+                    "categorization_id": str(categorization.id),
+                    "product_id": str(item.product.id),
+                    "product_status": item.product.status,
+                }
+            }
+        )
+
+    # CASE 2: NEW PRODUCT
+
+    if not item.requested_product_name:
+        return Response(
+            {
+                "success": False,
+                "message": "Requested product name is required."
+            }, status=400
+        )
+
+    if not categorization.suggested_procurement_category:
+        return Response(
+            {
+                "success": False,
+                "message": "AI analysis does not have a procurement category."
+                
+            }, status=400
+        )
+
+    if not categorization.suggested_item_category:
+        return Response(
+            {
+                "success": False,
+                "message": "AI analysis does not have an item category."
+            }, status=400
+        )
+
+    if not categorization.suggested_standardized_item:
+        return Response(
+            {
+                "success": False,
+                "message": "AI analysis does not have a standardized item."
+            }, status=400
+        )
+
+    standardized_item_name = (
+        categorization.suggested_standardized_item.strip()
+    )
+
+    # Check whether Product already exists
+    existing_product = (
+        Product.objects
+        .filter(
+            tenant=request.user.tenant,
+            name__iexact=item.requested_product_name
+        )
+        .exclude(status="REJECTED")
+        .first()
+    )
+
+    if existing_product:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "A product with this name already exists "
+                    "in the Product List or is pending approval."
+                ),
+                "product_id": str(existing_product.id),
+                "product_status": existing_product.status,
+            }, status=400
+        )
+
+    # CREATE / REUSE STANDARDIZED ITEM + CREATE PRODUCT
+    with transaction.atomic():
+
+        # Find existing Standardized Item
+        standardized_item = (
+            StandardizedItem.objects
+            .filter(
+                tenant=request.user.tenant,
+                name__iexact=standardized_item_name,
+            )
+            .first()
+        )
+
+        # Existing Standardized Item
+        if standardized_item:
+
+            # Do not silently reuse an inactive master item
+            if not standardized_item.active:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "The AI suggested a standardized item "
+                            "that exists but is currently inactive."
+                        ),
+                        "suggested_standardized_item": standardized_item_name,
+                    }, status=400
+                )
+
+            # Make sure it belongs to the correct Item Category
+            if (
+                standardized_item.item_category_id
+                != categorization.suggested_item_category_id
+            ):
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "The AI suggested a standardized item "
+                            "that belongs to a different item category."
+                        ),
+                        "suggested_standardized_item": standardized_item_name,
+                        "existing_item_category": standardized_item.item_category.name,
+                        "suggested_item_category": categorization.suggested_item_category.name,
+                    }, status=400
+                )
+
+            standardized_item_created = False
+
+        # New Standardized Item
+        else:
+
+            standardized_item = StandardizedItem.objects.create(
+                tenant=request.user.tenant,
+                name=standardized_item_name,
+                item_category=(
+                    categorization.suggested_item_category
+                ),
+                active=True,
+            )
+
+            standardized_item_created = True
+
+        # Approve AI standardization
+        categorization.standardization_status = "APPROVED"
+
+        categorization.save(
+            update_fields=[
+                "standardization_status"
+            ]
+        )
+
+        product = Product.objects.create(
+            tenant=request.user.tenant,
+            source_ppmp_item=item,
+            name=item.requested_product_name,
+            procurement_category=categorization.suggested_procurement_category,
+            item_category=categorization.suggested_item_category,
+            standardized_item=standardized_item,
+            unit=item.unit,
+            status="PENDING",
+            created_by=request.user,
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PRODUCT",
+            action="PRODUCT_CREATED_FROM_PPMP_ITEM",
+            record_id=product.id,
+            description=(
+                f'Product "{product.name}" created from PPMP item '
+                f'and is pending Procurement Head approval.'
+            )
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": (
+                "AI analysis accepted and product created. "
+                "The product is now pending Procurement Head approval."
+            ),
+            "data": {
+                "item_id": str(item.id),
+                "status": item.status,
+                "standardization_status": categorization.standardization_status,
+                "categorization_id": str(categorization.id),
+                "standardized_item": {
+                    "id": str(standardized_item.id),
+                    "name": standardized_item.name,
+                    "item_category": standardized_item.item_category.name,
+                    "created": standardized_item_created,
+                },
+                "product": {
+                    "id": str(product.id),
+                    "name": product.name,
+                    "status": product.status,
+                    "procurement_category": product.procurement_category.name,
+                    "item_category": product.item_category.name,
+                    "standardized_item": product.standardized_item.name,
+                    "unit": product.unit,
+                }
+            }
+        }
+    )
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def reject_ppmp_item_ai(request, item_id):
+    try:
+        item = PPMPItem.objects.select_related(
+            "ppmp"
+        ).get(
+            id=item_id,
+            ppmp__tenant=request.user.tenant,
+            status="FOR_REVIEW",
+        )
+
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "PPMP Item not found or not available for review."
+            }, status=404
+        )
+
+    categorization = (
+        item.categorizations
+        .order_by("-analyzed_at")
+        .first()
+    )
+
+    if not categorization:
+        return Response(
+            {
+                "success": False,
+                "message": "No AI categorization found for this PPMP Item."
+            }, status=400
+        )
+
+    if categorization.standardization_status != "PENDING":
+        return Response(
+            {
+                "success": False,
+                "message": "This AI analysis has already been processed.",
+                "standardization_status": categorization.standardization_status,
+            }, status=400
+        )
+
+    rejection_reason = request.data.get("rejection_reason", "").strip()
+
+    if not rejection_reason:
+        return Response(
+            {
+                "success": False,
+                "message": "Rejection reason is required."
+            }, status=400
+        )
+
+    with transaction.atomic():
+        
+        categorization.standardization_status = "REJECTED"
+        categorization.rejection_reason = rejection_reason
+        categorization.save(
+            update_fields=[
+                "standardization_status",
+                "rejection_reason",
+            ]
+        )
+
+        item.status = "REJECTED"
+        item.save(update_fields=["status"])
+
+    return Response(
+        {
+            "success": True,
+            "message": "PPMP Item AI analysis rejected successfully.",
+            "item_id": str(item.id),
+            "status": item.status,
+            "standardization_status": categorization.standardization_status,
+            "rejection_reason": categorization.rejection_reason,
+        }
+    )
+
 
 # Action by PROCUREMENT STAFF
 @api_view(['POST'])
@@ -1727,59 +2953,71 @@ def app_detail(request, app_id):
         "data": serializer.data
     })
 
-@api_view(['PATCH'])
+@api_view(["PATCH"])
 @permission_classes([IsProcurementStaff])
 def attach_ppmps_to_app(request, app_id):
 
     try:
-
         app = APP.objects.get(
-            id = app_id,
-            tenant = request.user.tenant
+            id=app_id,
+            tenant=request.user.tenant
         )
 
     except APP.DoesNotExist:
-
         return Response(
             {
-                'success': False,
-                'message': 'APP not found'
-            }, status = 404
+                "success": False,
+                "message": "APP not found."
+            },
+            status=404
         )
-    
+
+    # APP fiscal year is stored as an integer.
     fiscal_year = app.fiscal_year
 
-    approved_ppmp = PPMP.objects.filter(
-        tenant = request.user.tenant,
-        fiscal_year = fiscal_year,
-        status = 'APPROVED'
+    # Get all usable PPMPs for this fiscal year.
+    # PPMPs must contain at least one item.
+    available_ppmps = (
+        PPMP.objects
+        .filter(
+            tenant=request.user.tenant,
+            fiscal_year=fiscal_year,
+        )
+        .filter(items__isnull=False)
+        .distinct()
+        .order_by("department__name", "ppmp_number")
     )
 
-    app.ppmps.set(approved_ppmp)
+    app.ppmps.set(available_ppmps)
 
     total_budget = sum(
         ppmp.total_budget
-        for ppmp in approved_ppmp
+        for ppmp in available_ppmps
     )
 
     app.total_budget = total_budget
-    app.save()
+    app.save(update_fields=["total_budget"])
 
     create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'APP',
-        action = 'ATTACHED_PPMPS',
-        record_id = app.id,
-        description = f"Attached {approved_ppmp.count()} PPMP(s) to APP"
+        tenant=request.user.tenant,
+        user=request.user,
+        module="APP",
+        action="ATTACHED_PPMPS",
+        record_id=app.id,
+        description=(
+            f"Attached {available_ppmps.count()} PPMP(s) "
+            f"for FY {fiscal_year} to APP"
+        )
     )
 
-    return Response({
-        'success': True,
-        'attached_ppmps': approved_ppmp.count(),
-        'total_budget': app.total_budget
-    })
-
+    return Response(
+        {
+            "success": True,
+            "attached_ppmps": available_ppmps.count(),
+            "total_budget": app.total_budget
+        },
+        status=200
+    )
 @api_view(['PATCH'])
 @permission_classes([IsProcurementStaff])
 def submit_app(request, app_id):

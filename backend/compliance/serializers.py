@@ -5,6 +5,8 @@ from .models import (
     AIConversation,
     AIMessage,
     ProcurementCategory,
+    ItemCategory,
+    StandardizedItem,
     BudgetObject,
     ProcurementRule,
     ProcurementKnowledgeBase
@@ -29,6 +31,102 @@ class ProcurementCategorySerializer(serializers.ModelSerializer):
             "active",
             "created_at",
         ]
+
+class ItemCategorySerializer(serializers.ModelSerializer):
+
+    procurement_category_name = serializers.CharField(
+        source="procurement_category.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = ItemCategory
+
+        fields = [
+            "id",
+            "procurement_category",
+            "procurement_category_name",
+            "name",
+            "description",
+            "active",
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "procurement_category_name",
+            "created_at",
+        ]
+
+    def validate_procurement_category(self, value):
+
+        if not value.active:
+            raise serializers.ValidationError(
+                "The selected procurement category is inactive."
+            )
+
+        return value
+
+class StandardizedItemSerializer(serializers.ModelSerializer):
+
+    item_category_name = serializers.CharField(
+        source="item_category.name",
+        read_only=True
+    )
+
+    procurement_category_name = serializers.CharField(
+        source="item_category.procurement_category.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = StandardizedItem
+
+        fields = [
+            "id",
+            "item_category",
+            "item_category_name",
+            "procurement_category_name",
+            "name",
+            "active",
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "item_category_name",
+            "procurement_category_name",
+            "created_at",
+        ]
+
+    def validate(self, attrs):
+
+        item_category = attrs.get(
+            "item_category",
+            getattr(self.instance, "item_category", None)
+        )
+
+        tenant = self.context.get("tenant")
+
+        if not item_category:
+            raise serializers.ValidationError({
+                "item_category":
+                    "Item category is required."
+            })
+
+        if not item_category.active:
+            raise serializers.ValidationError({
+                "item_category":
+                    "The selected item category is inactive."
+            })
+
+        if tenant and item_category.tenant_id != tenant.id:
+            raise serializers.ValidationError({
+                "item_category":
+                    "Invalid item category."
+            })
+
+        return attrs
 
 class BudgetObjectSerializer(serializers.ModelSerializer):
 
@@ -69,6 +167,12 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
+        read_only_fields = [
+            "id",
+            "procurement_category_name",
+            "created_at",
+        ]
+
     def validate(self, attrs):
 
         minimum_amount = attrs.get(
@@ -100,21 +204,20 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
             )
         )
 
+        if category and not category.active:
+            raise serializers.ValidationError({
+                "procurement_category":
+                    "The selected procurement category is inactive."
+            })
+
         tenant = self.context.get("tenant")
 
-        if category and tenant:
-            if category.tenant_id != tenant.id:
-                raise serializers.ValidationError({
-                    "procurement_category":
-                        "Invalid procurement category."
-                })
-
-        active = attrs.get(
-            "active",
-            getattr(self.instance, "active", True)
-        )
-
-        if active and category and tenant:
+        if (
+            tenant
+            and minimum_amount is not None
+            and maximum_amount is not None
+            and category
+        ):
             overlapping_rules = ProcurementRule.objects.filter(
                 tenant=tenant,
                 procurement_category=category,
@@ -135,9 +238,7 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
                 })
 
         return attrs
-
-
-
+    
 from rest_framework import serializers
 
 from .models import ProcurementKnowledgeBase

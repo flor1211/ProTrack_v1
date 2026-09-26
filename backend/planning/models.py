@@ -88,8 +88,6 @@ class FiscalYear(models.Model):
 
         return f"FY {self.year}"
     
-
-
 class DepartmentBudget(models.Model):
 
     STATUS_CHOICES = [
@@ -120,6 +118,10 @@ class DepartmentBudget(models.Model):
         "departments.Department",
         on_delete=models.CASCADE,
         related_name="budgets"
+    )
+
+    source_of_funds = models.CharField(
+        max_length=255
     )
 
     allocated_budget = models.DecimalField(
@@ -163,48 +165,53 @@ class DepartmentBudget(models.Model):
     )
 
     class Meta:
-
         db_table = "planning_department_budget"
-
         ordering = [
             "-fiscal_year__year",
             "department__name"
         ]
-
         constraints = [
             models.UniqueConstraint(
                 fields=[
                     "tenant",
                     "department",
-                    "fiscal_year"
+                    "fiscal_year",
+                    "source_of_funds"
                 ],
-                name="unique_department_budget_per_fiscal_year"
+                name="unique_department_budget_per_fiscal_year_fund"
             )
         ]
+
+    @property
+    def total_ppmp_planned_budget(self):
+        return sum(
+            ppmp.total_budget
+            for ppmp in self.ppmps.all()
+        )
 
     @property
     def remaining_budget(self):
         return (
             self.allocated_budget
-            - self.committed_budget
-            - self.utilized_budget
+            - self.total_ppmp_planned_budget
         )
 
     def __str__(self):
         return (
-            f"{self.department_name} "
-            f"- FY {self.fiscal_year.year}"
+            f"{self.department.name} "
+            f"- FY {self.fiscal_year.year} "
+            f"- {self.source_of_funds}"
         )
-
 
 class PPMP(models.Model):
 
     STATUS_CHOICES = [
         ('DRAFT', 'Draft'),
-        ('SUBMITTED', 'Submitted'),
-        ('UNDER_REVIEW', 'Under Review'),
-        ('APPROVED', 'Approved'),
-        ('REJECTED', 'Rejected'),
+    ]
+
+    PPMP_TYPE_CHOICES = [
+        ('REGULAR', 'Regular'),
+        ('SUPPLEMENTAL', 'Supplemental'),
     ]
 
     id = models.UUIDField(
@@ -237,6 +244,25 @@ class PPMP(models.Model):
     )
 
     fiscal_year = models.IntegerField()
+
+    ppmp_number = models.CharField(
+        max_length=100,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    ppmp_type = models.CharField(
+        max_length=20,
+        choices=PPMP_TYPE_CHOICES,
+        default='REGULAR'
+    )
+
+    source_of_funds = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True
+    )
 
     status = models.CharField(
         max_length=30,
@@ -288,6 +314,11 @@ class PPMP(models.Model):
         related_name='rejected_ppmps'
     )
 
+    project_description = models.TextField(
+        default="",
+        blank=True
+    )
+
     remarks = models.TextField(
         null = True,
         blank = True
@@ -296,6 +327,12 @@ class PPMP(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 class PPMPItem(models.Model):
+
+    STATUS_CHOICES = [
+        ("READY", "Ready"),
+        ("FOR_REVIEW", "For Review"),
+        ("REJECTED", "Rejected"),
+    ]
 
     id = models.UUIDField(
         primary_key=True,
@@ -306,33 +343,103 @@ class PPMPItem(models.Model):
     ppmp = models.ForeignKey(
         PPMP,
         on_delete=models.CASCADE,
-        related_name='items'
+        related_name="items"
     )
 
-    item_name = models.CharField(max_length=255)
-
-    description = models.TextField(blank=True, null=True)
-
-    standardized_item = models.ForeignKey(
-        "compliance.StandardizedItem",
-        on_delete = models.SET_NULL,
+    product = models.ForeignKey(
+        "procurement.Product",
+        on_delete=models.PROTECT,
+        related_name="ppmp_items",
         null = True,
         blank = True,
-        related_name = "ppmp_items"
     )
 
-    quantity = models.IntegerField()
+    requested_product_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
 
-    unit = models.CharField(max_length=50)
+    specification = models.TextField(blank=True, default = "")
 
-    estimated_cost = models.DecimalField(max_digits=15, decimal_places=2)
+    reason = models.TextField(
+        blank=True,
+        default=""
+    )
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    quantity = models.PositiveIntegerField()
+
+    unit = models.CharField(
+        max_length=50
+    )
+
+    estimated_unit_cost = models.DecimalField(
+        max_digits=15,
+        decimal_places=2
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="READY"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    @property
+    def estimated_total_cost(self):
+        return self.quantity * self.estimated_unit_cost
 
     @property
     def line_total(self):
-        return self.quantity * self.estimated_cost
-    
+        return self.estimated_total_cost
+
+class PPMPItemQuarter(models.Model):
+
+    QUARTER_CHOICES = [
+        ("Q1", "Q1"),
+        ("Q2", "Q2"),
+        ("Q3", "Q3"),
+        ("Q4", "Q4"),
+    ]
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    ppmp_item = models.ForeignKey(
+        PPMPItem,
+        on_delete=models.CASCADE,
+        related_name="quarter_allocations"
+    )
+
+    quarter = models.CharField(
+        max_length=2,
+        choices=QUARTER_CHOICES
+    )
+
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ppmp_item", "quarter"],
+                name="unique_ppmp_item_quarter"
+            )
+        ]
+        ordering = ["quarter"]
+
+    def __str__(self):
+        return (
+            f"{self.ppmp_item.product.name} - "
+            f"{self.quarter} - "
+            f"{self.quantity}"
+        )
+
 class APP(models.Model):
 
     STATUS_CHOICES = [

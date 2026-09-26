@@ -36,6 +36,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("compliance", "0015_itemcategorization_standardization_status"),
+        ("planning", "0013_ppmpitem_standardized_item"),
     ]
 
     operations = [

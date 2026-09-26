@@ -140,32 +140,21 @@ const CloseDepartmentBudgetModal = ({
     const [loading, setLoading] = useState(false);
 
     const handleCloseBudget = async () => {
-
         try {
-
             setLoading(true);
-
             await closeDepartmentBudget(
                 budget.id
             );
-
             refreshData();
-
             handleClose();
-
         } catch (error) {
-
             console.error(error);
-
             alert(
                 error?.response?.data?.message ||
                 "Unable to close department budget."
             );
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
@@ -206,7 +195,8 @@ const CloseDepartmentBudgetModal = ({
                 <div style={styles.warningBox}>
                     <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
                     <span>
-                        Once closed, this budget can no longer be modified.
+                        Once closed, this allocation can no longer be modified
+                        or used for new PPMP planning.
                     </span>
                 </div>
 

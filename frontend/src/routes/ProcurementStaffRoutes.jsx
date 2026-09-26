@@ -5,7 +5,7 @@ import RoleGuard from "../components/auth/RoleGuard";
 import Dashboard from "../pages/procurement-staff/Dashboard";
 
 import PPMPManagementList from "../pages/procurement-staff/planning/PPMPList";
-import PPMPReview from "../pages/procurement-staff/planning/PPMPReview";
+import PPMPDetails from "../pages/procurement-staff/planning/PPMPDetails";
 
 import APPList from "../pages/procurement-staff/planning/APPList";
 import APPDetails from "../pages/procurement-staff/planning/APPDetails";
@@ -55,7 +55,7 @@ export default function ProcurementStaff() {
                 path="ppmps/:id"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
-                        <PPMPReview />
+                        <PPMPDetails />
                     </RoleGuard>
                 }
             />

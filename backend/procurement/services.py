@@ -10,7 +10,7 @@ from .models import (
 
 )
 from planning.utils import get_current_item_categorization
-from planning.models import APP
+from planning.models import APP, PPMPItem
 
 from users.models import User
 from notifications.services import notify_user
@@ -18,6 +18,14 @@ from notifications.services import notify_user
 from .serializers import CreatePRItemSerializer
 from auditlogs.utils import create_audit_log
 
+ACTIVE_PR_STATUSES = [
+    "SUBMITTED",
+    "UNDER_REVIEW",
+    "APPROVED",
+    "BAC_REVIEW",
+    "BAC_RECOMMENDED",
+    "BAC_RETURNED",
+]
 
 # Generate PR Number (PR-YYYY-00001)
 def generate_pr_number():
@@ -124,7 +132,7 @@ def submit_pr(pr, user):
 
     procurement_staff = User.objects.filter(
         tenant = user.tenant,
-        role = "PROCUREENT_STAFF",
+        role = "PROCUREMENT_STAFF",
         is_active = True,
     )
 
@@ -144,20 +152,39 @@ def submit_pr(pr, user):
 from django.db.models import Sum
 
 def validate_pr_quantities(pr):
+    from collections import defaultdict
 
-    for item in pr.items.select_related("ppmp_item"):
+    # Group requested quantities by PPMP Item
+    requested_by_ppmp_item = defaultdict(int)
 
+    for item in pr.items.all():
+
+        if not item.ppmp_item:
+            raise ValueError(
+                f'Item "{item.item_name}" is not linked to a PPMP Item.'
+            )
+
+        if item.quantity <= 0:
+            raise ValueError(
+                f'Quantity for "{item.item_name}" must be greater than zero.'
+            )
+
+        requested_by_ppmp_item[item.ppmp_item_id] += item.quantity
+
+    # Validate each PPMP Item's total requested quantity
+    for ppmp_item_id, requested_quantity in requested_by_ppmp_item.items():
+
+        ppmp_item = PPMPItem.objects.select_related(
+            "product"
+        ).get(
+            id=ppmp_item_id
+        )
+
+        # Quantity already reserved by other active PRs
         reserved = (
             PurchaseRequestItem.objects.filter(
-                ppmp_item=item.ppmp_item,
-                purchase_request__status__in=[
-                    "SUBMITTED",
-                    "UNDER_REVIEW",
-                    "APPROVED",
-                    "BAC_REVIEW",
-                    "BAC_RECOMMENDED",
-                    "BAC_RETURNED",
-                ]
+                ppmp_item=ppmp_item,
+                purchase_request__status__in=ACTIVE_PR_STATUSES
             )
             .exclude(
                 purchase_request=pr
@@ -167,17 +194,21 @@ def validate_pr_quantities(pr):
             )["total"] or 0
         )
 
-        available = (
-            item.ppmp_item.quantity - reserved
-        )
+        available = ppmp_item.quantity - reserved
 
-        if item.quantity > available:
-
-            raise ValueError(
-                f'Only {available} {item.unit} remaining for "{item.item_name}".'
+        if requested_quantity > available:
+            product_name = (
+                ppmp_item.product.name
+                if ppmp_item.product
+                else "Unknown Product"
             )
 
-
+            raise ValueError(
+                f'Only {available} {ppmp_item.unit} remaining for '
+                f'"{product_name}". '
+                f'Requested: {requested_quantity}.'
+            )
+        
 # Create PR (new)
 @transaction.atomic
 def create_and_submit_pr(user, app_id, purpose, items):

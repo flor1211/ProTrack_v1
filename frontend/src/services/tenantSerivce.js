@@ -46,6 +46,22 @@ export const updateProcurementCategory = async (id, data) => {
     return response.data;
 };
 
+// Item Categories
+export const getItemCategories = async () => {
+    const response = await api.get("/compliance/item-categories/");
+    return response.data;
+};
+
+export const createItemCategory = async (data) => {
+    const response = await api.post("/compliance/item-categories/create/", data);
+    return response.data;
+};
+
+export const updateItemCategory = async (id, data) => {
+    const response = await api.patch(`/compliance/item-categories/${id}/update/`, data);
+    return response.data;
+};
+
 // Budget Object
 export const getBudgetObjects = async () => {
     const response = await api.get("/compliance/budget-objects/");

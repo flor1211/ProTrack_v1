@@ -6,6 +6,7 @@ import RoleGuard from '../components/auth/RoleGuard';
 import Dashboard from '../pages/department/Dashboard';
 import PPMPList from '../pages/department/planning/PPMPList';
 import PPMPDetails from '../pages/department/planning/PPMPDetails';
+import ProductList from '../pages/department/planning/ProductList';
 
 import PurchaseRequestList from '../pages/department/procurement/PurchaseRequestList';
 import CreatePurchaseRequest from '../pages/department/procurement/CreatePurchaseRequest';
@@ -64,6 +65,18 @@ const DepartmentRoutes = () => {
                     </RoleGuard>
                 }
             />
+
+            <Route
+                path="products"
+                element={
+                    <RoleGuard
+                        allowedRoles={["DEPARTMENT_HEAD"]}
+                    >
+                        <ProductList />
+                    </RoleGuard>
+                }
+            />
+
 
             <Route
                 path="pr"
