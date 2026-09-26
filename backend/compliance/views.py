@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db.models import Count
 from django.db.models import Avg
 from django.utils import timezone
+from rest_framework.permissions import IsAuthenticated
 
 from rest_framework import viewsets
 from rest_framework.decorators import (
@@ -22,6 +23,7 @@ from .models import (
     BudgetClassification,
 
     ProcurementCategory,
+    StandardizedItem,
     ItemCategory,
     ItemCategorization,
 
@@ -43,7 +45,9 @@ from .permissions import (
 
 from .serializers import (
     BudgetClassificationSerializer,
+    ItemCategorySerializer,
     ProcurementCategorySerializer,
+    StandardizedItemSerializer,
     BudgetObjectSerializer,
     ProcurementRuleSerializer,
     ProcurementKnowledgeBaseSerializer,
@@ -76,12 +80,14 @@ from auditlogs.utils import (
 
 # Procurement Category
 @api_view(["GET"])
-@permission_classes([IsTenantAdmin])
+@permission_classes([IsAuthenticated])
 def list_procurement_categories(request):
 
-    categories = ProcurementCategory.objects.filter(
-        tenant=request.user.tenant
-    ).order_by("name")
+    categories = (
+        ProcurementCategory.objects
+        .filter(active=True)
+        .order_by("name")
+    )
 
     serializer = ProcurementCategorySerializer(
         categories,
@@ -95,12 +101,15 @@ def list_procurement_categories(request):
     })
 
 @api_view(["POST"])
-@permission_classes([IsTenantAdmin])
+@permission_classes([IsSuperAdmin])
 def create_procurement_category(request):
 
-    serializer = ProcurementCategorySerializer(data=request.data)
+    serializer = ProcurementCategorySerializer(
+        data=request.data
+    )
+
     serializer.is_valid(raise_exception=True)
-    serializer.save(tenant=request.user.tenant)
+    serializer.save()
 
     return Response({
         "success": True,
@@ -109,17 +118,15 @@ def create_procurement_category(request):
     }, status=201)
 
 @api_view(["PATCH"])
-@permission_classes([IsTenantAdmin])
+@permission_classes([IsSuperAdmin])
 def update_procurement_category(request, category_id):
 
     try:
         category = ProcurementCategory.objects.get(
-            id=category_id,
-            tenant=request.user.tenant
+            id=category_id
         )
 
     except ProcurementCategory.DoesNotExist:
-
         return Response({
             "success": False,
             "message": "Procurement category not found."
@@ -139,6 +146,194 @@ def update_procurement_category(request, category_id):
         "message": "Procurement category updated successfully.",
         "data": serializer.data
     })
+
+
+# Item Categories
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def list_item_categories(request):
+
+    item_categories = (
+        ItemCategory.objects
+        .filter(
+            tenant=request.user.tenant
+        )
+        .select_related(
+            "procurement_category"
+        )
+        .order_by(
+            "procurement_category__name",
+            "name"
+        )
+    )
+
+    serializer = ItemCategorySerializer(
+        item_categories,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": item_categories.count(),
+        "data": serializer.data
+    })
+
+@api_view(["POST"])
+@permission_classes([IsTenantAdmin])
+def create_item_category(request):
+
+    serializer = ItemCategorySerializer(
+        data=request.data,
+        context={
+            "tenant": request.user.tenant
+        }
+    )
+
+    serializer.is_valid(raise_exception=True)
+
+    serializer.save(
+        tenant=request.user.tenant
+    )
+
+    return Response({
+        "success": True,
+        "message": "Item category created successfully.",
+        "data": serializer.data
+    }, status=201)
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_item_category(request, item_category_id):
+
+    try:
+        item_category = (
+            ItemCategory.objects
+            .select_related("procurement_category")
+            .get(
+                id=item_category_id,
+                tenant=request.user.tenant
+            )
+        )
+
+    except ItemCategory.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Item category not found."
+        }, status=404)
+
+    serializer = ItemCategorySerializer(
+        item_category,
+        data=request.data,
+        partial=True,
+        context={
+            "tenant": request.user.tenant
+        }
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Item category updated successfully.",
+        "data": serializer.data
+    })
+
+
+# Standardized Items
+@api_view(["GET"])
+@permission_classes([IsTenantAdmin])
+def list_standardized_items(request):
+
+    standardized_items = (
+        StandardizedItem.objects
+        .filter(
+            tenant=request.user.tenant
+        )
+        .select_related(
+            "item_category",
+            "item_category__procurement_category"
+        )
+        .order_by(
+            "item_category__procurement_category__name",
+            "item_category__name",
+            "name"
+        )
+    )
+
+    serializer = StandardizedItemSerializer(
+        standardized_items,
+        many=True
+    )
+
+    return Response({
+        "success": True,
+        "count": standardized_items.count(),
+        "data": serializer.data
+    })
+
+@api_view(["POST"])
+@permission_classes([IsTenantAdmin])
+def create_standardized_item(request):
+
+    serializer = StandardizedItemSerializer(
+        data=request.data,
+        context={
+            "tenant": request.user.tenant
+        }
+    )
+
+    serializer.is_valid(raise_exception=True)
+    
+    serializer.save(tenant=request.user.tenant)
+
+    return Response({
+        "success": True,
+        "message": "Standardized item created successfully.",
+        "data": serializer.data
+    }, status=201)
+
+@api_view(["PATCH"])
+@permission_classes([IsTenantAdmin])
+def update_standardized_item(request, standardized_item_id):
+
+    try:
+        standardized_item = (
+            StandardizedItem.objects
+            .select_related(
+                "item_category",
+                "item_category__procurement_category"
+            )
+            .get(
+                id=standardized_item_id,
+                tenant=request.user.tenant
+            )
+        )
+
+    except StandardizedItem.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Standardized item not found."
+        }, status=404)
+
+    serializer = StandardizedItemSerializer(
+        standardized_item,
+        data=request.data,
+        partial=True,
+        context={
+            "tenant": request.user.tenant
+        }
+    )
+
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    return Response({
+        "success": True,
+        "message": "Standardized item updated successfully.",
+        "data": serializer.data
+    })
+
 
 # Budget Object
 @api_view(["GET"])
@@ -206,6 +401,7 @@ def update_budget_object(request, budget_object_id):
         "data": serializer.data
     })
 
+
 # Procurement Rules
 @api_view(["GET"])
 @permission_classes([IsTenantAdmin])
@@ -236,16 +432,12 @@ def list_procurement_rules(request):
 @permission_classes([IsTenantAdmin])
 def create_procurement_rule(request):
 
-    serializer = ProcurementRuleSerializer(data=request.data, context={"tenant": request.user.tenant})
+    serializer = ProcurementRuleSerializer(
+        data=request.data,
+        context={ "tenant": request.user.tenant}
+    )
+
     serializer.is_valid(raise_exception=True)
-
-    category = serializer.validated_data["procurement_category"]
-
-    if category.tenant_id != request.user.tenant_id:
-        return Response({
-            "success": False,
-            "message": "Invalid procurement category."
-        }, status=400)
 
     serializer.save(tenant=request.user.tenant)
 
@@ -253,18 +445,20 @@ def create_procurement_rule(request):
         "success": True,
         "message": "Procurement rule created successfully.",
         "data": serializer.data
-    }, status=201)
+    })
 
 @api_view(["PATCH"])
 @permission_classes([IsTenantAdmin])
 def update_procurement_rule(request, rule_id):
 
     try:
-        rule = ProcurementRule.objects.select_related(
-            "procurement_category"
-        ).get(
-            id=rule_id,
-            tenant=request.user.tenant
+        rule = (
+            ProcurementRule.objects
+            .select_related("procurement_category")
+            .get(
+                id=rule_id,
+                tenant=request.user.tenant
+            )
         )
 
     except ProcurementRule.DoesNotExist:
@@ -277,19 +471,12 @@ def update_procurement_rule(request, rule_id):
         rule,
         data=request.data,
         partial=True,
-        context= {"tenant": request.user.tenant}
+        context={
+            "tenant": request.user.tenant
+        }
     )
 
     serializer.is_valid(raise_exception=True)
-
-    category = serializer.validated_data.get("procurement_category")
-
-    if category and category.tenant_id != request.user.tenant_id:
-        return Response({
-            "success": False,
-            "message": "Invalid procurement category."
-        }, status=400)
-
     serializer.save()
 
     return Response({
@@ -298,297 +485,6 @@ def update_procurement_rule(request, rule_id):
         "data": serializer.data
     })
 
-# @api_view(['GET'])
-# @permission_classes([IsProcurementStaff])
-# def classification_history(request, pr_id):
-
-#     try:
-
-#         pr = PurchaseRequest.objects.get(
-#             id = pr_id,
-#             tenant = request.user.tenant
-#         )
-
-#     except PurchaseRequest.DoesNotExist:
-
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'Purchase Request not found'
-#             }, status = 404 
-#         )
-    
-#     classifications = (
-#         BudgetClassification.objects.filter(
-#             purchase_request = pr
-#         ).order_by('-analyzed_at')
-#     )
-
-#     serializer = (
-#         BudgetClassificationSerializer(
-#             classifications,
-#             many=True
-#         )
-#     )
-
-#     return Response({
-#         'success': True,
-#         'count': classifications.count(),
-#         'data': serializer.data
-#     })
-
-# @api_view(['GET'])
-# @permission_classes([IsProcurementStaff])
-# def item_categorization_history(request, item_id):
-
-#     try:
-#         item = PPMPItem.objects.get(id = item_id)
-    
-#     except PPMPItem.DoesNotExist:
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'Item not found'
-#             }, status = 404
-#         )
-    
-#     categorizations = (
-#         ItemCategorization.objects
-#         .filter(ppmp_item = item)
-#         .order_by('-analyzed_at')
-#     )
-
-#     data = []
-
-#     for record in categorizations:
-
-#         data.append({
-#             'id': str(record.id),
-#             'procurement_category': record.suggested_procurement_category.name,
-#             'budget_object': (record.suggested_budget_object.name if record.suggested_budget_object else None),
-#             'confidence': record.confidence_score,
-#             'compliance_status': record.compliance_status,
-#             "standardized_item": (
-#                 record.standardized_item.name
-#                 if record.standardized_item else None
-#             ),
-#             "suggested_standardized_item": (
-#                 record.suggested_standardized_item
-#                 if record.suggested_standardized_item  else None
-#             ),
-#             'compliance_notes': record.compliance_notes,
-#             'reasoning': record.ai_reasoning,
-#             'analyzed_by': (
-#                 f"{record.analyzed_by.first_name} "
-#                 f"{record.analyzed_by.last_name}"
-#                 if record.analyzed_by else None
-#             ),
-#             'analyzed_at': record.analyzed_at
-#         })
-
-#     return Response ({
-#         'success': True,
-#         'item': item.item_name,
-#         'count': len(data),
-#         'data': data
-#     })
-
-# @api_view(['GET'])
-# @permission_classes([IsProcurementStaff])
-# def compliance_dashboard(request):
-
-#     categorizations = ItemCategorization.objects.all()
-#     total_items = categorizations.count()
-
-#     compliant = categorizations.filter(
-#         compliance_status = 'COMPLIANT'
-#     ).count()
-
-#     review_required = categorizations.filter(
-#         compliance_status = 'REVIEW_REQUIRED'
-#     )
-
-#     manual_review = categorizations.filter(
-#         compliance_status = 'MANUAL_REVIEW'
-#     )
-
-#     non_compliant = categorizations.filter(
-#         compliance_status = 'NON_COMPLIANT'
-#     )
-
-#     average_confidence = (
-#         categorizations.aggregate(Avg('confidence_score'))['confidence_score__avg'] or 0
-#     )
-
-#     top_categories = []
-
-#     categories = (
-#         ItemCategorization.objects
-#         .values(
-#             'suggested_item_category__name'
-#         )
-#         .annotate(
-#             count=Count('id')
-#         )
-#         .order_by('-count')[:5]
-#     )
-
-#     for category in categories:
-
-#         top_categories.append({
-
-#             'category':
-#             category[
-#                 'suggested_item_category__name'
-#             ],
-
-#             'count':
-#             category['count']
-#         })
-
-#     return Response({
-#         'success': True,
-#         'summary': {
-#             'total_items_analyzed': total_items,
-#             'compliant': compliant,
-#             'review_required': review_required,
-#             'manual_review': manual_review,
-#             'non_compliant': non_compliant,
-#             'average_confidence': round(float(average_confidence), 2)
-#         },
-#         'top_categories': list(top_categories)
-#     })
-
-# @api_view(['GET'])
-# @permission_classes([IsProcurementStaff])
-# def recommend_method(request, pr_id):
-
-#     try:
-
-#         pr = PurchaseRequest.objects.get(id = pr_id)
-
-#     except PurchaseRequest.DoesNotExist:
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'Purchase Request not found'
-#             }, status = 404
-#         )
-    
-#     recommendation = recommend_purchase_request_method(pr)
-
-#     if not recommendation["success"]:
-#         return Response(
-#             {
-#                 "success": False,
-#                 "message": recommendation["reason"]
-#             },
-#             status=400
-#         )
-
-#     return Response(
-#         {
-#             'success': True,
-#             'purchase_request': pr.pr_number,
-#             'amount': pr.total_amount,
-#             'procurement_category': recommendation["procurement_category"],
-#             'recommended_method': recommendation["recommended_method"],
-#             'reason': recommendation['reason']
-#         }
-#     )
-
-# @api_view(['GET'])
-# @permission_classes([IsProcurementStaff])
-# def compliance_report(request, pr_id):
-
-#     try:
-#         pr = PurchaseRequest.objects.get(id = pr_id)
-
-#     except PurchaseRequest.DoesNotExist:
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'Purchase Request not found'
-#             }, status = 404
-#         )
-    
-#     pr_item = (
-#         pr.items
-#         .select_related("ppmp_item")
-#         .first()
-#     )
-
-#     if not pr_item or not pr_item.ppmp_item:
-
-#         return Response(
-#             {
-#                 "success": False,
-#                 "message": "No PPMP item not found"
-#             }, status = 400
-#         )
-
-#     categorization = (
-#         ItemCategorization.objects.filter(
-#             ppmp_item = pr_item.ppmp_item
-#         )
-#         .order_by("-analyzed_at")
-#         .first()
-#     )
-
-#     if not categorization:
-#         return Response(
-#             {
-#                 'success': False,
-#                 'message': 'No categorization found'
-#             }, status = 400
-#         )
-
-#     recommendation = recommend_purchase_request_method(pr)
-
-#     if not recommendation["success"]:
-#         return Response(
-#             {
-#                 "success": False,
-#                 "message": recommendation["reason"]
-#             }, status=400
-#         )
-
-#     findings = []
-
-#     if (categorization.compliance_status != 'COMPLIANT'):
-        
-#         findings.append(categorization.compliance_notes)
-
-#     create_audit_log(
-#         tenant = request.user.tenant,
-#         user = request.user,
-#         module = 'COMPLIANCE',
-#         action = 'REPORT_GENERATED',
-#         record_id = pr.id,
-#         description = (
-#             f'Compliance report generated '
-#             f'for {pr.pr_number}'
-#         )
-#     )
-
-#     return Response(
-#         {
-#             'success': True,
-#             'purchase_request': pr.pr_number,
-#             'total_amount': pr.total_amount,
-#             'procurement_category': recommendation["procurement_category"],
-#             'budget_object': (
-#                 categorization.suggested_budget_object.name
-#                 if categorization.suggested_budget_object else None
-#             ),
-#             'recommended_method': recommendation["recommended_method"],
-#             'compliance_status': categorization.compliance_status,
-#             'confidence_score': categorization.confidence_score,
-#             'reasoning': categorization.ai_reasoning,
-#             'findings': findings,
-#             'generated_at': timezone.now()
-#         }
-#     )
 
 @api_view(["GET"])
 @permission_classes([IsSuperAdmin])

@@ -14,34 +14,27 @@ from .views import (
     my_department_budget,
     get_department_budget,
     update_department_budget,
-
+    approve_department_budget,
+    close_department_budget,
 
     create_ppmp,
     list_ppmps,
-    procurement_list_ppmps,
-    # list_submitted_ppmps,
-    list_reviewed_ppmps,
     ppmp_detail,
-    submitted_ppmp_detail,
-    reviewed_ppmp_detail,
+    procurement_list_ppmps,
+    procurement_ppmp_detail,
+    procurement_items_for_review,
+    procurement_ppmp_item_review_detail,
+    analyze_ppmp_item_ai,
+    approve_ppmp_item_ai,
+    reject_ppmp_item_ai,
 
+    standardized_item_list,
+    assign_standardized_item,
 
     add_ppmp_items,
     update_ppmp_item,
     delete_ppmp_item,
 
-
-    submit_ppmp,
-    review_ppmp,
-
-    approve_standardized_item,
-    reject_standardized_item,
-    assign_standardized_item,
-    standardized_item_list,
-
-    approve_ppmp,
-    reject_ppmp,
-    resubmit_ppmp,
     create_app,
     list_app,
     get_current_approved_app,
@@ -69,32 +62,30 @@ urlpatterns = [
     path("department-budgets/", my_department_budget),
     path("department-budgets/<uuid:budget_id>/", get_department_budget),
     path("department-budgets/<uuid:budget_id>/update/", update_department_budget),
+    path("department-budgets/<uuid:budget_id>/approve/", approve_department_budget),
+    path("department-budgets/<uuid:budget_id>/close/", close_department_budget),
+
 
     path('', list_ppmps),
     path('all/', procurement_list_ppmps),
-    path('reviewed/', list_reviewed_ppmps),
+    path('ppmps/<uuid:ppmp_id>/', procurement_ppmp_detail),
     path('create/', create_ppmp),
     path('<uuid:ppmp_id>/', ppmp_detail),
-    path('<uuid:ppmp_id>/submitted/', submitted_ppmp_detail),
-    path('<uuid:ppmp_id>/reviewed/', reviewed_ppmp_detail),    
+
 
     path('<uuid:ppmp_id>/items/', add_ppmp_items),
+
+    path('items/for-review/', procurement_items_for_review),
+    path('items/for-review/<uuid:item_id>/', procurement_ppmp_item_review_detail),
+    path('items/for-review/<uuid:item_id>/analyze/', analyze_ppmp_item_ai),
+    path('items/for-review/<uuid:item_id>/approve/', approve_ppmp_item_ai),
+    path('items/for-review/<uuid:item_id>/reject/', reject_ppmp_item_ai),
+
+    path('standardized-items/', standardized_item_list),
+    path('<uuid:item_id>/assign-standardized-item/', assign_standardized_item),
+    
     path('items/<uuid:item_id>/update/', update_ppmp_item),
     path('items/<uuid:item_id>/delete/', delete_ppmp_item),
-
-
-    path('<uuid:ppmp_id>/submit/', submit_ppmp),
-    path('<uuid:ppmp_id>/review/', review_ppmp),
-
-    path('<uuid:item_id>/approve-standardized-item/', approve_standardized_item),
-    path('<uuid:item_id>/reject-standardized-item/', reject_standardized_item),
-    path('<uuid:item_id>/assign-standardized-item/', assign_standardized_item),
-    path('standardized-items/', standardized_item_list),
-
-    path('<uuid:ppmp_id>/approve/', approve_ppmp),
-    path('<uuid:ppmp_id>/reject/', reject_ppmp),
-    path('<uuid:ppmp_id>/resubmit/', resubmit_ppmp),
-
 
     path('apps/', list_app),
     path('apps/current-approved/', get_current_approved_app),

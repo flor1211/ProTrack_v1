@@ -7,6 +7,14 @@ from .views import (
     create_procurement_category,
     update_procurement_category,
 
+    list_item_categories,
+    create_item_category,
+    update_item_category,
+
+    list_standardized_items,
+    create_standardized_item,
+    update_standardized_item,
+
     list_budget_objects,
     create_budget_object,
     update_budget_object,
@@ -55,6 +63,14 @@ urlpatterns = [
     path("procurement-categories/", list_procurement_categories),
     path("procurement-categories/create/", create_procurement_category),
     path("procurement-categories/<uuid:category_id>/update/", update_procurement_category),
+
+    path("item-categories/", list_item_categories),
+    path("item-categories/create/", create_item_category),
+    path("item-categories/<uuid:item_category_id>/update/", update_item_category),
+
+    path("standardized-items/", list_standardized_items),
+    path("standardized-items/create/", create_standardized_item),
+    path("standardized-items/<uuid:standardized_item_id>/update/", update_standardized_item),
 
     path("budget-objects/", list_budget_objects),
     path("budget-objects/create/", create_budget_object),

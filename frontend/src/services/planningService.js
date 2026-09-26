@@ -90,6 +90,13 @@ export const closeDepartmentBudget = async (budgetId) => {
     return response;
 };
 
+export const approveDepartmentBudget = async (budgetId) => {
+    const response = await api.patch(
+        `/planning/department-budgets/${budgetId}/approve/`
+    );
+    return response;
+};
+
 // =============================
 // PPMP
 // =============================
@@ -114,6 +121,10 @@ export const submitPPMP = (id) => {
 // PPMP Items
 // =============================
 
+export const getApprovedProducts = () => {
+    return api.get("/procurement/products/");
+};
+
 export const addPPMPItem = (ppmpId, data) => {
     return api.post(`/planning/ppmps/${ppmpId}/items/`, data);
 };
@@ -131,92 +142,98 @@ export const deletePPMPItem = (itemId) => {
     );
 };
 
-export const analyzePPMPItem = (itemId) => {
-    return api.post(
-        `/compliance/ppmp-item/${itemId}/analyze/`
-    );
-};
-
-export const analyzeAllPPMPItem = (ppmpId) => {
-    return api.post(
-        `/compliance/ppmp/${ppmpId}/analyze-all/`
-    );
-};
-
-export const getPPMPItemAnalysis = (itemId) => {
-    return api.get(
-        `/compliance/ppmp-item/${itemId}/analysis/`
-    );
-}
 
 
 // PROCUREMENT STAFF
 
+// Get all PPMPs for Procurement Staff
 export const getAllPPMP = async () => {
     const response = await api.get("/planning/ppmps/all/");
-
     return response;
 };
 
-export const getsubmittedPPMPDetails = (id) => {
-    return api.get(`/planning/ppmps/${id}/submitted`);
+export const getPPMPDetailsProcurement = async (id) => {
+    return api.get(`/planning/ppmps/${id}/`);
 };
 
+// Get PPMP items that need review
+export const getPPMPItemsForReview = async () => {
+    const response = await api.get("/planning/ppmps/items/for-review/");
+    return response;
+};
 
-export const approveStandardizedItem = async (itemId) => {
-    return api.post(
-        `/planning/${itemId}/approve-standardized-item/`
+// Get one PPMP item for review
+export const getPPMPItemReviewDetail = async (itemId) => {
+    const response = await api.get(`/planning/ppmps/items/for-review/${itemId}/`);
+    return response;
+};
+
+// Run AI analysis
+export const analyzePPMPItemAI = async (itemId) => {
+    const response = await api.post(`/planning/ppmps/items/for-review/${itemId}/analyze/`);
+    return response;
+};
+
+// Approve AI analysis
+export const approvePPMPItemAI = async (itemId) => {
+    const response = await api.post(`/planning/ppmps/items/for-review/${itemId}/approve/`);
+    return response;
+};
+
+// Reject AI analysis
+export const rejectPPMPItemAI = async (itemId, rejectionReason) => {
+    const response = await api.post(
+        `/planning/ppmps/items/for-review/${itemId}/reject/`,
+        { rejection_reason: rejectionReason }
     );
+    return response;
 };
 
-export const rejectStandardizedItem = async (itemId) => {
-    return api.post(
-        `/planning/${itemId}/reject-standardized-item/`
-    );
-};
-
+// Get active standardized items
 export const getStandardizedItems = async () => {
     const response = await api.get("/planning/standardized-items/");
-    return response.data;
+    return response;
 };
 
-export const assignStandardizedItem = async (itemId, standardizedItemId) => {
+// Manually assign a standardized item to a PPMP item
+export const assignStandardizedItem = async (itemId, data) => {
     const response = await api.post(
-        `/planning/${itemId}/assign-standardized-item/`,
-        {
-            standardized_item_id: standardizedItemId,
-        }
+        `/planning/${itemId}/assign-standardized-item/`, data
     );
-    return response.data;
+    return response;
 };
 
-
-export const reviewPPMP = (ppmpId, data) => {
-    return api.patch(
-        `/planning/ppmps/${ppmpId}/review/`,
-        data
-    );
-};
 
 
 // Procurement Head
-
-export const getreviewedPPMPDetails = (id) => {
-    return api.get(`/planning/ppmps/${id}/reviewed`);
+export const getPPMPDetailsHead = (id) => {
+    return api.get(`/planning/ppmps/${id}/`);
 };
 
-export const approvePPMP = (ppmpId) => {
-    return api.patch(
-        `/planning/ppmps/${ppmpId}/approve/`
-    );
+
+// PROCUREMENT HEAD - PRODUCTS
+export const getPendingProducts = () => {
+    return api.get("/procurement/products/pending/");
 };
 
-export const rejectPPMP = (ppmpId, data) => {
-    return api.patch(
-        `/planning/ppmps/${ppmpId}/reject/`,
-        data
-    );
+export const approveProduct = (productId) => {
+    return api.post(`/procurement/products/${productId}/approve/`);
 };
+
+export const rejectProduct = (productId, data) => {
+    return api.post(`/procurement/products/${productId}/reject/`, data);
+};
+
+export const editProduct = (productId, data) => {
+    return api.patch(`/procurement/products/${productId}/edit/`, data);
+};
+
+export const getProductEditOptions = () => {
+    return api.get("/procurement/products/edit-options/");
+};
+
+
+
 
 
 // =========================

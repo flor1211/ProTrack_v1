@@ -9,8 +9,7 @@ const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const styles = {
     overlay: {
@@ -172,35 +171,24 @@ const EditBudgetModal = ({
     const handleSubmit = async (e) => {
 
         e.preventDefault();
-
         try {
-
             setLoading(true);
-
             await updateDepartmentBudget(
                 budget.id,
                 {
                     allocated_budget: allocatedBudget,
                 }
             );
-
             refreshData();
-
             handleClose();
-
         } catch (error) {
-
             console.error(error);
-
             alert(
                 error?.response?.data?.message ||
                 "Unable to update department budget."
             );
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
@@ -236,8 +224,62 @@ const EditBudgetModal = ({
 
                     <div style={styles.divider} />
 
+                    {/* Department */}
                     <div style={styles.field}>
+                        <label style={styles.label}>
+                            Department
+                        </label>
 
+                        <input
+                            type="text"
+                            style={{
+                                ...styles.input,
+                                backgroundColor: "#f7f7f7",
+                                color: MUTED,
+                            }}
+                            value={budget?.department_name || ""}
+                            readOnly
+                        />
+                    </div>
+
+                    {/* Fiscal Year */}
+                    <div style={styles.field}>
+                        <label style={styles.label}>
+                            Fiscal Year
+                        </label>
+
+                        <input
+                            type="text"
+                            style={{
+                                ...styles.input,
+                                backgroundColor: "#f7f7f7",
+                                color: MUTED,
+                            }}
+                            value={budget?.fiscal_year?.year || ""}
+                            readOnly
+                        />
+                    </div>
+
+                    {/* Source of Funds */}
+                    <div style={styles.field}>
+                        <label style={styles.label}>
+                            Source of Funds
+                        </label>
+
+                        <input
+                            type="text"
+                            style={{
+                                ...styles.input,
+                                backgroundColor: "#f7f7f7",
+                                color: MUTED,
+                            }}
+                            value={budget?.source_of_funds || ""}
+                            readOnly
+                        />
+                    </div>
+
+                    {/* Allocated Budget */}
+                    <div style={styles.field}>
                         <label style={styles.label}>
                             Allocated Budget
                         </label>
@@ -261,6 +303,18 @@ const EditBudgetModal = ({
                         </div>
 
                     </div>
+
+                    <p
+                        style={{
+                            fontSize: "12px",
+                            color: MUTED,
+                            margin: "4px 0 0",
+                            lineHeight: 1.5,
+                        }}
+                    >
+                        PPMP Planned and Remaining Budget are calculated automatically
+                        based on the department's PPMP allocations.
+                    </p>
 
                     <div style={styles.actions}>
 

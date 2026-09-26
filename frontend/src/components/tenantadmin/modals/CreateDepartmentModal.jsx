@@ -5,6 +5,8 @@ import {
     createDepartment
 } from "../../../services/planningService";
 
+import { useAlert } from "../../../contexts/useAlert";
+
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5e1018";
 const INK = "#1a1a1a";
@@ -13,7 +15,6 @@ const BORDER = "#e8e6e1";
 const LIGHT_RED = "#fdf1f2";
 
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-
 
 const styles = {
 
@@ -334,7 +335,6 @@ const styles = {
     },
 };
 
-
 const StepIndicator = ({ currentStep }) => {
 
     const steps = [
@@ -405,7 +405,6 @@ const StepIndicator = ({ currentStep }) => {
     );
 };
 
-
 const HoverButton = ({
     style,
     variant = "outline",
@@ -446,16 +445,18 @@ const HoverButton = ({
     );
 };
 
-
 export default function CreateDepartmentModal({
     show,
     onClose,
     onSuccess
 }) {
 
+    const { showAlert } = useAlert();
+
     const [step, setStep] = useState(1);
 
     const [name, setName] = useState("");
+    const [code, setCode] = useState("");
     const [description, setDescription] = useState("");
 
     const [firstName, setFirstName] = useState("");
@@ -472,6 +473,7 @@ export default function CreateDepartmentModal({
         setStep(1);
 
         setName("");
+        setCode("");
         setDescription("");
 
         setFirstName("");
@@ -495,7 +497,22 @@ export default function CreateDepartmentModal({
         if (step === 1) {
 
             if (!name.trim()) {
-                alert("Please enter the department name.");
+                // alert("Please enter the department name.");
+                showAlert({
+                    type: "warning",
+                    title: "Warning",
+                    message: "Please enter the department name"
+                })
+                return;
+            }
+
+            if (!code.trim()) {
+                // alert("Please enter the department code.");
+                showAlert({
+                    type: "warning",
+                    title: "Warning",
+                    message: "Please enter the department code"
+                })
                 return;
             }
 
@@ -549,6 +566,7 @@ export default function CreateDepartmentModal({
 
                 department: {
                     name: name.trim(),
+                    code: code.trim().toUpperCase(),
                     description: description.trim(),
                 },
 
@@ -674,6 +692,25 @@ export default function CreateDepartmentModal({
                                     setName(e.target.value)
                                 }
                                 autoFocus
+                            />
+
+                        </div>
+
+                        <div style={styles.field}>
+
+                            <label style={styles.label}>
+                                Department Code *
+                            </label>
+
+                            <input
+                                type="text"
+                                style={styles.input}
+                                placeholder="e.g. CICS"
+                                value={code}
+                                maxLength={20}
+                                onChange={(e) =>
+                                    setCode(e.target.value.toUpperCase())
+                                }
                             />
 
                         </div>
@@ -880,6 +917,14 @@ export default function CreateDepartmentModal({
 
                                 <div style={styles.reviewValue}>
                                     {name}
+                                </div>
+
+                                <div style={styles.reviewLabel}>
+                                    Department Code
+                                </div>
+
+                                <div style={styles.reviewValue}>
+                                    {code}
                                 </div>
 
 

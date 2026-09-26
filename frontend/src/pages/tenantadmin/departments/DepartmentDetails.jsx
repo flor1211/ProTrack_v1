@@ -250,27 +250,19 @@ const DepartmentDetails = () => {
     const [showDeactivateModal, setShowDeactivateModal] = useState(false);
 
     useEffect(() => {
-
         loadDepartment();
-
     }, []);
 
     const loadDepartment = async () => {
 
         try {
-
             const response = await getDepartmentDetails(id);
-
             setDepartment(response.data.data);
 
         } catch (err) {
-
             console.error(err);
-
         } finally {
-
             setLoading(false);
-
         }
 
     };
@@ -444,6 +436,13 @@ const DepartmentDetails = () => {
                                 </div>
 
                                 <div>
+                                    <p style={styles.infoLabel}>Department Code</p>
+                                    <p style={styles.infoValue}>
+                                        {department.code || "-"}
+                                    </p>
+                                </div>
+
+                                <div>
                                     <p style={styles.infoLabel}>Status</p>
                                     <StatusBadge
                                         status={
@@ -570,23 +569,15 @@ const DepartmentDetails = () => {
             </div>
 
             <EditDepartmentModal
-
                 show={showEditModal}
-
                 department={department}
-
                 onClose={() =>
                     setShowEditModal(false)
                 }
-
                 onSuccess={() => {
-
                     setShowEditModal(false);
-
                     loadDepartment();
-
                 }}
-
             />
             {/* 
             <DeactivateDepartmentModal

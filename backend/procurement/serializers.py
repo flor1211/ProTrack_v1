@@ -5,8 +5,123 @@ from planning.models import PPMPItem
 
 from .models import (
     PurchaseRequest,
-    PurchaseRequestItem
+    PurchaseRequestItem,
+    Product,
+    ProductRequest
 )
+
+
+class CreateProductRequestSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ProductRequest
+        fields = [
+            "product_name",
+            "suggested_unit",
+            "reason",
+        ]
+
+    def validate_product_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError(
+                "Product name is required."
+            )
+        return value
+
+class ProductRequestSerializer(serializers.ModelSerializer):
+
+    requested_by_name = serializers.CharField(
+        source="requested_by.get_full_name",
+        read_only=True
+    )
+
+    processed_by_name = serializers.CharField(
+        source="processed_by.get_full_name",
+        read_only=True
+    )
+
+    class Meta:
+        model = ProductRequest
+        fields = [
+            "id",
+            "product_name",
+            "suggested_unit",
+            "reason",
+            "status",
+            "requested_by",
+            "requested_by_name",
+            "processed_by",
+            "processed_by_name",
+            "processed_at",
+            "rejection_reason",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "status",
+            "requested_by",
+            "requested_by_name",
+            "processed_by",
+            "processed_by_name",
+            "processed_at",
+            "rejection_reason",
+            "created_at",
+            "updated_at",
+        ]
+
+class ProductSerializer(serializers.ModelSerializer):
+
+    procurement_category_name = serializers.CharField(
+        source="procurement_category.name",
+        read_only=True
+    )
+
+    item_category_name = serializers.CharField(
+        source="item_category.name",
+        read_only=True
+    )
+
+    standardized_item_name = serializers.CharField(
+        source="standardized_item.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = Product
+
+        fields = [
+            "id",
+            "name",
+            "procurement_category",
+            "procurement_category_name",
+            "item_category",
+            "item_category_name",
+            "standardized_item",
+            "standardized_item_name",
+            "unit",
+            "status",
+            "created_by",
+            "approved_by",
+            "approved_at",
+            "rejection_reason",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "status",
+            "created_by",
+            "approved_by",
+            "approved_at",
+            "rejection_reason",
+            "created_at",
+            "updated_at",
+        ]
+
 
 class PurchaseRequestItemSerializer(serializers.ModelSerializer):
 
@@ -255,6 +370,11 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
                 "Selected PPMP item does not belong to your department."
             )
 
+        if ppmp_item.ppmp.tenant != pr.tenant:
+            raise serializers.ValidationError(
+                "Selected PPMP item does not belong to your tenant."
+            )
+
         if ppmp_item.ppmp not in pr.app.ppmps.all():
 
             raise serializers.ValidationError(
@@ -267,20 +387,19 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
 
-        ppmp_item = validated_data.pop('ppmp_item')
+        ppmp_item = validated_data.pop("ppmp_item")
 
-        validated_data.pop('ppmp_item_id', None)
+        validated_data.pop("ppmp_item_id", None)
+
+        product = ppmp_item.product
 
         return PurchaseRequestItem.objects.create(
-
-            ppmp_item = ppmp_item,
-            item_name = ppmp_item.item_name,
-            specification = ppmp_item.description,
-            unit = ppmp_item.unit,
-            unit_cost = ppmp_item.estimated_cost,
-            standardized_item = ppmp_item.standardized_item,
+            ppmp_item=ppmp_item,
+            item_name=product.name,
+            specification=ppmp_item.specification,
+            unit=ppmp_item.unit,
+            unit_cost=ppmp_item.estimated_unit_cost,
+            standardized_item=product.standardized_item,
             **validated_data
-
         )
-    
 

@@ -50,6 +50,24 @@ export const updateUserStatus = async (userId) => {
     return response.data;
 };
 
+
+// Procurement Categories
+export const getProcurementCategories = async () => {
+    const response = await api.get("/compliance/procurement-categories/");
+    return response.data;
+};
+
+export const createProcurementCategory = async (data) => {
+    const response = await api.post("/compliance/procurement-categories/create/", data);
+    return response.data;
+};
+
+export const updateProcurementCategory = async (id, data) => {
+    const response = await api.patch(`/compliance/procurement-categories/${id}/update/`, data);
+    return response.data;
+};
+
+// Knowledge Base
 export const getKnowledgeBase = async () => {
     const response = await api.get(`/compliance/knowledge-base/`);
     return response.data;

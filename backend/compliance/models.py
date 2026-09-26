@@ -13,29 +13,13 @@ class ProcurementCategory(models.Model):
         default = uuid.uuid4,
         editable = False
     )
-
-    tenant = models.ForeignKey(
-        Tenant,
-        on_delete=models.CASCADE,
-        related_name = "procurement_categories"
-    )
-
-    name = models.CharField(max_length = 100)
-
+    name = models.CharField(max_length = 100, unique = True)
     description = models.TextField(blank=True)
-
     active = models.BooleanField(default = True)
-
     created_at = models.DateTimeField(auto_now_add = True)
 
     class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields = ['tenant', 'name'],
-                name = 'unique_procurement_category_per_tenant'
-            )
-        ]
-
+        ordering = ['name']
 
     def __str__(self):
         return self.name
@@ -128,22 +112,18 @@ class ProcurementRule(models.Model):
         )
   
 
-
 class ItemCategory(models.Model):
-
-    class Meta:
-        
-        unique_together = [
-            (
-                'procurement_category',
-                'name'
-            )
-        ]
 
     id = models.UUIDField(
         primary_key = True,
         default = uuid.uuid4,
         editable = False
+    )
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="item_categories"
     )
 
     procurement_category = models.ForeignKey(
@@ -152,15 +132,26 @@ class ItemCategory(models.Model):
         related_name = 'item_categories'
     )
 
-    name = models.CharField(
-        max_length = 255
-    )
+    name = models.CharField(max_length = 255)
 
     description = models.TextField(blank=True)
 
     active = models.BooleanField(default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["procurement_category__name", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "tenant",
+                    "procurement_category",
+                    "name"
+                ],
+                name="unique_item_category_per_tenant_procurement_category"
+            )
+        ]
 
     def __str__(self):
         return (
@@ -268,6 +259,11 @@ class ItemCategorization(models.Model):
         null=True
     )
 
+    rejection_reason = models.TextField(
+        blank=True,
+        null=True
+    )
+
     analyzed_by = models.ForeignKey(
         'users.User',
         on_delete = models.SET_NULL,
@@ -294,9 +290,14 @@ class StandardizedItem(models.Model):
         editable = False
     )
 
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name="standardized_items"
+    )
+
     name = models.CharField(
-        max_length = 255,
-        unique = True
+        max_length = 255
     )
 
     item_category = models.ForeignKey(
@@ -308,6 +309,15 @@ class StandardizedItem(models.Model):
     active = models.BooleanField(default = True)
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "name"],
+                name="unique_standardized_item_per_tenant"
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -340,8 +350,6 @@ class StandardizedItemKeyword(models.Model):
         return f"{self.keyword} - {self.standardized_item.name}"
 
 
-
-  
 class BudgetClassification(models.Model):
 
     COMPLIANCE_CHOICES = [

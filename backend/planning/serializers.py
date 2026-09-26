@@ -7,6 +7,7 @@ from .models import (
     DepartmentBudget,
     PPMP,
     PPMPItem,
+    PPMPItemQuarter,
     APP
 )
 
@@ -152,7 +153,6 @@ class FiscalYearDetailsSerializer(serializers.ModelSerializer):
             for budget in budgets
         )
 
-
 class CreateFiscalYearSerializer(serializers.ModelSerializer):
 
     class Meta:
@@ -192,12 +192,13 @@ class DepartmentBudgetSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    remaining_budget = serializers.ReadOnlyField()
+    total_ppmp_planned_budget = serializers.SerializerMethodField()
+
+    remaining_budget = serializers.SerializerMethodField()
 
     fiscal_year = FiscalYearSerializer(read_only=True)
 
     class Meta:
-
         model = DepartmentBudget
 
         fields = [
@@ -205,35 +206,61 @@ class DepartmentBudgetSerializer(serializers.ModelSerializer):
             "department",
             "department_name",
             "fiscal_year",
+            "source_of_funds",
             "allocated_budget",
-            "committed_budget",
-            "utilized_budget",
+            "total_ppmp_planned_budget",
             "remaining_budget",
             "status",
             "created_at",
+            "updated_at",
         ]
 
+        read_only_fields = [
+            "id",
+            "department_name",
+            "fiscal_year",
+            "total_ppmp_planned_budget",
+            "remaining_budget",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_total_ppmp_planned_budget(self, obj):
+        return obj.total_ppmp_planned_budget
+
+    def get_remaining_budget(self, obj):
+        return obj.remaining_budget
+
+    
 
 class CreateDepartmentBudgetSerializer(serializers.ModelSerializer):
 
     class Meta:
-
         model = DepartmentBudget
-
         fields = [
             "department",
             "fiscal_year",
+            "source_of_funds",
             "allocated_budget",
         ]
 
+    def validate_source_of_funds(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError(
+                "Source of funds is required."
+            )
+        if value.upper() == "UNSPECIFIED":
+            raise serializers.ValidationError(
+                "UNSPECIFIED cannot be used for new budget allocations."
+            )
+        return value
+
     def validate_allocated_budget(self, value):
-
         if value <= 0:
-
             raise serializers.ValidationError(
                 "Allocated budget must be greater than zero."
             )
-
         return value
 
 class UpdateDepartmentBudgetSerializer(serializers.ModelSerializer):
@@ -257,87 +284,146 @@ class UpdateDepartmentBudgetSerializer(serializers.ModelSerializer):
 
         return value
 
+
+class PPMPItemQuarterSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = PPMPItemQuarter
+        fields = [
+            "id",
+            "quarter",
+            "quantity",
+        ]
+        read_only_fields = [
+            "id",
+        ]
+
 class PPMPItemSerializer(serializers.ModelSerializer):
 
-    line_total = serializers.ReadOnlyField()
-    ai_analysis = serializers.SerializerMethodField()
-    standardized_item = serializers.SerializerMethodField()
-    suggested_standardized_item = serializers.SerializerMethodField()
-    standardization_status = serializers.SerializerMethodField()
+    product_name = serializers.CharField(
+        source="product.name",
+        read_only=True
+    )
+
+    procurement_category = serializers.CharField(
+        source="product.procurement_category.name",
+        read_only=True
+    )
+
+    item_category = serializers.CharField(
+        source="product.item_category.name",
+        read_only=True
+    )
+
+    standardized_item = serializers.CharField(
+        source="product.standardized_item.name",
+        read_only=True
+    )
+
+    estimated_total_cost = serializers.ReadOnlyField()
+
+    quarter_allocations = PPMPItemQuarterSerializer(
+        many=True,
+        read_only=True
+    )
+
+    product_rejection = serializers.SerializerMethodField()
+
+    pending_product = serializers.SerializerMethodField()
+
+    def get_product_rejection(self, obj):
+        rejected_product = (
+            obj.created_products
+            .filter(status="REJECTED")
+            .order_by("-updated_at")
+            .first()
+        )
+
+        if not rejected_product:
+            return None
+
+        return {
+            "product_id": str(rejected_product.id),
+            "product_name": rejected_product.name,
+            "status": rejected_product.status,
+            "rejection_reason": rejected_product.rejection_reason,
+        }
+
+    def get_pending_product(self, obj):
+        pending_product = (
+            obj.created_products
+            .filter(status="PENDING")
+            .order_by("-created_at")
+            .first()
+        )
+
+        if not pending_product:
+            return None
+
+        return {
+            "product_id": str(pending_product.id),
+            "product_name": pending_product.name,
+            "procurement_category": (
+                pending_product.procurement_category.name
+                if pending_product.procurement_category
+                else None
+            ),
+            "item_category": (
+                pending_product.item_category.name
+                if pending_product.item_category
+                else None
+            ),
+            "standardized_item": (
+                pending_product.standardized_item.name
+                if pending_product.standardized_item
+                else None
+            ),
+            "unit": pending_product.unit,
+            "status": pending_product.status,
+        }
 
     class Meta:
         model = PPMPItem
         fields = [
             "id",
-            "item_name",
-            "description",
+
+            "product",
+            "product_name",
+            "requested_product_name",
+
+            "procurement_category",
+            "item_category",
+            "standardized_item",
+
+            "specification",
+            "reason",
             "unit",
             "quantity",
-            "estimated_cost",
+
+            "status",
+
+            "estimated_unit_cost",
+            "estimated_total_cost",
             "line_total",
-            "standardized_item",
-            "suggested_standardized_item",
-            "standardization_status",
-            "ai_analysis"
+
+            "quarter_allocations",
+
+            "product_rejection",
+            "pending_product",
         ]
-        read_only_fields = ['ppmp']
 
-    def get_standardized_item(self, obj):
-        if not obj.standardized_item:
-            return None
-
-        return obj.standardized_item.name
-
-    def get_suggested_standardized_item(self, obj):
-
-        categorization = get_current_item_categorization(obj)
-
-        if not categorization:
-            return None
-
-        return categorization.suggested_standardized_item
-
-
-    def get_standardization_status(self, obj):
-        categorization = (
-            ItemCategorization.objects
-            .filter(ppmp_item=obj)
-            .order_by("-analyzed_at")
-            .first()
-        )
-
-        if not categorization:
-            return "PENDING"
-
-        return categorization.standardization_status
-
-    def get_ai_analysis(self, obj):
-        categorization = (
-            ItemCategorization.objects
-            .filter(ppmp_item = obj)
-            .order_by("-analyzed_at")
-            .first()
-        )
-
-        if not categorization:
-            return {
-                "analyzed": False,
-                "status": "PENDING"
-            }
-
-        return {
-            "analyzed": True,
-            "status": categorization.compliance_status,
-            "procurement_category": categorization.suggested_procurement_category.name,
-            "item_category": categorization.suggested_item_category.name,
-            "budget_object": (
-                categorization.suggested_budget_object.name
-                if categorization.suggested_budget_object else None
-            ),
-            "confidence": categorization.confidence_score,
-            "reasoning": categorization.ai_reasoning,
-            "analyzed_at": categorization.analyzed_at
-        }
+        read_only_fields = [
+            "id",
+            "product_name",
+            "procurement_category",
+            "item_category",
+            "standardized_item",
+            "estimated_total_cost",
+            "line_total",
+            "quarter_allocations",
+            "product_rejection",
+            "pending_product",
+        ]
 
 class PPMPSerializer(serializers.ModelSerializer):
 
@@ -356,82 +442,103 @@ class PPMPSerializer(serializers.ModelSerializer):
     )
 
     created_by_name = serializers.SerializerMethodField()
-    reviewed_by_name = serializers.SerializerMethodField()
-    approved_by_name = serializers.SerializerMethodField()
-    rejected_by_name = serializers.SerializerMethodField()
-
-    def get_created_by_name(self, obj):
-        return f"{obj.created_by.first_name} {obj.created_by.last_name}"
-
-    def get_reviewed_by_name(self, obj):
-        
-        if not obj.reviewed_by:
-            return None
-        
-        return (
-            f"{obj.reviewed_by.first_name} "
-            f"{obj.reviewed_by.last_name}"
-        )
-    
-    def get_approved_by_name(self, obj):
-        
-        if not obj.approved_by:
-            return None
-        
-        return (
-            f"{obj.approved_by.first_name} "
-            f"{obj.approved_by.last_name}"
-        )
-    
-    def get_rejected_by_name(self, obj):
-        
-        if not obj.rejected_by:
-            return None
-        
-        return (
-            f"{obj.rejected_by.first_name} "
-            f"{obj.rejected_by.last_name}"
-        )
-    
 
     class Meta:
         model = PPMP
         fields = [
-            'id',
-            'tenant',
-            'department',
-            'department_name',
-            'department_budget',
-            'created_by',
-            'created_by_name',
+            "id",
+            "tenant",
+            "department",
+            "department_name",
+            "department_budget",
 
-            'fiscal_year',
+            "created_by",
+            "created_by_name",
 
-            'status',
-            'total_budget',
+            "fiscal_year",
 
-            'submitted_at',
+            "ppmp_number",
+            "ppmp_type",
+            "source_of_funds",
 
-            'reviewed_at',
-            'reviewed_by',
-            'reviewed_by_name',
+            "status",
+            "total_budget",
 
-            'approved_at',
-            'approved_by',
-            'approved_by_name',
+            "project_description",
+            "remarks",
+            "created_at",
 
-            'rejected_at',
-            'rejected_by',
-            'rejected_by_name',
-
-            'remarks',
-
-            'created_at',
-
-            'items'
+            "items",
         ]
 
+        read_only_fields = [
+            "id",
+            "tenant",
+            "created_by",
+            "created_by_name",
+            "department_name",
+            "department_budget",
+            "ppmp_number",
+            "status",
+            "total_budget",
+            "created_at",
+            "items",
+        ]
 
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name()
+
+class PPMPItemAIReviewSerializer(serializers.ModelSerializer):
+
+    procurement_category = serializers.CharField(
+        source="suggested_procurement_category.name",
+        read_only=True
+    )
+
+    item_category = serializers.CharField(
+        source="suggested_item_category.name",
+        read_only=True
+    )
+
+    standardized_item = serializers.SerializerMethodField()
+
+    suggested_standardized_item = serializers.CharField(
+        read_only=True
+    )
+
+    budget_object = serializers.CharField(
+        source="suggested_budget_object.code",
+        read_only=True
+    )
+
+    class Meta:
+        model = ItemCategorization
+        fields = [
+            "id",
+            "procurement_category",
+            "item_category",
+            "standardized_item",
+            "suggested_standardized_item",
+            "standardization_status",
+            "rejection_reason",
+            "budget_object",
+            "confidence_score",
+            "ai_reasoning",
+            "compliance_status",
+            "compliance_notes",
+            "analyzed_item_name",
+            "analyzed_description",
+            "analyzed_unit",
+            "analyzed_at",
+        ]
+
+        read_only_fields = fields
+
+    def get_standardized_item(self, obj):
+        return None
+
+   
+    
 class APPPPMPSerializer(serializers.ModelSerializer):
 
     department = serializers.CharField(
@@ -439,24 +546,17 @@ class APPPPMPSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    approved_by_name = serializers.SerializerMethodField()
-
     class Meta:
         model = PPMP
         fields = [
             "id",
+            "ppmp_number",
             "department",
-            "status",
+            "fiscal_year",
+            "ppmp_type",
+            "source_of_funds",
             "total_budget",
-            "approved_at",
-            "approved_by_name",
         ]
-
-    def get_approved_by_name(self, obj):
-        if obj.approved_by:
-            return obj.approved_by.get_full_name()
-        return None
-
 
 class APPListSerializer(serializers.ModelSerializer):
 
@@ -493,7 +593,6 @@ class APPListSerializer(serializers.ModelSerializer):
     def get_total_ppmps(self, obj):
         return obj.ppmps.count()
 
-
 class APPSerializer(serializers.ModelSerializer):
 
     ppmps = APPPPMPSerializer(
@@ -529,11 +628,24 @@ class APPSerializer(serializers.ModelSerializer):
     def get_total_ppmps(self, obj):
         return obj.ppmps.count()
 
-
 class ApprovedAPPItemSerializer(serializers.ModelSerializer):
 
+    ppmp_id = serializers.UUIDField(
+        source="ppmp.id",
+        read_only=True
+    )
+
+    ppmp_number = serializers.CharField(
+        source="ppmp.ppmp_number",
+        read_only=True
+    )
+
+    product_name = serializers.CharField(
+        source="product.name",
+        read_only=True
+    )
+
     specification = serializers.CharField(
-        source="description",
         read_only=True
     )
 
@@ -546,16 +658,15 @@ class ApprovedAPPItemSerializer(serializers.ModelSerializer):
 
     available_quantity = serializers.SerializerMethodField()
 
-
     unit_cost = serializers.DecimalField(
-        source="estimated_cost",
+        source="estimated_unit_cost",
         max_digits=15,
         decimal_places=2,
         read_only=True
     )
 
     department = serializers.CharField(
-        source="ppmp.department.department_name",
+        source="ppmp.department.name",
         read_only=True
     )
 
@@ -565,7 +676,12 @@ class ApprovedAPPItemSerializer(serializers.ModelSerializer):
         model = PPMPItem
         fields = [
             "id",
-            "item_name",
+
+            "ppmp_id",
+            "ppmp_number",
+
+            "product",
+            "product_name",
             "specification",
             "unit",
 
@@ -575,18 +691,21 @@ class ApprovedAPPItemSerializer(serializers.ModelSerializer):
 
             "unit_cost",
             "line_total",
+
             "department",
         ]
 
     def get_reserved_quantity(self, obj):
-
         return (
             PurchaseRequestItem.objects.filter(
                 ppmp_item=obj,
                 purchase_request__status__in=[
                     "SUBMITTED",
-                    "REVIEWED",
+                    "UNDER_REVIEW",
                     "APPROVED",
+                    "BAC_REVIEW",
+                    "BAC_RECOMMENDED",
+                    "BAC_RETURNED",
                 ]
             )
             .aggregate(

@@ -5,20 +5,19 @@ import TenantAdminLayout from "../../../layouts/TenantAdminLayout";
 import PageHeader from "../../../components/tenantadmin/TenantPageHeader";
 
 import AllocateBudgetModal from "../../../components/tenantadmin/modals/AllocateBudgetModal";
+import ApproveDepartmentBudgetModal from "../../../components/tenantadmin/modals/ApproveDepartmentBudgetModal";
 
 import { getDepartmentBudgets } from "../../../services/planningService";
 
-/* ---------- Design tokens (matches Fiscal Year List styling) ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
-   selects, and buttons all render the SAME typeface as the Fiscal Year List. */
+
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const styles = {
-    /* ---------- KPI cards ---------- */
+
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
@@ -178,31 +177,31 @@ const styles = {
 
 const IconLayers = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M3 13l9 5 9-5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M3 18l9 5 9-5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M3 13l9 5 9-5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M3 18l9 5 9-5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconWallet = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000"/>
+        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7" />
+        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -224,8 +223,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -254,6 +253,9 @@ const DepartmentBudgetList = () => {
 
     const [showAllocateModal, setShowAllocateModal] = useState(false);
 
+    const [showApproveModal, setShowApproveModal] = useState(false);
+    const [selectedBudget, setSelectedBudget] = useState(null);
+
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [currentPage, setCurrentPage] = useState(1);
@@ -270,11 +272,8 @@ const DepartmentBudgetList = () => {
     const fetchDepartmentBudgets = async () => {
         try {
             setLoading(true);
-
             const response = await getDepartmentBudgets();
-            console.log(response.data.data);
             setBudgets(response.data.data);
-
         } catch (error) {
             console.error(error);
         } finally {
@@ -285,14 +284,15 @@ const DepartmentBudgetList = () => {
     const handleExport = () => {
         if (budgets.length === 0) return;
 
-        const headers = ["Department", "Fiscal Year", "Allocated", "Committed", "Remaining", "Status"];
+        const headers = ["Department", "Fiscal Year", "Source of Funds", "Allocated", "Committed", "Remaining", "Status"];
 
         const rows = budgets.map((budget) => [
             budget.department_name,
             budget.fiscal_year.year,
+            budget.source_of_funds,
             formatCurrency(budget.allocated_budget),
-            formatCurrency(budget.committed_budget),
-            formatCurrency(budget.remaining_budget),
+            formatCurrency(budget.total_ppmp_planned_budget || 0),
+            formatCurrency(budget.remaining_budget || 0),
             statusBadge(budget.status).label,
         ]);
 
@@ -324,6 +324,7 @@ const DepartmentBudgetList = () => {
                 keyword.length === 0 ||
                 budget.department_name.toLowerCase().includes(keyword) ||
                 `${budget.fiscal_year.year}`.toLowerCase().includes(keyword) ||
+                (budget.source_of_funds || "").toLowerCase().includes(keyword) ||
                 badge.label.toLowerCase().includes(keyword);
 
             return matchesStatus && matchesSearch;
@@ -337,13 +338,13 @@ const DepartmentBudgetList = () => {
         0
     );
 
-    const totalCommitted = budgets.reduce(
-        (sum, item) => sum + Number(item.committed_budget),
+    const totalPPMPPlanned = budgets.reduce(
+        (sum, item) => sum + Number(item.total_ppmp_planned_budget || 0),
         0
     );
 
     const totalRemaining = budgets.reduce(
-        (sum, item) => sum + Number(item.remaining_budget),
+        (sum, item) => sum + Number(item.remaining_budget || 0),
         0
     );
 
@@ -397,14 +398,18 @@ const DepartmentBudgetList = () => {
                 <div style={styles.statCard}>
                     <div style={styles.statHeader}>
                         <IconClock />
-                        <p style={styles.statLabel}>COMMITTED BUDGET</p>
+                        <p style={styles.statLabel}>PPMP PLANNED</p>
                     </div>
+
                     <div style={styles.statValueRow}>
                         <p style={styles.statValue}>
-                            {formatCurrency(totalCommitted)}
+                            {formatCurrency(totalPPMPPlanned)}
                         </p>
                     </div>
-                    <p style={styles.statSubtext}>Already in use</p>
+
+                    <p style={styles.statSubtext}>
+                        Total planned through PPMPs
+                    </p>
                 </div>
 
                 <div style={styles.statCard}>
@@ -433,8 +438,7 @@ const DepartmentBudgetList = () => {
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by department, fiscal year, or status..."
-                        style={styles.searchInput}
+                        placeholder="Search by department, fiscal year, source of funds, or status..." style={styles.searchInput}
                     />
                 </div>
 
@@ -468,23 +472,16 @@ const DepartmentBudgetList = () => {
                 </div>
 
                 <div className="table-responsive">
-
                     <table className="table align-middle mb-0">
-
                         <thead>
-
                             <tr style={{ backgroundColor: "#8B0000" }}>
-
                                 <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
-
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Fiscal Year</th>
-
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Source of Funds</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Allocated</th>
-
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>PPMP Planned</th>
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Remaining</th>
-
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
-
                                 <th
                                     width="120"
                                     className="text-uppercase small fw-semibold py-3 text-white text-center"
@@ -492,23 +489,18 @@ const DepartmentBudgetList = () => {
                                 >
                                     Action
                                 </th>
-
                             </tr>
-
                         </thead>
 
                         <tbody>
-
                             {
-
                                 loading ?
-
                                     (
 
                                         <tr>
 
                                             <td
-                                                colSpan="6"
+                                                colSpan="8"
                                                 className="text-center py-5"
                                             >
 
@@ -519,102 +511,98 @@ const DepartmentBudgetList = () => {
                                         </tr>
 
                                     )
-
                                     :
-
                                     visibleBudgets.length === 0 ?
-
                                         (
                                             <tr>
-                                                <td colSpan="6" className="text-center py-4 text-muted">
+                                                <td colSpan="8" className="text-center py-4 text-muted">
                                                     No department budgets found.
                                                 </td>
                                             </tr>
                                         )
-
                                         :
-
                                         visibleBudgets.map((budget) => {
 
                                             const badge = statusBadge(budget.status);
 
                                             return (
 
-                                            <tr
-                                                key={budget.id}
-                                            >
+                                                <tr
+                                                    key={budget.id}
+                                                >
 
-                                                <td className="ps-3 fw-bold">
+                                                    <td className="ps-3 fw-bold">{budget.department_name}</td>
+                                                    <td>{budget.fiscal_year.year}</td>
+                                                    <td>{budget.source_of_funds}</td>
+                                                    <td>{formatCurrency(budget.allocated_budget)}</td>
+                                                    <td>{formatCurrency(budget.total_ppmp_planned_budget || 0)}</td>
+                                                    <td>{formatCurrency(budget.remaining_budget || 0)}</td>
+                                                    <td>
 
-                                                    {budget.department_name}
+                                                        <span
+                                                            className="badge rounded-pill px-3 py-2"
+                                                            style={{
+                                                                backgroundColor: badge.bg,
+                                                                color: badge.color,
+                                                                fontWeight: 600,
+                                                                fontSize: "0.75rem",
+                                                            }}
+                                                        >
+                                                            {badge.label}
+                                                        </span>
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td className="text-center">
 
-                                                    {budget.fiscal_year.year}
+                                                        <div className="d-flex justify-content-center gap-2">
 
-                                                </td>
+                                                            {budget.status === "DRAFT" && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm"
+                                                                    style={{
+                                                                        backgroundColor: "#8B0000",
+                                                                        color: "#fff",
+                                                                        fontWeight: 600,
+                                                                    }}
+                                                                    onClick={() => {
+                                                                        setSelectedBudget(budget);
+                                                                        setShowApproveModal(true);
+                                                                    }}
+                                                                >
+                                                                    APPROVE
+                                                                </button>
+                                                            )}
 
-                                                <td>
+                                                            <Link
+                                                                to={`/tenant/budgets/${budget.id}`}
+                                                                style={{
+                                                                    backgroundColor: "#fff",
+                                                                    color: "#8B0000",
+                                                                    border: "1px solid #8B0000",
+                                                                    borderRadius: "6px",
+                                                                    padding: "0.35rem 1rem",
+                                                                    fontSize: "0.8rem",
+                                                                    fontWeight: 600,
+                                                                    whiteSpace: "nowrap",
+                                                                    display: "inline-block",
+                                                                    textDecoration: "none",
+                                                                }}
+                                                            >
+                                                                VIEW
+                                                            </Link>
 
-                                                    {formatCurrency(budget.allocated_budget)}
+                                                        </div>
+                                                    </td>
 
-                                                </td>
+                                                </tr>
 
-                                                <td>
-
-                                                    {formatCurrency(budget.remaining_budget)}
-
-                                                </td>
-
-                                                <td>
-
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
-
-                                                </td>
-
-                                                <td className="text-center">
-
-                                                    <Link
-                                                        to={`/tenant/budgets/${budget.id}`}
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                            display: "inline-block",
-                                                            textDecoration: "none",
-                                                        }}
-                                                    >
-                                                        VIEW DETAILS
-                                                    </Link>
-
-                                                </td>
-
-                                            </tr>
-
-                                        );})
-
+                                            );
+                                        })
                             }
-
                         </tbody>
-
                     </table>
-
                 </div>
 
             </div>
@@ -653,6 +641,16 @@ const DepartmentBudgetList = () => {
             <AllocateBudgetModal
                 show={showAllocateModal}
                 handleClose={() => setShowAllocateModal(false)}
+                refreshData={fetchDepartmentBudgets}
+            />
+
+            <ApproveDepartmentBudgetModal
+                show={showApproveModal}
+                handleClose={() => {
+                    setShowApproveModal(false);
+                    setSelectedBudget(null);
+                }}
+                budget={selectedBudget}
                 refreshData={fetchDepartmentBudgets}
             />
 

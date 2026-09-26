@@ -13,8 +13,7 @@ const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const styles = {
     overlay: {
@@ -190,6 +189,7 @@ const AllocateBudgetModal = ({
     const [formData, setFormData] = useState({
         department: "",
         fiscal_year: "",
+        source_of_funds: "",
         allocated_budget: "",
     });
 
@@ -229,33 +229,26 @@ const AllocateBudgetModal = ({
         e.preventDefault();
 
         try {
-
             setLoading(true);
-
             await createDepartmentBudget(formData);
-
             refreshData();
-
             handleModalClose();
-
         } catch (error) {
             console.error(error);
-
             alert(
                 error?.response?.data?.message ||
                 "Unable to allocate budget."
             );
-
         } finally {
             setLoading(false);
         }
     };
 
     const handleModalClose = () => {
-
         setFormData({
             department: "",
             fiscal_year: "",
+            source_of_funds: "",
             allocated_budget: "",
         });
 
@@ -357,6 +350,24 @@ const AllocateBudgetModal = ({
 
                     </div>
 
+                    <div style={styles.field}>
+
+                        <label style={styles.label}>
+                            Source of Funds
+                        </label>
+
+                        <input
+                            type="text"
+                            style={styles.input}
+                            name="source_of_funds"
+                            value={formData.source_of_funds}
+                            onChange={handleChange}
+                            placeholder="e.g. General Fund"
+                            required
+                        />
+
+                    </div>
+
                     <div style={{ ...styles.field, marginBottom: "16px" }}>
 
                         <label style={styles.label}>
@@ -386,9 +397,10 @@ const AllocateBudgetModal = ({
                     </div>
 
                     <div style={styles.infoBox}>
-                        The allocated amount will be tracked against the
-                        selected department's expenses for the chosen
-                        fiscal year.
+                        This allocation establishes the available budget
+                        for the selected department, fiscal year, and source
+                        of funds. PPMP planned amounts will be deducted from
+                        the remaining allocation automatically.
                     </div>
 
                     <div style={styles.actions}>

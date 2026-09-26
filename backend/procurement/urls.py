@@ -1,8 +1,26 @@
 from django.urls import path
 
 from .views import (
+
+    create_product_request,
+    product_requests,
+
     list_purchase_requests,
     get_purchase_request,
+    analyze_product_request_api,
+    product_request_categorization,
+
+    approve_product_categorization,
+
+    create_product_from_categorization,
+
+    pending_products,
+    approve_product,
+    reject_product,
+    edit_product,
+    product_edit_options,
+
+    product_list,
 
     # create_pr,
     # add_pr_items,
@@ -12,6 +30,7 @@ from .views import (
 
     all_purchase_requests,
     get_purchase_request_details,
+
 
     review_pr,
     approve_pr,
@@ -25,6 +44,25 @@ from .views import (
 )
 
 urlpatterns = [
+
+    path("product-requests/create/", create_product_request),
+    path("product-requests/", product_requests),
+    path("product-requests/<uuid:request_id>/analyze/", analyze_product_request_api),
+    path('product-requests/<uuid:request_id>/categorization/', product_request_categorization),
+
+    path('product-categorization/<uuid:categorization_id>/approve/', approve_product_categorization),
+
+    path('product-categorization/<uuid:categorization_id>/create/', create_product_from_categorization),
+
+    path('products/', product_list),
+    path('products/pending/', pending_products),
+    path('products/<uuid:product_id>/approve/', approve_product),
+    path('products/<uuid:product_id>/reject/', reject_product),
+    path('products/<uuid:product_id>/edit/', edit_product),
+    path('products/edit-options/', product_edit_options),
+
+
+    
     path("", list_purchase_requests),
     path("<uuid:pr_id>/", get_purchase_request),
 
