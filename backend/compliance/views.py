@@ -65,9 +65,6 @@ from .analysis_service import (
     create_item_categorization
 )
 
-from .method_service import (
-    recommend_purchase_request_method # di sya AI
-)
 
 from .bac_service import ( # not ai but rulebased only
     generate_bac_recommendation,
@@ -856,209 +853,209 @@ def test_gemini_categorization(request):
 
 
 # BAC 
-@api_view(['GET'])
-@permission_classes([CanManagePR])
-def pr_compliance_assessment(request, pr_id):
+# @api_view(['GET'])
+# @permission_classes([CanManagePR])
+# def pr_compliance_assessment(request, pr_id):
 
-    try:
-        pr = PurchaseRequest.objects.get(id = pr_id)
+#     try:
+#         pr = PurchaseRequest.objects.get(id = pr_id)
 
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Purchase Request not found'
-            }, status = 404
-        )
+#     except PurchaseRequest.DoesNotExist:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'Purchase Request not found'
+#             }, status = 404
+#         )
 
-    pr_items = pr.items.select_related("ppmp_item")
+#     pr_items = pr.items.select_related("ppmp_item")
 
-    categorizations = []
-    items = []
-    overall_risk = "LOW"
+#     categorizations = []
+#     items = []
+#     overall_risk = "LOW"
 
-    for item in pr_items:
-        if not item.ppmp_item:
-            continue
+#     for item in pr_items:
+#         if not item.ppmp_item:
+#             continue
 
-        categorization = (
-            ItemCategorization.objects.filter(
-                ppmp_item = item.ppmp_item
-            )
-            .order_by("-analyzed_at")
-            .first()
-        )
+#         categorization = (
+#             ItemCategorization.objects.filter(
+#                 ppmp_item = item.ppmp_item
+#             )
+#             .order_by("-analyzed_at")
+#             .first()
+#         )
 
-        if not categorization:
-            continue
+#         if not categorization:
+#             continue
 
-        categorizations.append(categorization)
+#         categorizations.append(categorization)
 
-        items.append(
-            {
-                'item': item.item_name,
-                'quantity': item.quantity,
-                'unit': item.unit,
-                'unit_cost': item.unit_cost,
-                'line_total': item.quantity * item.unit_cost,
-                'procurement_category': categorization.suggested_procurement_category.name,
-                "item_category": categorization.suggested_item_category.name,
-                "budget_object": (
-                    categorization.suggested_budget_object.name
-                    if categorization.suggested_budget_object else None
-                ),
-                "confidence": categorization.confidence_score,
-                "compliance_status": categorization.compliance_status,
-                "reasoning": categorization.ai_reasoning,
-                "notes": categorization.compliance_notes   
-            }
-        )
+#         items.append(
+#             {
+#                 'item': item.item_name,
+#                 'quantity': item.quantity,
+#                 'unit': item.unit,
+#                 'unit_cost': item.unit_cost,
+#                 'line_total': item.quantity * item.unit_cost,
+#                 'procurement_category': categorization.suggested_procurement_category.name,
+#                 "item_category": categorization.suggested_item_category.name,
+#                 "budget_object": (
+#                     categorization.suggested_budget_object.name
+#                     if categorization.suggested_budget_object else None
+#                 ),
+#                 "confidence": categorization.confidence_score,
+#                 "compliance_status": categorization.compliance_status,
+#                 "reasoning": categorization.ai_reasoning,
+#                 "notes": categorization.compliance_notes   
+#             }
+#         )
     
-        if categorization.confidence_score < 70:
-            overall_risk = "HIGH"
+#         if categorization.confidence_score < 70:
+#             overall_risk = "HIGH"
 
-        elif (
-            categorization.confidence_score < 85
-            and overall_risk != "HIGH"
-        ):
-            overall_risk = "MEDIUM"
+#         elif (
+#             categorization.confidence_score < 85
+#             and overall_risk != "HIGH"
+#         ):
+#             overall_risk = "MEDIUM"
 
-    if not categorizations:
-        return Response(
-            {
-                'success': False,
-                'message': 'No AI item categorizations found'
-            }, status = 400
-        )
+#     if not categorizations:
+#         return Response(
+#             {
+#                 'success': False,
+#                 'message': 'No AI item categorizations found'
+#             }, status = 400
+#         )
 
-    recommendation = recommend_purchase_request_method(pr)
-    if not recommendation["success"]:
-        return Response(
-            {
-                "success": False,
-                "message": recommendation["reason"]
-            }, status=400
-        )
+#     recommendation = recommend_purchase_request_method(pr)
+#     if not recommendation["success"]:
+#         return Response(
+#             {
+#                 "success": False,
+#                 "message": recommendation["reason"]
+#             }, status=400
+#         )
 
-    findings = []
-    for c in categorizations:
-        if c.compliance_status != 'COMPLIANT':
-            findings.append({
-                'item': c.purchase_request_item.item_name,
-                'issue': c.compliance_notes
-            })
-        if c.confidence_score < 85:
-            findings.append({
-                'item': c.ppmp_item.item_name,
-                'issue': (
-                    f'AI confidence is low ({c.confidence_score}%). Manual review recommended.'
-                )
-            })   
+#     findings = []
+#     for c in categorizations:
+#         if c.compliance_status != 'COMPLIANT':
+#             findings.append({
+#                 'item': c.purchase_request_item.item_name,
+#                 'issue': c.compliance_notes
+#             })
+#         if c.confidence_score < 85:
+#             findings.append({
+#                 'item': c.ppmp_item.item_name,
+#                 'issue': (
+#                     f'AI confidence is low ({c.confidence_score}%). Manual review recommended.'
+#                 )
+#             })   
 
-    total_items = len(categorizations)
-    compliant_items = sum(
-        1
-        for c in categorizations
-        if c.compliance_status == 'COMPLIANT'
-    )
-    non_compliant_items = total_items - compliant_items
-    average_confidence = round(
-        sum(
-            float(c.confidence_score)
-            for c in categorizations
-        ) / total_items, 2
-    ) if total_items else 0
+#     total_items = len(categorizations)
+#     compliant_items = sum(
+#         1
+#         for c in categorizations
+#         if c.compliance_status == 'COMPLIANT'
+#     )
+#     non_compliant_items = total_items - compliant_items
+#     average_confidence = round(
+#         sum(
+#             float(c.confidence_score)
+#             for c in categorizations
+#         ) / total_items, 2
+#     ) if total_items else 0
 
-    bac_recommendation = (
-        generate_bac_recommendation(overall_risk, non_compliant_items, average_confidence)
-    )
+#     bac_recommendation = (
+#         generate_bac_recommendation(overall_risk, non_compliant_items, average_confidence)
+#     )
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'COMPLIANCE',
-        action = 'BAC_DECISION_SUPPORT_VIEWED',
-        record_id = pr.id,
-        description = (
-            f'BAC recommendation generated for '
-            f'{pr.pr_number}: '
-            f'{bac_recommendation["recommendation"]}'
-        )
-    )
+#     create_audit_log(
+#         tenant = request.user.tenant,
+#         user = request.user,
+#         module = 'COMPLIANCE',
+#         action = 'BAC_DECISION_SUPPORT_VIEWED',
+#         record_id = pr.id,
+#         description = (
+#             f'BAC recommendation generated for '
+#             f'{pr.pr_number}: '
+#             f'{bac_recommendation["recommendation"]}'
+#         )
+#     )
 
-    executive_summary = generate_executive_summary(
-        purchase_request=pr,
-        recommendation=recommendation,
-        overall_risk=overall_risk,
-        average_confidence=average_confidence,
-        compliant_items=compliant_items,
-        total_items=total_items,
-        findings=findings,
-    )
+#     executive_summary = generate_executive_summary(
+#         purchase_request=pr,
+#         recommendation=recommendation,
+#         overall_risk=overall_risk,
+#         average_confidence=average_confidence,
+#         compliant_items=compliant_items,
+#         total_items=total_items,
+#         findings=findings,
+#     )
 
-    return Response(
-        {
-            'success': True,
-            'summary': {
-                'total_items': total_items,
-                'compliant_items': compliant_items,
-                'non_compliant_items': non_compliant_items,
-                'average_confidence': average_confidence,
-                'overall_risk': overall_risk,
-                'recommended_method': recommendation["recommended_method"],
-                'bac_recommendation': bac_recommendation['recommendation']
-            },
-            'purchase_request': {
-                'id': str(pr.id),
-                'pr_number': pr.pr_number,
-                'department': pr.department.name,
-                'purpose': pr.purpose,
-                'amount': pr.total_amount,
-                'status': pr.status,
-                'approved_by': (
-                    f"{pr.approved_by.first_name} {pr.approved_by.last_name}"
-                    if pr.approved_by else None
-                ),
-                'approved_at': pr.approved_at
-            },
-            'items': items,
-            'recommended_method': recommendation["recommended_method"],
-            'overall_risk': overall_risk,
-            'bac_recommendation': {
-                'recommendation': bac_recommendation['recommendation'],
-                'reason': bac_recommendation['reason']
-            },
-            'findings': findings,
-            "decision_support": {
-                "procurement_method": {
-                    "recommended_method": recommendation["recommended_method"],
-                    "reason": recommendation['reason'],
-                    "category": recommendation['procurement_category'],
-                },
-                "procurement_rule": recommendation['rule'],
-                "risk_assessment": {
-                    "overall_risk": overall_risk,
-                    "average_confidence": average_confidence,
-                    "non_compliant_items": non_compliant_items,
-                },
-                "bac_advisory": {
-                    "recommendation": bac_recommendation['recommendation'],
-                    "reason": bac_recommendation['reason'],
-                },
-                "executive_summary": executive_summary,
-            },
-            'ai_summary': {
-                'assessment':
-                    "The AI analyzed all purchase request items "
-                    "using procurement categorization, "
-                    "budget object mapping and procurement rules.",
-                'decision_support':
+#     return Response(
+#         {
+#             'success': True,
+#             'summary': {
+#                 'total_items': total_items,
+#                 'compliant_items': compliant_items,
+#                 'non_compliant_items': non_compliant_items,
+#                 'average_confidence': average_confidence,
+#                 'overall_risk': overall_risk,
+#                 'recommended_method': recommendation["recommended_method"],
+#                 'bac_recommendation': bac_recommendation['recommendation']
+#             },
+#             'purchase_request': {
+#                 'id': str(pr.id),
+#                 'pr_number': pr.pr_number,
+#                 'department': pr.department.name,
+#                 'purpose': pr.purpose,
+#                 'amount': pr.total_amount,
+#                 'status': pr.status,
+#                 'approved_by': (
+#                     f"{pr.approved_by.first_name} {pr.approved_by.last_name}"
+#                     if pr.approved_by else None
+#                 ),
+#                 'approved_at': pr.approved_at
+#             },
+#             'items': items,
+#             'recommended_method': recommendation["recommended_method"],
+#             'overall_risk': overall_risk,
+#             'bac_recommendation': {
+#                 'recommendation': bac_recommendation['recommendation'],
+#                 'reason': bac_recommendation['reason']
+#             },
+#             'findings': findings,
+#             "decision_support": {
+#                 "procurement_method": {
+#                     "recommended_method": recommendation["recommended_method"],
+#                     "reason": recommendation['reason'],
+#                     "category": recommendation['procurement_category'],
+#                 },
+#                 "procurement_rule": recommendation['rule'],
+#                 "risk_assessment": {
+#                     "overall_risk": overall_risk,
+#                     "average_confidence": average_confidence,
+#                     "non_compliant_items": non_compliant_items,
+#                 },
+#                 "bac_advisory": {
+#                     "recommendation": bac_recommendation['recommendation'],
+#                     "reason": bac_recommendation['reason'],
+#                 },
+#                 "executive_summary": executive_summary,
+#             },
+#             'ai_summary': {
+#                 'assessment':
+#                     "The AI analyzed all purchase request items "
+#                     "using procurement categorization, "
+#                     "budget object mapping and procurement rules.",
+#                 'decision_support':
 
-                    "This recommendation is advisory only. "
-                    "The BAC remains responsible for the final decision."
-            },
-        }
-    )
+#                     "This recommendation is advisory only. "
+#                     "The BAC remains responsible for the final decision."
+#             },
+#         }
+#     )
 
 
 # Chatbot

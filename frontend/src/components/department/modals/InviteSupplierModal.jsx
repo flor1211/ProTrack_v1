@@ -11,20 +11,29 @@ const InviteSuppliersModal = ({
     show,
     onClose,
     rfqId,
-    onSuccess
+    onSuccess,
+    procurementMethod
 }) => {
 
     const { showAlert } = useAlert();
+
     const [suppliers, setSuppliers] = useState([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
 
+    const isDirectContracting =
+        String(procurementMethod || "")
+            .trim()
+            .toUpperCase()
+            .replace(/[-\s]+/g, "_") === "DIRECT_CONTRACTING";
+
     useEffect(() => {
         if (show) {
+            setSelectedSuppliers([]);
             fetchSuppliers();
         }
-    }, [show]);
+    }, [show, rfqId]);
 
     const fetchSuppliers = async () => {
 
@@ -40,11 +49,12 @@ const InviteSuppliersModal = ({
         } catch (error) {
 
             console.error(error);
+
             showAlert({
                 type: "failed",
                 title: "An error occured",
                 message: "Failed to load suppliers. Please try again."
-            })
+            });
 
         } finally {
 
@@ -58,20 +68,22 @@ const InviteSuppliersModal = ({
 
         if (selectedSuppliers.includes(supplierId)) {
 
-            setSelectedSuppliers(
-                selectedSuppliers.filter(
-                    id => id !== supplierId
-                )
-            );
+            setSelectedSuppliers([]);
 
-        } else {
-
-            setSelectedSuppliers([
-                ...selectedSuppliers,
-                supplierId
-            ]);
-
+            return;
         }
+
+        if (isDirectContracting) {
+
+            setSelectedSuppliers([supplierId]);
+
+            return;
+        }
+
+        setSelectedSuppliers([
+            ...selectedSuppliers,
+            supplierId
+        ]);
 
     };
 
@@ -79,7 +91,22 @@ const InviteSuppliersModal = ({
 
         if (selectedSuppliers.length === 0) {
 
-            alert("Please select at least one supplier.");
+            alert(
+                isDirectContracting
+                    ? "Please select one supplier."
+                    : "Please select at least one supplier."
+            );
+
+            return;
+
+        }
+
+        if (
+            isDirectContracting &&
+            selectedSuppliers.length !== 1
+        ) {
+
+            alert("Please select exactly one supplier.");
 
             return;
 
@@ -97,11 +124,12 @@ const InviteSuppliersModal = ({
             showAlert({
                 type: "success",
                 title: "Success",
-                message: "Supplier/s invited successfully."
-            })
+                message: isDirectContracting
+                    ? "Supplier selected successfully."
+                    : "Supplier/s invited successfully."
+            });
 
             onSuccess();
-
             onClose();
 
         } catch (error) {
@@ -112,7 +140,7 @@ const InviteSuppliersModal = ({
                 type: "failed",
                 title: "An error occured",
                 message: "Failed to invite suppliers. Please try again."
-            })
+            });
 
         } finally {
 
@@ -135,7 +163,9 @@ const InviteSuppliersModal = ({
                     <div className="modal-header">
 
                         <h5 className="modal-title">
-                            Invite Suppliers
+                            {isDirectContracting
+                                ? "Select Supplier"
+                                : "Invite Suppliers"}
                         </h5>
 
                         <button
@@ -152,6 +182,16 @@ const InviteSuppliersModal = ({
                             <div className="text-center py-4">
 
                                 <div className="spinner-border text-danger"></div>
+
+                            </div>
+
+                        ) : suppliers.length === 0 ? (
+
+                            <div className="text-center py-4">
+
+                                <p className="text-muted mb-0">
+                                    No verified suppliers available.
+                                </p>
 
                             </div>
 
@@ -184,7 +224,16 @@ const InviteSuppliersModal = ({
                                             <td>
 
                                                 <input
-                                                    type="checkbox"
+                                                    type={
+                                                        isDirectContracting
+                                                            ? "radio"
+                                                            : "checkbox"
+                                                    }
+                                                    name={
+                                                        isDirectContracting
+                                                            ? "direct-contracting-supplier"
+                                                            : undefined
+                                                    }
                                                     checked={
                                                         selectedSuppliers.includes(
                                                             supplier.id
@@ -235,11 +284,16 @@ const InviteSuppliersModal = ({
                         <button
                             className="btn btn-danger"
                             onClick={handleInvite}
-                            disabled={saving}
+                            disabled={
+                                saving ||
+                                suppliers.length === 0
+                            }
                         >
                             {saving
-                                ? "Inviting..."
-                                : "Invite Selected Suppliers"}
+                                ? "Saving..."
+                                : isDirectContracting
+                                    ? "Select Supplier"
+                                    : "Invite Selected Suppliers"}
                         </button>
 
                     </div>

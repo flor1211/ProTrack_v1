@@ -39,6 +39,7 @@ from .serializers import (
     CreateDepartmentBudgetSerializer,
     UpdateDepartmentBudgetSerializer,
 
+    PPMPListSerializer,
     PPMPSerializer,
     PPMPItemSerializer,
 
@@ -756,7 +757,8 @@ def list_ppmps(request):
             "-created_at",
         )
     )
-    serializer = PPMPSerializer(ppmps, many=True)
+    
+    serializer = PPMPListSerializer(ppmps, many=True)
 
     return Response({
         'success': True,
@@ -1862,7 +1864,7 @@ def procurement_list_ppmps(request):
         )
     )
 
-    serializer = PPMPSerializer(ppmps, many=True)
+    serializer = PPMPListSerializer(ppmps, many=True)
 
     return Response({
         'success': True,
@@ -2378,8 +2380,7 @@ def analyze_ppmp_item_ai(request, item_id):
             {
                 "success": False,
                 "message": "PPMP item for review not found."
-            },
-            status=404
+            }, status=404
         )
 
     if not item.requested_product_name:
@@ -2387,8 +2388,7 @@ def analyze_ppmp_item_ai(request, item_id):
             {
                 "success": False,
                 "message": "Requested product name is required for AI analysis."
-            },
-            status=400
+            }, status=400
         )
 
     try:
@@ -2403,8 +2403,7 @@ def analyze_ppmp_item_ai(request, item_id):
                 "success": False,
                 "message": "AI analysis failed.",
                 "error": str(e)
-            },
-            status=500
+            }, status=500
         )
 
     serializer = PPMPItemAIReviewSerializer(ai_result)

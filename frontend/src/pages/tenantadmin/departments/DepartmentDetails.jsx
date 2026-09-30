@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    Building2,
     Wallet,
-    FileText,
-    Users,
+    TrendingDown,
+    Clock,
+    Activity,
     Pencil,
     XCircle,
     ArrowLeft,
@@ -12,12 +12,10 @@ import {
 
 import TenantAdminLayout from "../../../layouts/TenantAdminLayout";
 
-import EditDepartmentModal from "../../../components/tenantadmin/modals/EditDepartmentModal";
-// import DeactivateDepartmentModal from "../../../components/tenantadmin/modals/DeactivateDepartmentModal";
+import EditBudgetModal from "../../../components/tenantadmin/modals/EditBudgetModal";
+import CloseDepartmentBudgetModal from "../../../components/tenantadmin/modals/CloseDepartmentBudgetModal";
 
-import {
-    getDepartmentDetails
-} from "../../../services/planningService";
+import { getDepartmentBudgetDetails } from "../../../services/planningService";
 
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5c1018";
@@ -29,8 +27,10 @@ const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 const statusStyles = {
-    Active: { bg: "#dcf0e3", color: "#145c30" },
-    Inactive: { bg: "#e5e7eb", color: "#374151" },
+    APPROVED: { bg: "#dcf0e3", color: "#145c30" },
+    CLOSED: { bg: "#e5e7eb", color: "#374151" },
+    DRAFT: { bg: "#fef3cd", color: "#7a5c0a" },
+    PENDING: { bg: "#fef3cd", color: "#7a5c0a" },
 };
 
 const styles = {
@@ -113,7 +113,7 @@ const styles = {
     /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
-        gridTemplateColumns: "repeat(4, 1fr)",
+        gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
         gap: "16px",
     },
     statCard: {
@@ -160,6 +160,7 @@ const styles = {
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
         boxShadow: "0 1px 3px rgba(17,17,17,0.04), 0 1px 2px rgba(17,17,17,0.03)",
+        marginTop: "24px",
     },
     panelHeader: {
         display: "flex",
@@ -178,15 +179,6 @@ const styles = {
         padding: "24px",
     },
 
-    /* ---------- Row layout for Info + Head panels ---------- */
-    detailRow: {
-        display: "grid",
-        gridTemplateColumns: "7fr 3fr",
-        gap: "16px",
-        marginTop: "24px",
-        alignItems: "start",
-    },
-
     /* ---------- Info grid ---------- */
     infoGrid: {
         display: "grid",
@@ -201,13 +193,7 @@ const styles = {
         margin: "0 0 6px",
         textTransform: "uppercase",
     },
-    infoValueBold: {
-        fontSize: "17px",
-        fontWeight: 700,
-        color: INK,
-        margin: 0,
-    },
-    infoText: {
+    infoValue: {
         fontSize: "14px",
         fontWeight: 400,
         color: "#374151",
@@ -235,36 +221,54 @@ const StatusBadge = ({ status }) => {
     );
 };
 
-const DepartmentDetails = () => {
+const DepartmentBudgetDetails = () => {
 
     const { id } = useParams();
-
     const navigate = useNavigate();
 
+    const [budget, setBudget] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const [department, setDepartment] = useState(null);
-
     const [showEditModal, setShowEditModal] = useState(false);
-
-    const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+    const [showCloseModal, setShowCloseModal] = useState(false);
 
     useEffect(() => {
-        loadDepartment();
+        fetchDepartmentBudget();
     }, []);
 
-    const loadDepartment = async () => {
-
+    const fetchDepartmentBudget = async () => {
         try {
-            const response = await getDepartmentDetails(id);
-            setDepartment(response.data.data);
 
-        } catch (err) {
-            console.error(err);
+            setLoading(true);
+
+            const response = await getDepartmentBudgetDetails(id);
+
+            setBudget(response.data.data);
+
+        } catch (error) {
+
+            console.error(error);
+
         } finally {
-            setLoading(false);
-        }
 
+            setLoading(false);
+
+        }
+    };
+
+    const formatCurrency = (value) => {
+        return Number(value).toLocaleString("en-PH", {
+            style: "currency",
+            currency: "PHP",
+        });
+    };
+
+    const formatDate = (date) => {
+        return new Date(date).toLocaleDateString("en-PH", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
     };
 
     if (loading) {
@@ -280,13 +284,45 @@ const DepartmentDetails = () => {
                             <button
                                 type="button"
                                 style={styles.backBtn}
-                                onClick={() => navigate("/tenant/departments")}
+                                onClick={() => navigate("/tenant/budgets")}
                             >
                                 <ArrowLeft size={16} color={CRIMSON} />
                             </button>
                             <div>
-                                <h1 style={styles.pageTitle}>Department Details</h1>
+                                <h1 style={styles.pageTitle}>Department Budget Details</h1>
                                 <p style={styles.pageSubtitle}>Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </TenantAdminLayout>
+
+        );
+
+    }
+
+    if (!budget) {
+
+        return (
+
+            <TenantAdminLayout>
+
+                <div style={styles.page}>
+
+                    <div style={styles.topBar}>
+                        <div style={styles.topLeft}>
+                            <button
+                                type="button"
+                                style={styles.backBtn}
+                                onClick={() => navigate("/tenant/budgets")}
+                            >
+                                <ArrowLeft size={16} color={CRIMSON} />
+                            </button>
+                            <div>
+                                <h1 style={styles.pageTitle}>Department Budget Details</h1>
+                                <p style={styles.pageSubtitle}>Department Budget not found.</p>
                             </div>
                         </div>
                     </div>
@@ -313,233 +349,50 @@ const DepartmentDetails = () => {
                         <button
                             type="button"
                             style={styles.backBtn}
-                            onClick={() => navigate("/tenant/departments")}
-                            aria-label="Back to Departments"
+                            onClick={() => navigate("/tenant/budgets")}
+                            aria-label="Back to Department Budgets"
                         >
                             <ArrowLeft size={16} color={CRIMSON} />
                         </button>
 
                         <div>
                             <h1 style={styles.pageTitle}>
-                                {department.name}
+                                {budget.department_name}
                             </h1>
                             <p style={styles.pageSubtitle}>
-                                Department Information
+                                Department Budget Details
                             </p>
                         </div>
 
                     </div>
 
-                    {department.is_active && (
+                    <div style={styles.topActions}>
 
-                        <div style={styles.topActions}>
+                        <button
+                            style={styles.outlineBtn}
+                            onClick={() => setShowEditModal(true)}
+                        >
+                            <Pencil size={13} />
+                            Edit Budget
+                        </button>
 
-                            <button
-                                style={styles.outlineBtn}
-                                onClick={() => setShowEditModal(true)}
-                            >
-                                <Pencil size={13} />
-                                Edit Department
-                            </button>
-
-                            <button
-                                style={styles.actionBtn}
-                                onClick={() => setShowDeactivateModal(true)}
-                            >
-                                <XCircle size={13} />
-                                Deactivate Department
-                            </button>
-
-                        </div>
-
-                    )}
-
-                </div>
-
-                {/* KPI cards */}
-                <div style={styles.cardGrid}>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <Users size={16} color={CRIMSON} strokeWidth={2} />
-                            <p style={styles.statLabel}>USERS</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>
-                                {department.total_users}
-                            </p>
-                        </div>
-                        <p style={styles.statSubtext}>Assigned to department</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <Wallet size={16} color={CRIMSON} strokeWidth={2} />
-                            <p style={styles.statLabel}>ALLOCATED BUDGET</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>
-                                ₱{Number(
-                                    department.active_budget
-                                ).toLocaleString()}
-                            </p>
-                        </div>
-                        <p style={styles.statSubtext}>Current fiscal year</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <Wallet size={16} color={CRIMSON} strokeWidth={2} />
-                            <p style={styles.statLabel}>REMAINING BUDGET</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>
-                                ₱{Number(
-                                    department.remaining_budget
-                                ).toLocaleString()}
-                            </p>
-                        </div>
-                        <p style={styles.statSubtext}>Available to commit</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <FileText size={16} color={CRIMSON} strokeWidth={2} />
-                            <p style={styles.statLabel}>PURCHASE REQUESTS</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>
-                                {department.total_purchase_requests}
-                            </p>
-                        </div>
-                        <p style={styles.statSubtext}>Total submitted</p>
-                    </div>
-
-                </div>
-
-                {/* Department Information + Department Head */}
-                <div style={styles.detailRow}>
-
-                    <div style={styles.panel}>
-
-                        <div style={styles.panelHeader}>
-                            <h2 style={styles.panelTitle}>Department Information</h2>
-                        </div>
-
-                        <div style={styles.panelBody}>
-
-                            <div style={styles.infoGrid}>
-
-                                <div>
-                                    <p style={styles.infoLabel}>Department Name</p>
-                                    <p style={styles.infoValue}>{department.name}</p>
-                                </div>
-
-                                <div>
-                                    <p style={styles.infoLabel}>Department Code</p>
-                                    <p style={styles.infoValue}>
-                                        {department.code || "-"}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p style={styles.infoLabel}>Status</p>
-                                    <StatusBadge
-                                        status={
-                                            department.is_active
-                                                ? "Active"
-                                                : "Inactive"
-                                        }
-                                    />
-                                </div>
-
-                                <div style={{ gridColumn: "1 / -1" }}>
-                                    <p style={styles.infoLabel}>Description</p>
-                                    <p style={styles.infoText}>
-                                        {
-                                            department.description ||
-                                            "No description provided."
-                                        }
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p style={styles.infoLabel}>Created</p>
-                                    <p style={styles.infoValue}>
-                                        {
-                                            new Date(
-                                                department.created_at
-                                            ).toLocaleDateString(
-                                                "en-PH",
-                                                {
-                                                    year: "numeric",
-                                                    month: "long",
-                                                    day: "numeric"
-                                                }
-                                            )
-                                        }
-                                    </p>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div style={styles.panel}>
-
-                        <div style={styles.panelHeader}>
-                            <h2 style={styles.panelTitle}>Department Head</h2>
-                        </div>
-
-                        <div style={styles.panelBody}>
-
-                            {
-
-                                department.department_head ?
-
-                                    (
-                                        <div>
-
-                                            <div style={{ marginBottom: "16px" }}>
-                                                <p style={styles.infoLabel}>Name</p>
-                                                <p style={styles.infoValue}>
-                                                    {department.department_head.name}
-                                                </p>
-                                            </div>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>Email</p>
-                                                <p style={styles.infoValue}>
-                                                    {department.department_head.email}
-                                                </p>
-                                            </div>
-
-                                        </div>
-                                    )
-
-                                    :
-
-                                    (
-                                        <p style={styles.infoText}>
-                                            No Department Head assigned.
-                                        </p>
-                                    )
-
-                            }
-
-                        </div>
+                        <button
+                            style={styles.actionBtn}
+                            onClick={() => setShowCloseModal(true)}
+                        >
+                            <XCircle size={13} />
+                            Close Budget
+                        </button>
 
                     </div>
 
                 </div>
 
-                {/* Procurement Activity */}
-                <div style={{ ...styles.panel, marginTop: "24px" }}>
+                {/* Department Information */}
+                <div style={styles.panel}>
 
                     <div style={styles.panelHeader}>
-                        <h2 style={styles.panelTitle}>Procurement Activity</h2>
+                        <h2 style={styles.panelTitle}>Department Information</h2>
                     </div>
 
                     <div style={styles.panelBody}>
@@ -547,17 +400,112 @@ const DepartmentDetails = () => {
                         <div style={styles.infoGrid}>
 
                             <div>
-                                <p style={styles.infoLabel}>PPMPs</p>
-                                <p style={styles.infoValueBold}>
-                                    {department.total_ppmps}
-                                </p>
+                                <p style={styles.infoLabel}>Department</p>
+                                <p style={styles.infoValue}>{budget.department_name}</p>
                             </div>
 
                             <div>
-                                <p style={styles.infoLabel}>Purchase Requests</p>
-                                <p style={styles.infoValueBold}>
-                                    {department.total_purchase_requests}
+                                <p style={styles.infoLabel}>Status</p>
+                                <StatusBadge status={budget.status} />
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Fiscal Year</p>
+                                <p style={styles.infoValue}>{budget.fiscal_year.year}</p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Source of Funds</p>
+                                <p style={styles.infoValue}>{budget.source_of_funds}</p>
+                            </div>
+
+                            <div>
+                                <p style={styles.infoLabel}>Created At</p>
+                                <p style={styles.infoValue}>
+                                    {formatDate(budget.created_at)}
                                 </p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {/* Budget Overview */}
+                <div style={styles.panel}>
+
+                    <div style={styles.panelHeader}>
+                        <h2 style={styles.panelTitle}>Budget Overview</h2>
+                    </div>
+
+                    <div style={styles.panelBody}>
+
+                        <div style={styles.cardGrid}>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Wallet size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>ALLOCATED BUDGET</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.allocated_budget)}
+                                    </p>
+                                </div>
+                                <p style={styles.statSubtext}>Department allocation</p>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Clock size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>PPMP COMMITTED</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.committed_budget)}
+                                    </p>
+                                </div>
+                                <p style={styles.statSubtext}>Approved PPMP planning</p>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <Activity size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>PO COMMITTED</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.po_committed_budget || 0)}
+                                    </p>
+                                </div>
+                                <p style={styles.statSubtext}>Active issued/accepted POs</p>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <TrendingDown size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>UTILIZED BUDGET</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.utilized_budget)}
+                                    </p>
+                                </div>
+                                <p style={styles.statSubtext}>Actual utilization</p>
+                            </div>
+
+                            <div style={styles.statCard}>
+                                <div style={styles.statHeader}>
+                                    <TrendingDown size={16} color={CRIMSON} strokeWidth={2} />
+                                    <p style={styles.statLabel}>REMAINING FOR PPMP</p>
+                                </div>
+                                <div style={styles.statValueRow}>
+                                    <p style={styles.statValue}>
+                                        {formatCurrency(budget.remaining_budget)}
+                                    </p>
+                                </div>
+                                <p style={styles.statSubtext}>Planning capacity after PPMPs</p>
                             </div>
 
                         </div>
@@ -568,42 +516,22 @@ const DepartmentDetails = () => {
 
             </div>
 
-            <EditDepartmentModal
+            <EditBudgetModal
                 show={showEditModal}
-                department={department}
-                onClose={() =>
-                    setShowEditModal(false)
-                }
-                onSuccess={() => {
-                    setShowEditModal(false);
-                    loadDepartment();
-                }}
+                handleClose={() => setShowEditModal(false)}
+                budget={budget}
+                refreshData={fetchDepartmentBudget}
             />
-            {/* 
-            <DeactivateDepartmentModal
 
-                show={showDeactivateModal}
-
-                department={department}
-
-                onClose={() =>
-                    setShowDeactivateModal(false)
-                }
-
-                onSuccess={() => {
-
-                    navigate(
-                        "/tenant-admin/planning/departments"
-                    );
-
-                }}
-
-            /> */}
+            <CloseDepartmentBudgetModal
+                show={showCloseModal}
+                handleClose={() => setShowCloseModal(false)}
+                budget={budget}
+                refreshData={fetchDepartmentBudget}
+            />
 
         </TenantAdminLayout>
-
     );
-
 };
 
-export default DepartmentDetails;
+export default DepartmentBudgetDetails;

@@ -1,5 +1,6 @@
 from django.db import transaction
 from django.utils import timezone
+from django.db.models import Prefetch
 
 from auditlogs.utils import create_audit_log
 
@@ -13,14 +14,13 @@ from rest_framework.response import Response
 from users.models import User
 from notifications.services import notify_user
 
-from planning.models import APP, PPMP
-
 from .models import (
     PurchaseRequest,
 
     ProductRequest,
     Product,
     ProductCategorization,
+    ProcurementActivity,
 )
 
 from compliance.models import (
@@ -38,7 +38,22 @@ from .serializers import (
     ProductRequestSerializer,
 )
 
-from .services import create_and_submit_pr, validate_pr_quantities
+from .services import (
+    create_and_submit_pr,
+    validate_pr_quantities,
+    validate_pr_budget,
+    validate_pr_items,
+    create_procurement_activity,
+)
+
+from .workflow_service import (
+    dispatch_procurement_workflow,
+)
+
+from procurement.method_service import (
+    get_procurement_method_candidates,
+    validate_selected_procurement_rule,
+)
 
 from .permissions import (
     IsDepartmentHead,
@@ -187,25 +202,59 @@ def list_purchase_requests(request):
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
 def create_submit_pr(request):
+
+    app_id = request.data.get("app_id")
+    purpose = request.data.get("purpose")
+    items = request.data.get("items")
+
+    if not app_id:
+        return Response(
+            {
+                "success": False,
+                "message": "APP is required."
+            }, status=400
+        )
+
+    if not purpose:
+        return Response(
+            {
+                "success": False,
+                "message": "Purpose is required."
+            }, status=400
+        )
+
+    if not isinstance(items, list) or not items:
+        return Response(
+            {
+                "success": False,
+                "message": "At least one PPMP Item is required."
+            }, status=400
+        )
+
+
     try:
 
         pr = create_and_submit_pr(
             user=request.user,
-            app_id=request.data["app_id"],
-            purpose=request.data["purpose"],
-            items=request.data["items"],
+            app_id=app_id,
+            purpose=purpose,
+            items=items,
         )
 
-        return Response({
-            "success": True,
-            "data": PurchaseRequestSerializer(pr).data
-        })
-
-    except Exception as e:
-
         return Response(
-            {"error": str(e)},
-            status=400
+            {
+                "success": True,
+                "message": "Purchase Request submitted successfully.",
+                "data": PurchaseRequestSerializer(pr).data
+            }, status=201
+        )
+    
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e)
+            }, status=400
         )
 
 @api_view(["GET"])
@@ -1379,21 +1428,50 @@ def get_purchase_request_details(request, pr_id):
 def review_pr(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id=pr_id,
-            tenant=request.user.tenant,
-            status='SUBMITTED'
+        pr = (
+            PurchaseRequest.objects
+            .select_related(
+                "app",
+                "department"
+            )
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+                status="SUBMITTED"
+            )
         )
 
     except PurchaseRequest.DoesNotExist:
         return Response(
-            {'error': 'PR not found'}, status = 404
+            {
+                "success": False,
+                "message": "Submitted Purchase Request not found."
+            }, status=404
+        )
+
+    try:
+        validate_pr_items(pr)
+        validate_pr_quantities(pr)
+        validate_pr_budget(pr)
+
+    except ValueError as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e)
+            }, status=400
         )
     
     pr.status = 'UNDER_REVIEW'
     pr.reviewed_at = timezone.now()
     pr.reviewed_by = request.user
-    pr.save()
+    pr.save(
+        update_fields=[
+            "status",
+            "reviewed_at",
+            "reviewed_by",
+        ]
+    )
 
     create_audit_log(
         tenant = request.user.tenant,
@@ -1421,70 +1499,658 @@ def review_pr(request, pr_id):
             reference_id=pr.id,
         )
 
-    return Response({
-        'success': True,
-        'status': pr.status
-    })
+    return Response(
+        {
+            "success": True,
+            "message": "Purchase Request reviewed successfully.",
+            "status": pr.status
+        }
+    )
 
-@api_view(['PATCH'])
+@api_view(["PATCH"])
 @permission_classes([IsProcurementHead])
 def approve_pr(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant=request.user.tenant,
-            status = 'UNDER_REVIEW'
+        with transaction.atomic():
+
+            # Get the PR that is ready for Procurement Head approval.
+            # select_for_update() prevents concurrent approval operations.
+            pr = (
+                PurchaseRequest.objects
+                .select_for_update()
+                .select_related(
+                    "tenant",
+                    "app",
+                    "department",
+                )
+                .get(
+                    id=pr_id,
+                    tenant=request.user.tenant,
+                    status="UNDER_REVIEW",
+                )
+            )
+
+            # Final validation before approval.
+            validate_pr_items(pr)
+            validate_pr_quantities(pr)
+            validate_pr_budget(pr)
+
+            # Approve the Purchase Request.
+            pr.status = "APPROVED"
+            pr.approved_at = timezone.now()
+            pr.approved_by = request.user
+
+            pr.save(
+                update_fields=[
+                    "status",
+                    "approved_at",
+                    "approved_by",
+                ]
+            )
+
+            # Create the separate Procurement Activity.
+            #
+            # PR approval does NOT immediately send the request to BAC.
+            # The next stage is procurement method recommendation.
+            activity = create_procurement_activity(
+                pr=pr,
+                user=request.user,
+            )
+
+            # Audit log for PR approval.
+            create_audit_log(
+                tenant=request.user.tenant,
+                user=request.user,
+                module="PR",
+                action="APPROVED_PR",
+                record_id=pr.id,
+                description=f"Approved {pr.pr_number}",
+            )
+
+            # Notify Procurement Staff.
+            procurement_staff = User.objects.filter(
+                tenant=request.user.tenant,
+                role="PROCUREMENT_STAFF",
+                is_active=True,
+            )
+
+            for staff in procurement_staff:
+                notify_user(
+                    user=staff,
+                    title="Approved PR Ready for Procurement",
+                    message=(
+                        f"Purchase Request {pr.pr_number} has been approved "
+                        "and is ready for procurement processing."
+                    ),
+                    notification_type="PR_APPROVED",
+                    reference_id=pr.id,
+                )
+
+            return Response(
+                {
+                    "success": True,
+                    "message": (
+                        "Purchase Request approved successfully "
+                        "and is now ready for procurement processing."
+                    ),
+                    "status": pr.status,
+                    "procurement_activity_id": str(activity.id),
+                    "procurement_activity_status": activity.status,
+                },
+                status=200,
+            )
+
+    except PurchaseRequest.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Request not found or is not ready for approval.",
+            },
+            status=404,
+        )
+
+    except ValueError as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e),
+            },
+            status=400,
+        )
+
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": "Unable to approve Purchase Request.",
+                "error": str(e),
+            },
+            status=500,
+        )
+
+# GET PROCUREMENT METHOD CANDIDATES
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def procurement_method_candidates(request, pr_id):
+    """
+    Return all procurement methods/rules that match the
+    Purchase Request's tenant, procurement category, and amount.
+
+    The system does NOT automatically select a method here.
+    Procurement Staff will review the candidates and select
+    the method to recommend.
+    """
+
+    try:
+        pr = (
+            PurchaseRequest.objects
+            .select_related("tenant")
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+                status="APPROVED",
+            )
         )
 
     except PurchaseRequest.DoesNotExist:
-    
         return Response(
-            {'error': 'PR not found'}, status = 404
+            {
+                "success": False,
+                "message": "Approved Purchase Request was not found.",
+            },
+            status=404,
         )
-    
-    pr.status = 'APPROVED'
-    pr.approved_at = timezone.now()
-    pr.approved_by = request.user
-    pr.save()
+
+    try:
+        activity = (
+            ProcurementActivity.objects
+            .select_related(
+                "purchase_request",
+                "tenant",
+            )
+            .get(
+                purchase_request=pr,
+                tenant=request.user.tenant,
+            )
+        )
+
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Procurement Activity was not found "
+                    "for this Purchase Request."
+                ),
+            },
+            status=404,
+        )
+
+    # ONLY PENDING MODE CAN LOAD CANDIDATES
+    if activity.status != "PENDING_MODE":
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Procurement method candidates can only be "
+                    "loaded while the activity is pending mode."
+                ),
+                "status": activity.status,
+            },
+            status=400,
+        )
+
+    result = get_procurement_method_candidates(activity)
+
+    if not result["success"]:
+        return Response(
+            {
+                "success": False,
+                "message": result["reason"],
+                "data": {
+                    "purchase_request": pr.pr_number,
+                    "amount": float(pr.total_amount),
+                    "procurement_category": result.get(
+                        "procurement_category"
+                    ),
+                    "procurement_category_id": result.get(
+                        "procurement_category_id"
+                    ),
+                    "candidates": result.get("candidates", []),
+                },
+            },
+            status=400,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Procurement method candidates loaded successfully.",
+            "data": {
+                "purchase_request": pr.pr_number,
+                "purchase_request_id": str(pr.id),
+                "amount": float(pr.total_amount),
+                "procurement_category": result[
+                    "procurement_category"
+                ],
+                "procurement_category_id": result[
+                    "procurement_category_id"
+                ],
+                "status": activity.status,
+                "candidates": result["candidates"],
+            },
+        },
+        status=200,
+    )
+
+# RECOMMEND SELECTED PROCUREMENT METHOD
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def recommend_procurement_activity_method(request, pr_id):
+    """
+    Save the procurement rule selected by Procurement Staff.
+
+    Expected request body:
+
+    {
+        "procurement_rule_id": "UUID"
+    }
+
+    The backend validates that the selected rule:
+    - exists
+    - belongs to the same tenant
+    - is active
+    - matches the PR procurement category
+    - matches the PR amount
+    """
+
+    selected_rule_id = request.data.get("procurement_rule_id")
+
+    if not selected_rule_id:
+        return Response(
+            {
+                "success": False,
+                "message": "Please select a procurement rule.",
+            },
+            status=400,
+        )
+
+    try:
+        with transaction.atomic():
+
+            # ------------------------------------------------
+            # LOCK APPROVED PR
+            # ------------------------------------------------
+
+            pr = (
+                PurchaseRequest.objects
+                .select_for_update()
+                .get(
+                    id=pr_id,
+                    tenant=request.user.tenant,
+                    status="APPROVED",
+                )
+            )
+
+            # ------------------------------------------------
+            # GET PROCUREMENT ACTIVITY
+            # ------------------------------------------------
+
+            try:
+                activity = (
+                    ProcurementActivity.objects
+                    .select_for_update()
+                    .select_related(
+                        "purchase_request",
+                        "tenant",
+                    )
+                    .get(
+                        purchase_request=pr,
+                        tenant=request.user.tenant,
+                    )
+                )
+
+            except ProcurementActivity.DoesNotExist:
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "Procurement Activity was not found "
+                            "for this Purchase Request."
+                        ),
+                    },
+                    status=404,
+                )
+
+            # ------------------------------------------------
+            # CHECK ACTIVITY STATUS
+            # ------------------------------------------------
+
+            if activity.status != "PENDING_MODE":
+                return Response(
+                    {
+                        "success": False,
+                        "message": (
+                            "Procurement method can only be "
+                            "recommended while the activity "
+                            "is pending mode."
+                        ),
+                        "status": activity.status,
+                    },
+                    status=400,
+                )
+
+            # ------------------------------------------------
+            # VALIDATE SELECTED RULE
+            # ------------------------------------------------
+
+            validation = validate_selected_procurement_rule(
+                activity=activity,
+                procurement_rule_id=selected_rule_id,
+            )
+
+            if not validation["success"]:
+                return Response(
+                    {
+                        "success": False,
+                        "message": validation["reason"],
+                    },
+                    status=400,
+                )
+
+            rule = validation["rule"]
+
+            # ------------------------------------------------
+            # SAVE RECOMMENDATION
+            # ------------------------------------------------
+
+            activity.procurement_method = rule.procurement_method
+            activity.procurement_rule = rule
+            activity.requires_bac = rule.requires_bac
+
+            activity.method_recommended_by = request.user
+            activity.method_recommended_at = timezone.now()
+
+            activity.status = "MODE_RECOMMENDED"
+
+            activity.save(
+                update_fields=[
+                    "procurement_method",
+                    "procurement_rule",
+                    "requires_bac",
+                    "method_recommended_by",
+                    "method_recommended_at",
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+            # AUDIT LOG                    
+            create_audit_log(
+                tenant=request.user.tenant,
+                user=request.user,
+                module="PROCUREMENT_METHOD_RECOMMENDED",
+                action="METHOD_RECOMMENDED",
+                record_id=activity.id,
+                description=(
+                        f"Recommended procurement method "
+                        f"'{rule.procurement_method}' for "
+                        f"Purchase Request {pr.pr_number}."
+                    ),
+            )
+
+            # NOTIFY PROCUREMENT HEAD
+            procurement_heads = User.objects.filter(
+                tenant=request.user.tenant,
+                role="PROCUREMENT_HEAD",
+                is_active=True,
+            )
+
+            for head in procurement_heads:
+                notify_user(
+                    user=head,
+                    title="Procurement Method Recommended",
+                    message=(
+                           f"Procurement Staff recommended "
+                           f"'{rule.procurement_method}' for "
+                           f"Purchase Request {pr.pr_number}. "
+                           "Please review and approve the method."
+                       ),
+                    notification_type="PROCUREMENT_METHOD_RECOMMENDED",
+                    reference_id=activity.id,
+                )
+
+            # ------------------------------------------------
+            # RESPONSE
+            # ------------------------------------------------
+
+            return Response(
+                {
+                    "success": True,
+                    "message": (
+                        "Procurement method recommended successfully."
+                    ),
+                    "data": {
+                        "procurement_activity_id": str(activity.id),
+                        "purchase_request": pr.pr_number,
+                        "procurement_method": (
+                            activity.procurement_method
+                        ),
+                        "procurement_category": (
+                            rule.procurement_category.name
+                        ),
+                        "procurement_rule": {
+                            "id": str(rule.id),
+                            "category": (
+                                rule.procurement_category.name
+                            ),
+                            "procurement_method": (
+                                rule.procurement_method
+                            ),
+                            "rule_type": rule.rule_type,
+                            "rule_type_display": (
+                                rule.get_rule_type_display()
+                            ),
+                            "minimum_amount": float(
+                                rule.minimum_amount
+                            ),
+                            "maximum_amount": float(
+                                rule.maximum_amount
+                            ),
+                            "legal_reference": (
+                                rule.legal_reference
+                            ),
+                            "applicability_conditions": (
+                                rule.applicability_conditions
+                            ),
+                            "description": (
+                                rule.rule_description
+                            ),
+                            "requires_bac": (
+                                rule.requires_bac
+                            ),
+                            "require_public_posting": (
+                                rule.require_public_posting
+                            ),
+                            "requires_bid_security": (
+                                rule.requires_bid_security
+                            ),
+                            "priority": rule.priority,
+                        },
+                        "requires_bac": activity.requires_bac,
+                        "status": activity.status,
+                        "recommended_by": (
+                            request.user.get_full_name()
+                        ),
+                        "recommended_at": (
+                            activity.method_recommended_at
+                        ),
+                        "reason": rule.rule_description,
+                    },
+                },
+                status=200,
+            )
+
+    except PurchaseRequest.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Approved Purchase Request was not found.",
+            },
+            status=404,
+        )
+
+    except Exception as e:
+        return Response(
+            {
+                "success": False,
+                "message": str(e),
+            },
+            status=500,
+        )
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementHead])
+def approve_procurement_activity_method(request, pr_id):
+
+    try:
+        activity = (
+            ProcurementActivity.objects
+            .select_related("purchase_request", "procurement_rule",)
+            .get(purchase_request_id=pr_id, tenant=request.user.tenant,)
+        )
+
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Procurement activity not found."
+            }, status=404
+        )
+
+    if activity.purchase_request.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "Only approved Purchase Requests can proceed."
+            }, status=400
+        )
+
+    if activity.status != "MODE_RECOMMENDED":
+        return Response(
+            {
+                "success": False,
+                "message": "Procurement method must be recommended before it can be approved."
+            }, status=400
+        )
+
+    if not activity.procurement_method:
+        return Response(
+            {
+                "success": False,
+                "message": "No procurement method has been recommended."
+            }, status=400
+        )
+
+    now = timezone.now()
+    activity.method_approved_by = request.user
+    activity.method_approved_at = now
+
+    # DETERMINE NEXT STAGE
+    if activity.requires_bac:
+        activity.status = "AWAITING_BAC"
+        next_stage = "AWAITING_BAC"
+
+    else:
+        activity.status = "IN_PROGRESS"
+        next_stage = "IN_PROGRESS"
+
+    activity.save(
+        update_fields=[
+            "method_approved_by",
+            "method_approved_at",
+            "status",
+            "updated_at",
+        ]
+    )
 
     create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PR',
-        action = 'APPROVED_PR',
-        record_id = pr.id,
-        description = f'Approved {pr.pr_number}'
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PROCUREMENT_ACTIVITY",
+        action="METHOD_APPROVED",
+        record_id=activity.id,
+        description=(
+            f"Procurement method '{activity.procurement_method}' "
+            f"approved for PR {activity.purchase_request.pr_number}."
+        ),
     )
 
-    department_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "DEPARTMENT_HEAD",
-        department = pr.department,
-        is_active = True,
+
+    procurement_staff = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_STAFF",
+        is_active=True,
     )
 
-    for user in department_heads:
+    for staff in procurement_staff:
         notify_user(
-            user=user,
-            title="Purchase Request Approved",
+            user=staff,
+            title="Procurement Method Approved",
             message=(
-                f"Purchase Request {pr.pr_number} has been approved"
+                f"The procurement method for "
+                f"{activity.purchase_request.pr_number} "
+                f"has been approved."
             ),
-            notification_type="PR_APPROVED",
-            reference_id=pr.id,
+            notification_type="PROCUREMENT_METHOD_APPROVED",
+            reference_id=activity.id,
         )
 
+    if activity.requires_bac:
+        bac_members = User.objects.filter(
+            tenant=request.user.tenant,
+            role="BAC_MEMBER",
+            is_active=True,
+        )
+        for bac_member in bac_members:
+            notify_user(
+                user=bac_member,
+                title="Procurement Activity Awaiting BAC",
+                message=(
+                    f"Purchase Request "
+                    f"{activity.purchase_request.pr_number} "
+                    f"requires BAC processing."
+                ),
+                notification_type="BAC_ACTIVITY_READY",
+                reference_id=activity.id,
+            )
+
     return Response({
-        'success': True,
-        'status': pr.status
+        "success": True,
+        "message": "Procurement method approved successfully.",
+        "procurement_activity_id": str(activity.id),
+        "procurement_method": activity.procurement_method,
+        "requires_bac": activity.requires_bac,
+        "status": activity.status,
+        "next_stage": next_stage,
     })
 
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
 def reject_pr(request, pr_id):
 
-    remarks = request.data.get('remarks', '')
+    remarks = request.data.get('remarks', '').strip()
+
+    if not remarks:
+        return Response(
+            {
+                "success": False,
+                "message": "Rejection remarks are required."
+            }, status=400
+        )
+
 
     try:
         pr = PurchaseRequest.objects.get(
@@ -1495,14 +2161,24 @@ def reject_pr(request, pr_id):
 
     except PurchaseRequest.DoesNotExist:
         return Response(
-            {'error': 'PR not found'}, status = 404
+            {
+                "success": False,
+                "message": "Purchase Request not found."
+            }, status=404
         )
     
     pr.status = 'REJECTED'
     pr.rejected_at = timezone.now()
     pr.rejected_by = request.user
     pr.remarks = remarks
-    pr.save()
+    pr.save(
+        update_fields=[
+            "status",
+            "rejected_at",
+            "rejected_by",
+            "remarks",
+        ]
+    )
 
     create_audit_log(
         tenant = request.user.tenant,
@@ -1531,66 +2207,92 @@ def reject_pr(request, pr_id):
             reference_id=pr.id,
         )
 
-    return Response({
-        'success': True,
-        'status': pr.status
-    })
+    return Response(
+        {
+            "success": True,
+            "message": "Purchase Request rejected.",
+            "status": pr.status
+        }
+    )
 
 @api_view(['PATCH'])
 @permission_classes([IsDepartmentHead])
 def resubmit_pr(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            created_by = request.user,
-            tenant=request.user.tenant,
-            status = 'REJECTED'
+        pr = (
+            PurchaseRequest.objects
+            .select_related(
+                "app",
+                "department"
+            )
+            .get(
+                id=pr_id,
+                created_by=request.user,
+                tenant=request.user.tenant,
+                status="REJECTED"
+            )
         )
+
 
     except PurchaseRequest.DoesNotExist:
         return Response(
             {
-                'error': 'Rejected PR not found'
-            },
-            status=404
+                "success": False,
+                "message": "Rejected Purchase Request not found."
+            }, status=404
         )
     
     if pr.items.count() == 0:
         return Response(
-            {'error': 'PR must contain at least one item'}, status = 400
+            {
+                "success": False,
+                "message": "Purchase Request must contain at least one item."
+            }, status=400
         )
     
     try:
+
+        validate_pr_items(pr)
         validate_pr_quantities(pr)
+        validate_pr_budget(pr)
+
     except ValueError as e:
         return Response(
             {
                 "success": False,
-                "error": str(e),
-            },
-            status=400
+                "message": str(e)
+            }, status=400
         )
 
-    pr.status = 'SUBMITTED'
-    pr.remarks = None
-    pr.rejected_at = None
-    pr.rejected_by = None
-    pr.reviewed_at = None
-    pr.reviewed_by = None
-    pr.approved_at = None
-    pr.approved_by = None
+    with transaction.atomic():
 
-    pr.save()
+        pr.status = "SUBMITTED"
 
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module='PR',
-        action='RESUBMITTED_PR',
-        record_id=pr.id,
-        description = f'Resubmitted {pr.pr_number}'
-    )
+        pr.submitted_at = timezone.now()
+
+        # Clear Procurement Head review data
+        pr.reviewed_at = None
+        pr.reviewed_by = None
+
+        pr.approved_at = None
+        pr.approved_by = None
+
+        pr.rejected_at = None
+        pr.rejected_by = None
+
+        pr.remarks = None
+
+        pr.save()
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module='PR',
+            action='RESUBMITTED_PR',
+            record_id=pr.id,
+            description = f'Resubmitted {pr.pr_number}'
+        )
 
     
     procurement_staff = User.objects.filter(
@@ -1603,242 +2305,264 @@ def resubmit_pr(request, pr_id):
         notify_user(
             user=user,
             title="Purchase Request Resubmitted",
-            message=(
-                f"Purchase Request {pr.pr_number} has been resubmitted for review"
-            ),
+            message=f"Purchase Request {pr.pr_number} has been resubmitted for review",
             notification_type="PR_RESUBMITTED",
             reference_id=pr.id,
         )
 
-    return Response({
-        'success': True,
-        'status': pr.status
-    })
-
-@api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
-def send_to_bac(request, pr_id):
-
-    try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant=request.user.tenant,
-            status = 'APPROVED'
-        )
-
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Approved PR not found'
-            }, status = 404
-        )
-    
-    pr.status = 'BAC_REVIEW'
-    pr.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'PR',
-        action = 'SENT_TO_BAC',
-        record_id = pr.id,
-        description = f'{pr.pr_number} sent to BAC'
+    return Response(
+        {
+            "success": True,
+            "message": "Purchase Request resubmitted successfully.",
+            "status": pr.status
+        }
     )
 
-    bac_member = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "BAC_MEMBER",
-        is_active = True,
-    )
-
-    for user in bac_member:
-        notify_user(
-            user=user,
-            title="PR Sent to BAC",
-            message=(
-                f"Purchase Request {pr.pr_number} has been sent to the BAC for review"
-            ),
-            notification_type="PR_SENT_TO_BAC",
-            reference_id=pr.id,
-        )
-
-    return Response({
-        'success': True,
-        'message': 'PR sent to BAC'
-    })
-
-# Action of BAC Member
-@api_view(['PATCH'])
+@api_view(["POST"])
 @permission_classes([IsBACMember])
-def recommend_pr(request, pr_id):
-
-    recommendation = request.data.get('recommendation', '')
+def start_bac_procurement_activity(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant=request.user.tenant,
-            status = 'BAC_REVIEW'
+        activity = (
+            ProcurementActivity.objects
+            .select_related(
+                "purchase_request",
+                "procurement_rule",
+            )
+            .get(
+                purchase_request_id=pr_id,
+                tenant=request.user.tenant,
+            )
         )
 
-    except PurchaseRequest.DoesNotExist:
+    except ProcurementActivity.DoesNotExist:
         return Response(
             {
-                'success': False,
-                'message': 'PR not under BAC review'
-            }, status = 404
+                "success": False,
+                "message": "Procurement activity not found."
+            }, status=404
         )
-    
-    pr.status = 'BAC_RECOMMENDED'
-    pr.bac_reviewed_at = timezone.now()
-    pr.bac_reviewed_by = request.user
-    pr.bac_recommendation = recommendation
-    pr.save()
+
+    # VALIDATE PURCHASE REQUEST
+    if activity.purchase_request.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "Only approved Purchase Requests can enter procurement processing."
+            }, status=400
+        )
+
+    # BAC MUST ACTUALLY BE REQUIRED
+    if not activity.requires_bac:
+        return Response(
+            {
+                "success": False,
+                "message": "BAC processing is not required for this procurement activity."
+            }, status=400
+        )
+
+    if activity.status != "AWAITING_BAC":
+        return Response(
+            {
+                "success": False,
+                "message": "This procurement activity is not currently awaiting BAC processing."
+            }, status=400
+        )
+
+    # START BAC PROCESSING
+    now = timezone.now()
+
+    activity.status = "BAC_IN_PROGRESS"
+    activity.bac_started_by = request.user
+    activity.bac_started_at = now
+
+    activity.save(
+        update_fields=[
+            "status",
+            "bac_started_by",
+            "bac_started_at",
+            "updated_at",
+        ]
+    )
 
     create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'BAC',
-        action = 'RECOMMENDED_PR',
-        record_id = pr.id,
-        description = recommendation
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PROCUREMENT_ACTIVITY",
+        action="BAC_PROCESSING_STARTED",
+        record_id=activity.id,
+        description=(
+            f"BAC processing started for "
+            f"PR {activity.purchase_request.pr_number}."
+        ),
     )
 
-    procurement_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
+    procurement_staff = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_STAFF",
+        is_active=True,
     )
 
-    for user in procurement_heads:
+    for staff in procurement_staff:
         notify_user(
-            user=user,
-            title="PR Recommended by BAC",
+            user=staff,
+            title="BAC Processing Started",
             message=(
-                f"Purchase Request {pr.pr_number} has been recommended by the BAC"
+                f"BAC processing has started for "
+                f"Purchase Request "
+                f"{activity.purchase_request.pr_number}."
             ),
-            notification_type="PR_BAC_RECOMMENDED",
-            reference_id=pr.id,
+            notification_type="BAC_PROCESSING_STARTED",
+            reference_id=activity.id,
         )
 
-    return Response({
-        'success': True,
-        'message': 'PR recommended by BAC'
-    })
+    return Response(
+        {
+            "success": True,
+            "message": "BAC procurement processing started successfully.",
+            "procurement_activity_id": str(activity.id),
+            "purchase_request": activity.purchase_request.pr_number,
+            "procurement_method": activity.procurement_method,
+            "status": activity.status,
+            "bac_started_by": (f"{request.user.first_name} {request.user.last_name}").strip(),
+            "bac_started_at": activity.bac_started_at,
+        }
+    )
 
-@api_view(['PATCH'])
+
+@api_view(["GET"])
 @permission_classes([IsBACMember])
-def return_pr(request, pr_id):
+def bac_procurement_activities(request):
 
-    remarks = request.data.get('remarks', '')
-
-    try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
+    activities = (
+        ProcurementActivity.objects
+        .filter(
             tenant=request.user.tenant,
-            status = 'BAC_REVIEW'
+            requires_bac=True,
+            status__in=[
+                "AWAITING_BAC",
+                "BAC_IN_PROGRESS",
+            ],
         )
+        .select_related(
+            "purchase_request",
+            "purchase_request__department",
+            "purchase_request__app",
+            "procurement_rule",
+        )
+        .order_by("-created_at")
+    )
 
-    except PurchaseRequest.DoesNotExist:
-        return Response(
+    data = []
+
+    for activity in activities:
+        pr = activity.purchase_request
+        data.append(
             {
-                'success': False,
-                'message': 'PR not under BAC review'
-            }, status = 404
-        )
-    
-    pr.status = 'BAC_RETURNED'
-    pr.bac_remarks = remarks
-    pr.bac_reviewed_by = request.user
-    pr.bac_reviewed_at = timezone.now()
-    pr.save()
+                "id": str(activity.id),
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'BAC',
-        action = 'RETURNED_PR',
-        record_id = pr_id,
-        description = remarks
-    )
+                "purchase_request": {
+                    "id": str(pr.id),
+                    "pr_number": pr.pr_number,
+                    "purpose": pr.purpose,
+                    "total_amount": pr.total_amount,
+                    "department": (
+                        pr.department.name
+                        if pr.department else None
+                    ),
+                },
 
-    procurement_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
-    )
+                "procurement_method": activity.procurement_method,
+                "requires_bac": activity.requires_bac,
 
-    for user in procurement_heads:
-        notify_user(
-            user=user,
-            title="PR Returned by BAC",
-            message=(
-                f"Purchase Request {pr.pr_number} has been return by the BAC for review "
-            ),
-            notification_type="PR_BAC_RETURNED",
-            reference_id=pr.id,
+                "procurement_rule": (
+                    {
+                        "id": str(activity.procurement_rule.id),
+                        "description": activity.procurement_rule.rule_description,
+                        "requires_bac": activity.procurement_rule.requires_bac,
+                        "require_public_posting": activity.procurement_rule.require_public_posting,
+                        "requires_bid_security": activity.procurement_rule.requires_bid_security,
+                    }
+                    if activity.procurement_rule else None
+                ),
+
+                "status": activity.status,
+
+                "created_at": activity.created_at,
+                "updated_at": activity.updated_at,
+
+                "bac_started_by": (
+                    {
+                        "id": str(activity.bac_started_by.id),
+                        "name": (
+                            f"{activity.bac_started_by.first_name} "
+                            f"{activity.bac_started_by.last_name}"
+                        ).strip(),
+                    }
+                    if activity.bac_started_by else None
+                ),
+
+                "bac_started_at": activity.bac_started_at,
+            }
         )
 
     return Response({
-        'success': True,
-        'message': 'PR returned by BAC'
+        "success": True,
+        "count": len(data),
+        "data": data,
     })
 
-@api_view(['PATCH'])
-@permission_classes([IsBACMember])
-def reject_pr_bac(request, pr_id):
 
-    remarks = request.data.get('remarks', '')
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def get_procurement_activity_workflow(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            tenant=request.user.tenant,
-            status = 'BAC_REVIEW'
+        activity = (
+            ProcurementActivity.objects
+            .select_related(
+                "purchase_request",
+                "procurement_rule",
+            )
+            .get(
+                purchase_request_id=pr_id,
+                tenant=request.user.tenant,
+            )
         )
 
-    except PurchaseRequest.DoesNotExist:
+    except ProcurementActivity.DoesNotExist:
         return Response(
             {
-                'success': False,
-                'message': 'PR not under BAC review'
-            }, status = 404
-        )
-    
-    pr.status = 'REJECTED'
-    pr.bac_reviewed_at = timezone.now()
-    pr.bac_reviewed_by = request.user
-    pr.bac_remarks = remarks
-    pr.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'BAC',
-        action = 'REJECTED_PR',
-        record_id = pr_id,
-        description = remarks
-    )
-
-    procurement_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
-    )
-
-    for user in procurement_heads:
-        notify_user(
-            user=user,
-            title="PR Rejected by BAC",
-            message=(
-                f"Purchase Request {pr.pr_number} has been rejected by the BAC"
-            ),
-            notification_type="PR_BAC_REJECTED",
-            reference_id=pr.id,
+                "success": False,
+                "message": "Procurement Activity not found.",
+            }, status=404,
         )
 
-    return Response({
-        'success': True,
-        'message': 'PR rejected by BAC'
-    })
+    result = dispatch_procurement_workflow(activity)
+
+    if not result["success"]:
+        return Response(
+            {
+                "success": False,
+                "message": result["reason"],
+                "data": {
+                    "procurement_activity_id": str(activity.id),
+                    "status": activity.status,
+                },
+            }, status=400,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "data": {
+                "procurement_activity_id": str(activity.id),
+                "purchase_request": activity.purchase_request.pr_number,
+                "procurement_method": result["procurement_method"],
+                "workflow_type": result["workflow_type"],
+                "workflow_label": result["label"],
+                "rfq": result["rfq"],
+                "status": activity.status,
+            },
+        }
+    )

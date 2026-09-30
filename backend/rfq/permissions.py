@@ -7,6 +7,14 @@ class IsProcurementHead(BasePermission):
             request.user.is_authenticated
             and request.user.role == 'PROCUREMENT_HEAD'
         )
+
+class IsProcurementStaff(BasePermission):
+
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role == 'PROCUREMENT_STAFF'
+        )
     
 class IsSupplier(BasePermission):
 

@@ -9,7 +9,6 @@ from .views import (
     publish_rfq,
     close_rfq,
 
-
     list_rfqs,
     rfq_details_procurement,
     invite_suppliers,
@@ -19,11 +18,10 @@ from .views import (
 
     my_rfqs,
     rfq_details,
+    decline_rfq,
     submit_quotation,
     my_quotations,
     supplier_quotation_details,
-
-    close_rfq,
 
     evaluation_rfq_list,
     evaluation_rfq_details,
@@ -42,9 +40,6 @@ from .views import (
 
     rfq_quotations,
     quotation_details_procurement,
-    recommend_quotation,
-    reject_quotation,
-    award_supplier
 )
 
 urlpatterns = [
@@ -58,7 +53,6 @@ urlpatterns = [
     path('available-prs/', available_prs),
 
     path('<uuid:rfq_id>/publish/', publish_rfq),
-    path("<uuid:rfq_id>/close/", close_rfq),
 
     # Supplier Invitation
     path('<uuid:rfq_id>/verified-suppliers/', verified_suppliers),
@@ -70,6 +64,7 @@ urlpatterns = [
     # Supplier RFQ
     path('my-rfqs/', my_rfqs),
     path('<uuid:rfq_id>/details/', rfq_details),
+    path("<uuid:rfq_id>/decline/", decline_rfq),
     path('<uuid:rfq_id>/submit-quotation/', submit_quotation),
 
     # Supplier Quotations
@@ -96,9 +91,6 @@ urlpatterns = [
 
     path('<uuid:rfq_id>/quotations/', rfq_quotations),
     path('quotations/<uuid:quotation_id>/', quotation_details_procurement),
-    path('quotations/<uuid:quotation_id>/recommend/', recommend_quotation),
-    path('quotations/<uuid:quotation_id>/reject/', reject_quotation),
-    path('quotations/<uuid:quotation_id>/award/', award_supplier),
-
+    
 
 ]

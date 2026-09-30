@@ -533,7 +533,8 @@ const Dashboard = () => {
     const budgetChartData = {
         labels: [
             "Allocated",
-            "Committed",
+            "PPMP Committed",
+            "PO Committed",
             "Utilized",
             "Remaining",
         ],
@@ -543,10 +544,17 @@ const Dashboard = () => {
                 data: [
                     Number(budget.allocated || 0),
                     Number(budget.committed || 0),
+                    Number(budget.po_committed || 0),
                     Number(budget.utilized || 0),
                     Number(budget.remaining || 0),
                 ],
-                backgroundColor: [CRIMSON, MAROON_BRICK, MAROON_FIREBRICK, MAROON_ROSE],
+                backgroundColor: [
+                    CRIMSON,
+                    MAROON_BRICK,
+                    MAROON_FIREBRICK,
+                    MAROON_ROSE,
+                    CRIMSON_DARK,
+                ],
                 borderRadius: 6,
                 maxBarThickness: 56,
             },
@@ -706,9 +714,21 @@ const Dashboard = () => {
             icon: Wallet,
         },
         {
+            label: "PPMP COMMITTED",
+            value: formatCurrency(budget.committed),
+            subtext: "Approved PPMP planning",
+            icon: ClipboardList,
+        },
+        {
+            label: "PO COMMITTED",
+            value: formatCurrency(budget.po_committed),
+            subtext: "Active purchase orders",
+            icon: ReceiptText,
+        },
+        {
             label: "REMAINING BUDGET",
             value: formatCurrency(budget.remaining),
-            subtext: "Available to use",
+            subtext: "Available for PPMP planning",
             icon: PiggyBank,
         },
         {

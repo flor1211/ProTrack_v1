@@ -191,24 +191,24 @@ const styles = {
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconWallet = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000"/>
+        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7" />
+        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -230,8 +230,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -293,16 +293,13 @@ const PurchaseRequestList = () => {
             setLoading(true);
 
             const response = await getAllPurchaseRequests();
-            const headPR = response.data.data.filter(
-                (pr) => (
-                    pr.status === 'UNDER_REVIEW' ||
-                    pr.status === 'APPROVED' ||
-                    pr.status === 'REJECTED' ||
-                    pr.status === 'BAC_REVIEW' ||
-                    pr.status === 'BAC_RETURNED' ||
-                    pr.status === 'BAC_RECOMMENDED' ||
-                    pr.status === 'BAC_REJECTED')
-            )
+            const headPR = (response.data?.data || []).filter(
+                (pr) =>
+                    pr.status === "UNDER_REVIEW" ||
+                    pr.status === "APPROVED" ||
+                    pr.status === "REJECTED"
+            );
+
             setPurchaseRequests(headPR);
 
         } catch (error) {
@@ -384,14 +381,6 @@ const PurchaseRequestList = () => {
                 return "success";
             case "REJECTED":
                 return "danger";
-            case "BAC_REVIEW":
-                return "warning";
-            case "BAC_RETURNED":
-                return "warning";
-            case "BAC_REJECTED":
-                return "danger";
-            case "BAC_RECOMMENDED":
-                return "success";
             case "UNDER_REVIEW":
                 return "info";
             default:
@@ -507,10 +496,6 @@ const PurchaseRequestList = () => {
                     <option value="UNDER_REVIEW">Under Review</option>
                     <option value="APPROVED">Approved</option>
                     <option value="REJECTED">Rejected</option>
-                    <option value="BAC_REVIEW">Forwarded to BAC</option>
-                    <option value="BAC_RETURNED">Rejected by BAC</option>
-                    <option value="BAC_REJECTED">Returned by BAC</option>
-                    <option value="BAC_RECOMMENDED">Recommended by BAC</option>
                 </select>
 
                 <div style={styles.dateFieldWrap}>
@@ -651,28 +636,64 @@ const PurchaseRequestList = () => {
 
                                                 <td className="text-center" style={{ paddingRight: "10px" }}>
                                                     {renderStatusBadge(pr.status)}
+
+                                                    {pr.procurement_activity?.status === "MODE_RECOMMENDED" && (
+                                                        <div style={{ marginTop: "6px" }}>
+                                                            <span
+                                                                className="badge rounded-pill px-2 py-1"
+                                                                style={{
+                                                                    backgroundColor: "#FFF4DA",
+                                                                    color: "#B8860B",
+                                                                    fontSize: "0.68rem",
+                                                                    fontWeight: 700,
+                                                                }}
+                                                            >
+                                                                Method Approval
+                                                            </span>
+                                                        </div>
+                                                    )}
                                                 </td>
 
                                                 <td className="text-center" style={{ paddingLeft: "10px" }}>
-
-                                                    <Link
-                                                        to={`/head/pr/${pr.id}`}
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 0.9rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            textDecoration: "none",
-                                                        }}
-                                                    >
-                                                        View
-                                                    </Link>
+                                                    {pr.procurement_activity?.status === "MODE_RECOMMENDED" ? (
+                                                        <Link
+                                                            to={`/head/procurement/${pr.id}`}
+                                                            style={{
+                                                                backgroundColor: "#B8860B",
+                                                                color: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 0.75rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                textDecoration: "none",
+                                                            }}
+                                                        >
+                                                            Review Method
+                                                        </Link>
+                                                    ) : (
+                                                        <Link
+                                                            to={`/head/pr/${pr.id}`}
+                                                            style={{
+                                                                backgroundColor: "#8B0000",
+                                                                color: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 0.9rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                                display: "inline-flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                textDecoration: "none",
+                                                            }}
+                                                        >
+                                                            View
+                                                        </Link>
+                                                    )}
 
                                                 </td>
 

@@ -53,6 +53,7 @@ class DepartmentBudgetSummarySerializer(serializers.ModelSerializer):
             "department",
             "allocated_budget",
             "committed_budget",
+            "po_committed_budget",
             "utilized_budget",
             "remaining_budget",
             "status"
@@ -65,6 +66,7 @@ class FiscalYearDetailsSerializer(serializers.ModelSerializer):
     total_allocated_budget = serializers.SerializerMethodField()
     total_committed_budget = serializers.SerializerMethodField()
     total_utilized_budget = serializers.SerializerMethodField()
+    total_po_committed_budget = serializers.SerializerMethodField()
     total_remaining_budget = serializers.SerializerMethodField()
     department_budgets = serializers.SerializerMethodField()
 
@@ -82,6 +84,7 @@ class FiscalYearDetailsSerializer(serializers.ModelSerializer):
             "total_allocated_budget",
             "total_committed_budget",
             "total_utilized_budget",
+            "total_po_committed_budget",
             "total_remaining_budget",
             "department_budgets"
         ]
@@ -138,6 +141,18 @@ class FiscalYearDetailsSerializer(serializers.ModelSerializer):
 
         return sum(
             budget.utilized_budget
+            for budget in budgets
+        )
+
+    def get_total_po_committed_budget(self, obj):
+
+        budgets = DepartmentBudget.objects.filter(
+            tenant=obj.tenant,
+            fiscal_year=obj
+        )
+
+        return sum(
+            budget.po_committed_budget
             for budget in budgets
         )
 
@@ -200,7 +215,6 @@ class DepartmentBudgetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DepartmentBudget
-
         fields = [
             "id",
             "department",
@@ -209,17 +223,22 @@ class DepartmentBudgetSerializer(serializers.ModelSerializer):
             "source_of_funds",
             "allocated_budget",
             "total_ppmp_planned_budget",
+            "committed_budget",
+            "po_committed_budget",
+            "utilized_budget",
             "remaining_budget",
             "status",
             "created_at",
             "updated_at",
         ]
-
         read_only_fields = [
             "id",
             "department_name",
             "fiscal_year",
             "total_ppmp_planned_budget",
+            "committed_budget",
+            "po_committed_budget",
+            "utilized_budget",
             "remaining_budget",
             "created_at",
             "updated_at",
@@ -424,6 +443,57 @@ class PPMPItemSerializer(serializers.ModelSerializer):
             "product_rejection",
             "pending_product",
         ]
+
+class PPMPListSerializer(serializers.ModelSerializer):
+
+    department_name = serializers.CharField(
+        source="department.name",
+        read_only=True
+    )
+
+    created_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PPMP
+        fields = [
+            "id",
+            "department_name",
+            "created_by",
+            "created_by_name",
+
+            "fiscal_year",
+
+            "ppmp_number",
+            "ppmp_type",
+            "source_of_funds",
+
+            "status",
+            "total_budget",
+
+            "created_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "department_name",
+            "created_by",
+            "created_by_name",
+
+            "fiscal_year",
+
+            "ppmp_number",
+            "ppmp_type",
+            "source_of_funds",
+
+            "status",
+            "total_budget",
+
+            "created_at",
+        ]
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name()
+
 
 class PPMPSerializer(serializers.ModelSerializer):
 

@@ -34,6 +34,13 @@ export const getMyPurchaseOrders = async () => {
     return response.data;
 };
 
+export const getSupplierPurchaseOrderDetails = async (poId) => {
+    const response = await api.get(
+        `/purchase-orders/my-purchase-orders/${poId}`
+    );
+    return response.data;
+};
+
 export const acceptPurchaseOrder = async (poId) => {
     const response = await api.patch(
         `/purchase-orders/${poId}/accept/`

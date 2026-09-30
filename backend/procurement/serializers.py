@@ -149,11 +149,12 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
 
 class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
 
+    procurement_activity = serializers.SerializerMethodField()
+
     department_name = serializers.CharField(
         source="department.name",
         read_only=True
     )
-
 
     created_by_name = serializers.SerializerMethodField()
     approved_by_name = serializers.SerializerMethodField()
@@ -189,6 +190,7 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
             "pr_number",
             "purpose",
             "status",
+            "procurement_activity",
 
             "department_name",
             "fiscal_year",
@@ -213,9 +215,41 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
             "items",
         ]
 
+    def get_procurement_activity(self, obj):
+        try:
+            activity = obj.procurement_activity
+        except (AttributeError, PurchaseRequest.procurement_activity.RelatedObjectDoesNotExist):
+            return None
+
+        def user_name(user):
+            if not user:
+                return None
+            return user.get_full_name() or f"{user.first_name} {user.last_name}".strip()
+
+        return {
+            "id": str(activity.id),
+            "procurement_method": activity.procurement_method,
+            "requires_bac": activity.requires_bac,
+            "status": activity.status,
+            "procurement_rule": (
+                {
+                    "id": str(activity.procurement_rule.id),
+                    "description": activity.procurement_rule.rule_description,
+                    "requires_bac": activity.procurement_rule.requires_bac,
+                    "require_public_posting": activity.procurement_rule.require_public_posting,
+                    "requires_bid_security": activity.procurement_rule.requires_bid_security,
+                }
+                if activity.procurement_rule else None
+            ),
+            "method_recommended_by": user_name(activity.method_recommended_by),
+            "method_recommended_at": activity.method_recommended_at,
+            "method_approved_by": user_name(activity.method_approved_by),
+            "method_approved_at": activity.method_approved_at,
+            "created_at": activity.created_at,
+            "updated_at": activity.updated_at,
+        }
 
     def get_committed_budget(self, obj):
-
         committed = (
             PurchaseRequest.objects.filter(
                 app=obj.app,
@@ -223,9 +257,6 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
                     "SUBMITTED",
                     "UNDER_REVIEW",
                     "APPROVED",
-                    "BAC_REVIEW",
-                    "BAC_RECOMMENDED",
-                    "BAC_RETURNED",
                 ]
             )
             .exclude(id=obj.id)
@@ -249,7 +280,6 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
             return f"{obj.created_by.first_name} {obj.created_by.last_name}"
         return None
 
-
     def get_approved_by_name(self, obj):
         if obj.approved_by:
             return f"{obj.approved_by.first_name} {obj.approved_by.last_name}"
@@ -259,6 +289,7 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
         if obj.rejected_by:
             return f"{obj.rejected_by.first_name} {obj.rejected_by.last_name}"
         return None
+
 
 class PurchaseRequestSerializer(serializers.ModelSerializer):
 
@@ -282,7 +313,6 @@ class PurchaseRequestListSerializer(serializers.ModelSerializer):
     submitted_by_name = serializers.SerializerMethodField()
     approved_by_name = serializers.SerializerMethodField()
     rejected_by_name = serializers.SerializerMethodField()
-    bac_reviewed_by_name = serializers.SerializerMethodField()
 
     total_amount = serializers.ReadOnlyField()
 
@@ -303,12 +333,9 @@ class PurchaseRequestListSerializer(serializers.ModelSerializer):
             "approved_by_name",
             "rejected_at",
             "rejected_by_name",
-            "bac_reviewed_at",
-            "bac_reviewed_by_name"
-            
         ]
 
-    
+
     def get_created_by_name(self, obj):
         if obj.created_by:
             return f"{obj.created_by.first_name} {obj.created_by.last_name}"
@@ -329,11 +356,8 @@ class PurchaseRequestListSerializer(serializers.ModelSerializer):
         if obj.rejected_by:
             return f"{obj.rejected_by.first_name} {obj.rejected_by.last_name}"
         return None
+
     
-    def get_bac_reviewed_by_name(self, obj):
-        if obj.bac_reviewed_by:
-            return f"{obj.bac_reviewed_by.first_name} {obj.bac_reviewed_by.last_name}"
-        return None
 
 
 class CreatePRItemSerializer(serializers.ModelSerializer):
@@ -357,28 +381,73 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
         ppmp_item_id = attrs['ppmp_item_id']
 
         try:
-
-            ppmp_item = PPMPItem.objects.get(id = ppmp_item_id)
-
-        except PPMPItem.DoesNotExist:
-
-            raise serializers.ValidationError('PPMP Item not found.')
-        
-        if ppmp_item.ppmp.department != pr.department:
-
-            raise serializers.ValidationError(
-                "Selected PPMP item does not belong to your department."
+           ppmp_item = (
+                PPMPItem.objects
+                .select_related(
+                    "ppmp",
+                    "ppmp__department",
+                    "ppmp__tenant",
+                    "product",
+                )
+                .get(id=ppmp_item_id)
             )
 
+        except PPMPItem.DoesNotExist:
+            raise serializers.ValidationError('PPMP Item not found.')
+        
         if ppmp_item.ppmp.tenant != pr.tenant:
             raise serializers.ValidationError(
                 "Selected PPMP item does not belong to your tenant."
             )
+        
+        if ppmp_item.ppmp.department != pr.department:
+            raise serializers.ValidationError(
+                "Selected PPMP item does not belong to your department."
+            )
 
-        if ppmp_item.ppmp not in pr.app.ppmps.all():
-
+        if not pr.app.ppmps.filter(id=ppmp_item.ppmp_id).exists():
             raise serializers.ValidationError(
                 'Selected PPMP item is not part of the approved APP.'
+            )
+
+        # One Purchase Request must belong to one PPMP / procurement project.
+        existing_ppmp_id = (
+            pr.items
+            .filter(ppmp_item__isnull=False)
+            .values_list("ppmp_item__ppmp_id", flat=True)
+            .first()
+        )
+
+        if existing_ppmp_id and existing_ppmp_id != ppmp_item.ppmp_id:
+            raise serializers.ValidationError(
+                "All items in one Purchase Request must belong to the same PPMP."
+            ) 
+
+        if ppmp_item.status != "READY":
+            raise serializers.ValidationError(
+                "This PPMP Item is not ready for Purchase Request."
+            )
+
+        if not ppmp_item.product:
+            raise serializers.ValidationError(
+                "This PPMP Item does not have an approved Product."
+            )
+
+        if ppmp_item.product.status != "APPROVED":
+            raise serializers.ValidationError(
+                "The Product linked to this PPMP Item is not approved."
+            )
+
+        quantity = attrs.get("quantity")
+
+        if quantity is None or quantity <= 0:
+            raise serializers.ValidationError(
+                "Quantity must be greater than zero."
+            )
+
+        if quantity > ppmp_item.quantity:
+            raise serializers.ValidationError(
+                f"Requested quantity cannot exceed the PPMP quantity of {ppmp_item.quantity}."
             )
         
         attrs["ppmp_item"] = ppmp_item

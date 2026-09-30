@@ -216,6 +216,7 @@ def create_product_categorization(product_request, result, user):
 
 
 def analyze_ppmp_item(ppmp_item, user):
+    
     result = categorize_product_with_ai(
         product_name=ppmp_item.requested_product_name,
         specification=ppmp_item.specification,

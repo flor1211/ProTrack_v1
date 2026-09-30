@@ -200,7 +200,6 @@ class Quotation(models.Model):
     )
 
     class Meta:
-
         unique_together = [
             ('rfq', 'supplier')
         ]
@@ -234,7 +233,6 @@ class QuotationItem(models.Model):
 
     specifications = models.TextField()
 
-
     quantity = models.DecimalField(max_digits=12, decimal_places=2)
 
     unit_price = models.DecimalField(
@@ -247,21 +245,18 @@ class QuotationItem(models.Model):
     )
 
     class Meta:
-
         unique_together = [
             ('quotation', 'pr_item')
         ]
 
     @property
     def line_total(self):
-
         return (
             self.quantity *
             self.unit_price
         )
     
     def __str__(self):
-
         return (
             f'{self.pr_item.item_name}'
         )

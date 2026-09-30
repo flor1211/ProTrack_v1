@@ -16,7 +16,10 @@ from rest_framework.decorators import (
 
 from rest_framework.response import Response
 
-from procurement.models import PurchaseRequest
+from procurement.models import (
+    PurchaseRequest,
+    ProcurementActivity,
+)
 
 from suppliers.models import SupplierProfile
 
@@ -49,7 +52,30 @@ from .serializers import (
 
 )
 
-from .permissions import IsProcurementHead, IsSupplier, IsBACMember, CanManageRFQ
+from .permissions import (
+    IsProcurementHead,
+    IsProcurementStaff,
+    IsSupplier,
+    IsBACMember,
+    CanManageRFQ
+)
+
+
+def is_small_value_procurement(method):
+    """Return True for both canonical and display-form SVP method values."""
+    normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
+    return normalized == "SMALL_VALUE_PROCUREMENT"
+
+def is_direct_contracting(method):
+    """Return True for canonical and display-form Direct Contracting values."""
+    normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
+    return normalized == "DIRECT_CONTRACTING"
+
+
+def is_rfq_based_method(method):
+    """Return True for methods using the shared RFQ/quotation flow."""
+    return is_small_value_procurement(method) or is_direct_contracting(method)
+
 
 
 @api_view(["GET"])
@@ -107,39 +133,8 @@ def rfq_preview(request, pr_id):
     })
 
 @api_view(['POST'])
-@permission_classes([IsProcurementHead])
+@permission_classes([IsProcurementStaff])
 def create_rfq(request, pr_id):
-
-    try:
-        pr = PurchaseRequest.objects.get(
-            id = pr_id,
-            status = 'BAC_RECOMMENDED',
-            tenant = request.user.tenant
-        )
-
-    except PurchaseRequest.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'BAC Recommended PR not found'
-            }, status = 404  
-        )
-    
-    if RFQ.objects.filter(purchase_request = pr).exists():
-        return Response(
-            {
-                'success': False,
-                'message': 'RFQ already exists'
-            }, status = 400
-        )
-    
-    title = f"RFQ - {pr.pr_number}"
-
-    sequence = (
-        RFQ.objects.filter(
-            tenant = request.user.tenant
-        ).count() + 1
-    )
 
     closing_date = request.data.get("closing_date")
 
@@ -147,52 +142,153 @@ def create_rfq(request, pr_id):
         return Response(
             {
                 "success": False,
-                "message": "Closing date is required."
-            },
-            status=400
+                "message": "Closing date is required"
+            }, status = 400
         )
-    
+
     closing_date = parse_datetime(closing_date)
+
 
     if closing_date is None:
         return Response(
             {
                 "success": False,
                 "message": "Invalid closing date."
-            },
-            status=400
+            }, status=400
         )
 
-    rfq = RFQ.objects.create(
+    if timezone.is_naive(closing_date):
+        closing_date = timezone.make_aware(closing_date)
 
-        tenant = request.user.tenant,
-        purchase_request = pr,
-        rfq_number = f"RFQ-{timezone.now().year}-{sequence:05d}",
+    if closing_date <= timezone.now():
+        return Response(
+            {
+                "success": False,
+                "message": "Closing date must be in the future."
+            }, status=400
+        )
 
-        title = title,
+    try:
+        activity = (
+            ProcurementActivity.objects
+            .select_related(
+                "purchase_request",
+            )
+            .get(
+                purchase_request_id=pr_id,
+                tenant=request.user.tenant,
+            )
+        )
 
-        description = pr.purpose,
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Procurement Activity not found for this Purchase Request."
+            }, status=404
+        )
 
-        closing_date = closing_date,
-
-        created_by = request.user
-        
+    is_svp = is_small_value_procurement(
+        activity.procurement_method
     )
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'RFQ',
-        action = 'CREATED',
-        record_id = rfq.id,
-        description = f'RFQ {rfq.rfq_number} created'
+    is_direct = is_direct_contracting(
+        activity.procurement_method
     )
+
+    if not (is_svp or is_direct):
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "RFQ creation is currently available only "
+                    "for Small Value Procurement or Direct Contracting."
+                ),
+                "procurement_method": activity.procurement_method,
+            },
+            status=400,
+        )
+    
+    pr = activity.purchase_request  
+
+    if pr.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "Only an approved Purchase Request can proceed to RFQ"
+            }, status = 400
+        )
+
+    if not activity.requires_bac:
+        return Response(
+            {
+                "success": False,
+                "message": "This procurement activity does not require BAC processing."
+            }, status=400
+        )
+
+    if activity.status != "BAC_IN_PROGRESS":
+        return Response(
+            {
+                "success": False,
+                "message": "The procurement activity must be in BAC processing before an RFQ can be created."
+            }, status=400
+        )
+
+    if RFQ.objects.filter(purchase_request = pr).exists():
+        return Response(
+            {
+                "success": False,
+                "message": "An RFQ already exists for this Purchase Request"
+            }, status = 400
+        )
+
+    with transaction.atomic():
+
+        sequence = RFQ.objects.filter(tenant = request.user.tenant).count() + 1
+
+        rfq = RFQ.objects.create(
+            tenant=request.user.tenant,
+            purchase_request=pr,
+            rfq_number=f"RFQ-{timezone.now().year}-"f"{sequence:05d}",
+            title=f"RFQ - {pr.pr_number}",
+            description=pr.purpose,
+            closing_date=closing_date,
+            status="DRAFT",
+            created_by=request.user,
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="RFQ",
+            action="CREATED",
+            record_id=rfq.id,
+            description=f"RFQ {rfq.rfq_number} created for {pr.pr_number}.",
+        )
+
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="PROCUREMENT_ACTIVITY",
+            action="STARTED",
+            record_id=activity.id,
+            description= f"RFQ procurement workflow started for {pr.pr_number}.",
+        )
 
     serializer = RFQSerializer(rfq)
 
     return Response({
-        'success': True,
-        'data': serializer.data
+        "success": True,
+        "message": "RFQ draft created successfully.",
+        "data": {
+            "rfq": serializer.data,
+            "procurement_activity": {
+                "id": str(activity.id),
+                "status": activity.status,
+                "procurement_method": activity.procurement_method,
+            },
+        },
     })
 
 @api_view(["GET"])
@@ -222,16 +318,19 @@ def available_prs(request):
         "data": serializer.data,
     })
 
-
 @api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
+@permission_classes([IsBACMember])
 def publish_rfq(request, rfq_id):
     
     try:
-        rfq = RFQ.objects.get(
-            id = rfq_id,
-            tenant = request.user.tenant,
-            status = 'DRAFT'
+        rfq = (
+            RFQ.objects
+            .select_related( "purchase_request")
+            .get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+                status="DRAFT",
+            )
         )
 
     except RFQ.DoesNotExist:
@@ -241,74 +340,186 @@ def publish_rfq(request, rfq_id):
                 'message': 'Draft RFQ not found or has already been published'
             }, status = 404
         )
-    
-    rfq.status = 'PUBLISHED'
-    rfq.published_at = timezone.now()
-    rfq.save(
-        update_fields=[
-            'status',
-            'published_at'
-        ]
+
+    pr = rfq.purchase_request
+
+    try:
+        activity = ProcurementActivity.objects.get(
+            purchase_request=pr,
+            tenant=request.user.tenant,
+        )
+
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "No procurement activity is associated with this Purchase Request"
+            }, status=400
+        )
+
+    if pr.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "The Purchase Request must be approved before the RFQ can be published."
+            }, status=400
+        )  
+
+    if not activity.requires_bac:
+        return Response(
+            {
+                "success": False,
+                "message": "BAC processing is not required for this procurement activity"
+            }, status=400
+        )
+
+    if activity.status != "BAC_IN_PROGRESS":
+        return Response(
+            {
+                "success": False,
+                "message": "The procurement activity must be in BAC processing before the RFQ can be published"
+            }, status=400
+        )
+
+    is_svp = is_small_value_procurement(
+        activity.procurement_method
     )
 
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'RFQ',
-        action = 'PUBLISHED',
-        record_id = rfq.id,
-        description = f'RFQ {rfq.rfq_number} published'
+    is_direct = is_direct_contracting(
+        activity.procurement_method
     )
 
-    return Response({
-        'success': True,
-        'message': 'RFQ published successfully',
-        'status': rfq.status,
-        'published_at': rfq.published_at
-    })
+    if not (is_svp or is_direct):
+        return Response(
+            {
+                "success": False,
+                "message": "This RFQ is only available for Small Value Procurement or Direct Contracting.",
+                "procurement_method": activity.procurement_method,
+            }, status=400
+        )
+
+    if rfq.closing_date <= timezone.now():
+        return Response(
+            {
+                "success": False,
+                "message": "The RFQ closing date must be in the future."
+            }, status=400
+        )
+
+    supplier_count = RFQSupplier.objects.filter(
+        rfq=rfq
+    ).count()
+
+    if is_direct and supplier_count != 1:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "Direct Contracting requires exactly one selected supplier "
+                    "before the RFQ can be published."
+                ),
+                "supplier_count": supplier_count,
+                "procurement_method": activity.procurement_method,
+            }, status=400
+        )
+
+    if is_svp and supplier_count == 0:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "At least one supplier must be invited "
+                    "before the RFQ can be published."
+                ),
+                "supplier_count": supplier_count,
+                "procurement_method": activity.procurement_method,
+            }, status=400
+        )
+
+    with transaction.atomic():
+        
+        rfq.status = 'PUBLISHED'
+        rfq.published_at = timezone.now()
+        rfq.save(
+            update_fields=[
+                'status',
+                'published_at',
+                'updated_at',
+            ]
+        )
+
+        create_audit_log(
+            tenant = request.user.tenant,
+            user = request.user,
+            module = 'RFQ',
+            action = 'PUBLISHED',
+            record_id = rfq.id,
+            description = f"RFQ {rfq.rfq_number} published by BAC for {pr.pr_number}."
+        )
+
     
-@api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
+    procurement_staff = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_STAFF",
+        is_active=True,
+    )
+
+    for staff in procurement_staff:
+        notify_user(
+            user=staff,
+            title="RFQ Published",
+            message=f"RFQ {rfq.rfq_number} has been published by the BAC.",
+            notification_type="RFQ_PUBLISHED",
+            reference_id=rfq.id,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": "RFQ published successfully.",
+            "data": {
+                "rfq_id": str(rfq.id),
+                "rfq_number": rfq.rfq_number,
+                "status": rfq.status,
+                "published_at": rfq.published_at,
+                "published_by": (
+                    f"{request.user.first_name} "
+                    f"{request.user.last_name}"
+                ).strip(),
+            },
+        }
+    )
+
+# Action by BAC
+@api_view(["PATCH"])
+@permission_classes([IsBACMember])
 def close_rfq(request, rfq_id):
+
     try:
         rfq = RFQ.objects.get(
             id=rfq_id,
-            tenant=request.user.tenant
+            tenant=request.user.tenant,
+            status="PUBLISHED"
         )
 
     except RFQ.DoesNotExist:
         return Response(
             {
                 "success": False,
-                "message": "RFQ not found."
+                "message": "Published RFQ not found."
             }, status=404
         )
     
-    if rfq.status != "PUBLISHED":
-
-        return Response(
-            {
-                "success": False,
-                "message": "Only published RFQs can be closed."
-            }, status=400
-        )
-    
     if timezone.now() < rfq.closing_date:
-
         return Response(
             {
                 "success": False,
-                "message": "Closing date has not yet been reached."
+                "message": "The RFQ cannot be closed before its closing date."
             }, status=400
         )
-    
-    rfq.status = "UNDER_EVALUATION"
-    rfq.save(
-        update_fields=[
-            "status",
-            "updated_at"
-        ]
-    )
+
+    rfq.status = "CLOSED"
+    rfq.save(update_fields=["status"])
 
     create_audit_log(
         tenant=request.user.tenant,
@@ -316,10 +527,7 @@ def close_rfq(request, rfq_id):
         module="RFQ",
         action="CLOSED",
         record_id=rfq.id,
-        description=(
-            f"RFQ {rfq.rfq_number} "
-            "closed for quotation evaluation."
-        )
+        description=f"RFQ {rfq.rfq_number} closed by BAC after the quotation deadline"
     )
 
     bac_members = User.objects.filter(
@@ -340,12 +548,11 @@ def close_rfq(request, rfq_id):
             reference_id=rfq.id,
         )
 
-
     return Response({
         "success": True,
-        "message": "RFQ is now under evaluation."
+        "message": "RFQ closed successfully."
     })
-    
+
 
 
 @api_view(['GET'])
@@ -372,7 +579,6 @@ def list_rfqs(request):
 def rfq_details_procurement(request, rfq_id):
 
     try:
-
         rfq = (
             RFQ.objects
             .select_related(
@@ -392,36 +598,44 @@ def rfq_details_procurement(request, rfq_id):
         )
     
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 "success": False,
                 "message": "RFQ not found"
             }, status = 404
         )
+
+    activity = ProcurementActivity.objects.filter(
+        purchase_request=rfq.purchase_request
+    ).first()
     
     items = RFQItemSerializer(
         rfq.purchase_request.items.all(),
         many=True
     ).data
 
+    suppliers_qs = rfq.suppliers.select_related("supplier").all()
+    quotations_qs = rfq.quotations.select_related("supplier").prefetch_related(
+        "items__pr_item"
+    )
+
     suppliers = RFQSupplierStatusSerializer(
-        RFQSupplier.objects.filter(rfq=rfq),
+        suppliers_qs,
         many=True
     ).data
 
-    invited_suppliers = RFQSupplier.objects.filter(rfq=rfq).count()
-    responded_suppliers = RFQSupplier.objects.filter(
-        rfq = rfq,
-        status = "RESPONDED"
+    quotations = RFQQuotationSerializer(
+        quotations_qs,
+        many=True
+    ).data
+
+    invited_suppliers = suppliers_qs.count()
+
+    responded_suppliers = suppliers_qs.filter(
+        status="RESPONDED"
     ).count()
 
-    quotation_count = Quotation.objects.filter(rfq=rfq).count()
-    
-    quotations = RFQQuotationSerializer(
-        Quotation.objects.filter(rfq=rfq),
-        many=True
-    ).data
+    quotation_count = quotations_qs.count()
 
     return Response({
 
@@ -432,6 +646,10 @@ def rfq_details_procurement(request, rfq_id):
             "title": rfq.title,
             "description": rfq.description,
             "status": rfq.status,
+            "procurement_method": (
+                activity.procurement_method
+                if activity else None
+            ),
             "closing_date": rfq.closing_date,
             "published_at": rfq.published_at,
             "created_at": rfq.created_at,
@@ -455,22 +673,30 @@ def rfq_details_procurement(request, rfq_id):
 
 
 @api_view(["GET"])
-@permission_classes([IsProcurementHead])
+@permission_classes([IsProcurementStaff])
 def verified_suppliers(request, rfq_id):
 
     try:
         rfq = RFQ.objects.get(
             id=rfq_id,
-            tenant=request.user.tenant
+            tenant=request.user.tenant,
+            status="DRAFT",
         )
 
     except RFQ.DoesNotExist:
         return Response(
             {
                 "success": False,
-                "message": "RFQ not found."
-            },
-            status=404
+                "message": "Draft RFQ not found."
+            }, status=404
+        )
+    
+    if timezone.now() >= rfq.closing_date:
+        return Response(
+            {
+                "success": False,
+                "message": "The RFQ submission period has ended.",
+            }, status=400,
         )
 
     invited_supplier_ids = RFQSupplier.objects.filter(
@@ -482,12 +708,12 @@ def verified_suppliers(request, rfq_id):
         verification_status="VERIFIED",
     ).exclude(
         id__in=invited_supplier_ids
-    )
+    ).select_related("user"
+    ).order_by("company_name")
 
     data = []
 
     for supplier in suppliers:
-
         data.append({
             "id": str(supplier.id),
             "company_name": supplier.company_name,
@@ -501,53 +727,161 @@ def verified_suppliers(request, rfq_id):
         "data": data,
     })
 
-
 @api_view(['POST'])
-@permission_classes([IsProcurementHead])
+@permission_classes([IsProcurementStaff])
 def invite_suppliers(request, rfq_id):
 
-    serializer = InviteSuppliersSerializer(
-        data = request.data
-    )
+    serializer = InviteSuppliersSerializer(data = request.data)
 
     serializer.is_valid(raise_exception=True)
 
     try:
-
-        rfq = RFQ.objects.get(
-            id = rfq_id,
-            tenant = request.user.tenant,
-            status = 'PUBLISHED'
+        rfq = RFQ.objects.select_related(
+            "purchase_request"
+        ).get(
+            id=rfq_id,
+            tenant=request.user.tenant,
+            status="DRAFT"
         )
 
     except RFQ.DoesNotExist:
         return Response(
             {
                 'success': False,
-                'message': 'Published RFQ not found'
+                'message': 'Draft RFQ not found'
             }, status = 404
         )
+
+    if timezone.now() >= rfq.closing_date:
+        return Response(
+            {
+                "success": False,
+                "message": "The RFQ submission period has ended.",
+            }, status=400,
+        )
+
+    try:
+        activity = ProcurementActivity.objects.get(
+            purchase_request=rfq.purchase_request,
+            tenant=request.user.tenant
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Procurement activity not found."
+            }, status=404
+        )
+
+    # RFQ must belong to the approved SVP procurement activity
+    if rfq.purchase_request.status != "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "The Purchase Request must be approved."
+            }, status=400
+        )
+
+    if not activity.requires_bac:
+        return Response(
+            {
+                "success": False,
+                "message": "BAC processing is not required for this RFQ.",
+            }, status=400,
+        )
+
+    is_svp = is_small_value_procurement(
+        activity.procurement_method
+    )
+
+    is_direct = is_direct_contracting(
+        activity.procurement_method
+    )
+
+    if not (is_svp or is_direct):
+        return Response(
+            {
+                "success": False,
+                "message": "Supplier invitation is currently available only for Small Value Procurement or Direct Contracting.",
+            }, status=400,
+        )
     
-    invited = []
+    if activity.status != "BAC_IN_PROGRESS":
+        return Response(
+            {
+                "success": False,
+                "message": "The procurement activity is not currently being processed by BAC."
+            }, status=400
+        )
+
+    supplier_ids = serializer.validated_data["supplier_ids"]
+
+    # Direct Contracting allows only ONE supplier.
+    if is_direct:
+        existing_supplier_count = RFQSupplier.objects.filter(
+            rfq=rfq
+        ).count()
+
+        if existing_supplier_count > 0:
+            return Response(
+                {
+                    "success": False,
+                    "message": "A supplier has already been selected for this Direct Contracting request.",
+                }, status=400,
+            )
+
+        if len(supplier_ids) != 1:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Direct Contracting requires exactly one supplier.",
+                }, status=400,
+            )
 
     suppliers = SupplierProfile.objects.filter(
-        id__in = serializer.validated_data['supplier_ids'],
-        tenant = request.user.tenant,
-        verification_status = 'VERIFIED'
+        id__in=supplier_ids,
+        tenant=request.user.tenant,
+        verification_status="VERIFIED"
+    ).select_related("user")
 
-    )
+    found_supplier_ids = {
+        supplier.id for supplier in suppliers
+    }
+
+    invalid_supplier_ids = [
+        supplier_id
+        for supplier_id in supplier_ids
+        if supplier_id not in found_supplier_ids
+    ]
+
+    if invalid_supplier_ids:
+        return Response(
+            {
+                "success": False,
+                "message": "One or more selected suppliers are not verified or do not belong to this tenant.",
+                "invalid_supplier_ids": invalid_supplier_ids,
+            }, status=400,
+        )
+
+    invited = []
+    already_invited = []
 
     for supplier in suppliers:
 
-        invitation, created = (
+        rfq_supplier, created = (
             RFQSupplier.objects.get_or_create(
-                rfq = rfq,
-                supplier = supplier
+                rfq=rfq,
+                supplier=supplier
             )
         )
 
         if created:
-            invited.append(supplier.company_name)
+            invited.append(
+                {
+                    "id": str(supplier.id),
+                    "name": supplier.company_name
+                }
+            )
 
             create_audit_log(
                 tenant=request.user.tenant,
@@ -555,7 +889,7 @@ def invite_suppliers(request, rfq_id):
                 module="RFQ",
                 action="SUPPLIER_INVITED",
                 record_id=rfq.id,
-                description=f"{supplier.company_name} invited to RFQ {rfq.rfq_number}",
+                description=f"Supplier '{supplier.company_name}' was invited to RFQ {rfq.rfq_number}."
             )
 
             notify_user(
@@ -563,17 +897,30 @@ def invite_suppliers(request, rfq_id):
                 title="New RFQ Invitation",
                 message=(
                     f"You have been invited to submit a quotation for "
-                    f"{rfq.rfq_number}."
+                    f" RFQ {rfq.rfq_number}."
                 ),
                 notification_type="RFQ_INVITATION",
                 reference_id=rfq.id,
             )
 
+        else:
+            already_invited.append({
+                "id": str(supplier.id),
+                "name": supplier.company_name,
+                "status": rfq_supplier.status,
+            })
+
     return Response({
-        'success': True,
-        "message": f"{len(invited)} supplier(s) invited successfully.",
-        'invited_count': len(invited),
-        'invited_suppliers': invited
+        "success": True,
+        "message": "Supplier invitation process completed.",
+        "data": {
+            "rfq_id": str(rfq.id),
+            "rfq_number": rfq.rfq_number,
+            "invited_count": len(invited),
+            "already_invited_count": len(already_invited),
+            "invited_suppliers": invited,
+            "already_invited": already_invited,
+        }
     })
 
 
@@ -619,22 +966,24 @@ def rfq_suppliers(request, rfq_id):
 def my_rfqs(request):
 
     try:
-
         profile = SupplierProfile.objects.get(user = request.user)
 
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {
-                'succes': False,
+                'success': False,
                 'message': 'Supplier profile not found'
             }, status = 404
         )
     
     invitations = (
-        RFQSupplier.objects.filter(supplier = profile)
-        .select_related('rfq')
-        .order_by('-invited_at')
+        RFQSupplier.objects
+        .filter(
+            supplier=profile,
+            rfq__tenant=request.user.tenant,
+        )
+        .select_related("rfq")
+        .order_by("-invited_at")
     )
 
     serializer = SupplierRFQSerializer(invitations, many=True)
@@ -650,11 +999,9 @@ def my_rfqs(request):
 def rfq_details(request, rfq_id):
 
     try:
-
         profile = SupplierProfile.objects.get(user = request.user)
 
     except SupplierProfile.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -663,17 +1010,20 @@ def rfq_details(request, rfq_id):
         )
     
     try:
-
-        invitation = RFQSupplier.objects.select_related(
-            "rfq",
-            "rfq__purchase_request"
-        ).get(
-            rfq_id = rfq_id,
-            supplier=profile
+        invitation = (
+            RFQSupplier.objects
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+            )
+            .get(
+                rfq_id=rfq_id,
+                rfq__tenant=request.user.tenant,
+                supplier=profile,
+            )
         )
 
     except RFQSupplier.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -682,15 +1032,9 @@ def rfq_details(request, rfq_id):
         )
     
     if invitation.status == 'INVITED':
-
         invitation.status = 'VIEWED'
         invitation.viewed_at = timezone.now()
-        invitation.save(
-            update_fields=[
-                "status",
-                "viewed_at"
-            ]
-        )
+        invitation.save(update_fields=["status", "viewed_at"])
 
     rfq = invitation.rfq
 
@@ -712,11 +1056,10 @@ def rfq_details(request, rfq_id):
     items = []
 
     for item in pr_items:
-
         items.append({
             'id': str(item.id),
-            'item_name': item.item_name,
-            'description': item.specification,
+            'requested_item': item.item_name,
+            'requested_specification': item.specification,
             'quantity': item.quantity,
             'unit': item.unit,
             'estimated_unit_cost': item.unit_cost
@@ -738,6 +1081,127 @@ def rfq_details(request, rfq_id):
         }
     })
 
+@api_view(["POST"])
+@permission_classes([IsSupplier])
+def decline_rfq(request, rfq_id):
+
+    try:
+        profile = SupplierProfile.objects.get(
+            user=request.user,
+            tenant=request.user.tenant,
+        )
+
+    except SupplierProfile.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Supplier profile not found.",
+            }, status=404,
+        )
+
+    try:
+        invitation = (
+            RFQSupplier.objects
+            .select_related("rfq")
+            .get(
+                rfq_id=rfq_id,
+                rfq__tenant=request.user.tenant,
+                supplier=profile,
+            )
+        )
+
+    except RFQSupplier.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ invitation not found.",
+            }, status=404,
+        )
+
+    if invitation.status == "DECLINED":
+        return Response(
+            {
+                "success": False,
+                "message": "You have already declined this RFQ.",
+            }, status=400,
+        )
+
+    if invitation.status == "RESPONDED":
+        return Response(
+            {
+                "success": False,
+                "message": "You cannot decline an RFQ after submitting a quotation.",
+            }, status=400,
+        )
+
+    if invitation.status not in ["INVITED", "VIEWED"]:
+        return Response(
+            {
+                "success": False,
+                "message": "This RFQ invitation cannot be declined.",
+            }, status=400,
+        )
+
+    if invitation.rfq.status != "PUBLISHED":
+        return Response(
+            {
+                "success": False,
+                "message": "This RFQ is no longer accepting responses.",
+            }, status=400,
+        )
+
+    invitation.status = "DECLINED"
+    invitation.declined_at = timezone.now()
+
+    invitation.save(
+        update_fields=[
+            "status",
+            "declined_at",
+        ]
+    )
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="RFQ",
+        action="SUPPLIER_DECLINED",
+        record_id=invitation.rfq.id,
+        description=(
+            f"Supplier '{profile.company_name}' "
+            f"declined RFQ {invitation.rfq.rfq_number}."
+        ),
+    )
+
+    procurement_staff = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_STAFF",
+        is_active=True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="RFQ Invitation Declined",
+            message=(
+                f"{profile.company_name} declined "
+                f"RFQ {invitation.rfq.rfq_number}."
+            ),
+            notification_type="RFQ_DECLINED",
+            reference_id=invitation.rfq.id,
+        )
+
+    return Response({
+        "success": True,
+        "message": "RFQ invitation declined successfully.",
+        "data": {
+            "rfq_id": str(invitation.rfq.id),
+            "rfq_number": invitation.rfq.rfq_number,
+            "status": invitation.status,
+            "declined_at": invitation.declined_at,
+        },
+    })
+
+
 @api_view(['POST'])
 @permission_classes([IsSupplier])
 def submit_quotation(request, rfq_id):
@@ -748,6 +1212,7 @@ def submit_quotation(request, rfq_id):
 
     try:
         profile = SupplierProfile.objects.get(user = request.user)
+   
     except SupplierProfile.DoesNotExist:
         return Response(
         {
@@ -759,11 +1224,14 @@ def submit_quotation(request, rfq_id):
 
     try:
         invitation = RFQSupplier.objects.select_related(
-            "rfq"
+            "rfq",
+            "rfq__purchase_request",
         ).get(
-            rfq_id=rfq_id,
-            supplier=profile
+            rfq_id = rfq_id,
+            rfq__tenant = request.user.tenant,
+            supplier = profile
         )
+
     except RFQSupplier.DoesNotExist:
         return Response(
             {
@@ -771,7 +1239,22 @@ def submit_quotation(request, rfq_id):
                 'message': 'You are not invited to this RFQ'
             }, status = 403
         )
-    
+
+    # Invitation validation
+    if invitation.status not in ["INVITED", "VIEWED"]:
+        if invitation.status == "DECLINED":
+            message = "You declined this RFQ and can no longer submit a quotation."
+        elif invitation.status == "RESPONDED":
+            message = "A quotation has already been submitted for this RFQ."
+        else:
+            message = "This RFQ invitation is no longer available."
+        return Response(
+            {
+                "success": False,
+                "message": message,
+            }, status=400,
+        )
+
     rfq = invitation.rfq
 
     if rfq.status != "PUBLISHED":
@@ -790,6 +1273,7 @@ def submit_quotation(request, rfq_id):
             }, status = 400
         )
 
+    # Prevent duplicate quotation
     if Quotation.objects.filter(
         rfq = rfq,
         supplier = profile
@@ -798,7 +1282,7 @@ def submit_quotation(request, rfq_id):
         return Response(
             {
                 "success": False,
-                "message": "Quotation already submitted"
+                "message": "Quotation already submitted for this RFQ"
             }, status = 400
         )
     
@@ -807,18 +1291,25 @@ def submit_quotation(request, rfq_id):
         for item in serializer.validated_data["items"]
     }
 
+    required_items = list(rfq.purchase_request.items.all())
+
     required_ids = {
         str(item.id)
-        for item in rfq.purchase_request.items.all()
+        for item in required_items
     }
 
     if submitted_ids != required_ids:
         return Response(
             {
                 "success": False,
-                "message": "Please provide prices for all requested items"
+                "message": "The quotation must include all Purchase Request items exactly once"
             }, status = 400
         )
+
+    valid_items = {
+        str(item.id): item
+        for item in required_items
+    }
     
     with transaction.atomic():
 
@@ -840,37 +1331,32 @@ def submit_quotation(request, rfq_id):
             quotation_number = quotation_number,
             supplier = profile,
             total_amount = Decimal("0.00"),
-            remarks = serializer.validated_data.get('remarks'),
+            remarks = serializer.validated_data.get('remarks', ""),
             file_url = serializer.validated_data['file_url'],
+            status = "SUBMITTED"
         )
 
         total_amount = Decimal('0.00')
 
-        valid_items = {
-            str(item.id): item
-            for item in invitation.rfq.purchase_request.items.all()
-        }
-
         for item_data in serializer.validated_data['items']:
+
             pr_item_id = str(item_data['pr_item_id'])
-            if pr_item_id not in valid_items:
-                quotation.delete()
-                return Response(
-                    {
-                        'success': False,
-                        'message': 'Invalid PR item'
-                    }, status = 400
-                )
-            
             pr_item = valid_items[pr_item_id]
+
             quotation_item = QuotationItem.objects.create(
-                quotation = quotation,
-                pr_item = pr_item,
-                item_name = pr_item.item_name,
-                unit = pr_item.unit,
-                specifications = pr_item.specification,
-                quantity = pr_item.quantity,
-                unit_price = item_data['unit_price']
+                quotation=quotation,
+                pr_item=pr_item,
+
+                # Supplier's actual offered product
+                item_name=item_data["item_name"],
+                specifications=item_data["specifications"],
+
+                # Keep these based on the original PR
+                unit=pr_item.unit,
+                quantity=pr_item.quantity,
+
+                # Supplier's quoted price
+                unit_price=item_data["unit_price"]
             )
 
             total_amount += quotation_item.line_total
@@ -900,11 +1386,51 @@ def submit_quotation(request, rfq_id):
             description = f'Quotation submitted for RFQ {quotation.rfq.rfq_number}'
         )
 
+    # Notify BAC
+    bac_members = User.objects.filter(
+        tenant=request.user.tenant,
+        role="BAC_MEMBER",
+        is_active=True,
+    )
+
+    for user in bac_members:
+        notify_user(
+            user=user,
+            title="Quotation Submitted",
+            message=f"{profile.company_name} submitted a quotation for RFQ {rfq.rfq_number}",
+            notification_type="QUOTATION_SUBMITTED",
+            reference_id=quotation.id,
+        )
+
+    # Notify Procurement Staff
+    procurement_staff = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_STAFF",
+        is_active=True,
+    )
+
+    for user in procurement_staff:
+        notify_user(
+            user=user,
+            title="Quotation Submitted",
+            message=f"{profile.company_name} submitted a quotation for RFQ {rfq.rfq_number}",
+            notification_type="QUOTATION_SUBMITTED",
+            reference_id=quotation.id,
+        )
+
     return Response({
-        'success': True,
-        'quotation_id': str(quotation.id),
-        'message': "Quotation submitted successfully",
-        'status': quotation.status,
+        "success": True,
+        "message": "Quotation submitted successfully.",
+        "data": {
+            "quotation_id": str(quotation.id),
+            "quotation_number": quotation.quotation_number,
+            "rfq_id": str(rfq.id),
+            "rfq_number": rfq.rfq_number,
+            "supplier": profile.company_name,
+            "total_amount": quotation.total_amount,
+            "status": quotation.status,
+            "submitted_at": quotation.submitted_at,
+        },
     })
 
 @api_view(['GET'])
@@ -957,15 +1483,20 @@ def supplier_quotation_details(request, quotation_id):
         profile = SupplierProfile.objects.get(user=request.user)
 
         quotation = (
-            Quotation.objects.select_related('rfq')
+            Quotation.objects
+            .select_related(
+                "rfq",
+                "rfq__purchase_request",
+            )
+            .prefetch_related("items__pr_item",)
             .get(
-                id = quotation_id,
-                supplier = profile
+                id=quotation_id,
+                supplier=profile,
+                rfq__tenant=request.user.tenant,
             )
         )
 
     except Quotation.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -1011,10 +1542,24 @@ def supplier_quotation_details(request, quotation_id):
 @permission_classes([IsProcurementHead])
 def rfq_quotations(request, rfq_id):
 
+    try:
+        rfq = RFQ.objects.get(
+            id=rfq_id,
+            tenant=request.user.tenant,
+        )
+
+    except RFQ.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "RFQ not found.",
+            }, status=404,
+        )
+
     quotations = (
-        Quotation.objects.filter(
-            rfq_id = rfq_id
-        ).select_related('supplier')
+        Quotation.objects
+        .filter(rfq_id = rfq_id)
+        .select_related('supplier')
         .order_by('total_amount')
     )
 
@@ -1030,13 +1575,18 @@ def rfq_quotations(request, rfq_id):
             "email": quotation.supplier.email,
             "total_amount": quotation.total_amount,
             "status": quotation.status,
-            "submitted_at": quotation.submitted_at
+            "submitted_at": quotation.submitted_at,
         })
 
     return Response({
-        'success': True,
-        'count': len(data),
-        'data': data
+        "success": True,
+        "count": len(data),
+        "rfq": {
+            "id": str(rfq.id),
+            "rfq_number": rfq.rfq_number,
+            "status": rfq.status,
+        },
+        "data": data,
     })
 
 @api_view(['GET'])
@@ -1109,71 +1659,6 @@ def quotation_details_procurement(request, quotation_id):
     })
 
 
-# Action by Procurement Head
-@api_view(["PATCH"])
-@permission_classes([IsProcurementHead])
-def close_rfq(request, rfq_id):
-
-    try:
-        rfq = RFQ.objects.get(
-            id=rfq_id,
-            tenant=request.user.tenant,
-            status="PUBLISHED"
-        )
-
-    except RFQ.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "Published RFQ not found."
-            },
-            status=404
-        )
-    
-    if timezone.now() < rfq.closing_date:
-        return Response(
-            {
-                "success": False,
-                "message": "The RFQ cannot be closed before its closing date."
-            },
-            status=400
-        )
-
-    rfq.status = "CLOSED"
-    rfq.save(update_fields=["status"])
-
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module="RFQ",
-        action="CLOSED",
-        record_id=rfq.id,
-        description=f"RFQ {rfq.rfq_number} closed."
-    )
-
-    bac_members = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "BAC_MEMBER",
-        is_active = True,
-    )
-
-    for user in bac_members:
-        notify_user(
-            user=user,
-            title="RFQ Ready for Evaluation",
-            message=(
-                f"RFQ {rfq.rfq_number} has been closed"
-                f" and is ready for quotation evaluation"
-            ),
-            notification_type="RFQ_CLOSED",
-            reference_id=rfq.id,
-        )
-
-    return Response({
-        "success": True,
-        "message": "RFQ closed successfully."
-    })
-
 
 @api_view(["GET"])
 @permission_classes([IsBACMember])
@@ -1187,7 +1672,6 @@ def evaluation_rfq_list(request):
         )
         .filter(
             tenant=request.user.tenant,
-            status__in=["CLOSED", "AWARDED"]
         )
         .order_by("-closing_date")
     )
@@ -1199,7 +1683,7 @@ def evaluation_rfq_list(request):
 
     return Response({
         "success": True,
-        "count": len(serializer.data),
+        "count": rfqs.count(),
         "data": serializer.data,
     })
 
@@ -1208,7 +1692,6 @@ def evaluation_rfq_list(request):
 def evaluation_rfq_details(request, rfq_id):
 
     try:
-
         rfq = (
             RFQ.objects
             .select_related(
@@ -1217,24 +1700,22 @@ def evaluation_rfq_details(request, rfq_id):
             )
             .prefetch_related(
                 "purchase_request__items",
-                "quotations",
+                "quotations__supplier",
+                "quotations__items",
                 "suppliers",
             )
             .get(
                 id=rfq_id,
                 tenant=request.user.tenant,
-                status__in=["CLOSED", "AWARDED"]
             )
         )
 
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 "success": False,
                 "message": "RFQ not found."
-            },
-            status=404
+            }, status=404
         )
 
     serializer = EvaluationRFQDetailsSerializer(rfq)
@@ -1245,7 +1726,7 @@ def evaluation_rfq_details(request, rfq_id):
     })
 
 @api_view(["GET"])
-@permission_classes([CanManageRFQ])
+@permission_classes([IsBACMember])
 def quotation_details(request, quotation_id):
 
     try:
@@ -1253,14 +1734,15 @@ def quotation_details(request, quotation_id):
             Quotation.objects
             .select_related(
                 "supplier",
-                "rfq"
+                "rfq",
+                "rfq__purchase_request",
             )
             .prefetch_related(
-                "items"
+                "items__pr_item",
             )
             .get(
                 id=quotation_id,
-                rfq__tenant=request.user.tenant
+                rfq__tenant=request.user.tenant,
             )
         )
 
@@ -1268,9 +1750,8 @@ def quotation_details(request, quotation_id):
         return Response(
             {
                 "success": False,
-                "message": "Quotation not found."
-            },
-            status=404
+                "message": "Quotation not found for BAC evaluation"
+            }, status=404
         )
 
     serializer = QuotationDetailsSerializer(quotation)
@@ -1281,17 +1762,20 @@ def quotation_details(request, quotation_id):
     })
 
 @api_view(["GET"])
-@permission_classes([CanManageRFQ])
+@permission_classes([IsBACMember])
 def rfq_comparison(request, rfq_id):
 
     try:
-
         rfq = (
             RFQ.objects
-            .select_related()
+            .select_related(
+                "purchase_request",
+                "purchase_request__department",
+            )
             .prefetch_related(
+                "purchase_request__items",
                 "quotations__supplier",
-                "quotations__items",
+                "quotations__items__pr_item",
             )
             .get(
                 id=rfq_id,
@@ -1300,23 +1784,18 @@ def rfq_comparison(request, rfq_id):
         )
 
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 "success": False,
-                "message": "RFQ not found."
-            },
-            status=404
+                "message": "Closed RFQ not found."
+            }, status=404
         )
 
     serializer = RFQComparisonSerializer(rfq)
 
     return Response({
-
         "success": True,
-
         "data": serializer.data
-
     })
 
 @api_view(["POST"])
@@ -1337,29 +1816,89 @@ def recommend_supplier(request, rfq_id):
         return Response(
             {
                 "success": False,
-                "message": "RFQ not found."
+                "message": "Closed RFQ not found."
             }, status=404
         )
 
+    # CHECK AVAILABLE QUOTATIONS
+    quotations = Quotation.objects.filter(rfq=rfq)
+    if not quotations.exists():
+        return Response(
+            {
+                "success": False,
+                "message": "No supplier quotations were submitted for this RFQ."
+            }, status=400
+        )
+
+    # GET SELECTED QUOTATION
     try:
-        quotation = Quotation.objects.get(
-            id=serializer.validated_data["quotation_id"],
-            rfq=rfq
+        quotation = quotations.select_related(
+            "supplier"
+        ).get(
+            id=serializer.validated_data["quotation_id"]
         )
 
     except Quotation.DoesNotExist:
         return Response(
             {
                 "success": False,
-                "message": "Quotation not found."
+                "message": "Selected quotation was not found for this RFQ"
             }, status=404
         )
 
+    # QUOTATION MUST BE EVALUABLE
+    if quotation.status not in [
+        "SUBMITTED",
+        "UNDER_EVALUATION",
+    ]:
+        return Response(
+            {
+                "success": False,
+                "message": "The selected quotation is not available for recommendation"
+            }, status=400
+        )
+
+    # MAKE SURE SELECTED QUOTATION HAS ALL PR ITEMS
+    required_item_count = rfq.purchase_request.items.count()
+
+    quoted_item_count = quotation.items.count()
+
+    if quoted_item_count != required_item_count:
+        return Response(
+            {
+                "success": False,
+                "message": "The selected quotation is incomplete. All Purchase Request items must be quoted"
+            }, status=400
+        )
+
+    # CHECK EXISTING EVALUATION
+    evaluation = getattr(rfq, "evaluation", None)
+    if evaluation and evaluation.status == "APPROVED":
+        return Response(
+            {
+                "success": False,
+                "message": "This RFQ has already been approved and awarded."
+            }, status=400
+        )
+
+
     with transaction.atomic():
         
-        evaluation, created = QuotationEvaluation.objects.get_or_create(
+        # Mark all quotations as under evaluation
+        Quotation.objects.filter(
             rfq=rfq,
-            defaults={"tenant": request.user.tenant}
+            status="SUBMITTED"
+        ).update(
+            status="UNDER_EVALUATION",
+            evaluated_at=timezone.now(),
+            evaluated_by=request.user,
+        )
+
+        evaluation, created = (
+            QuotationEvaluation.objects.get_or_create(
+                rfq=rfq,
+                defaults={"tenant": request.user.tenant}
+            )
         )
 
         evaluation.recommended_quotation = quotation
@@ -1373,18 +1912,30 @@ def recommend_supplier(request, rfq_id):
         evaluation.recommended_at = timezone.now()
         evaluation.save()
 
-        # Reset all quotations first
-        Quotation.objects.filter(
-            rfq=rfq
-        ).update(
-            status="NOT_RECOMMENDED"
+        # SELECTED QUOTATION
+        quotation.status = "RECOMMENDED"
+        quotation.evaluated_at = timezone.now()
+        quotation.evaluated_by = request.user
+        quotation.save(
+            update_fields=[
+                "status",
+                "evaluated_at",
+                "evaluated_by",
+            ]
         )
 
-        # Mark only the selected quotation as recommended
-        quotation.status = "RECOMMENDED"
-        quotation.save(update_fields=["status"])
+        # All other quotations are not recommended
+        Quotation.objects.filter(
+            rfq=rfq
+        ).exclude(
+            id=quotation.id
+        ).update(
+            status="NOT_RECOMMENDED",
+            evaluated_at=timezone.now(),
+            evaluated_by=request.user,
+        )
 
-        # RFQ is now awaiting Procurement Head approval
+        # RFQ waits for Procurement Head approval
         rfq.status = "RECOMMENDED"
         rfq.save(update_fields=["status"])
 
@@ -1397,10 +1948,37 @@ def recommend_supplier(request, rfq_id):
             description=f"{quotation.supplier.company_name} recommended for RFQ {rfq.rfq_number}"
         )
 
-        return Response({
+    # NOTIFY PROCUREMENT HEAD
+    procurement_heads = User.objects.filter(
+        tenant=request.user.tenant,
+        role="PROCUREMENT_HEAD",
+        is_active=True,
+    )
+
+    for user in procurement_heads:
+        notify_user(
+            user=user,
+            title="Supplier Recommendation Ready",
+            message=(
+                f"The BAC recommended "
+                f"{quotation.supplier.company_name} "
+                f"for RFQ {rfq.rfq_number}. "
+                "The recommendation is ready for approval."
+            ),
+            notification_type="QUOTATION_RECOMMENDED",
+            reference_id=quotation.id,
+        )
+
+    return Response(
+        {
             "success": True,
-            "message": "Supplier successfully recommended."
-        })
+            "message": "Supplier successfully recommended.",
+            "rfq_id": str(rfq.id),
+            "quotation_id": str(quotation.id),
+            "supplier": quotation.supplier.company_name,
+            "status": "RECOMMENDED",
+        }
+    )
 
 
 # Procurement
@@ -1408,10 +1986,12 @@ def recommend_supplier(request, rfq_id):
 @api_view(["GET"])
 @permission_classes([IsProcurementHead])
 def procurement_head_recommendations(request):
+
     rfqs = (
         RFQ.objects.filter(
             tenant = request.user.tenant,
             status="RECOMMENDED",
+            evaluation__status="RECOMMENDED",
         )
         .select_related(
             "purchase_request",
@@ -1423,27 +2003,15 @@ def procurement_head_recommendations(request):
         .order_by("-updated_at")
     )
 
-    print("Request tenant:", request.tenant)
-
-    print(
-        RFQ.objects.filter(status="RECOMMENDED").count()
-    )
-
-    print(
-        RFQ.objects.filter(
-            tenant=request.tenant,
-            status="RECOMMENDED"
-        ).count()
-    )
-
     serializer = ProcurementHeadRecommendationSerializer(
         rfqs,
         many=True
     )
 
-    return Response ({
+    return Response({
         "success": True,
-        "data": serializer.data
+        "count": rfqs.count(),
+        "data": serializer.data,
     })
 
 
@@ -1457,28 +2025,31 @@ def procurement_head_recommendation_details(request, rfq_id):
             RFQ.objects
             .select_related(
                 "purchase_request",
-                "purchase_request__department"
+                "purchase_request__department",
+                "evaluation",
+                "evaluation__recommended_quotation",
+                "evaluation__recommended_quotation__supplier",
             )
             .prefetch_related(
                 "purchase_request__items",
-                "quotations",
+                "quotations__supplier",
+                "quotations__items",
                 "suppliers",
             )
             .get(
                 id=rfq_id,
                 tenant=request.user.tenant,
-                status="RECOMMENDED"
+                status="RECOMMENDED",
+                evaluation__status="RECOMMENDED",
             )
         )
 
     except RFQ.DoesNotExist:
-
         return Response(
             {
                 "success": False,
                 "message": "Recommendation not found."
-            },
-            status=404
+            }, status=404
         )
 
     serializer = EvaluationRFQDetailsSerializer(rfq)
@@ -1500,6 +2071,7 @@ def approve_recommendation(request, rfq_id):
         rfq = RFQ.objects.select_related(
             "evaluation",
             "evaluation__recommended_quotation",
+            "evaluation__recommended_quotation__supplier",
         ).get(
             id=rfq_id,
             tenant=request.user.tenant,
@@ -1514,7 +2086,7 @@ def approve_recommendation(request, rfq_id):
             }, status=404
         )
 
-    evaluation = rfq.evaluation
+    evaluation = getattr(rfq, "evaluation", None)
 
     if evaluation is None:
         return Response(
@@ -1524,13 +2096,36 @@ def approve_recommendation(request, rfq_id):
             }, status=400
         )
 
-    quotation = evaluation.recommended_quotation
+    if evaluation.status != "RECOMMENDED":
+        return Response(
+            {
+                "success": False,
+                "message": "This quotation recommendation is not ready for approval."
+            }, status=400
+        )
 
+    quotation = evaluation.recommended_quotation
     if quotation is None:
         return Response(
             {
                 "success": False,
                 "message": "No recommended quotation found."
+            }, status=400
+        )
+
+    if quotation.rfq_id != rfq.id:
+        return Response(
+            {
+                "success": False,
+                "message": "The recommended quotation does not belong to this RFQ."
+            }, status=400
+        )
+
+    if quotation.status != "RECOMMENDED":
+        return Response(
+            {
+                "success": False,
+                "message": "The selected quotation is not currently recommended."
             }, status=400
         )
     
@@ -1558,8 +2153,7 @@ def approve_recommendation(request, rfq_id):
         evaluation.approved_by = request.user
         evaluation.approved_at = timezone.now()
         evaluation.approval_remarks = serializer.validated_data.get(
-            "approval_remarks",
-            ""
+            "approval_remarks", ""
         )
 
         evaluation.save(
@@ -1573,11 +2167,37 @@ def approve_recommendation(request, rfq_id):
 
         # Quotation
         quotation.status = "AWARDED"
-
         quotation.save(
-            update_fields=[
-                "status",
-            ]
+            update_fields=["status"]
+        )
+
+        # Procurement activity
+        # The procurement activity follows the approved award so the
+        # procurement lifecycle and PO stage remain synchronized.
+        try:
+            activity = ProcurementActivity.objects.get(
+                tenant=request.user.tenant,
+                purchase_request=rfq.purchase_request,
+            )
+        except ProcurementActivity.DoesNotExist:
+            activity = None
+
+        if activity is not None:
+            activity.status = "AWARDED"
+            activity.save(update_fields=["status"])
+
+        # Audit: evaluation approved
+        create_audit_log(
+            tenant=request.user.tenant,
+            user=request.user,
+            module="BAC EVALUATION",
+            action="APPROVED",
+            record_id=evaluation.id,
+            description=(
+                f"Procurement Head approved the BAC recommendation "
+                f"of {quotation.supplier.company_name} "
+                f"for RFQ {rfq.rfq_number}."
+            ),
         )
 
         create_audit_log(
@@ -1615,7 +2235,7 @@ def approve_recommendation(request, rfq_id):
 
         for other in other_quotations:
 
-            other.status = "NOT_AWARDED"
+            other.status = "NOT_RECOMMENDED"
             other.evaluated_at = timezone.now()
             other.evaluated_by = request.user
             other.save(
@@ -1630,7 +2250,7 @@ def approve_recommendation(request, rfq_id):
                 tenant=request.user.tenant,
                 user=request.user,
                 module="QUOTATION",
-                action="NOT_AWARDED",
+                action="NOT_RECOMMENDED",
                 record_id=other.id,
                 description=(
                     f"Quotation submitted by "
@@ -1653,13 +2273,16 @@ def approve_recommendation(request, rfq_id):
 
                 ),
                 notification_type="QUOTATION_NOT_SELECTED",
-                reference_id=quotation.id,
+                reference_id=other.id,
             )
-
 
     return Response({
         "success": True,
-        "message": "Recommendation approved successfully."
+        "message": "Recommendation approved successfully.",
+        "rfq_id": str(rfq.id),
+        "quotation_id": str(quotation.id),
+        "supplier": quotation.supplier.company_name,
+        "status": "AWARDED",
     })
 
 @api_view(["GET"])
@@ -1734,191 +2357,6 @@ def awarded_rfq_details(request, rfq_id):
     return Response({
         "success": True,
         "data": serializer.data,
-    })
-
-# Action by BAC Member
-@api_view(['PATCH'])
-@permission_classes([IsBACMember])
-def recommend_quotation(request, quotation_id):
-
-    try:
-        quotation = Quotation.objects.get(
-            id = quotation_id,
-            rfq__tenant = request.user.tenant
-        )
-
-    except Quotation.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Quotation not found'
-            }, status = 404
-        )
-
-    quotation.status = 'RECOMMENDED'
-    quotation.evaluated_by = request.user
-    quotation.evaluated_at = timezone.now()
-    quotation.save()
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'QUOTATION',
-        action = 'RECOMMENDED',
-        record_id = quotation.id,
-        description = f'Quotation from {quotation.supplier.company_name} recommended by {request.user.role}'
-    )
-
-    procurement_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
-    )
-
-    for user in procurement_heads:
-        notify_user(
-            user=user,
-            title="Quotation Recommended",
-            message=(
-                f"The quotation from {quotation.supplier.company_name} for RFQ {quotation.rfq.rfq_number} has been recommended by the BAC"
-            ),
-            notification_type="QUOTATION_RECOMMENDED",
-            reference_id=quotation.id,
-        )
-
-
-    return Response({
-        'success': True,
-        'message': 'Quotation recommended'
-    })
-
-@api_view(['PATCH'])
-@permission_classes([IsBACMember])
-def reject_quotation(request, quotation_id):
-
-    try:
-        quotation = Quotation.objects.get(
-            id = quotation_id,
-            rfq__tenant = request.user.tenant
-        )
-
-    except Quotation.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Quotation not found'
-            }, status = 404
-        )
-
-    quotation.status = 'NOT_RECOMMENDED'
-    quotation.evaluated_at = timezone.now()
-    quotation.evaluated_by = request.user
-    quotation.save(
-        update_fields=[
-            "status",
-            "evaluated_at",
-            "evaluated_by"
-        ]
-    )
-
-    create_audit_log(
-        tenant = request.user.tenant,
-        user = request.user,
-        module = 'QUOTATION',
-        action = 'REJECTED',
-        record_id = quotation.id,
-        description = f'Quotation rejected from {quotation.supplier.company_name}'
-    )
-
-    procurement_heads = User.objects.filter(
-        tenant = request.user.tenant,
-        role = "PROCUREMENT_HEAD",
-        is_active = True,
-    )
-
-    for user in procurement_heads:
-        notify_user(
-            user=user,
-            title="Quotation Rejected",
-            message=(
-                f"The quotation from {quotation.supplier.company_name} for RFQ {quotation.rfq.rfq_number} has been rejected by the BAC"
-            ),
-            notification_type="QUOTATION_REJECTED",
-            reference_id=quotation.id,
-        )
-    
-
-    return Response({
-        'success': True,
-        'message': 'Quotation rejected'
-    })
-
-# Action by Procurement Head after BAC Recommendation // not being used
-@api_view(['PATCH'])
-@permission_classes([IsProcurementHead])
-def award_supplier(request, quotation_id):
-
-    try:
-        quotation = (
-            Quotation.objects.select_related(
-                'rfq',
-                'supplier'
-            )
-            .get(
-                id = quotation_id,
-                rfq__tenant = request.user.tenant,
-                status = 'RECOMMENDED'
-            )
-        )
-
-    except Quotation.DoesNotExist:
-
-        return Response(
-            {
-                'success': False,
-                'message': 'Recommended quotation not found'
-            }, status = 404  
-        )
-    
-    with transaction.atomic():
-
-        rfq = quotation.rfq
-        rfq.status = 'AWARDED'
-        rfq.awarded_supplier = (quotation.supplier)
-        rfq.awarded_quotation = (quotation)
-        rfq.awarded_amount = (quotation.total_amount)
-        rfq.awarded_at = timezone.now()
-        rfq.save()
-
-        create_audit_log(
-            tenant = request.user.tenant,
-            user = request.user,
-            module = 'RFQ',
-            action = 'AWARDED',
-            record_id = rfq.id,
-            description = f'RFQ awarded to {quotation.supplier.company_name}'
-        )
-
-        quotation.status = 'AWARDED'
-        quotation.save()
-
-        Quotation.objects.filter(
-            rfq = rfq
-        ).exclude(
-            id = quotation_id
-        ).update(
-            status = "not hello",
-            evaluated_at = timezone.now(),
-            evaluated_by = request.user
-        )
-
-    return Response({
-        'success': True,
-        'message': 'Supplier awarded',
-        'supplier': quotation.supplier.company_name,
-        'amount': quotation.total_amount
     })
 
 

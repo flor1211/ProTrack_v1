@@ -88,7 +88,7 @@ const ActivateAccount = () => {
 
         try {
             setSubmitting(true);
-            const response = await activateAccount(token, password);
+            const response = await activateAccount(token, password, confirmPassword);
             alert(response.message);
             navigate("/supplier/login");
         } catch (error) {

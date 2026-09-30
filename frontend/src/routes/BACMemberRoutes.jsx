@@ -4,9 +4,11 @@ import { Routes, Route } from 'react-router-dom';
 import RoleGuard from '../components/auth/RoleGuard';
 
 import Dashboard from '../pages/bac/Dashboard';
-import BACReviewList from '../pages/bac/BACReviewList';
-import BACReviewDetails from '../pages/bac/BACReviewDetails';
-import ComplianceAssessment from '../pages/bac/ComplianceAssessment';
+import BACPRList from '../pages/bac/pr/PRList';
+import BACPRDetails from '../pages/bac/pr/PRDetails';
+
+import BACRFQList from '../pages/bac/rfq/BACRFQList';
+import BACRFQDetails from '../pages/bac/rfq/BACRFQDetails';
 
 import EvaluationList from '../pages/bac/quotation-evaluation/EvaluationList';
 import EvaluationDetails from '../pages/bac/quotation-evaluation/EvaluationDetails';
@@ -41,18 +43,26 @@ const BACMemberRoutes = () => {
                 }
             />
 
+            {/* <Route
+                path="pr"
+                element={
+                    <RoleGuard allowedRoles={["BAC_MEMBER"]} >
+                        <BACReviewList />
+                    </RoleGuard>
+                }
+            /> */}
+
             <Route
                 path="pr"
                 element={
                     <RoleGuard
                         allowedRoles={["BAC_MEMBER"]}
                     >
-                        <BACReviewList />
+                        <BACPRList />
 
                     </RoleGuard>
                 }
             />
-
 
             <Route
                 path="pr/:id"
@@ -60,20 +70,27 @@ const BACMemberRoutes = () => {
                     <RoleGuard
                         allowedRoles={["BAC_MEMBER"]}
                     >
-                        <BACReviewDetails />
+                        <BACPRDetails />
 
                     </RoleGuard>
                 }
             />
 
+            {/* RFQ processing */}
             <Route
-                path="pr/:id/compliance"
+                path="rfq"
                 element={
-                    <RoleGuard
-                        allowedRoles={["BAC_MEMBER"]}
-                    >
-                        <ComplianceAssessment />
+                    <RoleGuard allowedRoles={["BAC_MEMBER"]}>
+                        <BACRFQList />
+                    </RoleGuard>
+                }
+            />
 
+            <Route
+                path="rfq/:id"
+                element={
+                    <RoleGuard allowedRoles={["BAC_MEMBER"]}>
+                        <BACRFQDetails />
                     </RoleGuard>
                 }
             />

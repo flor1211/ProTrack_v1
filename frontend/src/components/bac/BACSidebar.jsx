@@ -6,7 +6,6 @@ import {
     FaChartLine,
     FaFileAlt,
     FaFileInvoice,
-    FaBoxOpen,
     FaCog,
     FaSignOutAlt,
     FaHistory,
@@ -27,9 +26,10 @@ const Sidebar = ({ user, isOpen = true }) => {
         {
             title: "Procurement",
             items: [
-                { label: "Purchase Requests", path: "/bac/pr", icon: FaFileAlt },
-                { label: "Quotation Evaluation", path: "/bac/evaluation", icon: FaFileInvoice },],
-
+                { label: "BAC Queue", path: "/bac/pr", icon: FaFileInvoice },
+                { label: "RFQ Processing", path: "/bac/rfq", icon: FaFileAlt },
+                { label: "Quotation Evaluation", path: "/bac/evaluation", icon: FaFileInvoice },
+            ],
         },
         {
             title: "System",

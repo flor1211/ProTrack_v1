@@ -104,67 +104,134 @@ def department_dashboard(request):
     total_users = users.count()
     active_users = users.filter(is_active=True).count()
 
-
-    budget = (
+    budgets = (
         DepartmentBudget.objects
-        .select_related("fiscal_year")
         .filter(
             tenant=tenant,
             department=department,
             fiscal_year=fiscal_year
         )
-        .first()
     )
 
-    if budget:
-        allocated_budget = budget.allocated_budget or 0
-        committed_budget = budget.committed_budget or 0
-        utilized_budget = budget.utilized_budget or 0
-        remaining_budget = budget.remaining_budget or 0
+    # Always initialize this so the response can never
+    # reference an undefined budget_data.
+    budget_data = {
+        "id": None,
+        "status": None,
+        "allocated": 0,
+        "committed": 0,
+        "po_committed": 0,
+        "utilized": 0,
+        "remaining": 0,
+        "commitment_percentage": 0,
+        "po_commitment_percentage": 0,
+        "utilization_percentage": 0,
+    }
 
-        # Percentage of budget committed
+    if budgets.exists():
+
+        allocated_budget = sum(
+            budget.allocated_budget or 0
+            for budget in budgets
+        )
+
+        committed_budget = sum(
+            budget.committed_budget or 0
+            for budget in budgets
+        )
+
+        po_committed_budget = sum(
+            budget.po_committed_budget or 0
+            for budget in budgets
+        )
+
+        utilized_budget = sum(
+            budget.utilized_budget or 0
+            for budget in budgets
+        )
+
+        remaining_budget = sum(
+            budget.remaining_budget or 0
+            for budget in budgets
+        )
+
         if allocated_budget > 0:
+
             commitment_percentage = (
-                committed_budget / allocated_budget
+                committed_budget /
+                allocated_budget
             ) * 100
-        else:
-            commitment_percentage = 0
 
-        # Percentage of budget actually utilized
-        if allocated_budget > 0:
-            utilization_percentage = (
-                utilized_budget / allocated_budget
+            po_commitment_percentage = (
+                po_committed_budget /
+                allocated_budget
             ) * 100
+
+            utilization_percentage = (
+                utilized_budget /
+                allocated_budget
+            ) * 100
+
         else:
+
+            commitment_percentage = 0
+            po_commitment_percentage = 0
             utilization_percentage = 0
 
         budget_data = {
-            "id": str(budget.id),
-            "status": budget.status,
-            "allocated": allocated_budget,
-            "committed": committed_budget,
-            "utilized": utilized_budget,
-            "remaining": remaining_budget,
-            "commitment_percentage": round(
-                float(commitment_percentage), 2
+
+            "id": None,
+
+            "status": (
+                "MIXED"
+                if budgets.values("status").distinct().count() > 1
+                else budgets.first().status
             ),
+
+            "allocated": allocated_budget,
+
+            "committed": committed_budget,
+
+            "po_committed": po_committed_budget,
+
+            "utilized": utilized_budget,
+
+            "remaining": remaining_budget,
+
+            "commitment_percentage": round(
+                float(commitment_percentage),
+                2
+            ),
+
+            "po_commitment_percentage": round(
+                float(po_commitment_percentage),
+                2
+            ),
+
             "utilization_percentage": round(
-                float(utilization_percentage), 2
+                float(utilization_percentage),
+                2
             ),
         }
 
     else:
+
         budget_data = {
+
             "id": None,
             "status": None,
+
             "allocated": 0,
             "committed": 0,
+            "po_committed": 0,
             "utilized": 0,
             "remaining": 0,
+
             "commitment_percentage": 0,
+            "po_commitment_percentage": 0,
             "utilization_percentage": 0,
         }
-
+        
     ppmps = PPMP.objects.filter(
         tenant=tenant,
         department=department,
