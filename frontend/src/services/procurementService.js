@@ -53,27 +53,43 @@ export const approvePurchaseRequest = (id) => {
 };
 
 export const rejectPurchaseRequest = (id, data) => {
-    return api.patch(`/procurement/${id}/reject/`, {
-        data,
-    });
+    return api.patch(`/procurement/${id}/reject/`, data);
 };
 
-export const forwardPurchaseRequest = (id) => {
-    return api.patch(`/procurement/pr/${id}/send-to-bac/`);
-}
+
+// PROCUREMENT ACTIVITY
+export const getProcurementMethodCandidates = (prId) => {
+    return api.get(`/procurement/${prId}/procurement-method-candidates/`);
+};
+
+
+export const recommendProcurementMethod = (prId, procurementRuleId) => {
+    return api.post(
+        `/procurement/${prId}/procurement-activity/recommend-method/`,
+        {
+            procurement_rule_id: procurementRuleId,
+        }
+    );
+};
+
+export const approveProcurementMethod = (prId) => {
+    return api.post(`/procurement/${prId}/procurement-activity/approve-method/`);
+};
+
+export const getProcurementActivityWorkflow = (prId) => {
+    return api.get(`/procurement/${prId}/procurement-activity/workflow/`);
+};
+
 
 // BAC MEMBER
-export const recommendPurchaseRequest = (id) => {
-    return api.patch(`/procurement/pr/${id}/recommend/`);
+export const startBACProcurementActivity = (prId) => {
+    return api.post(`/procurement/${prId}/procurement-activity/bac/start/`);
 };
 
-export const returnPurchaseRequest = (id, data) => {
-    return api.patch(`/procurement/pr/${id}/return/`, data);
+export const getBACProcurementActivities = () => {
+    return api.get("/procurement/procurement-activity/bac/");
 };
 
-export const rejectPurchaseRequestBAC = (id, data) => {
-    return api.patch(`/procurement/pr/${id}/bac-reject/`, data);
-};
 
 
 // Procurement Head -- AFTER BAC RECOMMEND QUOTATION
@@ -104,3 +120,4 @@ export const getAwardedRFQDetails = async (id) => {
     const response = await api.get(`/rfq/awarded/${id}/`);
     return response.data;
 };
+

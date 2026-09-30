@@ -237,7 +237,7 @@ const statusBadge = (status) => {
     }
 };
 
-const statusOptions = ["ALL", "CLOSED", "RECOMMENDED", "AWARDED"];
+const statusOptions = ["ALL", "CLOSED"];
 
 const EvaluationList = () => {
 
@@ -327,8 +327,10 @@ const EvaluationList = () => {
     }, [rfqs, search, statusFilter, dateFrom, dateTo]);
 
     const closedCount = rfqs.filter((rfq) => rfq.status === "CLOSED").length;
-    const recommendedCount = rfqs.filter((rfq) => rfq.status === "RECOMMENDED").length;
-    const awardedCount = rfqs.filter((rfq) => rfq.status === "AWARDED").length;
+    const quotationTotal = rfqs.reduce(
+        (total, rfq) => total + Number(rfq.quotation_count || 0),
+        0
+    );
 
     const pageCount = Math.max(1, Math.ceil(filteredRFQs.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
@@ -370,22 +372,22 @@ const EvaluationList = () => {
                 <div style={styles.statCard}>
                     <div style={styles.statHeader}>
                         <IconCheckCircle />
-                        <p style={styles.statLabel}>RECOMMENDED</p>
+                        <p style={styles.statLabel}>QUOTATIONS RECEIVED</p>
                     </div>
                     <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{recommendedCount}</p>
-                        <p style={styles.statSubtext}>Supplier selected</p>
+                        <p style={styles.statValue}>{quotationTotal}</p>
+                        <p style={styles.statSubtext}>Across evaluation RFQs</p>
                     </div>
                 </div>
 
                 <div style={styles.statCard}>
                     <div style={styles.statHeader}>
                         <IconAward />
-                        <p style={styles.statLabel}>AWARDED</p>
+                        <p style={styles.statLabel}>EVALUATION STAGE</p>
                     </div>
                     <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{awardedCount}</p>
-                        <p style={styles.statSubtext}>Contract awarded</p>
+                        <p style={styles.statValue}>{closedCount}</p>
+                        <p style={styles.statSubtext}>RFQs currently closed</p>
                     </div>
                 </div>
 

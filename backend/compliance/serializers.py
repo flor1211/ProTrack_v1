@@ -126,6 +126,32 @@ class StandardizedItemSerializer(serializers.ModelSerializer):
                     "Invalid item category."
             })
 
+        name = attrs.get(
+            "name",
+            getattr(self.instance, "name", None)
+        )
+
+        if name:
+            normalized_name = " ".join(name.strip().lower().split())
+
+            existing_items = StandardizedItem.objects.filter(
+                tenant=tenant
+            )
+
+            if self.instance:
+                existing_items = existing_items.exclude(
+                    id=self.instance.id
+                )
+
+            duplicate = existing_items.filter(
+                name__iexact=normalized_name
+            ).first()
+
+            if duplicate:
+                raise serializers.ValidationError({
+                    "name": f'A standardized item named "{duplicate.name}" already exists.'
+                })
+
         return attrs
 
 class BudgetObjectSerializer(serializers.ModelSerializer):
@@ -148,6 +174,11 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    rule_type_display = serializers.CharField(
+        source="get_rule_type_display",
+        read_only=True
+    )
+
     class Meta:
         model = ProcurementRule
 
@@ -156,8 +187,12 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
             "procurement_category",
             "procurement_category_name",
             "procurement_method",
+            "rule_type",
+            "rule_type_display",
             "minimum_amount",
             "maximum_amount",
+            "legal_reference",
+            "applicability_conditions",
             "rule_description",
             "require_public_posting",
             "requires_bac",
@@ -170,6 +205,7 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "procurement_category_name",
+            "rule_type_display",
             "created_at",
         ]
 
@@ -210,17 +246,67 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
                     "The selected procurement category is inactive."
             })
 
+        rule_type = attrs.get(
+            "rule_type",
+            getattr(
+                self.instance,
+                "rule_type",
+                "AMOUNT_BASED"
+            )
+        )
+
+        legal_reference = attrs.get(
+            "legal_reference",
+            getattr(
+                self.instance,
+                "legal_reference",
+                ""
+            )
+        )
+
+        applicability_conditions = attrs.get(
+            "applicability_conditions",
+            getattr(
+                self.instance,
+                "applicability_conditions",
+                ""
+            )
+        )
+
+        if rule_type == "AMOUNT_AND_CONDITION":
+
+            if not str(legal_reference or "").strip():
+                raise serializers.ValidationError({
+                    "legal_reference":
+                        "Legal reference is required for rules that use conditions."
+                })
+
+            if not str(applicability_conditions or "").strip():
+                raise serializers.ValidationError({
+                    "applicability_conditions":
+                        "Applicability conditions are required for conditional rules."
+                })
+
         tenant = self.context.get("tenant")
 
+        # Amount-only rules are mutually exclusive within the same
+        # tenant/category because the rule engine can deterministically
+        # select them from the amount range.
+        #
+        # Conditional rules are intentionally allowed to overlap with
+        # other rules because the same amount can satisfy different
+        # procurement modes under different legal conditions.
         if (
             tenant
             and minimum_amount is not None
             and maximum_amount is not None
             and category
+            and rule_type == "AMOUNT_BASED"
         ):
             overlapping_rules = ProcurementRule.objects.filter(
                 tenant=tenant,
                 procurement_category=category,
+                rule_type="AMOUNT_BASED",
                 active=True,
                 minimum_amount__lte=maximum_amount,
                 maximum_amount__gte=minimum_amount,
@@ -234,10 +320,11 @@ class ProcurementRuleSerializer(serializers.ModelSerializer):
             if overlapping_rules.exists():
                 raise serializers.ValidationError({
                     "minimum_amount":
-                        "This amount range overlaps with another active rule for the selected procurement category."
+                        "This amount range overlaps with another active amount-based rule for the selected procurement category."
                 })
 
         return attrs
+
     
 from rest_framework import serializers
 

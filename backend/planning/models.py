@@ -136,6 +136,12 @@ class DepartmentBudget(models.Model):
         default=Decimal("0.00")
     )
 
+    po_committed_budget = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal("0.00")
+    )
+
     utilized_budget = models.DecimalField(
         max_digits=15,
         decimal_places=2,

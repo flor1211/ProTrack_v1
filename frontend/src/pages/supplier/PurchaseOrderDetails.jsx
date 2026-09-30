@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import SupplierLayout from "../../layouts/SupplierLayout";
@@ -7,162 +7,183 @@ import PageHeader from "../../components/supplier/SupplierPageHeader";
 import AcceptPOModal from "../../components/supplier/modals/AcceptPOModal";
 import RejectPOModal from "../../components/supplier/modals/RejectPOModal";
 
-import UploadDocumentModal from "../../components/purchaseorders/modals/UploadDocumentModal";
-
-import { uploadFile } from "../../services/uploadService";
-
-import { useAlert } from "../../contexts/useAlert";
-
 import {
-    getPurchaseOrderDetails,
+    getSupplierPurchaseOrderDetails,
     acceptPurchaseOrder,
     rejectPurchaseOrder,
-    uploadPurchaseOrderDocument,
-
 } from "../../services/purchaseOrderService";
 
+const CRIMSON = "#8B0000";
+const INK = "#1F2329";
+const MUTED = "#6B7280";
+const BORDER = "#E5E1DC";
+const SOFT = "#FFF8F8";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
 const statusStyles = {
-    ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
-    ACCEPTED: { bg: "#E3F0FF", color: "#15bd82" },
-    REJECTED: { bg: "#FBE7E7", color: "#8B0000" },
-    CANCELLED: { bg: "#FBE7E7", color: "#8B0000" },
+    ISSUED: {
+        background: "#E7F1FF",
+        color: "#145DA0",
+        label: "Awaiting Your Response",
+    },
+    ACCEPTED: {
+        background: "#E8F7EE",
+        color: "#16794F",
+        label: "Accepted",
+    },
+    REJECTED: {
+        background: "#FBE7E7",
+        color: CRIMSON,
+        label: "Rejected",
+    },
+    CANCELLED: {
+        background: "#F2F2F2",
+        color: "#666666",
+        label: "Cancelled",
+    },
+    DRAFT: {
+        background: "#F3F3F3",
+        color: "#5F6368",
+        label: "Draft",
+    },
 };
 
-const responsiveStyles = `
-    /* ---- Header: title + status badge + action buttons share one row ---- */
-    .po-title-row {
-        row-gap: 0.5rem;
-        justify-content: space-between;
-        align-items: center;
-    }
+const formatCurrency = (value) =>
+    `₱${Number(value || 0).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
 
-    .po-title-left {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
+const formatDateTime = (value) => {
+    if (!value) return "-";
 
-    .po-header-actions {
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
 
-    .po-rfq {
-        order: 2;
-        width: 100%;
-        margin-top: 0.25rem;
-    }
+    return date.toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+};
 
-    .po-header-actions .btn {
-        white-space: nowrap;
-        flex-shrink: 0;
-        padding: 0.375rem 0.75rem;
-        font-size: 0.875rem;
-    }
+const InfoRow = ({ label, value, multiline = false }) => (
+    <div
+        className="d-flex justify-content-between align-items-start gap-3 py-2"
+        style={{ borderBottom: `1px solid ${BORDER}` }}
+    >
+        <span
+            style={{
+                color: MUTED,
+                fontSize: "0.73rem",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                fontFamily,
+                flexShrink: 0,
+            }}
+        >
+            {label}
+        </span>
+        <span
+            className="text-end"
+            style={{
+                color: INK,
+                fontSize: "0.88rem",
+                fontWeight: 600,
+                fontFamily,
+                whiteSpace: multiline ? "pre-line" : "normal",
+                overflowWrap: "anywhere",
+            }}
+        >
+            {value || "-"}
+        </span>
+    </div>
+);
 
-    @media (max-width: 575.98px) {
-        .po-header-actions .btn {
-            padding: 0.3rem 0.55rem;
-            font-size: 0.78rem;
-            gap: 0.35rem !important;
-        }
-    }
+const SectionCard = ({ title, children, className = "mb-4" }) => (
+    <div
+        className={`rounded-3 overflow-hidden ${className}`}
+        style={{
+            background: "#fff",
+            border: `1px solid ${BORDER}`,
+            boxShadow: "0 4px 18px rgba(31, 35, 41, 0.03)",
+        }}
+    >
+        <div
+            className="px-4 py-3"
+            style={{
+                borderBottom: `1px solid ${BORDER}`,
+                color: CRIMSON,
+                background: SOFT,
+                fontWeight: 700,
+                fontFamily,
+            }}
+        >
+            {title}
+        </div>
+        {children}
+    </div>
+);
 
-    @media (max-width: 600px) {
-        .po-header-actions .btn {
-            padding: 0.25rem 0.45rem;
-            font-size: 0.72rem;
-        }
-        /* move the actions below the RFQ when the row is too narrow */
-        .po-rfq { order: 2; }
-        .po-header-actions { order: 3; width: 100%; justify-content: flex-start; }
-    }
+const TimelineStep = ({ icon, title, date, tone = "default", last = false }) => {
+    const toneColor = tone === "success" ? "#16794F" : tone === "danger" ? CRIMSON : CRIMSON;
+    const completed = Boolean(date);
 
-    /* ---- Items/summary column order (summary drops below the table) ---- */
-    .po-summary-col {
-        order: 2;
-    }
+    return (
+        <div className="d-flex gap-3 position-relative">
+            <div className="d-flex flex-column align-items-center" style={{ minWidth: 24 }}>
+                <div
+                    className="rounded-circle d-flex align-items-center justify-content-center"
+                    style={{
+                        width: 24,
+                        height: 24,
+                        background: completed ? (tone === "danger" ? "#FBE7E7" : "#F2E3E3") : "#F3F3F3",
+                        color: completed ? toneColor : "#9CA3AF",
+                        border: completed ? "none" : "1px solid #D1D5DB",
+                        flexShrink: 0,
+                    }}
+                >
+                    <i className={`bi ${icon}`} style={{ fontSize: "0.72rem" }} />
+                </div>
+                {!last && (
+                    <div
+                        style={{
+                            width: 2,
+                            minHeight: 34,
+                            marginTop: 4,
+                            background: BORDER,
+                        }}
+                    />
+                )}
+            </div>
 
-    .po-items-col {
-        order: 1;
-    }
-
-    @media (min-width: 992px) {
-        .po-summary-col {
-            order: initial;
-        }
-        .po-items-col {
-            order: initial;
-        }
-    }
-
-    .po-total-amount-value {
-        font-size: clamp(1.3rem, 4vw, 1.8rem);
-        word-break: break-word;
-    }
-
-    /* ---- Tables: fixed layout + wrapping text so they shrink to fit  ---- */
-    /* instead of ever needing a horizontal scrollbar.                   ---- */
-    .po-items-table {
-        table-layout: fixed;
-        width: 100%;
-    }
-
-    .po-items-table th,
-    .po-items-table td {
-        padding: 0.75rem;
-        word-break: break-word;
-        overflow-wrap: break-word;
-    }
-
-    @media (max-width: 767.98px) {
-        .po-items-table th,
-        .po-items-table td {
-            padding: 0.5rem 0.5rem;
-            font-size: 0.8rem;
-        }
-    }
-
-    @media (max-width: 575.98px) {
-        .po-items-table th,
-        .po-items-table td {
-            padding: 0.4rem 0.35rem;
-            font-size: 0.72rem;
-        }
-    }
-
-    @media (max-width: 400px) {
-        .po-items-table th,
-        .po-items-table td {
-            padding: 0.3rem 0.25rem;
-            font-size: 0.66rem;
-        }
-
-        .po-items-table .bi {
-            font-size: 0.66rem;
-        }
-    }
-`;
+            <div className={last ? "pb-0" : "pb-3"}>
+                <div className="fw-semibold" style={{ color: INK, fontFamily }}>
+                    {title}
+                </div>
+                <div className="small text-muted" style={{ fontFamily }}>
+                    {completed ? formatDateTime(date) : "Pending"}
+                </div>
+            </div>
+        </div>
+    );
+};
 
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { showAlert } = useAlert(); d
 
     const [purchaseOrder, setPurchaseOrder] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
 
-    // Accept flow
     const [showAcceptModal, setShowAcceptModal] = useState(false);
-    const [acceptLoading, setAcceptLoading] = useState(false);
-
-    // Reject flow
     const [showRejectModal, setShowRejectModal] = useState(false);
+    const [acceptLoading, setAcceptLoading] = useState(false);
     const [rejectLoading, setRejectLoading] = useState(false);
-
-    const [showUploadDocumentModal, setShowUploadDocumentModal] = useState(false);
 
     useEffect(() => {
         fetchPurchaseOrder();
@@ -171,65 +192,36 @@ const PurchaseOrderDetails = () => {
     const fetchPurchaseOrder = async () => {
         try {
             setLoading(true);
-            const response = await getPurchaseOrderDetails(id);
-            setPurchaseOrder(response.data);
+            setErrorMessage("");
+
+            const response = await getSupplierPurchaseOrderDetails(id);
+            setPurchaseOrder(response?.data || null);
         } catch (error) {
             console.error(error);
-            showAlert({
-                type: "failed",
-                title: "An error occured",
-                message: "Failed to fetch data. Please try again."
-            })
+            setPurchaseOrder(null);
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to load this Purchase Order."
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    if (loading) {
-        return (
-            <SupplierLayout>
-                <div className="text-center py-5">
-                    <div className="spinner-border text-danger"></div>
-                </div>
-            </SupplierLayout>
-        );
-    }
-
-    if (!purchaseOrder) {
-        return (
-            <SupplierLayout>
-                <PageHeader title="Purchase Order" subtitle="Order not found." />
-                <div className="text-center py-5 text-muted">
-                    No purchase order found for "{id}".
-                </div>
-            </SupplierLayout>
-        );
-    }
-
-    const formatCurrency = (value) => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
-
-    const badge = statusStyles[purchaseOrder.status] || statusStyles.ISSUED;
-
-    const handlePrint = () => window.print();
-
     const handleAcceptPO = async () => {
         try {
             setAcceptLoading(true);
+            setErrorMessage("");
+
             await acceptPurchaseOrder(purchaseOrder.id);
             setShowAcceptModal(false);
-            showAlert({
-                type: "success",
-                title: "Success",
-                message: "PO accepted successfully"
-            })
-            fetchPurchaseOrder();
+            await fetchPurchaseOrder();
         } catch (error) {
             console.error(error);
-            showAlert({
-                type: "failed",
-                title: "An error occured",
-                message: "Failed to accept PO. Please try again."
-            })
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to accept this Purchase Order."
+            );
         } finally {
             setAcceptLoading(false);
         }
@@ -238,379 +230,651 @@ const PurchaseOrderDetails = () => {
     const handleRejectPO = async ({ reason, remarks }) => {
         try {
             setRejectLoading(true);
-            await rejectPurchaseOrder(
-                purchaseOrder.id,
-                {
-                    remarks: `Reason: ${reason}\n\nRemarks: ${remarks}`,
-                }
-            );
+            setErrorMessage("");
+
+            await rejectPurchaseOrder(purchaseOrder.id, {
+                remarks: `Reason: ${reason}\n\nRemarks: ${remarks}`,
+            });
+
             setShowRejectModal(false);
             await fetchPurchaseOrder();
-            showAlert({
-                type: "success",
-                title: "Success",
-                message: "PO rejected successfully"
-            })
         } catch (error) {
             console.error(error);
-            showAlert({
-                type: "failed",
-                title: "An error occured",
-                message: "Failed to reject PO. Please try again."
-            })
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to reject this Purchase Order."
+            );
         } finally {
             setRejectLoading(false);
         }
     };
 
-    const handleUploadDocument = async ({
-        documentType,
-        referenceNumber,
-        file,
-        remarks,
-    }) => {
+    if (loading) {
+        return (
+            <SupplierLayout>
+                <PageHeader
+                    title="Purchase Order"
+                    subtitle="Review and respond to your Purchase Order."
+                />
 
-        try {
-            const fileUrl = await uploadFile(
-                file,
-                "purchase_order_documents"
-            );
+                <div className="text-center py-5">
+                    <div className="spinner-border" style={{ color: CRIMSON }} />
+                    <p className="text-muted mt-3 mb-0" style={{ fontFamily }}>
+                        Loading Purchase Order...
+                    </p>
+                </div>
+            </SupplierLayout>
+        );
+    }
 
-            await uploadPurchaseOrderDocument(
-                purchaseOrder.id,
-                {
-                    document_type: documentType,
-                    reference_number: referenceNumber,
-                    file_url: fileUrl,
-                    remarks,
-                }
-            );
+    if (!purchaseOrder) {
+        return (
+            <SupplierLayout>
+                <PageHeader
+                    title="Purchase Order"
+                    subtitle="Review and respond to your Purchase Order."
+                />
 
-            showAlert({
-                type: "success",
-                title: "Success",
-                message: "Document uploaded successfully"
-            })
-            setShowUploadDocumentModal(false);
-            await fetchPurchaseOrder();
+                <div
+                    className="p-4 rounded-3"
+                    style={{
+                        border: `1px solid ${BORDER}`,
+                        background: "#fff",
+                        color: MUTED,
+                        fontFamily,
+                    }}
+                >
+                    {errorMessage || "Purchase Order not found."}
+                </div>
+            </SupplierLayout>
+        );
+    }
 
-        } catch (error) {
-            console.error(error);
-            showAlert({
-                type: "failed",
-                title: "An error occured",
-                message: "Failed to upload document. Please try again."
-            })
-        }
-    };
+    const status = statusStyles[purchaseOrder.status] || statusStyles.ISSUED;
+    const items = purchaseOrder.items || [];
+    const documents = purchaseOrder.documents || [];
+    const isActionable = purchaseOrder.status === "ISSUED";
+
+    const quotationNumber = purchaseOrder.quotation_number;
+    const quotationRemarks = purchaseOrder.quotation_remarks;
+    const quotationFileUrl = purchaseOrder.quotation_file_url;
 
     return (
         <SupplierLayout>
-            <style>{responsiveStyles}</style>
-
             <div className="d-flex align-items-center gap-3 mb-4">
                 <button
                     type="button"
-                    onClick={() => navigate(-1)}
+                    onClick={() => navigate("/supplier/po")}
+                    className="btn btn-sm"
                     style={{
-                        background: "none",
+                        width: 36,
+                        height: 36,
                         border: "1px solid #D1D5DB",
-                        borderRadius: 6,
-                        width: 34,
-                        height: 34,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        cursor: "pointer",
-                        flexShrink: 0,
+                        color: CRIMSON,
+                        background: "#fff",
+                        borderRadius: 8,
+                    }}
+                    aria-label="Back to Purchase Orders"
+                >
+                    <i className="bi bi-arrow-left" />
+                </button>
+
+                <div>
+                    <h4
+                        className="mb-0 fw-bold"
+                        style={{ color: INK, fontFamily }}
+                    >
+                        Purchase Order Details
+                    </h4>
+                    <p
+                        className="mb-0 text-muted"
+                        style={{ fontSize: "0.88rem", fontFamily }}
+                    >
+                        Review your awarded Purchase Order and submit your response.
+                    </p>
+                </div>
+            </div>
+
+            {errorMessage && (
+                <div
+                    className="alert mb-4"
+                    style={{
+                        background: "#FFF2F2",
+                        border: "1px solid #F3CACA",
+                        color: CRIMSON,
+                        fontFamily,
                     }}
                 >
-                    <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                </button>
-                <div>
-                    <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329" }}>Purchase Order Details</h4>
-                    <p className="mb-0 text-muted" style={{ fontSize: "0.88rem" }}>Review and respond to this purchase order.</p>
+                    {errorMessage}
                 </div>
-            </div>
+            )}
 
-            <div className="mb-3">
-                <div className="d-flex flex-wrap align-items-center gap-2 po-title-row">
-                    <div className="po-title-left">
-                        <h4 className="mb-0 fw-bold">{purchaseOrder.po_number}</h4>
-                        <span
-                            className="badge rounded-pill px-3 py-2"
-                            style={{ backgroundColor: badge.bg, color: badge.color, fontWeight: 600, fontSize: "0.75rem" }}
+            {/* PO Header */}
+            <div
+                className="rounded-3 p-4 mb-4"
+                style={{
+                    background: "#fff",
+                    border: `1px solid ${BORDER}`,
+                    boxShadow: "0 4px 18px rgba(31, 35, 41, 0.04)",
+                }}
+            >
+                <div className="row align-items-center g-4">
+                    <div className="col-12 col-lg-8">
+                        <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
+                            <h4
+                                className="mb-0 fw-bold"
+                                style={{ color: INK, fontFamily }}
+                            >
+                                {purchaseOrder.po_number}
+                            </h4>
+
+                            <span
+                                className="badge rounded-pill px-3 py-2"
+                                style={{
+                                    background: status.background,
+                                    color: status.color,
+                                    fontWeight: 700,
+                                    fontSize: "0.72rem",
+                                }}
+                            >
+                                {status.label}
+                            </span>
+                        </div>
+
+                        <p
+                            className="mb-1"
+                            style={{ color: MUTED, fontSize: "0.86rem", fontFamily }}
                         >
-                            {purchaseOrder.status}
-                        </span>
-                    </div>
+                            RFQ {purchaseOrder.rfq_number || "-"} · PR {purchaseOrder.pr_number || "-"}
+                        </p>
 
-                    <div className="d-flex gap-2 po-header-actions">
-                        <button
-                            className="btn d-flex align-items-center gap-2"
-                            style={{ backgroundColor: "#8B0000", color: "#fff", borderColor: "#8B0000" }}
-                        // onClick={handleDownloadPDF}
+                        <p
+                            className="mb-0"
+                            style={{ color: MUTED, fontSize: "0.82rem", fontFamily }}
                         >
-                            <i className="bi bi-download"></i> PDF
-                        </button>
-                        <button
-                            className="btn d-flex align-items-center gap-2"
-                            style={{ backgroundColor: "#8B0000", color: "#fff", borderColor: "#8B0000" }}
-                            onClick={handlePrint}
-                        >
-                            <i className="bi bi-printer"></i> Print
-                        </button>
-                    </div>
-
-                    <div className="fw-bold mt-1 po-rfq" style={{ color: "#8B0000", fontSize: "0.85rem" }}>RFQ: {purchaseOrder.rfq_number}</div>
-                </div>
-            </div>
-
-
-
-            {/* Items + Total */}
-            <div className="row g-3 mb-4">
-                <div className="col-12 col-lg-8 po-items-col">
-                    <div className="border rounded h-100">
-                        <div
-                            className="d-flex align-items-center gap-2 px-3 py-3"
-                            style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
-                        >
-                            <span className="fw-bold">Items</span>
-                        </div>
-                        <table className="table mb-0 po-items-table">
-                            <thead>
-                                <tr>
-                                    <th className="text-uppercase small fw-semibold ps-3" style={{ width: "18%", color: "#fff", backgroundColor: "#8B0000" }}>Qty</th>
-                                    <th className="text-uppercase small fw-semibold" style={{ width: "52%", color: "#fff", backgroundColor: "#8B0000" }}>Item</th>
-                                    <th className="text-uppercase small fw-semibold text-end pe-3" style={{ width: "30%", color: "#fff", backgroundColor: "#8B0000" }}>Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {purchaseOrder.items.map((item, index) => (
-                                    <tr key={index}>
-                                        <td className="ps-3 align-top">
-                                            {item.quantity} {item.unit}
-                                        </td>
-
-                                        <td className="align-top">
-
-                                            <div className="fw-bold">
-
-                                                {item.item_name}
-
-                                            </div>
-
-                                            <div className="small text-muted">
-
-                                                {item.specification}
-
-                                            </div>
-
-                                            <div className="small text-muted">
-
-                                                {formatCurrency(item.unit_cost)} each
-
-                                            </div>
-
-                                        </td>
-
-                                        <td className="text-end pe-3 align-top fw-semibold">
-
-                                            {formatCurrency(item.estimated_total)}
-
-                                        </td>
-                                    </tr>
-                                ))}
-                                <tr>
-                                    <td colSpan="2" className="ps-3 fw-bold border-top">Total</td>
-                                    <td className="text-end pe-3 fw-bold border-top">{formatCurrency(purchaseOrder.amount)}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div className="col-12 col-lg-4 po-summary-col">
-                    <div
-                        className="rounded p-4 mb-3 shadow-sm"
-                        style={{ background: "linear-gradient(135deg, #8B0000 0%, #A10D0D 100%)", color: "#fff" }}
-                    >
-                        <div className="text-uppercase small fw-semibold mb-2" style={{ letterSpacing: "0.8px", opacity: 0.9 }}>Total Amount</div>
-                        <div className="fw-bold po-total-amount-value" style={{ lineHeight: 1.2 }}>{formatCurrency(purchaseOrder.amount)}</div>
-                    </div>
-                    <div
-                        className="rounded p-3 d-flex gap-2 shadow-sm"
-                        style={{ backgroundColor: "#FFF8F8", border: "1px solid #f0d6d6" }}
-                    >
-                        <i className="bi bi-exclamation-circle mt-1" style={{ color: "#8B0000", fontSize: "1rem" }}></i>
-                        <div>
-                            <div className="fw-bold small mb-1" style={{ color: "#8B0000" }}>Standard Terms</div>
-                            <div className="small text-muted" style={{ lineHeight: 1.5 }}>
-                                By accepting this Purchase Order, you agree to the procurement terms and conditions as
-                                established by the Institutional Procurement Authority.
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Action buttons */}
-                    {purchaseOrder.status === "ISSUED" && (
-
-                        <div className="card shadow-sm mt-4">
-                            <div className="card-body">
-                                <h5 className="fw-bold mb-2">
-                                    Purchase Order
-                                </h5>
-
-                                <p className="text-muted mb-4">
-                                    Please review this Purchase Order before accepting or rejecting it.
-                                </p>
-
-                                <div className="d-flex flex-wrap justify-content-end gap-2">
-                                    <button
-                                        className="btn btn-outline-secondary"
-                                        onClick={() => setShowRejectModal(true)}
-                                    >
-                                        Reject PO
-                                    </button>
-
-                                    <button
-                                        className="btn"
-                                        style={{
-                                            backgroundColor: "#8B0000",
-                                            color: "#fff",
-                                        }}
-                                        onClick={() => setShowAcceptModal(true)}
-                                    >
-                                        Accept PO
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    )}
-                    {purchaseOrder.status === "ACCEPTED" && (
-                        <div className="alert alert-success mt-4">
-                            <h6 className="fw-bold mb-1">
-                                Purchase Order Accepted
-                            </h6>
-                            <p className="mb-0">
-                                Purchase order accepted successfully. The procurement process is now complete.
-                            </p>
-                        </div>
-
-                    )}
-                    {purchaseOrder.status === "REJECTED" && (
-                        <div className="alert alert-danger mt-4">
-                            <h6 className="fw-bold mb-1">
-                                Purchase Order Rejected
-                            </h6>
-                            <p className="mb-0">
-                                This Purchase Order has been rejected.
-                            </p>
-                        </div>
-
-                    )}
-                    {purchaseOrder.status === "CANCELLED" && (
-                        <div className="alert alert-danger mt-4">
-                            <h6 className="fw-bold mb-1">
-                                Purchase Order Cancelled
-                            </h6>
-
-                            <p className="mb-0">
-                                This Purchase Order has been cancelled and no further action is required.
-                            </p>
-
-                        </div>
-                    )}
-
-                </div>
-            </div>
-
-            <div className="border rounded mb-4">
-
-                <div
-                    className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
-                >
-                    <span className="fw-bold">Documents</span>
-                </div>
-
-                {purchaseOrder.documents?.length > 0 ? (
-
-                    <table className="table mb-0 po-items-table">
-
-                        <thead>
-                            <tr>
-                                <th className="text-uppercase small fw-semibold ps-3" style={{ width: "30%", color: "#fff", backgroundColor: "#8B0000" }}>Document</th>
-                                <th className="text-uppercase small fw-semibold" style={{ width: "25%", color: "#fff", backgroundColor: "#8B0000" }}>Reference No.</th>
-                                <th className="text-uppercase small fw-semibold" style={{ width: "25%", color: "#fff", backgroundColor: "#8B0000" }}>Uploaded Date</th>
-                                <th className="text-uppercase small fw-semibold text-end pe-3" style={{ width: "20%", color: "#fff", backgroundColor: "#8B0000" }}>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {purchaseOrder.documents.map((doc) => (
-                                <tr key={doc.id}>
-                                    <td className="ps-3 align-top">
-                                        {doc.document_type_display}
-                                    </td>
-                                    <td className="align-top">
-                                        {doc.reference_number || "-"}
-                                    </td>
-                                    <td className="align-top">
-                                        {new Date(doc.uploaded_at).toLocaleDateString()}
-                                    </td>
-                                    <td className="text-end pe-3 align-top">
-                                        <a
-                                            href={doc.file_url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="btn btn-sm"
-                                            style={{ backgroundColor: "#8B0000", color: "#fff" }}
-                                        >
-                                            View
-                                        </a>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                ) : (
-
-                    <div className="text-center text-muted py-4">
-                        <i
-                            className="bi bi-folder2-open"
-                            style={{
-                                fontSize: "2rem",
-                            }}
-                        ></i>
-
-                        <p className="mt-2 mb-0">
-                            No supplier documents uploaded yet.
+                            Generated {formatDateTime(purchaseOrder.created_at)}
                         </p>
                     </div>
 
-                )}
-
-                <div className="text-end p-3">
-                    <button
-                        className="btn d-flex align-items-center gap-2 ms-auto"
-                        style={{ backgroundColor: "#8B0000", color: "#fff", borderColor: "#8B0000" }}
-                        onClick={() => setShowUploadDocumentModal(true)}
-                    >
-                        <i className="bi bi-upload"></i> Upload Additional Document
-                    </button>
+                    <div className="col-12 col-lg-4 text-lg-end">
+                        <div
+                            style={{
+                                color: MUTED,
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                letterSpacing: "0.05em",
+                                fontFamily,
+                            }}
+                        >
+                            Purchase Order Amount
+                        </div>
+                        <div
+                            className="fw-bold"
+                            style={{ color: CRIMSON, fontSize: "1.55rem", fontFamily }}
+                        >
+                            {formatCurrency(purchaseOrder.amount)}
+                        </div>
+                    </div>
                 </div>
-
             </div>
 
+            <div className="row g-4">
+                <div className="col-12 col-xl-8">
+                    {/* PO Information */}
+                    <SectionCard title="Purchase Order Information">
+                        <div className="p-4">
+                            <div className="row g-2">
+                                <div className="col-md-6">
+                                    <InfoRow label="PO Number" value={purchaseOrder.po_number} />
+                                    <InfoRow label="RFQ Number" value={purchaseOrder.rfq_number} />
+                                    <InfoRow label="Purchase Request" value={purchaseOrder.pr_number} />
+                                </div>
+                                <div className="col-md-6">
+                                    <InfoRow label="Department" value={purchaseOrder.department} />
+                                    <InfoRow label="Supplier" value={purchaseOrder.supplier} />
+                                    <InfoRow label="Contact Person" value={purchaseOrder.supplier_contact} />
+                                </div>
+                            </div>
+
+                            <div className="row g-2 mt-2">
+                                <div className="col-md-6">
+                                    <InfoRow label="Supplier Email" value={purchaseOrder.supplier_email} />
+                                </div>
+                                <div className="col-md-6">
+                                    <InfoRow label="Issued At" value={formatDateTime(purchaseOrder.issued_at)} />
+                                </div>
+                            </div>
+                        </div>
+                    </SectionCard>
+
+                    {/* Awarded Quotation */}
+                    <SectionCard title="Awarded Quotation">
+                        <div className="p-4">
+                            <div className="row g-2">
+                                <div className="col-md-6">
+                                    <InfoRow label="Quotation Number" value={quotationNumber} />
+                                </div>
+                                <div className="col-md-6">
+                                    <InfoRow label="Quotation Amount" value={formatCurrency(purchaseOrder.amount)} />
+                                </div>
+                            </div>
+
+                            {quotationRemarks && (
+                                <div className="mt-3">
+                                    <div
+                                        style={{
+                                            color: MUTED,
+                                            fontSize: "0.73rem",
+                                            fontWeight: 700,
+                                            textTransform: "uppercase",
+                                            letterSpacing: "0.05em",
+                                            fontFamily,
+                                            marginBottom: 6,
+                                        }}
+                                    >
+                                        Supplier Quotation Remarks
+                                    </div>
+                                    <div
+                                        className="rounded-3 p-3"
+                                        style={{
+                                            background: "#FAFAFA",
+                                            border: `1px solid ${BORDER}`,
+                                            color: INK,
+                                            whiteSpace: "pre-line",
+                                            fontSize: "0.86rem",
+                                            lineHeight: 1.6,
+                                            fontFamily,
+                                        }}
+                                    >
+                                        {quotationRemarks}
+                                    </div>
+                                </div>
+                            )}
+
+                            {quotationFileUrl && (
+                                <div className="mt-3">
+                                    <a
+                                        href={quotationFileUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn btn-sm"
+                                        style={{
+                                            color: CRIMSON,
+                                            border: `1px solid ${CRIMSON}`,
+                                            background: "#fff",
+                                            borderRadius: 7,
+                                            fontWeight: 700,
+                                            fontFamily,
+                                        }}
+                                    >
+                                        <i className="bi bi-file-earmark-text me-2" />
+                                        View Submitted Quotation
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    </SectionCard>
+
+                    {/* Order Items */}
+                    <SectionCard title="Order Items">
+                        <div className="table-responsive">
+                            <table className="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 180 }}>
+                                            Awarded Product
+                                        </th>
+                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 260 }}>
+                                            Awarded Specifications
+                                        </th>
+                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 200 }}>
+                                            Requested Specification
+                                        </th>
+                                        <th className="text-white text-center" style={{ background: CRIMSON, minWidth: 90 }}>
+                                            Qty
+                                        </th>
+                                        <th className="text-white text-end" style={{ background: CRIMSON, minWidth: 120 }}>
+                                            Unit Price
+                                        </th>
+                                        <th className="text-white text-end pe-4" style={{ background: CRIMSON, minWidth: 125 }}>
+                                            Line Total
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {items.length > 0 ? (
+                                        items.map((item) => (
+                                            <tr key={item.id}>
+                                                <td>
+                                                    <div className="fw-semibold" style={{ fontFamily, color: INK }}>
+                                                        {item.item_name || "-"}
+                                                    </div>
+                                                    {item.requested_item && item.requested_item !== item.item_name && (
+                                                        <div className="small text-muted mt-1" style={{ fontFamily }}>
+                                                            Requested: {item.requested_item}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    <div
+                                                        style={{
+                                                            fontFamily,
+                                                            fontSize: "0.84rem",
+                                                            color: INK,
+                                                            whiteSpace: "pre-line",
+                                                            lineHeight: 1.5,
+                                                        }}
+                                                    >
+                                                        {item.specifications || "-"}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div
+                                                        style={{
+                                                            fontFamily,
+                                                            fontSize: "0.82rem",
+                                                            color: MUTED,
+                                                            whiteSpace: "pre-line",
+                                                            lineHeight: 1.5,
+                                                        }}
+                                                    >
+                                                        {item.requested_specification || "-"}
+                                                    </div>
+                                                </td>
+                                                <td className="text-center" style={{ fontFamily }}>
+                                                    {item.quantity || "-"} {item.unit || ""}
+                                                </td>
+                                                <td className="text-end" style={{ fontFamily }}>
+                                                    {formatCurrency(item.unit_price)}
+                                                </td>
+                                                <td
+                                                    className="text-end fw-semibold pe-4"
+                                                    style={{ color: INK, fontFamily }}
+                                                >
+                                                    {formatCurrency(item.line_total)}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan="6" className="text-center py-4 text-muted" style={{ fontFamily }}>
+                                                No awarded quotation items available.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colSpan="5" className="text-end fw-bold" style={{ fontFamily }}>
+                                            Purchase Order Total
+                                        </td>
+                                        <td
+                                            className="text-end fw-bold pe-4"
+                                            style={{ color: CRIMSON, fontFamily }}
+                                        >
+                                            {formatCurrency(purchaseOrder.amount)}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </SectionCard>
+
+                    {/* Documents */}
+                    <SectionCard title="Documents" className="mb-0">
+                        {documents.length > 0 ? (
+                            <div className="table-responsive">
+                                <table className="table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th className="text-white" style={{ background: CRIMSON }}>Document</th>
+                                            <th className="text-white" style={{ background: CRIMSON }}>Reference</th>
+                                            <th className="text-white" style={{ background: CRIMSON }}>Uploaded</th>
+                                            <th className="text-white text-end pe-4" style={{ background: CRIMSON }}>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {documents.map((doc) => (
+                                            <tr key={doc.id}>
+                                                <td style={{ fontFamily }}>
+                                                    {doc.document_type_display || doc.document_type || "Document"}
+                                                </td>
+                                                <td style={{ fontFamily }}>{doc.reference_number || "-"}</td>
+                                                <td style={{ fontFamily }}>{formatDateTime(doc.uploaded_at)}</td>
+                                                <td className="text-end pe-4">
+                                                    {doc.file_url ? (
+                                                        <a
+                                                            href={doc.file_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="btn btn-sm"
+                                                            style={{
+                                                                color: CRIMSON,
+                                                                border: `1px solid ${CRIMSON}`,
+                                                                background: "#fff",
+                                                                borderRadius: 7,
+                                                                fontWeight: 700,
+                                                                fontFamily,
+                                                            }}
+                                                        >
+                                                            View
+                                                        </a>
+                                                    ) : "-"}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <div className="text-center py-4 text-muted" style={{ fontFamily }}>
+                                No documents attached to this Purchase Order.
+                            </div>
+                        )}
+                    </SectionCard>
+                </div>
+
+                <div className="col-12 col-xl-4">
+                    {/* Supplier Response */}
+                    <SectionCard title="Supplier Response">
+                        <div className="p-4">
+                            {isActionable && (
+                                <>
+                                    <div
+                                        className="p-3 rounded-3 mb-3"
+                                        style={{
+                                            background: "#F7F9FC",
+                                            border: "1px solid #DDE5EF",
+                                        }}
+                                    >
+                                        <div className="d-flex align-items-start gap-2">
+                                            <i className="bi bi-info-circle" style={{ color: "#145DA0", marginTop: 2 }} />
+                                            <div>
+                                                <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
+                                                    Review Before Responding
+                                                </div>
+                                                <div className="small text-muted" style={{ lineHeight: 1.55, fontFamily }}>
+                                                    Verify the awarded products, specifications, quantities, pricing, and Purchase Order amount before choosing Accept or Reject.
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="d-grid gap-2">
+                                        <button
+                                            type="button"
+                                            className="btn"
+                                            style={{
+                                                background: CRIMSON,
+                                                color: "#fff",
+                                                fontWeight: 700,
+                                                borderRadius: 8,
+                                                padding: "0.72rem 1rem",
+                                            }}
+                                            onClick={() => setShowAcceptModal(true)}
+                                            disabled={acceptLoading || rejectLoading}
+                                        >
+                                            <i className="bi bi-check2-circle me-2" />
+                                            Accept Purchase Order
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            style={{
+                                                borderRadius: 8,
+                                                padding: "0.72rem 1rem",
+                                                fontWeight: 600,
+                                            }}
+                                            onClick={() => setShowRejectModal(true)}
+                                            disabled={acceptLoading || rejectLoading}
+                                        >
+                                            <i className="bi bi-x-circle me-2" />
+                                            Reject Purchase Order
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+
+                            {purchaseOrder.status === "ACCEPTED" && (
+                                <div
+                                    className="p-3 rounded-3"
+                                    style={{
+                                        background: "#EFFAF4",
+                                        border: "1px solid #CBEAD8",
+                                    }}
+                                >
+                                    <div className="d-flex align-items-center gap-2 mb-2">
+                                        <i className="bi bi-check-circle-fill" style={{ color: "#16794F" }} />
+                                        <span className="fw-bold" style={{ color: "#16794F", fontFamily }}>
+                                            Purchase Order Accepted
+                                        </span>
+                                    </div>
+                                    <p className="mb-1 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
+                                        Your response has been recorded successfully. No further action is required from you in the current workflow.
+                                    </p>
+                                    <small className="text-muted" style={{ fontFamily }}>
+                                        Accepted: {formatDateTime(purchaseOrder.accepted_at)}
+                                    </small>
+                                </div>
+                            )}
+
+                            {purchaseOrder.status === "REJECTED" && (
+                                <div
+                                    className="p-3 rounded-3"
+                                    style={{
+                                        background: "#FFF4F4",
+                                        border: "1px solid #F0D0D0",
+                                    }}
+                                >
+                                    <div className="d-flex align-items-center gap-2 mb-2">
+                                        <i className="bi bi-x-circle-fill" style={{ color: CRIMSON }} />
+                                        <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>
+                                            Purchase Order Rejected
+                                        </span>
+                                    </div>
+                                    <p className="mb-2 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
+                                        Your rejection has been recorded. No further action is required from you in the current workflow.
+                                    </p>
+                                    <div
+                                        className="rounded-3 p-3"
+                                        style={{
+                                            background: "#fff",
+                                            border: "1px solid #F0D0D0",
+                                            whiteSpace: "pre-line",
+                                            fontSize: "0.82rem",
+                                            color: INK,
+                                            fontFamily,
+                                        }}
+                                    >
+                                        {purchaseOrder.rejection_remarks || "No rejection remarks provided."}
+                                    </div>
+                                    <div className="mt-2 small text-muted" style={{ fontFamily }}>
+                                        Rejected: {formatDateTime(purchaseOrder.rejected_at)}
+                                    </div>
+                                </div>
+                            )}
+
+                            {purchaseOrder.status === "CANCELLED" && (
+                                <div
+                                    className="p-3 rounded-3"
+                                    style={{
+                                        background: "#F5F5F5",
+                                        border: "1px solid #E2E2E2",
+                                    }}
+                                >
+                                    <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
+                                        Purchase Order Cancelled
+                                    </div>
+                                    <p className="mb-0 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
+                                        No further action is required.
+                                    </p>
+                                </div>
+                            )}
+
+                            {purchaseOrder.status === "DRAFT" && (
+                                <div
+                                    className="p-3 rounded-3"
+                                    style={{
+                                        background: "#F8F8F8",
+                                        border: "1px solid #E5E5E5",
+                                    }}
+                                >
+                                    <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
+                                        Purchase Order Not Yet Issued
+                                    </div>
+                                    <p className="mb-0 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
+                                        The procurement office is still preparing this Purchase Order. Supplier response is not yet available.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </SectionCard>
+
+                    {/* Timeline */}
+                    <SectionCard title="Timeline" className="mb-0">
+                        <div className="p-4">
+                            <TimelineStep
+                                icon="bi-file-earmark-text"
+                                title="PO Generated"
+                                date={purchaseOrder.created_at}
+                            />
+
+                            <TimelineStep
+                                icon="bi-send"
+                                title="PO Issued"
+                                date={purchaseOrder.issued_at}
+                            />
+
+                            {purchaseOrder.status === "ACCEPTED" ? (
+                                <TimelineStep
+                                    icon="bi-check-lg"
+                                    title="Supplier Accepted"
+                                    date={purchaseOrder.accepted_at}
+                                    tone="success"
+                                    last
+                                />
+                            ) : purchaseOrder.status === "REJECTED" ? (
+                                <TimelineStep
+                                    icon="bi-x-lg"
+                                    title="Supplier Rejected"
+                                    date={purchaseOrder.rejected_at}
+                                    tone="danger"
+                                    last
+                                />
+                            ) : (
+                                <TimelineStep
+                                    icon="bi-hourglass-split"
+                                    title="Supplier Response"
+                                    date={null}
+                                    last
+                                />
+                            )}
+                        </div>
+                    </SectionCard>
+                </div>
+            </div>
 
             <AcceptPOModal
                 show={showAcceptModal}
@@ -627,16 +891,7 @@ const PurchaseOrderDetails = () => {
                 onClose={() => setShowRejectModal(false)}
                 onConfirm={handleRejectPO}
             />
-
-            <UploadDocumentModal
-                show={showUploadDocumentModal}
-                purchaseOrder={purchaseOrder}
-                loading={false}
-                onClose={() => setShowUploadDocumentModal(false)}
-                onConfirm={handleUploadDocument}
-            />
-
-        </SupplierLayout >
+        </SupplierLayout>
     );
 };
 

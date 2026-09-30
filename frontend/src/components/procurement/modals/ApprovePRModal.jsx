@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, CheckCircle2 } from "lucide-react";
+import { X, CheckCircle2, Loader2 } from "lucide-react";
 
 import { approvePurchaseRequest } from "../../../services/procurementService";
 
@@ -129,6 +129,15 @@ const ApprovePRModal = ({
 
     if (!show) return null;
 
+    const spinnerAnimation = (
+        <style>{`
+            @keyframes approve-pr-spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+        `}</style>
+    );
+
     const handleApprove = async () => {
         try {
             setLoading(true);
@@ -140,7 +149,12 @@ const ApprovePRModal = ({
             navigate("/head/pr");
         } catch (error) {
             console.error("Error approving Purchase Request:", error);
-            alert("Failed to approve Purchase Request.");
+
+            alert(
+                error.response?.data?.message ??
+                error.response?.data?.error ??
+                "Failed to approve Purchase Request."
+            );
         } finally {
             setLoading(false);
         }
@@ -149,6 +163,7 @@ const ApprovePRModal = ({
     return (
 
         <div style={styles.overlay}>
+            {spinnerAnimation}
 
             <div style={styles.modal}>
 
@@ -181,20 +196,36 @@ const ApprovePRModal = ({
                             />
 
                             <p style={styles.infoTitle}>
-                                Ready for BAC Process
+                                Ready for Procurement Processing
                             </p>
 
                         </div>
 
                         <p style={styles.infoDesc}>
-                            Once approved, this Purchase Request will proceed to the BAC process.
+                            Once approved, this Purchase Request will be marked as approved
+                            and a Procurement Activity will be created. Procurement Staff
+                            will then recommend the appropriate procurement method.
                         </p>
 
                     </div>
 
-                    <p style={styles.confirmText}>
-                        Are you sure you want to approve this Purchase Request?
-                    </p>
+                    <div>
+                        <p style={styles.confirmText}>
+                            Are you sure you want to approve this Purchase Request?
+                        </p>
+
+                        <p
+                            style={{
+                                margin: "8px 0 0",
+                                fontSize: "12.5px",
+                                color: MUTED,
+                                lineHeight: 1.5,
+                            }}
+                        >
+                            This approval completes the PR approval stage and
+                            starts the procurement activity stage.
+                        </p>
+                    </div>
 
                 </div>
 
@@ -213,15 +244,28 @@ const ApprovePRModal = ({
                             ...styles.approveBtn,
                             opacity: loading ? 0.7 : 1,
                             cursor: loading ? "default" : "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
                         }}
                         disabled={loading}
                         onClick={handleApprove}
                     >
-                        {
-                            loading
-                                ? "Approving..."
-                                : "Approve Purchase Request"
-                        }
+                        {loading ? (
+                            <>
+                                <Loader2
+                                    size={14}
+                                    style={{
+                                        marginRight: "7px",
+                                        verticalAlign: "middle",
+                                        animation: "approve-pr-spin 0.9s linear infinite",
+                                    }}
+                                />
+                                Approving...
+                            </>
+                        ) : (
+                            "Approve Purchase Request"
+                        )}
                     </button>
 
                 </div>

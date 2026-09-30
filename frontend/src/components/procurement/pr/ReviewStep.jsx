@@ -4,6 +4,7 @@ const ReviewStep = ({
     formData,
     approvedApp,
     selectedItems = [],
+    selectedPpmp = null,
     confirmed,
     setConfirmed,
 }) => {
@@ -169,6 +170,17 @@ const ReviewStep = ({
                                 </div>
 
                                 <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>
+                                        PPMP / Procurement Project
+                                    </span>
+                                    <div style={valueStyle}>
+                                        {selectedPpmp?.ppmp_number ||
+                                            selectedItems[0]?.ppmp_number ||
+                                            "-"}
+                                    </div>
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
                                     <span style={labelStyle}>Purpose</span>
                                     <div
                                         style={{
@@ -320,11 +332,12 @@ const ReviewStep = ({
 
                                 <thead>
                                     <tr style={{ backgroundColor: maroon }}>
-                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "15%" }}>Item</th>
-                                        <th style={{ ...thStyle, width: "45%" }}>Specification</th>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "14%" }}>PPMP</th>
+                                        <th style={{ ...thStyle, width: "16%" }}>Item</th>
+                                        <th style={{ ...thStyle, width: "34%" }}>Specification</th>
                                         <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Qty</th>
                                         <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit</th>
-                                        <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>Unit Cost</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit Cost</th>
                                         <th style={{ ...thStyle, textAlign: "center", paddingRight: "18px", width: "12%" }}>Total</th>
                                     </tr>
                                 </thead>
@@ -332,11 +345,14 @@ const ReviewStep = ({
                                 <tbody>
                                     {selectedItems.map((item) => (
                                         <tr key={item.ppmp_item_id}>
-                                            <td style={{ ...tdStyle, paddingLeft: "18px", fontWeight: 600, color: "#2B2B2B" }}>
-                                                {item.item_name}
+                                            <td style={{ ...tdStyle, paddingLeft: "18px", fontWeight: 700, color: maroon }}>
+                                                {item.ppmp_number || selectedPpmp?.ppmp_number || "-"}
+                                            </td>
+                                            <td style={{ ...tdStyle, fontWeight: 600, color: "#2B2B2B" }}>
+                                                {item.product_name}
                                             </td>
                                             <td style={tdStyle}>
-                                                {item.specification}
+                                                {item.specification || "-"}
                                             </td>
                                             <td style={{ ...tdStyle, textAlign: "center" }}>
                                                 {item.quantity}
@@ -357,7 +373,7 @@ const ReviewStep = ({
                                 <tfoot>
                                     <tr style={{ borderTop: "2px solid #F0F0F0" }}>
                                         <td
-                                            colSpan="5"
+                                            colSpan="6"
                                             style={{
                                                 padding: "16px 18px",
                                                 textAlign: "right",

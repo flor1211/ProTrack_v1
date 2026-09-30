@@ -6,658 +6,553 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 
 import { getAwardedRFQs } from "../../../services/procurementService";
 
-/* ---------- Design tokens (matches Award Recommendation List styling) ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
-const MUTED = "#8A8A8A";
+const MUTED = "#737373";
 const BORDER = "#E5E1DC";
-const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+const GREEN = "#1E7E34";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-const styles = {
-    /* ---------- KPI cards ---------- */
-    cardGrid: {
-        display: "grid",
-        gridTemplateColumns: "repeat(2, 1fr)",
-        gap: "16px",
-        marginTop: "8px",
-        marginBottom: "16px",
-    },
-    statCard: {
-        borderRadius: "12px",
-        border: `1px solid ${BORDER}`,
-        backgroundColor: "#ffffff",
-        padding: "18px 20px",
-    },
-    statHeader: {
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        marginBottom: "14px",
-    },
-    statLabel: {
-        fontSize: "12px",
-        fontWeight: 700,
-        letterSpacing: "0.03em",
-        color: CRIMSON,
-        margin: 0,
-        fontFamily,
-    },
-    statValueRow: {
-        display: "flex",
-        alignItems: "baseline",
-        gap: "8px",
-    },
-    statValue: {
-        fontSize: "28px",
-        fontWeight: 800,
-        color: INK,
-        lineHeight: 1.1,
-        margin: 0,
-        fontFamily,
-    },
-    statSubtext: {
-        display: "flex",
-        alignItems: "center",
-        gap: "4px",
-        fontSize: "12.5px",
-        color: MUTED,
-        margin: 0,
-        fontFamily,
-    },
+const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    }).format(Number(amount || 0));
 
-    /* ---------- Search / Filter bar (matches Award Recommendation List exactly) ---------- */
-    searchBar: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
-        padding: "16px 20px",
-        marginBottom: "16px",
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
-    },
-    searchInputWrap: {
-        position: "relative",
-        flex: "0 1 260px",
-        maxWidth: "340px",
-    },
-    searchIcon: {
-        position: "absolute",
-        left: "14px",
-        top: "50%",
-        transform: "translateY(-50%)",
-        color: "#9A9A9A",
-        pointerEvents: "none",
-    },
-    searchInput: {
-        width: "100%",
-        boxSizing: "border-box",
-        height: "40px",
-        borderRadius: "10px",
-        border: "1px solid #E8E6E1",
-        padding: "0 14px 0 36px",
-        fontSize: "14px",
-        color: "#3A3A3A",
-        outline: "none",
-        backgroundColor: "#FFFFFF",
-        fontFamily,
-    },
-    select: {
-        height: "40px",
-        minWidth: "160px",
-        flexShrink: 0,
-        borderRadius: "10px",
-        border: "1px solid #E8E6E1",
-        padding: "0 12px",
-        fontSize: "14px",
-        color: "#3A3A3A",
-        outline: "none",
-        backgroundColor: "#FFFFFF",
-        fontFamily,
-        cursor: "pointer",
-    },
-    dateFieldWrap: {
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-    },
-    dateLabel: {
-        fontSize: "13px",
-        color: MUTED,
-        fontWeight: 600,
-        whiteSpace: "nowrap",
-        fontFamily,
-    },
-    dateInput: {
-        height: "40px",
-        borderRadius: "10px",
-        border: "1px solid #E8E6E1",
-        padding: "0 12px",
-        fontSize: "14px",
-        color: "#3A3A3A",
-        outline: "none",
-        backgroundColor: "#FFFFFF",
-        fontFamily,
-    },
-    exportBtn: {
-        marginLeft: "auto",
-        height: "40px",
-        borderRadius: "6px",
-        border: "none",
-        padding: "0 18px",
-        fontSize: "15px",
-        fontWeight: 600,
-        color: "#FFFFFF",
-        backgroundColor: CRIMSON,
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-        fontFamily,
-    },
+const formatDate = (date) => {
+    if (!date) return "-";
 
-    /* ---------- Panel header ---------- */
-    panelHeader: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "14px 20px",
-        backgroundColor: "#ffffff",
-        borderRadius: "0.375rem 0.375rem 0 0",
-        borderBottom: `1px solid ${BORDER}`,
-    },
-    panelTitle: {
-        fontWeight: 700,
-        color: CRIMSON,
-        margin: 0,
-        fontFamily,
-    },
-};
-
-const IconClipboard = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
-    </svg>
-);
-
-const IconWallet = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000"/>
-    </svg>
-);
-
-const IconSearch = () => (
-    <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-    >
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-);
-
-const IconDownload = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-);
-
-const IconEye = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round"/>
-        <circle cx="12" cy="12" r="3" stroke="#FFFFFF" strokeWidth="1.8"/>
-    </svg>
-);
-
-const formatDate = (dateStr) =>
-    new Date(dateStr).toLocaleDateString("en-US", {
+    return new Date(date).toLocaleDateString("en-PH", {
         year: "numeric",
-        month: "long",
+        month: "short",
         day: "numeric",
     });
+};
 
-const statusBadge = () => ({ label: "Awarded", bg: "#E6F4EA", color: "#1E7E34" });
+const escapeCsv = (value) =>
+    `"${String(value ?? "").replaceAll('"', '""')}"`;
+
+const StatusBadge = ({ status = "AWARDED" }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: "#E6F4EA",
+            color: GREEN,
+            fontWeight: 600,
+            fontSize: "0.73rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {String(status).replaceAll("_", " ")}
+    </span>
+);
+
+const StatCard = ({ label, value, subtitle }) => (
+    <div className="col-md-4">
+        <div
+            className="h-100 p-3"
+            style={{
+                backgroundColor: "#FFFFFF",
+                border: `1px solid ${BORDER}`,
+                borderRadius: "12px",
+            }}
+        >
+            <div
+                className="small text-uppercase fw-semibold mb-2"
+                style={{ color: MUTED, letterSpacing: "0.04em" }}
+            >
+                {label}
+            </div>
+            <div
+                className="fw-bold"
+                style={{
+                    color: INK,
+                    fontSize: "1.4rem",
+                    lineHeight: 1.2,
+                    wordBreak: "break-word",
+                }}
+            >
+                {value}
+            </div>
+            {subtitle && (
+                <div className="small text-muted mt-1">{subtitle}</div>
+            )}
+        </div>
+    </div>
+);
 
 const AwardedRFQList = () => {
-
-    const [rfqs, setRFQs] = useState([]);
+    const [awards, setAwards] = useState([]);
     const [loading, setLoading] = useState(true);
-
+    const [error, setError] = useState("");
     const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+
     const pageSize = 10;
 
     useEffect(() => {
-        fetchRFQs();
+        loadAwards();
     }, []);
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [search, statusFilter, dateFrom, dateTo]);
+    }, [search, dateFrom, dateTo]);
 
-    const fetchRFQs = async () => {
-
+    const loadAwards = async () => {
         try {
-
             setLoading(true);
+            setError("");
 
-            const response =
-                await getAwardedRFQs();
+            const response = await getAwardedRFQs();
+            const data = Array.isArray(response?.data) ? response.data : [];
 
-            setRFQs(response.data);
-
-        } catch (error) {
-
-            console.error(error);
-
+            setAwards(data);
+        } catch (err) {
+            console.error(err);
+            setAwards([]);
+            setError(
+                err?.response?.data?.message ||
+                "Unable to load awarded RFQs."
+            );
         } finally {
-
             setLoading(false);
-
         }
-
     };
 
+    const filteredAwards = useMemo(() => {
+        const query = search.trim().toLowerCase();
+
+        return awards.filter((award) => {
+            const searchable = [
+                award?.rfq_number,
+                award?.pr_number,
+                award?.department,
+                award?.department_name,
+                award?.supplier,
+                award?.awarded_supplier_name,
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+
+            if (query && !searchable.includes(query)) {
+                return false;
+            }
+
+            if (dateFrom && award?.awarded_at) {
+                const awardedDate = new Date(award.awarded_at);
+                const startDate = new Date(`${dateFrom}T00:00:00`);
+                if (awardedDate < startDate) return false;
+            }
+
+            if (dateTo && award?.awarded_at) {
+                const awardedDate = new Date(award.awarded_at);
+                const endDate = new Date(`${dateTo}T23:59:59`);
+                if (awardedDate > endDate) return false;
+            }
+
+            return true;
+        });
+    }, [awards, search, dateFrom, dateTo]);
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredAwards.length / pageSize)
+    );
+
+    const safePage = Math.min(currentPage, totalPages);
+
+    const visibleAwards = filteredAwards.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize
+    );
+
+    useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [currentPage, totalPages]);
+
+    const totalAwardedAmount = useMemo(
+        () =>
+            awards.reduce(
+                (sum, award) =>
+                    sum + Number(
+                        award?.awarded_amount ??
+                        award?.amount ??
+                        0
+                    ),
+                0
+            ),
+        [awards]
+    );
+
     const handleExport = () => {
-        if (rfqs.length === 0) return;
+        if (!awards.length) return;
 
-        const headers = ["RFQ No.", "PR No.", "Department", "Awarded Supplier", "Award Amount", "Award Date", "Status"];
+        const headers = [
+            "RFQ Number",
+            "PR Number",
+            "Department",
+            "Awarded Supplier",
+            "Awarded Amount",
+            "Awarded Date",
+            "Status",
+        ];
 
-        const rows = rfqs.map((rfq) => [
-            rfq.rfq_number,
-            rfq.pr_number,
-            rfq.department,
-            rfq.supplier,
-            Number(rfq.amount || 0).toFixed(2),
-            formatDate(rfq.awarded_at),
-            statusBadge().label,
+        const rows = awards.map((award) => [
+            award?.rfq_number,
+            award?.pr_number,
+            award?.department ?? award?.department_name,
+            award?.supplier ?? award?.awarded_supplier_name,
+            award?.awarded_amount ?? award?.amount,
+            formatDate(award?.awarded_at),
+            award?.status,
         ]);
 
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell}"`).join(","))
+        const csv = [headers, ...rows]
+            .map((row) => row.map(escapeCsv).join(","))
             .join("\n");
 
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob([csv], {
+            type: "text/csv;charset=utf-8;",
+        });
+
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
+
         link.href = url;
-        link.setAttribute("download", `awarded-rfqs-${Date.now()}.csv`);
+        link.download = `awarded-rfqs-${Date.now()}.csv`;
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+
         URL.revokeObjectURL(url);
     };
 
-    const totalAwarded = rfqs.length;
-
-    const totalAwardedAmount = rfqs.reduce(
-        (sum, item) => sum + Number(item.amount || 0),
-        0
-    );
-
-    const statusOptions = ["ALL", "Awarded"];
-
-    const filteredRFQs = useMemo(() => {
-        const keyword = search.toLowerCase();
-
-        return rfqs.filter((rfq) => {
-            const badge = statusBadge();
-
-            const matchesStatus =
-                statusFilter === "ALL" || badge.label === statusFilter;
-
-            const matchesSearch =
-                keyword.length === 0 ||
-                rfq.rfq_number.toLowerCase().includes(keyword) ||
-                rfq.pr_number.toLowerCase().includes(keyword) ||
-                rfq.department.toLowerCase().includes(keyword) ||
-                rfq.supplier.toLowerCase().includes(keyword);
-
-            const matchesDateFrom =
-                !dateFrom || new Date(rfq.awarded_at) >= new Date(dateFrom);
-
-            const matchesDateTo =
-                !dateTo || new Date(rfq.awarded_at) <= new Date(dateTo);
-
-            return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
-        });
-    }, [rfqs, search, statusFilter, dateFrom, dateTo]);
-
-    const pageCount = Math.max(1, Math.ceil(filteredRFQs.length / pageSize));
-    const safePage = Math.min(currentPage, pageCount);
-    const visibleRFQs = filteredRFQs.slice((safePage - 1) * pageSize, safePage * pageSize);
-
     return (
-
         <ProcurementHeadLayout>
+            <div style={{ fontFamily }}>
+                <ProcurementPageHeader
+                    title="Awarded RFQs"
+                    subtitle="Review approved awards and continue each transaction to Purchase Order generation."
+                />
 
-            <ProcurementPageHeader
-                title="Awarded RFQs"
-                subtitle="View all approved and awarded procurement requests."
-            />
+                <div className="row g-3 mb-4">
+                    <StatCard
+                        label="Awarded RFQs"
+                        value={awards.length}
+                        subtitle="Approved supplier awards"
+                    />
 
-            {/* KPI cards */}
-            <div style={styles.cardGrid}>
+                    <StatCard
+                        label="Awarded Amount"
+                        value={formatCurrency(totalAwardedAmount)}
+                        subtitle="Based on awarded amounts"
+                    />
 
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClipboard />
-                        <p style={styles.statLabel}>TOTAL AWARDED RFQs</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{totalAwarded}</p>
-                        <p style={styles.statSubtext}>All awarded requests</p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconWallet />
-                        <p style={styles.statLabel}>TOTAL AWARDED AMOUNT</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>
-                            ₱{totalAwardedAmount.toLocaleString("en-PH", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                            })}
-                        </p>
-                    </div>
-                </div>
-
-            </div>
-
-            {/* Search / filters bar (exact match to Award Recommendation List) */}
-            <div style={styles.searchBar}>
-
-                <div style={styles.searchInputWrap}>
-                    <span style={styles.searchIcon}>
-                        <IconSearch />
-                    </span>
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search RFQ, PR, Department or Supplier..."
-                        style={styles.searchInput}
+                    <StatCard
+                        label="Filtered Results"
+                        value={filteredAwards.length}
+                        subtitle="Current search and date filter"
                     />
                 </div>
 
-                <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    style={styles.select}
+                {error && (
+                    <div className="alert alert-danger d-flex justify-content-between align-items-center">
+                        <span>{error}</span>
+
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            onClick={loadAwards}
+                        >
+                            Retry
+                        </button>
+                    </div>
+                )}
+
+                <div
+                    style={{
+                        backgroundColor: "#FFFFFF",
+                        border: `1px solid ${BORDER}`,
+                        borderRadius: "14px",
+                        overflow: "hidden",
+                    }}
                 >
-                    {statusOptions.map((opt) => (
-                        <option key={opt} value={opt}>
-                            {opt === "ALL" ? "All Status" : opt}
-                        </option>
-                    ))}
-                </select>
+                    <div
+                        className="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3"
+                        style={{
+                            borderBottom: `1px solid ${BORDER}`,
+                        }}
+                    >
+                        <div>
+                            <h5
+                                className="mb-1 fw-bold"
+                                style={{ color: INK }}
+                            >
+                                Awarded RFQ Queue
+                            </h5>
+                            <p className="mb-0 small text-muted">
+                                {filteredAwards.length} awarded transaction
+                                {filteredAwards.length === 1 ? "" : "s"}
+                            </p>
+                        </div>
 
-                <div style={styles.dateFieldWrap}>
-                    <span style={styles.dateLabel}>From</span>
-                    <input
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        style={styles.dateInput}
-                    />
-                </div>
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={handleExport}
+                            disabled={!awards.length}
+                            style={{
+                                backgroundColor: awards.length
+                                    ? CRIMSON
+                                    : "#D1D1D1",
+                                color: "#FFFFFF",
+                                border: "none",
+                                borderRadius: "8px",
+                                fontWeight: 600,
+                                fontFamily,
+                            }}
+                        >
+                            Export CSV
+                        </button>
+                    </div>
 
-                <div style={styles.dateFieldWrap}>
-                    <span style={styles.dateLabel}>To</span>
-                    <input
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        style={styles.dateInput}
-                    />
-                </div>
+                    <div
+                        className="d-flex flex-wrap align-items-center gap-2 p-3"
+                        style={{
+                            borderBottom: `1px solid ${BORDER}`,
+                        }}
+                    >
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search RFQ, PR, department, or supplier"
+                            className="form-control"
+                            style={{
+                                maxWidth: "380px",
+                                fontFamily,
+                            }}
+                        />
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={rfqs.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                        <input
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) => setDateFrom(e.target.value)}
+                            className="form-control"
+                            style={{
+                                maxWidth: "180px",
+                                fontFamily,
+                            }}
+                            aria-label="Award date from"
+                        />
 
-            </div>
+                        <input
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) => setDateTo(e.target.value)}
+                            className="form-control"
+                            style={{
+                                maxWidth: "180px",
+                                fontFamily,
+                            }}
+                            aria-label="Award date to"
+                        />
 
-            <div className="border rounded">
+                        {(search || dateFrom || dateTo) && (
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary"
+                                onClick={() => {
+                                    setSearch("");
+                                    setDateFrom("");
+                                    setDateTo("");
+                                }}
+                            >
+                                Clear Filters
+                            </button>
+                        )}
+                    </div>
 
-                <div style={styles.panelHeader}>
-                    <span style={styles.panelTitle}>Awarded RFQs</span>
-                </div>
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <div
+                                className="spinner-border"
+                                style={{ color: CRIMSON }}
+                            />
+                        </div>
+                    ) : visibleAwards.length === 0 ? (
+                        <div className="text-center py-5 px-3">
+                            <div
+                                className="fw-bold mb-1"
+                                style={{ color: INK }}
+                            >
+                                No awarded RFQs found
+                            </div>
 
-                <div className="table-responsive">
+                            <div className="text-muted small">
+                                Approved BAC recommendations will appear here
+                                after award approval.
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="table-responsive">
+                            <table
+                                className="table align-middle mb-0"
+                                style={{ minWidth: "1080px" }}
+                            >
+                                <thead>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <th className="text-white small text-uppercase py-3 ps-3">
+                                            RFQ
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3">
+                                            PR
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3">
+                                            Department
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3">
+                                            Awarded Supplier
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3 text-end">
+                                            Amount
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3">
+                                            Awarded
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3 text-center">
+                                            Status
+                                        </th>
+                                        <th className="text-white small text-uppercase py-3 pe-3 text-center">
+                                            Action
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                    <table className="table align-middle mb-0">
-
-                        <thead>
-
-                            <tr style={{ backgroundColor: "#8B0000" }}>
-
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>RFQ No.</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>PR No.</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Department</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Awarded Supplier</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Award Amount</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Award Date</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Status</th>
-
-                                <th
-                                    width="100"
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}
-                                >
-                                    Action
-                                </th>
-
-                            </tr>
-
-                        </thead>
-
-                        <tbody>
-
-                            {
-
-                                loading ?
-
-                                    (
-
-                                        <tr>
-
-                                            <td
-                                                colSpan="8"
-                                                className="text-center py-5"
-                                            >
-
-                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
-
+                                <tbody>
+                                    {visibleAwards.map((award) => (
+                                        <tr key={award.id}>
+                                            <td className="ps-3 fw-semibold">
+                                                {award?.rfq_number || "-"}
                                             </td>
 
+                                            <td>
+                                                {award?.pr_number || "-"}
+                                            </td>
+
+                                            <td>
+                                                {award?.department ||
+                                                    award?.department_name ||
+                                                    "-"}
+                                            </td>
+
+                                            <td className="fw-semibold">
+                                                {award?.supplier ||
+                                                    award?.awarded_supplier_name ||
+                                                    "-"}
+                                            </td>
+
+                                            <td className="text-end fw-semibold">
+                                                {formatCurrency(
+                                                    award?.awarded_amount ??
+                                                    award?.amount
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                {formatDate(award?.awarded_at)}
+                                            </td>
+
+                                            <td className="text-center">
+                                                <StatusBadge
+                                                    status={award?.status}
+                                                />
+                                            </td>
+
+                                            <td className="text-center pe-3">
+                                                <Link
+                                                    to={`/head/awarded/${award.id}`}
+                                                    className="btn btn-sm"
+                                                    style={{
+                                                        backgroundColor:
+                                                            CRIMSON,
+                                                        color: "#FFFFFF",
+                                                        border: "none",
+                                                        borderRadius: "7px",
+                                                        fontWeight: 600,
+                                                        fontFamily,
+                                                        minWidth: "116px",
+                                                    }}
+                                                >
+                                                    Review Award
+                                                </Link>
+                                            </td>
                                         </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
 
-                                    )
+                    {!loading && visibleAwards.length > 0 && (
+                        <div
+                            className="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-3"
+                            style={{
+                                borderTop: `1px solid ${BORDER}`,
+                            }}
+                        >
+                            <span className="small text-muted">
+                                Page {safePage} of {totalPages}
+                            </span>
 
-                                    :
-
-                                    visibleRFQs.length === 0 ?
-
-                                        (
-                                            <tr>
-                                                <td colSpan="8" className="text-center py-4 text-muted">
-                                                    No awarded RFQs found.
-                                                </td>
-                                            </tr>
-                                        )
-
-                                        :
-
-                                        visibleRFQs.map((rfq) => {
-
-                                            const badge = statusBadge();
-
-                                            return (
-
-                                            <tr
-                                                key={rfq.id}
-                                            >
-
-                                                <td className="ps-3 fw-bold" style={{ whiteSpace: "nowrap" }}>
-
-                                                    {rfq.rfq_number}
-
-                                                </td>
-
-                                                <td style={{ whiteSpace: "nowrap" }}>
-
-                                                    {rfq.pr_number}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {rfq.department}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {rfq.supplier}
-
-                                                </td>
-
-                                                <td className="text-center fw-semibold">
-
-                                                    ₱{Number(rfq.amount).toLocaleString("en-PH", {
-                                                        minimumFractionDigits: 2,
-                                                        maximumFractionDigits: 2,
-                                                    })}
-
-                                                </td>
-
-                                                <td className="text-center" style={{ whiteSpace: "nowrap" }}>
-
-                                                    {formatDate(rfq.awarded_at)}
-
-                                                </td>
-
-                                                <td className="text-center">
-
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
-
-                                                </td>
-
-                                                <td className="text-center">
-
-                                                    <Link
-                                                        to={`/head/awarded/${rfq.id}`}
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 0.7rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            textDecoration: "none",
-                                                        }}
-                                                    >
-                                                        View
-                                                    </Link>
-
-                                                </td>
-
-                                            </tr>
-
-                                        );})
-
-                            }
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-            <div className="d-flex justify-content-between align-items-center mt-3">
-                <span className="small text-muted">
-                    Showing {filteredRFQs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredRFQs.length)} of {filteredRFQs.length} awarded RFQs
-                </span>
-                <nav>
-                    <ul className="pagination pagination-sm mb-0">
-                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
-                                ‹
-                            </button>
-                        </li>
-                        {Array.from({ length: pageCount }, (_, index) => (
-                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                            <div className="d-flex gap-2">
                                 <button
-                                    className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
-                                    onClick={() => setCurrentPage(index + 1)}
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary"
+                                    onClick={() =>
+                                        setCurrentPage((page) =>
+                                            Math.max(1, page - 1)
+                                        )
+                                    }
+                                    disabled={safePage === 1}
                                 >
-                                    {index + 1}
+                                    Previous
                                 </button>
-                            </li>
-                        ))}
-                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
-                                ›
-                            </button>
-                        </li>
-                    </ul>
-                </nav>
+
+                                <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() =>
+                                        setCurrentPage((page) =>
+                                            Math.min(totalPages, page + 1)
+                                        )
+                                    }
+                                    disabled={safePage === totalPages}
+                                    style={{
+                                        backgroundColor:
+                                            safePage === totalPages
+                                                ? "#D1D1D1"
+                                                : CRIMSON,
+                                        color: "#FFFFFF",
+                                        border: "none",
+                                    }}
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
-
         </ProcurementHeadLayout>
-
     );
-
 };
 
 export default AwardedRFQList;

@@ -8,14 +8,8 @@ import InformationStep from "../../../components/procurement/pr/InformationStep"
 import ItemsStep from "../../../components/procurement/pr/ItemStep";
 import ReviewStep from "../../../components/procurement/pr/ReviewStep";
 
-
-
 import {
     getCurrentApprovedAPP,
-    createPurchaseRequest,
-    addPurchaseRequestItem,
-    submitPurchaseRequest,
-
     createAndSubmitPurchaseRequest
 } from "../../../services/procurementService";
 
@@ -28,6 +22,7 @@ const CreatePurchaseRequest = () => {
     const [approvedApp, setApprovedApp] = useState(null);
     const [availableItems, setAvailableItems] = useState([]);
     const [selectedItems, setSelectedItems] = useState([]);
+    const [selectedPpmp, setSelectedPpmp] = useState(null);
     const [budgetSummary, setBudgetSummary] = useState({
         allocated: 0,
         committed: 0,
@@ -196,23 +191,35 @@ const CreatePurchaseRequest = () => {
         if (step === 2) {
 
             if (availableItems.length === 0) {
-
                 alert(
                     "The selected APP does not contain any procurement items."
                 );
+                return;
+            }
 
+            if (!selectedPpmp) {
+                alert("Please select a PPMP / procurement project.");
                 return;
             }
 
             if (selectedItems.length === 0) {
-
                 alert(
-                    "Please select at least one procurement item."
+                    "Please select at least one procurement item from the selected PPMP."
                 );
-
                 return;
             }
 
+            const mixedPpmpSelection = selectedItems.some(
+                (item) =>
+                    String(item.ppmp_id) !== String(selectedPpmp.ppmp_id)
+            );
+
+            if (mixedPpmpSelection) {
+                alert(
+                    "All items in one Purchase Request must belong to the selected PPMP."
+                );
+                return;
+            }
         }
         setStep((prev) => prev + 1);
     };
@@ -249,6 +256,7 @@ const CreatePurchaseRequest = () => {
         } catch (error) {
             console.error(error);
             alert(
+                error.response?.data?.message ??
                 error.response?.data?.error ??
                 "Unable to submit Purchase Request."
             );
@@ -301,6 +309,8 @@ const CreatePurchaseRequest = () => {
                         availableItems={availableItems}
                         selectedItems={selectedItems}
                         setSelectedItems={setSelectedItems}
+                        selectedPpmp={selectedPpmp}
+                        setSelectedPpmp={setSelectedPpmp}
                     />
 
                 )}
@@ -311,6 +321,7 @@ const CreatePurchaseRequest = () => {
                         formData={formData}
                         approvedApp={approvedApp}
                         selectedItems={selectedItems}
+                        selectedPpmp={selectedPpmp}
                         confirmed={confirmed}
                         setConfirmed={setConfirmed}
                     />

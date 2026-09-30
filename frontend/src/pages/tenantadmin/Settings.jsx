@@ -1977,9 +1977,41 @@ const Settings = () => {
                                                     <td>
                                                         <div className="document-name">
                                                             {
-                                                                rule.procurement_method
+                                                                rule.procurement_method ||
+                                                                "-"
                                                             }
                                                         </div>
+
+                                                        <div
+                                                            style={{
+                                                                marginTop: "3px",
+                                                                fontSize: "10px",
+                                                                fontWeight: 700,
+                                                                color: CRIMSON,
+                                                                textTransform: "uppercase",
+                                                                letterSpacing: "0.25px",
+                                                            }}
+                                                        >
+                                                            {
+                                                                rule.rule_type_display ||
+                                                                (rule.rule_type === "AMOUNT_AND_CONDITION"
+                                                                    ? "Amount + Conditions"
+                                                                    : "Amount Based")
+                                                            }
+                                                        </div>
+
+                                                        {rule.legal_reference && (
+                                                            <div
+                                                                style={{
+                                                                    marginTop: "3px",
+                                                                    fontSize: "10px",
+                                                                    color: MUTED,
+                                                                    lineHeight: 1.35,
+                                                                }}
+                                                            >
+                                                                {rule.legal_reference}
+                                                            </div>
+                                                        )}
                                                     </td>
 
                                                     <td>

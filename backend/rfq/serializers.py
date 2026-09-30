@@ -94,6 +94,7 @@ class RFQQuotationSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="supplier.company_name")
     contact_person = serializers.CharField(source="supplier.contact_person")
     email = serializers.CharField(source="supplier.email")
+    items = serializers.SerializerMethodField()
 
     class Meta:
         model = Quotation
@@ -105,19 +106,52 @@ class RFQQuotationSerializer(serializers.ModelSerializer):
             "email",
             "total_amount",
             "status",
-            "submitted_at"
+            "submitted_at",
+            "remarks",
+            "file_url",
+            "items",
         ]
+
+    def get_items(self, obj):
+        return QuotationItemSerializer(
+            obj.items.all(),
+            many=True
+        ).data
 
 class QuotationItemSerializer(serializers.ModelSerializer):
 
     line_total = serializers.SerializerMethodField()
 
+    pr_item_id = serializers.UUIDField(
+        source="pr_item.id",
+        read_only=True
+    )
+
+    requested_item = serializers.CharField(
+        source="pr_item.item_name",
+        read_only=True
+    )
+
+    requested_specification = serializers.CharField(
+        source="pr_item.specification",
+        read_only=True
+    )
+
     class Meta:
         model = QuotationItem
         fields = [
             "id",
+
+            # Original PR requirement
+            "pr_item_id",
+            "requested_item",
+            "requested_specification",
+
+            # Supplier's actual offer
             "item_name",
             "specifications",
+
+            # Pricing/order information
             "quantity",
             "unit",
             "unit_price",
@@ -275,8 +309,17 @@ class AvailablePurchaseRequestSerializer(serializers.ModelSerializer):
 class InviteSuppliersSerializer(serializers.Serializer):
 
     supplier_ids = serializers.ListField(
-        child = serializers.UUIDField()
+        child=serializers.UUIDField(),
+        min_length=1
     )
+
+    def validate_supplier_ids(self, value):
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError(
+                "Each supplier can only be selected once."
+            )
+
+        return value
 
 class SupplierRFQSerializer(serializers.ModelSerializer):
 
@@ -311,6 +354,10 @@ class SubmitQuotationItemSerializer(serializers.Serializer):
 
     pr_item_id = serializers.UUIDField()
 
+    item_name = serializers.CharField(max_length=255)
+
+    specifications = serializers.CharField(allow_blank=False)
+
     unit_price = serializers.DecimalField(
         max_digits = 15,
         decimal_places = 2,
@@ -328,7 +375,19 @@ class SubmitQuotationSerializer(serializers.Serializer):
 
     items = SubmitQuotationItemSerializer(many=True, min_length = 1)
 
+    def validate_items(self, value):
 
+        item_ids = [
+            str(item["pr_item_id"])
+            for item in value
+        ]
+
+        if len(item_ids) != len(set(item_ids)):
+            raise serializers.ValidationError(
+                "Each Purchase Request item can only appear once."
+            )
+
+        return value
 
 
 
@@ -397,16 +456,13 @@ class EvaluationRFQListSerializer(serializers.ModelSerializer):
 class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
 
     purchase_request = serializers.SerializerMethodField()
-
     items = serializers.SerializerMethodField()
-
     quotations = serializers.SerializerMethodField()
-
     summary = serializers.SerializerMethodField()
-
+    recommendation = serializers.SerializerMethodField()
     award = serializers.SerializerMethodField()
-
     purchase_order = serializers.SerializerMethodField()
+    procurement_method = serializers.SerializerMethodField()
 
     class Meta:
         model = RFQ
@@ -416,6 +472,7 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "status",
+            "procurement_method",
             "closing_date",
             "published_at",
             "created_at",
@@ -423,9 +480,22 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "items",
             "quotations",
             "summary",
+            "recommendation",
             "award",
             "purchase_order"
         ]
+
+    def get_procurement_method(self, obj):
+        try:
+            activity = obj.purchase_request.procurement_activity
+        except Exception:
+            activity = None
+
+        return (
+            activity.procurement_method
+            if activity
+            else None
+        )
 
     def get_purchase_request(self, obj):
 
@@ -459,7 +529,34 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "quotation_count": obj.quotations.count(),
             "supplier_count": obj.suppliers.count(),
         }
+    
+    def get_recommendation(self, obj):
 
+        evaluation = getattr(obj, "evaluation", None)
+
+        if not evaluation:
+            return None
+
+        quotation = evaluation.recommended_quotation
+
+        if not quotation:
+            return None
+
+        return {
+            "quotation_id": str(quotation.id),
+            "supplier": quotation.supplier.company_name,
+            "amount": quotation.total_amount,
+            "status": evaluation.status,
+            "evaluation_summary": evaluation.evaluation_summary,
+            "recommendation_remarks": evaluation.recommendation_remarks,
+            "recommended_by": (
+                evaluation.recommended_by.get_full_name()
+                if evaluation.recommended_by
+                else None
+            ),
+            "recommended_at": evaluation.recommended_at,
+        }
+    
     def get_award(self, obj):
 
         if obj.status != "AWARDED":
@@ -502,6 +599,7 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
             "po_number": po.po_number,
             "status": po.status,
         }
+
 
 class RecommendSupplierSerializer(serializers.Serializer):
 

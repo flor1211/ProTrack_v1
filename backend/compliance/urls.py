@@ -35,7 +35,7 @@ from .views import (
     # recommend_method,
     # compliance_report,
 
-    pr_compliance_assessment,
+    # pr_compliance_assessment,
 
     # AI
     test_gemini_categorization,
@@ -92,7 +92,7 @@ urlpatterns = [
 
     # AI Results and Validation
     path('ppmp-item/<uuid:item_id>/analysis/', ppmp_item_analysis),
-    path('pr-assessment/<uuid:pr_id>/', pr_compliance_assessment),
+    # path('pr-assessment/<uuid:pr_id>/', pr_compliance_assessment),
 
     path('test-gemini/', test_gemini_categorization),
 

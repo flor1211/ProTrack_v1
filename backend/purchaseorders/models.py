@@ -8,8 +8,8 @@ class PurchaseOrder(models.Model):
         ('DRAFT', 'Draft'),
         ('ISSUED', 'Issued'),
         ('ACCEPTED', 'Accepted'),
-        ('CANCELLED', 'Cancelled'),
         ('REJECTED', 'Rejected'),
+        ('CANCELLED', 'Cancelled'),
     ]
 
     id = models.UUIDField(
@@ -49,10 +49,10 @@ class PurchaseOrder(models.Model):
         default = 'DRAFT'
     )
 
-    evaluation_status = models.BooleanField(default = False)
-
     issued_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    rejection_remarks = models.TextField(null=True, blank=True)
 
     created_by = models.ForeignKey(
         'users.User',
@@ -68,12 +68,10 @@ class PurchaseOrder(models.Model):
 class PurchaseOrderDocument(models.Model):
 
     DOCUMENT_TYPES = [
-        ('INSPECTION_REPORT', 'Inspection Report'),
-        ('ACCEPTANCE_REPORT', 'Acceptance Report'),
-        ('INVOICE', 'Invoice'),
-        ('OFFICIAL_RECEIPT', 'Official Receipt'),
-        ('WARRANTY', 'Warranty'),
-        ('OTHER', 'Other')
+        ("INVOICE", "Invoice"),
+        ("OFFICIAL_RECEIPT", "Official Receipt"),
+        ("WARRANTY", "Warranty"),
+        ("OTHER", "Other"),
     ]
 
     id = models.UUIDField(

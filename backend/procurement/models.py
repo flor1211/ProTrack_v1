@@ -295,9 +295,6 @@ class PurchaseRequest(models.Model):
         ('SUBMITTED', 'Submitted'),
         ('UNDER_REVIEW', 'Under Review'),
         ('APPROVED', 'Approved'),
-        ('BAC_REVIEW', 'BAC Review'),
-        ('BAC_RECOMMENDED', 'BAC Recommended'),
-        ('BAC_RETURNED', 'BAC Returned'),
         ('REJECTED', 'Rejected')
     ]
 
@@ -380,20 +377,6 @@ class PurchaseRequest(models.Model):
 
     remarks = models.TextField(blank=True, null=True)
 
-    bac_reviewed_at = models.DateTimeField(null=True, blank=True)
-
-    bac_reviewed_by = models.ForeignKey(
-        'users.User',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='bac_reviewed_prs'
-    )
-
-    bac_recommendation = models.TextField(null=True, blank=True)
-
-    bac_remarks = models.TextField(null = True, blank = True)
-
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -444,4 +427,116 @@ class PurchaseRequestItem(models.Model):
     def line_total(self):
         return self.quantity * self.unit_cost
     
+class ProcurementActivity(models.Model):
 
+    STATUS_CHOICES = [
+        ("PENDING_MODE", "Pending Procurement Mode"),
+        ("MODE_RECOMMENDED", "Procurement Mode Recommended"),
+        ("MODE_APPROVED", "Procurement Mode Approved"),
+
+        ("AWAITING_BAC", "Awaiting BAC"),
+        ("BAC_IN_PROGRESS", "BAC Processing"),
+
+        ("IN_PROGRESS", "Procurement In Progress"),
+        ("AWARD_RECOMMENDED", "Award Recommended"),
+        ("AWARDED", "Awarded"),
+        ("COMPLETED", "Completed"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    tenant = models.ForeignKey(
+        "tenants.Tenant",
+        on_delete=models.CASCADE,
+        related_name="procurement_activities"
+    )
+
+    purchase_request = models.OneToOneField(
+        "procurement.PurchaseRequest",
+        on_delete=models.PROTECT,
+        related_name="procurement_activity"
+    )
+
+    procurement_method = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True
+    )
+
+    procurement_rule = models.ForeignKey(
+        "compliance.ProcurementRule",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="procurement_activities"
+    )
+
+    requires_bac = models.BooleanField(
+        default=True
+    )
+
+    method_recommended_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recommended_procurement_activities"
+    )
+
+    method_recommended_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    method_approved_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_procurement_activities"
+    )
+
+    method_approved_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    bac_started_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="started_bac_activities"
+    )
+
+    bac_started_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    remarks = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default="PENDING_MODE"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return f"{self.purchase_request.pr_number} - "f"Procurement Activity"

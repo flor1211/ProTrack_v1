@@ -34,13 +34,19 @@ from .views import (
 
     review_pr,
     approve_pr,
+
+    procurement_method_candidates,
+    recommend_procurement_activity_method,
+    approve_procurement_activity_method,
+
+    get_procurement_activity_workflow,
+
+    start_bac_procurement_activity,
+    bac_procurement_activities,
+
     reject_pr,
     resubmit_pr,
-    send_to_bac,
-    recommend_pr, 
-    return_pr,
-    reject_pr_bac,
-    # app_budget_summary
+
 )
 
 urlpatterns = [
@@ -61,14 +67,9 @@ urlpatterns = [
     path('products/<uuid:product_id>/edit/', edit_product),
     path('products/edit-options/', product_edit_options),
 
-
     
     path("", list_purchase_requests),
     path("<uuid:pr_id>/", get_purchase_request),
-
-    # path('create/', create_pr),
-    # path('<uuid:pr_id>/items/', add_pr_items),
-    # path('<uuid:pr_id>/submit/', submit_pr),
 
     # New endpoint
     path('create-submit/', create_submit_pr),
@@ -78,14 +79,16 @@ urlpatterns = [
 
     path('<uuid:pr_id>/review/', review_pr),
     path('<uuid:pr_id>/approve/', approve_pr),
+    path("<uuid:pr_id>/procurement-method-candidates/", procurement_method_candidates),
+    path('<uuid:pr_id>/procurement-activity/recommend-method/', recommend_procurement_activity_method),
+    path('<uuid:pr_id>/procurement-activity/approve-method/', approve_procurement_activity_method),
+    path('<uuid:pr_id>/procurement-activity/workflow/', get_procurement_activity_workflow),
+    
+    path('<uuid:pr_id>/procurement-activity/bac/start/', start_bac_procurement_activity),
+    path('procurement-activity/bac/', bac_procurement_activities),
+    
     path('<uuid:pr_id>/reject/', reject_pr),
     path('<uuid:pr_id>/resubmit/', resubmit_pr),
 
-    path('pr/<uuid:pr_id>/send-to-bac/', send_to_bac),
-    path('pr/<uuid:pr_id>/recommend/', recommend_pr),
-    path('pr/<uuid:pr_id>/return/', return_pr),
-    path('pr/<uuid:pr_id>/bac-reject/', reject_pr_bac),
-
-    # path('app-budget/<uuid:app_id>', app_budget_summary),
 
 ]

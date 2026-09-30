@@ -1,6 +1,4 @@
 import SupplierLayout from "../../../../layouts/SupplierLayout";
-import PageHeader from "../../../../components/supplier/SupplierPageHeader";
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
 
@@ -121,9 +119,9 @@ const renderSupplierPill = (status) => {
 const daysLeftPill = (daysLeft) => {
     const label =
         daysLeft < 0 ? "Closed" :
-        daysLeft === 0 ? "Closes Today" :
-        daysLeft === 1 ? "1 Day Left" :
-        `${daysLeft} Days Left`;
+            daysLeft === 0 ? "Closes Today" :
+                daysLeft === 1 ? "1 Day Left" :
+                    `${daysLeft} Days Left`;
 
     const colors = daysLeft < 0
         ? { bg: "#F1F1F1", color: "#6B6B6B" }
@@ -208,6 +206,46 @@ const outlineBtnStyle = {
     cursor: "pointer",
     fontFamily,
     textDecoration: "none",
+};
+
+const getSubmissionState = (rfq) => {
+    if (!rfq) {
+        return {
+            canSubmit: false,
+            title: "Quotation submission unavailable",
+            message: "The RFQ details are not available.",
+        };
+    }
+
+    if (rfq.has_submitted) {
+        return {
+            canSubmit: false,
+            title: "Quotation already submitted",
+            message: "You have already submitted your quotation for this RFQ.",
+        };
+    }
+
+    if (rfq.status !== "PUBLISHED") {
+        return {
+            canSubmit: false,
+            title: "Quotation submission is not available",
+            message: `This RFQ is currently ${String(rfq.status || "not published").replaceAll("_", " ").toLowerCase()}. Suppliers can submit quotations only while the RFQ is published.`,
+        };
+    }
+
+    if (rfq.can_submit === false) {
+        return {
+            canSubmit: false,
+            title: "Quotation submission is closed",
+            message: "The quotation submission period has ended for this RFQ.",
+        };
+    }
+
+    return {
+        canSubmit: true,
+        title: "Quotation submission is open",
+        message: "Review the RFQ requirements and submit your quotation before the closing date.",
+    };
 };
 
 /* ---------- Responsive CSS ----------
@@ -383,6 +421,7 @@ const RFQDetails = () => {
         ? Math.ceil((closingDate - new Date()) / (1000 * 60 * 60 * 24))
         : 0;
 
+    const submissionState = getSubmissionState(rfq);
 
     return (
         <SupplierLayout>
@@ -431,8 +470,10 @@ const RFQDetails = () => {
                                     </div>
 
                                     <button
-                                        style={!rfq.can_submit ? primaryBtnDisabledStyle : primaryBtnStyle}
-                                        disabled={!rfq.can_submit}
+                                        type="button"
+                                        style={!submissionState.canSubmit ? primaryBtnDisabledStyle : primaryBtnStyle}
+                                        disabled={!submissionState.canSubmit}
+                                        title={submissionState.message}
                                         onClick={() =>
                                             navigate(
                                                 `/supplier/rfqs/${rfq.id}/submit`
@@ -442,7 +483,9 @@ const RFQDetails = () => {
                                         <Send size={14} strokeWidth={2.5} />
                                         {rfq.has_submitted
                                             ? "Quotation Submitted"
-                                            : "Submit Quotation"}
+                                            : submissionState.canSubmit
+                                                ? "Submit Quotation"
+                                                : "Submission Unavailable"}
                                     </button>
 
                                 </div>
@@ -487,6 +530,43 @@ const RFQDetails = () => {
 
                             </div>
 
+                        </div>
+
+                        <div
+                            style={{
+                                ...cardStyle,
+                                marginBottom: "16px",
+                                borderColor: submissionState.canSubmit ? "#D9EBDD" : "#E9D0D3",
+                                backgroundColor: submissionState.canSubmit ? "#F7FCF8" : "#FFF8F8",
+                            }}
+                        >
+                            <div
+                                style={{
+                                    padding: "13px 16px",
+                                    display: "flex",
+                                    alignItems: "flex-start",
+                                    gap: "10px",
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        width: "8px",
+                                        height: "8px",
+                                        borderRadius: "50%",
+                                        backgroundColor: submissionState.canSubmit ? "#1E8E4C" : "#C0392B",
+                                        marginTop: "5px",
+                                        flexShrink: 0,
+                                    }}
+                                />
+                                <div>
+                                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#2B2B2B", marginBottom: "2px" }}>
+                                        {submissionState.title}
+                                    </div>
+                                    <div style={{ fontSize: "12.5px", color: "#6B6B6B", lineHeight: 1.5 }}>
+                                        {submissionState.message}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         {/* ========================= */}
@@ -601,7 +681,7 @@ const RFQDetails = () => {
                                             <tr style={{ backgroundColor: TABLE_RED }}>
                                                 <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: TABLE_RED }}>#</th>
                                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: TABLE_RED }}>Item</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: TABLE_RED }}>Description</th>
+                                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: TABLE_RED }}>Specifications</th>
                                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>Qty</th>
                                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>Unit</th>
                                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>
@@ -620,10 +700,10 @@ const RFQDetails = () => {
                                                     <td className="ps-3">{index + 1}</td>
 
                                                     <td className="fw-semibold" style={{ color: "#2B2B2B" }}>
-                                                        {item.item_name}
+                                                        {item.requested_item}
                                                     </td>
 
-                                                    <td>{item.description}</td>
+                                                    <td>{item.requested_specification}</td>
 
                                                     <td className="text-center">{item.quantity}</td>
 

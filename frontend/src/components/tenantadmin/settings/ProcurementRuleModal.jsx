@@ -19,8 +19,11 @@ const ProcurementRuleModal = ({
     const [form, setForm] = useState({
         procurement_category: "",
         procurement_method: "",
+        rule_type: "AMOUNT_BASED",
         minimum_amount: "",
         maximum_amount: "",
+        legal_reference: "",
+        applicability_conditions: "",
         rule_description: "",
         require_public_posting: false,
         requires_bac: true,
@@ -40,8 +43,11 @@ const ProcurementRuleModal = ({
         setForm({
             procurement_category: rule?.procurement_category || "",
             procurement_method: rule?.procurement_method || "",
+            rule_type: rule?.rule_type || "AMOUNT_BASED",
             minimum_amount: rule?.minimum_amount ?? "",
             maximum_amount: rule?.maximum_amount ?? "",
+            legal_reference: rule?.legal_reference || "",
+            applicability_conditions: rule?.applicability_conditions || "",
             rule_description: rule?.rule_description || "",
             require_public_posting: rule?.require_public_posting ?? false,
             requires_bac: rule?.requires_bac ?? true,
@@ -162,13 +168,32 @@ const ProcurementRuleModal = ({
             return;
         }
 
+        if (form.rule_type === "AMOUNT_AND_CONDITION") {
+            if (!form.legal_reference.trim()) {
+                setError(
+                    "Legal reference is required for conditional rules."
+                );
+                return;
+            }
+
+            if (!form.applicability_conditions.trim()) {
+                setError(
+                    "Applicability conditions are required for conditional rules."
+                );
+                return;
+            }
+        }
+
         try {
             setSaving(true);
             await onSave({
                 procurement_category: form.procurement_category,
                 procurement_method: form.procurement_method.trim(),
+                rule_type: form.rule_type,
                 minimum_amount: form.minimum_amount,
                 maximum_amount: form.maximum_amount,
+                legal_reference: form.legal_reference.trim(),
+                applicability_conditions: form.applicability_conditions.trim(),
                 rule_description: form.rule_description.trim(),
                 require_public_posting: form.require_public_posting,
                 requires_bac: form.requires_bac,
@@ -339,6 +364,34 @@ const ProcurementRuleModal = ({
 
                             </div>
 
+                            {/* Rule Type */}
+                            <div className="procurement-rule-form-group">
+                                <label>
+                                    Rule Type
+                                    <span>*</span>
+                                </label>
+
+                                <select
+                                    name="rule_type"
+                                    value={form.rule_type}
+                                    onChange={handleChange}
+                                    disabled={saving}
+                                >
+                                    <option value="AMOUNT_BASED">
+                                        Amount Based
+                                    </option>
+                                    <option value="AMOUNT_AND_CONDITION">
+                                        Amount + Conditions
+                                    </option>
+                                </select>
+
+                                <small>
+                                    Use Amount + Conditions when the amount threshold
+                                    alone does not determine whether the procurement
+                                    method applies.
+                                </small>
+                            </div>
+
                             {/* Amount Range */}
                             <div className="procurement-rule-amount-grid">
 
@@ -418,6 +471,56 @@ const ProcurementRuleModal = ({
                                     Lower priority numbers are evaluated first when multiple rules apply.
                                 </small>
 
+                            </div>
+
+                            {/* Legal Reference */}
+                            <div className="procurement-rule-form-group">
+                                <label>
+                                    Legal Reference
+                                    {form.rule_type === "AMOUNT_AND_CONDITION" && (
+                                        <span>*</span>
+                                    )}
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="legal_reference"
+                                    value={form.legal_reference}
+                                    onChange={handleChange}
+                                    placeholder="e.g. RA 12009 / IRR Sec. 32"
+                                    maxLength={255}
+                                    disabled={saving}
+                                />
+
+                                <small>
+                                    Cite the applicable RA 12009 / IRR section,
+                                    GPPB issuance, or other governing reference.
+                                </small>
+                            </div>
+
+                            {/* Applicability Conditions */}
+                            <div className="procurement-rule-form-group">
+                                <label>
+                                    Applicability Conditions
+                                    {form.rule_type === "AMOUNT_AND_CONDITION" && (
+                                        <span>*</span>
+                                    )}
+                                </label>
+
+                                <textarea
+                                    name="applicability_conditions"
+                                    value={form.applicability_conditions}
+                                    onChange={handleChange}
+                                    placeholder="State the conditions that must be satisfied before this rule can apply..."
+                                    rows={5}
+                                    disabled={saving}
+                                />
+
+                                <small>
+                                    These conditions are for procurement personnel
+                                    validation and should not be treated as a
+                                    substitute for the governing law or guidelines.
+                                </small>
                             </div>
 
                             {/* Description */}

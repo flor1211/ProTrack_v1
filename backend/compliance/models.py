@@ -80,6 +80,23 @@ class ProcurementRule(models.Model):
 
     procurement_method = models.CharField(max_length = 100)
 
+    RULE_TYPE_CHOICES = [
+        (
+            "AMOUNT_BASED",
+            "Amount Based"
+        ),
+        (
+            "AMOUNT_AND_CONDITION",
+            "Amount + Conditions"
+        ),
+    ]
+
+    rule_type = models.CharField(
+        max_length=30,
+        choices=RULE_TYPE_CHOICES,
+        default="AMOUNT_BASED"
+    )
+
     minimum_amount = models.DecimalField(
         max_digits=15,
         decimal_places=2
@@ -89,6 +106,13 @@ class ProcurementRule(models.Model):
         max_digits = 15,
         decimal_places = 2
     )
+
+    legal_reference = models.CharField(
+        max_length=255,
+        blank=True
+    )
+
+    applicability_conditions = models.TextField(blank=True)
 
     rule_description = models.TextField()
 
