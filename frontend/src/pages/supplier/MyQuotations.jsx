@@ -847,10 +847,10 @@ const MyQuotations = () => {
                                                 return (
                                                     <tr key={q.id}>
                                                         <td className="ps-3">
-                                                            <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: CRIMSON, marginBottom: "4px" }}>
+                                                            <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: MUTED, marginBottom: "4px" }}>
                                                                 {q.rfq_number}
                                                             </div>
-                                                            <div className="fw-bold">{q.title}</div>
+                                                            <div className="fw-bold" style={{ color: INK }}>{q.title}</div>
                                                         </td>
 
                                                         <td>
@@ -867,7 +867,7 @@ const MyQuotations = () => {
                                                             </span>
                                                         </td>
 
-                                                        <td className="fw-bold" style={{ color: CRIMSON }}>
+                                                        <td className="fw-bold" style={{ color: INK }}>
                                                             {formatPeso(q.total_amount)}
                                                         </td>
 

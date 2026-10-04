@@ -1,8 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+    AlertCircle,
+    CheckCircle2,
+    ChevronLeft,
+    Clock3,
+    ExternalLink,
+    FileText,
+    Info,
+    Loader2,
+    XCircle,
+} from "lucide-react";
 
 import SupplierLayout from "../../layouts/SupplierLayout";
-import PageHeader from "../../components/supplier/SupplierPageHeader";
 
 import AcceptPOModal from "../../components/supplier/modals/AcceptPOModal";
 import RejectPOModal from "../../components/supplier/modals/RejectPOModal";
@@ -13,46 +23,144 @@ import {
     rejectPurchaseOrder,
 } from "../../services/purchaseOrderService";
 
-const CRIMSON = "#8B0000";
-const INK = "#1F2329";
-const MUTED = "#6B7280";
-const BORDER = "#E5E1DC";
-const SOFT = "#FFF8F8";
-const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const CRIMSON = "#7A1620";
+const INK = "#2B2B2B";
+const MUTED = "#777777";
+const BORDER = "#E9E5E0";
+const SOFT = "#FAF8F6";
+const GREEN = "#1E8E4C";
+const BLUE = "#1E6F86";
 
-const statusStyles = {
-    ISSUED: {
-        background: "#E7F1FF",
-        color: "#145DA0",
-        label: "Awaiting Your Response",
-    },
-    ACCEPTED: {
-        background: "#E8F7EE",
-        color: "#16794F",
-        label: "Accepted",
-    },
-    REJECTED: {
-        background: "#FBE7E7",
-        color: CRIMSON,
-        label: "Rejected",
-    },
-    CANCELLED: {
-        background: "#F2F2F2",
-        color: "#666666",
-        label: "Cancelled",
-    },
-    DRAFT: {
-        background: "#F3F3F3",
-        color: "#5F6368",
-        label: "Draft",
-    },
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const cardStyle = {
+    backgroundColor: "#FFFFFF",
+    border: `1px solid ${BORDER}`,
+    borderRadius: "14px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+    overflow: "hidden",
+};
+
+const sectionHeaderStyle = {
+    padding: "14px 18px",
+    borderBottom: `1px solid ${BORDER}`,
+};
+
+const sectionTitleStyle = {
+    margin: 0,
+    color: CRIMSON,
+    fontWeight: 700,
+    fontSize: "15px",
+    fontFamily,
+};
+
+const labelStyle = {
+    display: "block",
+    marginBottom: "4px",
+    fontSize: "11px",
+    fontWeight: 700,
+    color: MUTED,
+    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+    fontFamily,
+};
+
+const valueStyle = {
+    fontSize: "14px",
+    fontWeight: 600,
+    color: INK,
+    fontFamily,
+};
+
+const softBoxStyle = {
+    padding: "11px 12px",
+    backgroundColor: SOFT,
+    border: `1px solid ${BORDER}`,
+    borderRadius: "9px",
+};
+
+const whiteBoxStyle = {
+    ...softBoxStyle,
+    backgroundColor: "#FFFFFF",
+};
+
+const primaryButton = {
+    border: "none",
+    borderRadius: "8px",
+    backgroundColor: CRIMSON,
+    color: "#FFFFFF",
+    padding: "9px 15px",
+    fontSize: "13px",
+    fontWeight: 700,
+    fontFamily,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "7px",
+};
+
+const secondaryButton = {
+    border: `1px solid ${BORDER}`,
+    borderRadius: "8px",
+    backgroundColor: "#FFFFFF",
+    color: INK,
+    padding: "8px 14px",
+    fontSize: "13px",
+    fontWeight: 600,
+    fontFamily,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "7px",
+};
+
+const backButtonStyle = {
+    width: "36px",
+    height: "36px",
+    border: `1px solid ${BORDER}`,
+    borderRadius: "8px",
+    backgroundColor: "#FFFFFF",
+    color: CRIMSON,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 0,
+    flexShrink: 0,
+};
+
+const linkButtonStyle = {
+    ...secondaryButton,
+    color: CRIMSON,
+    border: `1px solid ${CRIMSON}`,
+    padding: "6px 12px",
+    fontSize: "12px",
+    fontWeight: 700,
+    textDecoration: "none",
+};
+
+const thStyle = {
+    backgroundColor: CRIMSON,
+    color: "#FFFFFF",
+    padding: "11px 14px",
+};
+
+const statusConfig = {
+    ISSUED: { label: "Awaiting Your Response", bg: "#E0F3F8", color: BLUE },
+    ACCEPTED: { label: "Accepted", bg: "#E3F6E8", color: GREEN },
+    REJECTED: { label: "Rejected", bg: "#FCE6E6", color: "#C0392B" },
+    CANCELLED: { label: "Cancelled", bg: "#F1F1F1", color: "#666666" },
+    DRAFT: { label: "Draft", bg: "#F1F1F1", color: "#666666" },
 };
 
 const formatCurrency = (value) =>
-    `₱${Number(value || 0).toLocaleString("en-PH", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`;
+    Number(value || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
 
 const formatDateTime = (value) => {
     if (!value) return "-";
@@ -61,116 +169,137 @@ const formatDateTime = (value) => {
     if (Number.isNaN(date.getTime())) return "-";
 
     return date.toLocaleString("en-PH", {
-        month: "short",
-        day: "numeric",
         year: "numeric",
-        hour: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
         minute: "2-digit",
     });
 };
 
-const InfoRow = ({ label, value, multiline = false }) => (
-    <div
-        className="d-flex justify-content-between align-items-start gap-3 py-2"
-        style={{ borderBottom: `1px solid ${BORDER}` }}
-    >
+const statusPill = (status) => {
+    const config = statusConfig[status] || {
+        label: String(status || "Unknown").replaceAll("_", " "),
+        bg: "#F1F1F1",
+        color: "#666666",
+    };
+
+    return (
         <span
             style={{
-                color: MUTED,
-                fontSize: "0.73rem",
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "5px 11px",
+                borderRadius: "20px",
+                backgroundColor: config.bg,
+                color: config.color,
+                fontSize: "11px",
                 fontWeight: 700,
                 textTransform: "uppercase",
-                letterSpacing: "0.05em",
+                letterSpacing: "0.02em",
                 fontFamily,
-                flexShrink: 0,
             }}
         >
-            {label}
+            {config.label}
         </span>
-        <span
-            className="text-end"
-            style={{
-                color: INK,
-                fontSize: "0.88rem",
-                fontWeight: 600,
-                fontFamily,
-                whiteSpace: multiline ? "pre-line" : "normal",
-                overflowWrap: "anywhere",
-            }}
-        >
+    );
+};
+
+const Field = ({ label, value, full = false }) => (
+    <div style={full ? { gridColumn: "1 / -1" } : undefined}>
+        <span style={labelStyle}>{label}</span>
+        <div style={{ ...valueStyle, overflowWrap: "anywhere" }}>
             {value || "-"}
-        </span>
+        </div>
     </div>
 );
 
-const SectionCard = ({ title, children, className = "mb-4" }) => (
-    <div
-        className={`rounded-3 overflow-hidden ${className}`}
-        style={{
-            background: "#fff",
-            border: `1px solid ${BORDER}`,
-            boxShadow: "0 4px 18px rgba(31, 35, 41, 0.03)",
-        }}
-    >
+const SectionCard = ({ title, icon, right, children, style }) => (
+    <div style={{ ...cardStyle, ...style }}>
         <div
-            className="px-4 py-3"
             style={{
-                borderBottom: `1px solid ${BORDER}`,
-                color: CRIMSON,
-                background: SOFT,
-                fontWeight: 700,
-                fontFamily,
+                ...sectionHeaderStyle,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "10px",
             }}
         >
-            {title}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                {icon}
+                <h5 style={sectionTitleStyle}>{title}</h5>
+            </div>
+            {right}
         </div>
         {children}
     </div>
 );
 
-const TimelineStep = ({ icon, title, date, tone = "default", last = false }) => {
-    const toneColor = tone === "success" ? "#16794F" : tone === "danger" ? CRIMSON : CRIMSON;
-    const completed = Boolean(date);
+const Panel = ({ bg, border, children, style }) => (
+    <div
+        style={{
+            padding: "13px",
+            borderRadius: "9px",
+            backgroundColor: bg,
+            border: `1px solid ${border}`,
+            ...style,
+        }}
+    >
+        {children}
+    </div>
+);
+
+const TimelineItem = ({ done, tone = "default", title, meta }) => {
+    const color = tone === "success" ? GREEN : tone === "danger" ? "#C0392B" : CRIMSON;
+    const iconProps = {
+        size: 17,
+        style: { marginTop: "2px", flexShrink: 0 },
+    };
 
     return (
-        <div className="d-flex gap-3 position-relative">
-            <div className="d-flex flex-column align-items-center" style={{ minWidth: 24 }}>
+        <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+            {done ? (
+                tone === "danger" ? (
+                    <XCircle {...iconProps} color={color} />
+                ) : (
+                    <CheckCircle2 {...iconProps} color={color} />
+                )
+            ) : (
+                <Clock3 {...iconProps} color={MUTED} />
+            )}
+
+            <div>
                 <div
-                    className="rounded-circle d-flex align-items-center justify-content-center"
                     style={{
-                        width: 24,
-                        height: 24,
-                        background: completed ? (tone === "danger" ? "#FBE7E7" : "#F2E3E3") : "#F3F3F3",
-                        color: completed ? toneColor : "#9CA3AF",
-                        border: completed ? "none" : "1px solid #D1D5DB",
-                        flexShrink: 0,
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        color: INK,
+                        fontFamily,
                     }}
                 >
-                    <i className={`bi ${icon}`} style={{ fontSize: "0.72rem" }} />
-                </div>
-                {!last && (
-                    <div
-                        style={{
-                            width: 2,
-                            minHeight: 34,
-                            marginTop: 4,
-                            background: BORDER,
-                        }}
-                    />
-                )}
-            </div>
-
-            <div className={last ? "pb-0" : "pb-3"}>
-                <div className="fw-semibold" style={{ color: INK, fontFamily }}>
                     {title}
                 </div>
-                <div className="small text-muted" style={{ fontFamily }}>
-                    {completed ? formatDateTime(date) : "Pending"}
+                <div
+                    style={{
+                        fontSize: "12px",
+                        color: MUTED,
+                        marginTop: "2px",
+                        fontFamily,
+                    }}
+                >
+                    {meta}
                 </div>
             </div>
         </div>
     );
 };
+
+const spinnerKeyframes = `
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+`;
 
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
@@ -249,51 +378,91 @@ const PurchaseOrderDetails = () => {
         }
     };
 
+    const BackButton = () => (
+        <button
+            type="button"
+            onClick={() => navigate("/supplier/po")}
+            style={backButtonStyle}
+            aria-label="Back to Purchase Orders"
+            title="Back"
+        >
+            <ChevronLeft size={20} color={CRIMSON} strokeWidth={2.5} />
+        </button>
+    );
+
+    /* ---------- LOADING ---------- */
     if (loading) {
         return (
             <SupplierLayout>
-                <PageHeader
-                    title="Purchase Order"
-                    subtitle="Review and respond to your Purchase Order."
-                />
+                <div
+                    style={{
+                        minHeight: "55vh",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexDirection: "column",
+                        gap: "10px",
+                        color: MUTED,
+                        fontFamily,
+                    }}
+                >
+                    <Loader2
+                        size={26}
+                        color={CRIMSON}
+                        style={{ animation: "spin 1s linear infinite" }}
+                    />
+                    Loading Purchase Order...
+                </div>
 
-                <div className="text-center py-5">
-                    <div className="spinner-border" style={{ color: CRIMSON }} />
-                    <p className="text-muted mt-3 mb-0" style={{ fontFamily }}>
-                        Loading Purchase Order...
+                <style>{spinnerKeyframes}</style>
+            </SupplierLayout>
+        );
+    }
+
+    /* ---------- NOT FOUND / ERROR ---------- */
+    if (!purchaseOrder) {
+        return (
+            <SupplierLayout>
+                <div style={{ marginBottom: "18px" }}>
+                    <BackButton />
+                </div>
+
+                <div
+                    style={{
+                        ...cardStyle,
+                        padding: "24px",
+                        textAlign: "center",
+                    }}
+                >
+                    <AlertCircle size={34} color="#C0392B" />
+                    <h5
+                        style={{
+                            margin: "12px 0 6px",
+                            color: INK,
+                            fontFamily,
+                        }}
+                    >
+                        Unable to Load
+                    </h5>
+                    <p
+                        style={{
+                            margin: 0,
+                            color: MUTED,
+                            fontSize: "13px",
+                            fontFamily,
+                        }}
+                    >
+                        {errorMessage || "Purchase Order not found."}
                     </p>
                 </div>
             </SupplierLayout>
         );
     }
 
-    if (!purchaseOrder) {
-        return (
-            <SupplierLayout>
-                <PageHeader
-                    title="Purchase Order"
-                    subtitle="Review and respond to your Purchase Order."
-                />
-
-                <div
-                    className="p-4 rounded-3"
-                    style={{
-                        border: `1px solid ${BORDER}`,
-                        background: "#fff",
-                        color: MUTED,
-                        fontFamily,
-                    }}
-                >
-                    {errorMessage || "Purchase Order not found."}
-                </div>
-            </SupplierLayout>
-        );
-    }
-
-    const status = statusStyles[purchaseOrder.status] || statusStyles.ISSUED;
     const items = purchaseOrder.items || [];
     const documents = purchaseOrder.documents || [];
     const isActionable = purchaseOrder.status === "ISSUED";
+    const actionBusy = acceptLoading || rejectLoading;
 
     const quotationNumber = purchaseOrder.quotation_number;
     const quotationRemarks = purchaseOrder.quotation_remarks;
@@ -301,580 +470,888 @@ const PurchaseOrderDetails = () => {
 
     return (
         <SupplierLayout>
-            <div className="d-flex align-items-center gap-3 mb-4">
-                <button
-                    type="button"
-                    onClick={() => navigate("/supplier/po")}
-                    className="btn btn-sm"
-                    style={{
-                        width: 36,
-                        height: 36,
-                        border: "1px solid #D1D5DB",
-                        color: CRIMSON,
-                        background: "#fff",
-                        borderRadius: 8,
-                    }}
-                    aria-label="Back to Purchase Orders"
-                >
-                    <i className="bi bi-arrow-left" />
-                </button>
+            {/* PAGE TITLE */}
+            <div
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    marginBottom: "18px",
+                }}
+            >
+                <BackButton />
 
                 <div>
                     <h4
-                        className="mb-0 fw-bold"
-                        style={{ color: INK, fontFamily }}
+                        style={{
+                            margin: 0,
+                            fontWeight: 700,
+                            color: INK,
+                            fontFamily,
+                        }}
                     >
-                        Purchase Order Details
+                        Purchase Order
                     </h4>
-                    <p
-                        className="mb-0 text-muted"
-                        style={{ fontSize: "0.88rem", fontFamily }}
+
+                    <div
+                        style={{
+                            marginTop: "2px",
+                            fontSize: "12px",
+                            color: MUTED,
+                            fontFamily,
+                        }}
                     >
-                        Review your awarded Purchase Order and submit your response.
-                    </p>
+                        Review your awarded Purchase Order and submit your
+                        response.
+                    </div>
                 </div>
             </div>
 
             {errorMessage && (
                 <div
-                    className="alert mb-4"
+                    className="alert d-flex align-items-start gap-2"
                     style={{
-                        background: "#FFF2F2",
-                        border: "1px solid #F3CACA",
-                        color: CRIMSON,
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
                         fontFamily,
                     }}
                 >
-                    {errorMessage}
+                    <AlertCircle size={17} style={{ marginTop: "2px" }} />
+                    <span>{errorMessage}</span>
                 </div>
             )}
 
-            {/* PO Header */}
-            <div
-                className="rounded-3 p-4 mb-4"
-                style={{
-                    background: "#fff",
-                    border: `1px solid ${BORDER}`,
-                    boxShadow: "0 4px 18px rgba(31, 35, 41, 0.04)",
-                }}
-            >
-                <div className="row align-items-center g-4">
-                    <div className="col-12 col-lg-8">
-                        <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                            <h4
-                                className="mb-0 fw-bold"
-                                style={{ color: INK, fontFamily }}
-                            >
-                                {purchaseOrder.po_number}
-                            </h4>
-
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{
-                                    background: status.background,
-                                    color: status.color,
-                                    fontWeight: 700,
-                                    fontSize: "0.72rem",
-                                }}
-                            >
-                                {status.label}
-                            </span>
-                        </div>
-
-                        <p
-                            className="mb-1"
-                            style={{ color: MUTED, fontSize: "0.86rem", fontFamily }}
-                        >
-                            RFQ {purchaseOrder.rfq_number || "-"} · PR {purchaseOrder.pr_number || "-"}
-                        </p>
-
-                        <p
-                            className="mb-0"
-                            style={{ color: MUTED, fontSize: "0.82rem", fontFamily }}
-                        >
-                            Generated {formatDateTime(purchaseOrder.created_at)}
-                        </p>
-                    </div>
-
-                    <div className="col-12 col-lg-4 text-lg-end">
-                        <div
+            {/* PO HEADER */}
+            <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                <div
+                    style={{
+                        padding: "18px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "16px",
+                        alignItems: "flex-start",
+                        flexWrap: "wrap",
+                    }}
+                >
+                    <div>
+                        <h3
                             style={{
-                                color: MUTED,
-                                fontSize: "0.72rem",
+                                margin: 0,
+                                fontSize: "22px",
                                 fontWeight: 700,
-                                textTransform: "uppercase",
-                                letterSpacing: "0.05em",
+                                color: INK,
                                 fontFamily,
                             }}
                         >
-                            Purchase Order Amount
-                        </div>
+                            {purchaseOrder.po_number}
+                        </h3>
+
                         <div
-                            className="fw-bold"
-                            style={{ color: CRIMSON, fontSize: "1.55rem", fontFamily }}
+                            style={{
+                                marginTop: "10px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "4px",
+                            }}
                         >
-                            {formatCurrency(purchaseOrder.amount)}
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "16px",
+                                    flexWrap: "wrap",
+                                }}
+                            >
+                                <span style={{ ...valueStyle, color: MUTED }} title="RFQ Number">
+                                    {purchaseOrder.rfq_number || "-"}
+                                </span>
+                                <span style={{ ...valueStyle, color: MUTED }} title="Purchase Request">
+                                    {purchaseOrder.pr_number || "-"}
+                                </span>
+                            </div>
+
+                            <span style={{ ...valueStyle, color: MUTED }} title="Generated">
+                                {formatDateTime(purchaseOrder.created_at)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                            gap: "12px",
+                        }}
+                    >
+                        {statusPill(purchaseOrder.status)}
+
+                        {isActionable && (
+                            <div
+                                style={{
+                                    display: "flex",
+                                    gap: "8px",
+                                    flexWrap: "wrap",
+                                    justifyContent: "flex-end",
+                                }}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setShowRejectModal(true)}
+                                    disabled={actionBusy}
+                                    style={{
+                                        ...secondaryButton,
+                                        opacity: actionBusy ? 0.55 : 1,
+                                        cursor: actionBusy
+                                            ? "not-allowed"
+                                            : "pointer",
+                                    }}
+                                >
+                                    <XCircle size={14} />
+                                    Reject
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAcceptModal(true)}
+                                    disabled={actionBusy}
+                                    style={{
+                                        ...primaryButton,
+                                        opacity: actionBusy ? 0.55 : 1,
+                                        cursor: actionBusy
+                                            ? "not-allowed"
+                                            : "pointer",
+                                    }}
+                                >
+                                    <CheckCircle2 size={14} />
+                                    Accept Purchase Order
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* INFORMATION + SUMMARY */}
+            <div
+                className="protrack-po-grid"
+                style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                        "minmax(0, 1.55fr) minmax(260px, 0.8fr)",
+                    gap: "16px",
+                    marginBottom: "16px",
+                }}
+            >
+                <div style={cardStyle}>
+                    <div style={sectionHeaderStyle}>
+                        <h5 style={sectionTitleStyle}>
+                            Purchase Order Information
+                        </h5>
+                    </div>
+
+                    <div style={{ padding: "18px" }}>
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "1fr 1fr",
+                                gap: "16px",
+                            }}
+                        >
+                            <Field label="Department" value={purchaseOrder.department} />
+                            <Field label="Supplier" value={purchaseOrder.supplier} />
+                            <Field label="Contact Person" value={purchaseOrder.supplier_contact} />
+                            <Field label="Supplier Email" value={purchaseOrder.supplier_email} />
+                            <Field label="RFQ Number" value={purchaseOrder.rfq_number} />
+                            <Field label="Purchase Request" value={purchaseOrder.pr_number} />
+                            <Field
+                                label="Date Issued"
+                                value={formatDateTime(purchaseOrder.issued_at)}
+                                full
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div style={cardStyle}>
+                    <div style={sectionHeaderStyle}>
+                        <h5 style={sectionTitleStyle}>Order Summary</h5>
+                    </div>
+
+                    <div
+                        style={{
+                            padding: "14px",
+                            display: "grid",
+                            gap: "9px",
+                        }}
+                    >
+                        <div style={whiteBoxStyle}>
+                            <span style={labelStyle}>PO Amount</span>
+                            <div
+                                style={{
+                                    ...valueStyle,
+                                    color: CRIMSON,
+                                    fontSize: "16px",
+                                }}
+                            >
+                                {formatCurrency(purchaseOrder.amount)}
+                            </div>
+                        </div>
+
+                        <div style={whiteBoxStyle}>
+                            <span style={labelStyle}>Items</span>
+                            <div style={valueStyle}>
+                                {items.length}{" "}
+                                {items.length === 1 ? "Item" : "Items"}
+                            </div>
+                        </div>
+
+                        <div style={whiteBoxStyle}>
+                            <span style={labelStyle}>Status</span>
+                            {statusPill(purchaseOrder.status)}
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className="row g-4">
-                <div className="col-12 col-xl-8">
-                    {/* PO Information */}
-                    <SectionCard title="Purchase Order Information">
-                        <div className="p-4">
-                            <div className="row g-2">
-                                <div className="col-md-6">
-                                    <InfoRow label="PO Number" value={purchaseOrder.po_number} />
-                                    <InfoRow label="RFQ Number" value={purchaseOrder.rfq_number} />
-                                    <InfoRow label="Purchase Request" value={purchaseOrder.pr_number} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoRow label="Department" value={purchaseOrder.department} />
-                                    <InfoRow label="Supplier" value={purchaseOrder.supplier} />
-                                    <InfoRow label="Contact Person" value={purchaseOrder.supplier_contact} />
-                                </div>
-                            </div>
+            {/* AWARDED QUOTATION */}
+            <SectionCard
+                title="Awarded Quotation"
+                style={{ marginBottom: "16px" }}
+            >
+                <div style={{ padding: "18px" }}>
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 1fr auto",
+                            gap: "16px",
+                            alignItems: "center",
+                        }}
+                    >
+                        <Field label="Quotation Number" value={quotationNumber} />
+                        <Field
+                            label="Amount"
+                            value={formatCurrency(purchaseOrder.amount)}
+                        />
 
-                            <div className="row g-2 mt-2">
-                                <div className="col-md-6">
-                                    <InfoRow label="Supplier Email" value={purchaseOrder.supplier_email} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoRow label="Issued At" value={formatDateTime(purchaseOrder.issued_at)} />
-                                </div>
+                        {quotationFileUrl ? (
+                            <a
+                                href={quotationFileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={linkButtonStyle}
+                            >
+                                <FileText size={14} />
+                                View Quotation
+                            </a>
+                        ) : (
+                            <span />
+                        )}
+                    </div>
+
+                    {quotationRemarks && (
+                        <div style={{ marginTop: "16px" }}>
+                            <span style={labelStyle}>
+                                Supplier Quotation Remarks
+                            </span>
+                            <div
+                                style={{
+                                    ...softBoxStyle,
+                                    padding: "12px 14px",
+                                    color: INK,
+                                    whiteSpace: "pre-line",
+                                    fontSize: "12.5px",
+                                    lineHeight: 1.55,
+                                    fontFamily,
+                                }}
+                            >
+                                {quotationRemarks}
                             </div>
                         </div>
-                    </SectionCard>
+                    )}
+                </div>
+            </SectionCard>
 
-                    {/* Awarded Quotation */}
-                    <SectionCard title="Awarded Quotation">
-                        <div className="p-4">
-                            <div className="row g-2">
-                                <div className="col-md-6">
-                                    <InfoRow label="Quotation Number" value={quotationNumber} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoRow label="Quotation Amount" value={formatCurrency(purchaseOrder.amount)} />
-                                </div>
-                            </div>
-
-                            {quotationRemarks && (
-                                <div className="mt-3">
-                                    <div
-                                        style={{
-                                            color: MUTED,
-                                            fontSize: "0.73rem",
-                                            fontWeight: 700,
-                                            textTransform: "uppercase",
-                                            letterSpacing: "0.05em",
-                                            fontFamily,
-                                            marginBottom: 6,
-                                        }}
+            {/* ORDER ITEMS */}
+            <SectionCard
+                title="Order Items"
+                style={{ marginBottom: "16px" }}
+                right={
+                    <span
+                        style={{
+                            padding: "5px 10px",
+                            borderRadius: "20px",
+                            backgroundColor: SOFT,
+                            border: `1px solid ${BORDER}`,
+                            color: MUTED,
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            fontFamily,
+                        }}
+                    >
+                        {items.length} {items.length === 1 ? "Item" : "Items"}
+                    </span>
+                }
+            >
+                {items.length === 0 ? (
+                    <div
+                        style={{
+                            padding: "36px 18px",
+                            textAlign: "center",
+                            color: MUTED,
+                            fontSize: "13px",
+                            fontFamily,
+                        }}
+                    >
+                        No awarded quotation items available.
+                    </div>
+                ) : (
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th
+                                        className="small text-uppercase"
+                                        style={{ ...thStyle, minWidth: 180 }}
                                     >
-                                        Supplier Quotation Remarks
-                                    </div>
-                                    <div
-                                        className="rounded-3 p-3"
-                                        style={{
-                                            background: "#FAFAFA",
-                                            border: `1px solid ${BORDER}`,
-                                            color: INK,
-                                            whiteSpace: "pre-line",
-                                            fontSize: "0.86rem",
-                                            lineHeight: 1.6,
-                                            fontFamily,
-                                        }}
+                                        Awarded Product
+                                    </th>
+                                    <th
+                                        className="small text-uppercase"
+                                        style={{ ...thStyle, minWidth: 240 }}
                                     >
-                                        {quotationRemarks}
-                                    </div>
-                                </div>
-                            )}
-
-                            {quotationFileUrl && (
-                                <div className="mt-3">
-                                    <a
-                                        href={quotationFileUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="btn btn-sm"
-                                        style={{
-                                            color: CRIMSON,
-                                            border: `1px solid ${CRIMSON}`,
-                                            background: "#fff",
-                                            borderRadius: 7,
-                                            fontWeight: 700,
-                                            fontFamily,
-                                        }}
+                                        Awarded Specifications
+                                    </th>
+                                    <th
+                                        className="small text-uppercase"
+                                        style={{ ...thStyle, minWidth: 200 }}
                                     >
-                                        <i className="bi bi-file-earmark-text me-2" />
-                                        View Submitted Quotation
-                                    </a>
-                                </div>
-                            )}
-                        </div>
-                    </SectionCard>
+                                        Requested Specification
+                                    </th>
+                                    <th
+                                        className="small text-uppercase text-center"
+                                        style={{ ...thStyle, minWidth: 90 }}
+                                    >
+                                        Qty
+                                    </th>
+                                    <th
+                                        className="small text-uppercase text-end"
+                                        style={{ ...thStyle, minWidth: 120 }}
+                                    >
+                                        Unit Price
+                                    </th>
+                                    <th
+                                        className="small text-uppercase text-end"
+                                        style={{ ...thStyle, minWidth: 125 }}
+                                    >
+                                        Line Total
+                                    </th>
+                                </tr>
+                            </thead>
 
-                    {/* Order Items */}
-                    <SectionCard title="Order Items">
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 180 }}>
-                                            Awarded Product
-                                        </th>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 260 }}>
-                                            Awarded Specifications
-                                        </th>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 200 }}>
-                                            Requested Specification
-                                        </th>
-                                        <th className="text-white text-center" style={{ background: CRIMSON, minWidth: 90 }}>
-                                            Qty
-                                        </th>
-                                        <th className="text-white text-end" style={{ background: CRIMSON, minWidth: 120 }}>
-                                            Unit Price
-                                        </th>
-                                        <th className="text-white text-end pe-4" style={{ background: CRIMSON, minWidth: 125 }}>
-                                            Line Total
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.length > 0 ? (
-                                        items.map((item) => (
-                                            <tr key={item.id}>
-                                                <td>
-                                                    <div className="fw-semibold" style={{ fontFamily, color: INK }}>
-                                                        {item.item_name || "-"}
-                                                    </div>
-                                                    {item.requested_item && item.requested_item !== item.item_name && (
-                                                        <div className="small text-muted mt-1" style={{ fontFamily }}>
-                                                            Requested: {item.requested_item}
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td>
+                            <tbody>
+                                {items.map((item) => (
+                                    <tr key={item.id}>
+                                        <td style={{ padding: "12px 14px" }}>
+                                            <div
+                                                style={{
+                                                    fontWeight: 600,
+                                                    color: INK,
+                                                    fontFamily,
+                                                }}
+                                            >
+                                                {item.item_name || "-"}
+                                            </div>
+                                            {item.requested_item &&
+                                                item.requested_item !==
+                                                item.item_name && (
                                                     <div
                                                         style={{
-                                                            fontFamily,
-                                                            fontSize: "0.84rem",
-                                                            color: INK,
-                                                            whiteSpace: "pre-line",
-                                                            lineHeight: 1.5,
-                                                        }}
-                                                    >
-                                                        {item.specifications || "-"}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div
-                                                        style={{
-                                                            fontFamily,
-                                                            fontSize: "0.82rem",
+                                                            marginTop: "3px",
+                                                            fontSize: "12px",
                                                             color: MUTED,
-                                                            whiteSpace: "pre-line",
-                                                            lineHeight: 1.5,
+                                                            fontFamily,
                                                         }}
                                                     >
-                                                        {item.requested_specification || "-"}
+                                                        Requested:{" "}
+                                                        {item.requested_item}
                                                     </div>
-                                                </td>
-                                                <td className="text-center" style={{ fontFamily }}>
-                                                    {item.quantity || "-"} {item.unit || ""}
-                                                </td>
-                                                <td className="text-end" style={{ fontFamily }}>
-                                                    {formatCurrency(item.unit_price)}
-                                                </td>
-                                                <td
-                                                    className="text-end fw-semibold pe-4"
-                                                    style={{ color: INK, fontFamily }}
-                                                >
-                                                    {formatCurrency(item.line_total)}
-                                                </td>
-                                            </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td colSpan="6" className="text-center py-4 text-muted" style={{ fontFamily }}>
-                                                No awarded quotation items available.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                                <tfoot>
-                                    <tr>
-                                        <td colSpan="5" className="text-end fw-bold" style={{ fontFamily }}>
-                                            Purchase Order Total
+                                                )}
                                         </td>
                                         <td
-                                            className="text-end fw-bold pe-4"
-                                            style={{ color: CRIMSON, fontFamily }}
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontSize: "13px",
+                                                color: "#4B4B4B",
+                                                whiteSpace: "pre-line",
+                                                lineHeight: 1.5,
+                                                fontFamily,
+                                            }}
                                         >
-                                            {formatCurrency(purchaseOrder.amount)}
+                                            {item.specifications || "-"}
+                                        </td>
+                                        <td
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontSize: "12.5px",
+                                                color: MUTED,
+                                                whiteSpace: "pre-line",
+                                                lineHeight: 1.5,
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {item.requested_specification ||
+                                                "-"}
+                                        </td>
+                                        <td
+                                            className="text-center"
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {item.quantity || "-"}{" "}
+                                            {item.unit || ""}
+                                        </td>
+                                        <td
+                                            className="text-end"
+                                            style={{
+                                                padding: "12px 14px",
+                                                whiteSpace: "nowrap",
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {formatCurrency(item.unit_price)}
+                                        </td>
+                                        <td
+                                            className="text-end"
+                                            style={{
+                                                padding: "12px 14px",
+                                                whiteSpace: "nowrap",
+                                                fontWeight: 600,
+                                                color: INK,
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {formatCurrency(item.line_total)}
                                         </td>
                                     </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </SectionCard>
+                                ))}
+                            </tbody>
 
-                    {/* Documents */}
-                    <SectionCard title="Documents" className="mb-0">
-                        {documents.length > 0 ? (
-                            <div className="table-responsive">
-                                <table className="table align-middle mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Document</th>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Reference</th>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Uploaded</th>
-                                            <th className="text-white text-end pe-4" style={{ background: CRIMSON }}>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {documents.map((doc) => (
-                                            <tr key={doc.id}>
-                                                <td style={{ fontFamily }}>
-                                                    {doc.document_type_display || doc.document_type || "Document"}
-                                                </td>
-                                                <td style={{ fontFamily }}>{doc.reference_number || "-"}</td>
-                                                <td style={{ fontFamily }}>{formatDateTime(doc.uploaded_at)}</td>
-                                                <td className="text-end pe-4">
-                                                    {doc.file_url ? (
-                                                        <a
-                                                            href={doc.file_url}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="btn btn-sm"
-                                                            style={{
-                                                                color: CRIMSON,
-                                                                border: `1px solid ${CRIMSON}`,
-                                                                background: "#fff",
-                                                                borderRadius: 7,
-                                                                fontWeight: 700,
-                                                                fontFamily,
-                                                            }}
-                                                        >
-                                                            View
-                                                        </a>
-                                                    ) : "-"}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-4 text-muted" style={{ fontFamily }}>
-                                No documents attached to this Purchase Order.
-                            </div>
-                        )}
-                    </SectionCard>
-                </div>
-
-                <div className="col-12 col-xl-4">
-                    {/* Supplier Response */}
-                    <SectionCard title="Supplier Response">
-                        <div className="p-4">
-                            {isActionable && (
-                                <>
-                                    <div
-                                        className="p-3 rounded-3 mb-3"
+                            <tfoot>
+                                <tr>
+                                    <td
+                                        colSpan="5"
+                                        className="text-end"
                                         style={{
-                                            background: "#F7F9FC",
-                                            border: "1px solid #DDE5EF",
-                                        }}
-                                    >
-                                        <div className="d-flex align-items-start gap-2">
-                                            <i className="bi bi-info-circle" style={{ color: "#145DA0", marginTop: 2 }} />
-                                            <div>
-                                                <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
-                                                    Review Before Responding
-                                                </div>
-                                                <div className="small text-muted" style={{ lineHeight: 1.55, fontFamily }}>
-                                                    Verify the awarded products, specifications, quantities, pricing, and Purchase Order amount before choosing Accept or Reject.
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="d-grid gap-2">
-                                        <button
-                                            type="button"
-                                            className="btn"
-                                            style={{
-                                                background: CRIMSON,
-                                                color: "#fff",
-                                                fontWeight: 700,
-                                                borderRadius: 8,
-                                                padding: "0.72rem 1rem",
-                                            }}
-                                            onClick={() => setShowAcceptModal(true)}
-                                            disabled={acceptLoading || rejectLoading}
-                                        >
-                                            <i className="bi bi-check2-circle me-2" />
-                                            Accept Purchase Order
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="btn btn-outline-secondary"
-                                            style={{
-                                                borderRadius: 8,
-                                                padding: "0.72rem 1rem",
-                                                fontWeight: 600,
-                                            }}
-                                            onClick={() => setShowRejectModal(true)}
-                                            disabled={acceptLoading || rejectLoading}
-                                        >
-                                            <i className="bi bi-x-circle me-2" />
-                                            Reject Purchase Order
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-
-                            {purchaseOrder.status === "ACCEPTED" && (
-                                <div
-                                    className="p-3 rounded-3"
-                                    style={{
-                                        background: "#EFFAF4",
-                                        border: "1px solid #CBEAD8",
-                                    }}
-                                >
-                                    <div className="d-flex align-items-center gap-2 mb-2">
-                                        <i className="bi bi-check-circle-fill" style={{ color: "#16794F" }} />
-                                        <span className="fw-bold" style={{ color: "#16794F", fontFamily }}>
-                                            Purchase Order Accepted
-                                        </span>
-                                    </div>
-                                    <p className="mb-1 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
-                                        Your response has been recorded successfully. No further action is required from you in the current workflow.
-                                    </p>
-                                    <small className="text-muted" style={{ fontFamily }}>
-                                        Accepted: {formatDateTime(purchaseOrder.accepted_at)}
-                                    </small>
-                                </div>
-                            )}
-
-                            {purchaseOrder.status === "REJECTED" && (
-                                <div
-                                    className="p-3 rounded-3"
-                                    style={{
-                                        background: "#FFF4F4",
-                                        border: "1px solid #F0D0D0",
-                                    }}
-                                >
-                                    <div className="d-flex align-items-center gap-2 mb-2">
-                                        <i className="bi bi-x-circle-fill" style={{ color: CRIMSON }} />
-                                        <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>
-                                            Purchase Order Rejected
-                                        </span>
-                                    </div>
-                                    <p className="mb-2 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
-                                        Your rejection has been recorded. No further action is required from you in the current workflow.
-                                    </p>
-                                    <div
-                                        className="rounded-3 p-3"
-                                        style={{
-                                            background: "#fff",
-                                            border: "1px solid #F0D0D0",
-                                            whiteSpace: "pre-line",
-                                            fontSize: "0.82rem",
+                                            padding: "12px 14px",
+                                            fontWeight: 700,
                                             color: INK,
                                             fontFamily,
                                         }}
                                     >
-                                        {purchaseOrder.rejection_remarks || "No rejection remarks provided."}
-                                    </div>
-                                    <div className="mt-2 small text-muted" style={{ fontFamily }}>
-                                        Rejected: {formatDateTime(purchaseOrder.rejected_at)}
-                                    </div>
-                                </div>
-                            )}
+                                        Purchase Order Total
+                                    </td>
+                                    <td
+                                        className="text-end"
+                                        style={{
+                                            padding: "12px 14px",
+                                            fontWeight: 700,
+                                            color: CRIMSON,
+                                            whiteSpace: "nowrap",
+                                            fontFamily,
+                                        }}
+                                    >
+                                        {formatCurrency(purchaseOrder.amount)}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                )}
+            </SectionCard>
 
-                            {purchaseOrder.status === "CANCELLED" && (
-                                <div
-                                    className="p-3 rounded-3"
-                                    style={{
-                                        background: "#F5F5F5",
-                                        border: "1px solid #E2E2E2",
-                                    }}
-                                >
-                                    <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
-                                        Purchase Order Cancelled
-                                    </div>
-                                    <p className="mb-0 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
-                                        No further action is required.
-                                    </p>
-                                </div>
-                            )}
-
-                            {purchaseOrder.status === "DRAFT" && (
-                                <div
-                                    className="p-3 rounded-3"
-                                    style={{
-                                        background: "#F8F8F8",
-                                        border: "1px solid #E5E5E5",
-                                    }}
-                                >
-                                    <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
-                                        Purchase Order Not Yet Issued
-                                    </div>
-                                    <p className="mb-0 text-muted" style={{ fontSize: "0.84rem", fontFamily }}>
-                                        The procurement office is still preparing this Purchase Order. Supplier response is not yet available.
-                                    </p>
-                                </div>
-                            )}
+            {/* SUPPLIER RESPONSE */}
+            <SectionCard
+                title="Supplier Response"
+                icon={<FileText size={17} color={CRIMSON} />}
+                style={{ marginBottom: "16px" }}
+            >
+                <div style={{ padding: "18px" }}>
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                            gap: "10px",
+                            marginBottom: "18px",
+                        }}
+                    >
+                        <div style={{ ...whiteBoxStyle, padding: "12px" }}>
+                            <span style={labelStyle}>PO Status</span>
+                            {statusPill(purchaseOrder.status)}
                         </div>
-                    </SectionCard>
 
-                    {/* Timeline */}
-                    <SectionCard title="Timeline" className="mb-0">
-                        <div className="p-4">
-                            <TimelineStep
-                                icon="bi-file-earmark-text"
-                                title="PO Generated"
-                                date={purchaseOrder.created_at}
-                            />
-
-                            <TimelineStep
-                                icon="bi-send"
-                                title="PO Issued"
-                                date={purchaseOrder.issued_at}
-                            />
-
-                            {purchaseOrder.status === "ACCEPTED" ? (
-                                <TimelineStep
-                                    icon="bi-check-lg"
-                                    title="Supplier Accepted"
-                                    date={purchaseOrder.accepted_at}
-                                    tone="success"
-                                    last
-                                />
-                            ) : purchaseOrder.status === "REJECTED" ? (
-                                <TimelineStep
-                                    icon="bi-x-lg"
-                                    title="Supplier Rejected"
-                                    date={purchaseOrder.rejected_at}
-                                    tone="danger"
-                                    last
-                                />
-                            ) : (
-                                <TimelineStep
-                                    icon="bi-hourglass-split"
-                                    title="Supplier Response"
-                                    date={null}
-                                    last
-                                />
-                            )}
+                        <div style={{ ...whiteBoxStyle, padding: "12px" }}>
+                            <span style={labelStyle}>PO Amount</span>
+                            <div style={valueStyle}>
+                                {formatCurrency(purchaseOrder.amount)}
+                            </div>
                         </div>
-                    </SectionCard>
+                    </div>
+
+                    {isActionable && (
+                        <Panel bg="#F2FAFD" border="#CFE9F0">
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    color: BLUE,
+                                    fontWeight: 700,
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                <Info size={15} />
+                                Review before responding
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    color: MUTED,
+                                    fontSize: "12.5px",
+                                    lineHeight: 1.55,
+                                    fontFamily,
+                                }}
+                            >
+                                Verify the awarded products, specifications,
+                                quantities, pricing, and Purchase Order amount
+                                before choosing Accept or Reject.
+                            </div>
+                        </Panel>
+                    )}
+
+                    {purchaseOrder.status === "ACCEPTED" && (
+                        <Panel bg="#F7FBF8" border="#CFE4D5">
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    color: GREEN,
+                                    fontWeight: 700,
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                <CheckCircle2 size={15} />
+                                Purchase Order accepted
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    color: MUTED,
+                                    fontSize: "12.5px",
+                                    fontFamily,
+                                }}
+                            >
+                                Your response has been recorded successfully.
+                                No further action is required from you in the
+                                current workflow.
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "6px",
+                                    color: MUTED,
+                                    fontSize: "12px",
+                                    fontFamily,
+                                }}
+                            >
+                                Accepted: {formatDateTime(purchaseOrder.accepted_at)}
+                            </div>
+                        </Panel>
+                    )}
+
+                    {purchaseOrder.status === "REJECTED" && (
+                        <Panel bg="#FFF8F8" border="#F1C8C8">
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    color: "#C0392B",
+                                    fontWeight: 700,
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                <XCircle size={15} />
+                                Purchase Order rejected
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    color: MUTED,
+                                    fontSize: "12.5px",
+                                    fontFamily,
+                                }}
+                            >
+                                Your rejection has been recorded. No further
+                                action is required from you in the current
+                                workflow.
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "10px",
+                                    padding: "11px 12px",
+                                    borderRadius: "8px",
+                                    backgroundColor: "#FFFFFF",
+                                    border: "1px solid #F1C8C8",
+                                    whiteSpace: "pre-line",
+                                    fontSize: "12.5px",
+                                    color: INK,
+                                    lineHeight: 1.55,
+                                    fontFamily,
+                                }}
+                            >
+                                {purchaseOrder.rejection_remarks ||
+                                    "No rejection remarks provided."}
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "6px",
+                                    color: MUTED,
+                                    fontSize: "12px",
+                                    fontFamily,
+                                }}
+                            >
+                                Rejected: {formatDateTime(purchaseOrder.rejected_at)}
+                            </div>
+                        </Panel>
+                    )}
+
+                    {purchaseOrder.status === "CANCELLED" && (
+                        <Panel bg={SOFT} border={BORDER}>
+                            <div
+                                style={{
+                                    fontWeight: 700,
+                                    color: INK,
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                Purchase Order cancelled
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    color: MUTED,
+                                    fontSize: "12.5px",
+                                    fontFamily,
+                                }}
+                            >
+                                No further action is required.
+                            </div>
+                        </Panel>
+                    )}
+
+                    {purchaseOrder.status === "DRAFT" && (
+                        <Panel bg="#FFF9F0" border="#F0DFC0">
+                            <div
+                                style={{
+                                    fontWeight: 700,
+                                    color: "#B8860B",
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                Purchase Order not yet issued
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    color: MUTED,
+                                    fontSize: "12.5px",
+                                    fontFamily,
+                                }}
+                            >
+                                The procurement office is still preparing this
+                                Purchase Order. Supplier response is not yet
+                                available.
+                            </div>
+                        </Panel>
+                    )}
                 </div>
-            </div>
+            </SectionCard>
+
+            {/* DOCUMENTS */}
+            <SectionCard
+                title="Documents"
+                style={{ marginBottom: "16px" }}
+                right={
+                    <span
+                        style={{
+                            padding: "5px 10px",
+                            borderRadius: "20px",
+                            backgroundColor: SOFT,
+                            border: `1px solid ${BORDER}`,
+                            color: MUTED,
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            fontFamily,
+                        }}
+                    >
+                        {documents.length}{" "}
+                        {documents.length === 1 ? "File" : "Files"}
+                    </span>
+                }
+            >
+                {documents.length === 0 ? (
+                    <div
+                        style={{
+                            padding: "36px 18px",
+                            textAlign: "center",
+                            color: MUTED,
+                            fontSize: "13px",
+                            fontFamily,
+                        }}
+                    >
+                        No documents attached to this Purchase Order.
+                    </div>
+                ) : (
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th className="small text-uppercase" style={thStyle}>
+                                        Document
+                                    </th>
+                                    <th className="small text-uppercase" style={thStyle}>
+                                        Reference
+                                    </th>
+                                    <th className="small text-uppercase" style={thStyle}>
+                                        Uploaded
+                                    </th>
+                                    <th
+                                        className="small text-uppercase text-end"
+                                        style={thStyle}
+                                    >
+                                        Action
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {documents.map((doc) => (
+                                    <tr key={doc.id}>
+                                        <td
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontWeight: 600,
+                                                color: INK,
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {doc.document_type_display ||
+                                                doc.document_type ||
+                                                "Document"}
+                                        </td>
+                                        <td
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontSize: "13px",
+                                                color: "#4B4B4B",
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {doc.reference_number || "-"}
+                                        </td>
+                                        <td
+                                            style={{
+                                                padding: "12px 14px",
+                                                fontSize: "13px",
+                                                color: "#4B4B4B",
+                                                fontFamily,
+                                            }}
+                                        >
+                                            {formatDateTime(doc.uploaded_at)}
+                                        </td>
+                                        <td
+                                            className="text-end"
+                                            style={{ padding: "12px 14px" }}
+                                        >
+                                            {doc.file_url ? (
+                                                <a
+                                                    href={doc.file_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    style={linkButtonStyle}
+                                                >
+                                                    <ExternalLink size={13} />
+                                                    View
+                                                </a>
+                                            ) : (
+                                                "-"
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </SectionCard>
+
+            {/* TIMELINE */}
+            <SectionCard title="Order History" style={{ marginBottom: "16px" }}>
+                <div style={{ padding: "18px" }}>
+                    <div style={{ display: "grid", gap: "14px" }}>
+                        <TimelineItem
+                            done={Boolean(purchaseOrder.created_at)}
+                            title="PO Generated"
+                            meta={
+                                purchaseOrder.created_at
+                                    ? formatDateTime(purchaseOrder.created_at)
+                                    : "Pending"
+                            }
+                        />
+
+                        <TimelineItem
+                            done={Boolean(purchaseOrder.issued_at)}
+                            title="PO Issued"
+                            meta={
+                                purchaseOrder.issued_at
+                                    ? formatDateTime(purchaseOrder.issued_at)
+                                    : "Pending"
+                            }
+                        />
+
+                        {purchaseOrder.status === "ACCEPTED" ? (
+                            <TimelineItem
+                                done
+                                tone="success"
+                                title="Supplier Accepted"
+                                meta={formatDateTime(purchaseOrder.accepted_at)}
+                            />
+                        ) : purchaseOrder.status === "REJECTED" ? (
+                            <TimelineItem
+                                done
+                                tone="danger"
+                                title="Supplier Rejected"
+                                meta={formatDateTime(purchaseOrder.rejected_at)}
+                            />
+                        ) : (
+                            <TimelineItem
+                                done={false}
+                                title="Supplier Response"
+                                meta="Pending"
+                            />
+                        )}
+                    </div>
+                </div>
+            </SectionCard>
 
             <AcceptPOModal
                 show={showAcceptModal}
@@ -891,6 +1368,16 @@ const PurchaseOrderDetails = () => {
                 onClose={() => setShowRejectModal(false)}
                 onConfirm={handleRejectPO}
             />
+
+            <style>{`
+                ${spinnerKeyframes}
+
+                @media (max-width: 900px) {
+                    .protrack-po-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </SupplierLayout>
     );
 };
