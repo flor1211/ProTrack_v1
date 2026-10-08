@@ -1,67 +1,84 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-    AlertCircle,
-    ArrowLeft,
-    CheckCircle2,
-    Clock3,
-    FileText,
-    Loader2,
-    PlayCircle,
-} from "lucide-react";
 
 import BACLayout from "../../../layouts/BACLayout";
-import BACPageHeader from "../../../components/bac/BACPageHeader";
 
 import {
     getPRDetails,
     startBACProcurementActivity,
 } from "../../../services/procurementService";
 
+/* Route of the BAC Queue page (BACPRList). Change here if your route differs. */
+const BAC_LIST_ROUTE = "/bac/pr";
+
+/* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
-const MUTED = "#737373";
-const BORDER = "#E7E2DD";
-const SOFT = "#FAF8F6";
-const GREEN = "#1E8E4C";
-const WARNING = "#B8860B";
-const BLUE = "#1E6F86";
-const RED = "#C0392B";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so cards, tables,
+   and buttons all render the SAME typeface as the other pages. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-
-const cardStyle = {
-    backgroundColor: "#FFFFFF",
-    border: `1px solid ${BORDER}`,
-    borderRadius: "14px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
-    overflow: "hidden",
+const styles = {
+    /* ---------- Summary card ---------- */
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    startBtn: {
+        marginLeft: "auto",
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
 };
 
-const sectionHeaderStyle = {
-    padding: "14px 18px",
-    borderBottom: `1px solid ${BORDER}`,
-};
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+    </button>
+);
 
-const labelStyle = {
-    display: "block",
-    marginBottom: "4px",
-    fontSize: "11px",
-    fontWeight: 700,
-    color: MUTED,
-    textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    fontFamily,
-};
+const IconPlay = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#FFFFFF" strokeWidth="2"/>
+        <path d="M10 8.5l5 3.5-5 3.5v-7z" fill="#FFFFFF"/>
+    </svg>
+);
 
-const valueStyle = {
-    fontSize: "14px",
-    fontWeight: 600,
-    color: INK,
-    fontFamily,
-};
-
+/* ---------- Helpers ---------- */
 const formatCurrency = (amount) =>
     Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
@@ -76,13 +93,14 @@ const formatMethod = (method) => {
         .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
+/* Letter month, same as the Fiscal Year pages */
 const formatDate = (date) => {
     if (!date) return "-";
 
     const parsed = new Date(date);
     if (Number.isNaN(parsed.getTime())) return "-";
 
-    return parsed.toLocaleString("en-PH", {
+    return parsed.toLocaleString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -91,49 +109,70 @@ const formatDate = (date) => {
     });
 };
 
-const StatusPill = ({ status }) => {
-    const config = {
-        AWAITING_BAC: {
-            label: "Needs BAC Action",
-            bg: "#FFF4DA",
-            color: WARNING,
-        },
-        BAC_IN_PROGRESS: {
-            label: "BAC Processing",
-            bg: "#E0F3F8",
-            color: BLUE,
-        },
-    }[status] || {
+const statusBadge = (status) => {
+    if (status === "AWAITING_BAC") {
+        return { label: "Needs BAC Action", bg: "#FFF3CD", color: "#8A6D00" };
+    }
+    if (status === "BAC_IN_PROGRESS") {
+        return { label: "BAC Processing", bg: "#E6F4EA", color: "#1E7E34" };
+    }
+    return {
         label: String(status || "Unknown").replaceAll("_", " "),
-        bg: "#F1F1F1",
-        color: "#666666",
+        bg: "#EAEAEA",
+        color: "#555555",
     };
+};
+
+const StatusBadge = ({ status }) => {
+    const badge = statusBadge(status);
 
     return (
         <span
+            className="badge rounded-pill px-3 py-2"
             style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                padding: "6px 11px",
-                borderRadius: "20px",
-                backgroundColor: config.bg,
-                color: config.color,
-                fontSize: "10.5px",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                fontFamily,
+                backgroundColor: badge.bg,
+                color: badge.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
             }}
         >
-            {status === "AWAITING_BAC" ? (
-                <Clock3 size={12} />
-            ) : (
-                <CheckCircle2 size={12} />
-            )}
-            {config.label}
+            {badge.label}
         </span>
     );
 };
+
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const PageTitle = ({ title, subtitle, onBack, children }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                {title}
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                {subtitle}
+            </p>
+        </div>
+        {children}
+    </div>
+);
 
 const BACPRDetails = () => {
     const navigate = useNavigate();
@@ -145,6 +184,11 @@ const BACPRDetails = () => {
 
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const pageSize = 10;
+
+    const goBack = () => navigate(BAC_LIST_ROUTE);
 
     useEffect(() => {
         loadPR();
@@ -211,71 +255,36 @@ const BACPRDetails = () => {
     if (loading) {
         return (
             <BACLayout>
-                <div
-                    style={{
-                        minHeight: "50vh",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "10px",
-                        color: MUTED,
-                        fontFamily,
-                    }}
-                >
-                    <Loader2
-                        size={26}
-                        color={CRIMSON}
-                        style={{
-                            animation:
-                                "spin 1s linear infinite",
-                        }}
-                    />
-                    Loading BAC processing...
-                </div>
+                <PageTitle
+                    title="BAC Processing"
+                    subtitle="Review the Purchase Request and continue the BAC procurement process."
+                    onBack={goBack}
+                />
 
-                <style>{`
-                    @keyframes spin {
-                        from { transform: rotate(0deg); }
-                        to { transform: rotate(360deg); }
-                    }
-                `}</style>
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                    </div>
+                </div>
             </BACLayout>
         );
     }
 
-    const items = purchaseRequest?.items || [];
-    const activity = purchaseRequest?.procurement_activity;
-
     if (error && !purchaseRequest) {
         return (
             <BACLayout>
-                <button
-                    type="button"
-                    onClick={() => navigate("/bac/pr")}
-                    style={{
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: "8px",
-                        backgroundColor: "#FFFFFF",
-                        color: INK,
-                        padding: "8px 12px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        fontFamily,
-                        cursor: "pointer",
-                    }}
-                >
-                    <ArrowLeft size={14} style={{ marginRight: "6px" }} />
-                    Back to BAC Queue
-                </button>
+                <PageTitle
+                    title="BAC Processing"
+                    subtitle="Review the Purchase Request and continue the BAC procurement process."
+                    onBack={goBack}
+                />
 
                 <div
+                    className="alert"
                     style={{
-                        ...cardStyle,
-                        marginTop: "16px",
-                        padding: "24px",
-                        textAlign: "center",
-                        color: RED,
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
                         fontFamily,
                     }}
                 >
@@ -285,36 +294,21 @@ const BACPRDetails = () => {
         );
     }
 
+    const items = purchaseRequest?.items || [];
+    const activity = purchaseRequest?.procurement_activity;
+    const awaiting = activity?.status === "AWAITING_BAC";
+
+    const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+    const safePage = Math.min(currentPage, pageCount);
+    const visibleItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
     return (
         <BACLayout>
-            <div style={{ marginBottom: "12px" }}>
-                <button
-                    type="button"
-                    onClick={() => navigate("/bac/procurement")}
-                    style={{
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: "8px",
-                        backgroundColor: "#FFFFFF",
-                        color: INK,
-                        padding: "8px 12px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        fontFamily,
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "7px",
-                    }}
-                >
-                    <ArrowLeft size={14} />
-                    Back to BAC Queue
-                </button>
-            </div>
 
-            <BACPageHeader
-                title={`BAC Processing — ${purchaseRequest?.pr_number || ""
-                    }`}
+            <PageTitle
+                title="BAC Processing"
                 subtitle="Review the Purchase Request and continue the BAC procurement process."
+                onBack={goBack}
             />
 
             {error && (
@@ -323,7 +317,7 @@ const BACPRDetails = () => {
                     style={{
                         backgroundColor: "#FCE6E6",
                         border: "1px solid #F1C8C8",
-                        color: RED,
+                        color: "#A42B2B",
                         fontFamily,
                     }}
                 >
@@ -333,641 +327,264 @@ const BACPRDetails = () => {
 
             {success && (
                 <div
-                    className="alert d-flex align-items-start gap-2"
+                    className="alert"
                     style={{
-                        backgroundColor: "#E3F6E8",
-                        border: "1px solid #C8E6D1",
-                        color: "#1E6F3C",
+                        backgroundColor: "#E6F4EA",
+                        border: "1px solid #CDE7D5",
+                        color: "#1E7E34",
                         fontFamily,
                     }}
                 >
-                    <CheckCircle2
-                        size={17}
-                        style={{ marginTop: "2px" }}
-                    />
-                    <span>{success}</span>
+                    {success}
                 </div>
             )}
 
-            {/* HEADER */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div
-                    style={{
-                        padding: "18px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: "15px",
-                        flexWrap: "wrap",
-                    }}
-                >
-                    <div>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "9px",
-                                flexWrap: "wrap",
-                            }}
-                        >
-                            <h3
-                                style={{
-                                    margin: 0,
-                                    fontSize: "22px",
-                                    fontWeight: 700,
-                                    color: INK,
-                                    fontFamily,
-                                }}
-                            >
-                                {purchaseRequest?.pr_number}
-                            </h3>
-
-                            {activity && (
-                                <StatusPill
-                                    status={activity.status}
-                                />
-                            )}
-                        </div>
-
-                        <div
-                            style={{
-                                marginTop: "5px",
-                                color: MUTED,
-                                fontSize: "13px",
-                                fontFamily,
-                            }}
-                        >
-                            {purchaseRequest?.department_name ||
-                                "Department"}{" "}
-                            •{" "}
-                            {formatCurrency(
-                                purchaseRequest?.total_amount
-                            )}
-                        </div>
-                    </div>
-
-                    {activity?.status === "AWAITING_BAC" && (
-                        <button
-                            type="button"
-                            onClick={handleStart}
-                            disabled={starting}
-                            style={{
-                                border: "none",
-                                borderRadius: "8px",
-                                backgroundColor: CRIMSON,
-                                color: "#FFFFFF",
-                                padding: "9px 14px",
-                                fontSize: "12.5px",
-                                fontWeight: 700,
-                                fontFamily,
-                                cursor: starting
-                                    ? "not-allowed"
-                                    : "pointer",
-                                opacity: starting ? 0.65 : 1,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "7px",
-                            }}
-                        >
-                            {starting ? (
-                                <>
-                                    <Loader2
-                                        size={14}
-                                        style={{
-                                            animation:
-                                                "spin 1s linear infinite",
-                                        }}
-                                    />
-                                    Starting...
-                                </>
-                            ) : (
-                                <>
-                                    <PlayCircle size={14} />
-                                    Start BAC Processing
-                                </>
-                            )}
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* REQUEST + METHOD */}
+            {/* Summary card (PR number, status, department, amount + action) */}
             <div
                 style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                        "minmax(0, 1.4fr) minmax(280px, 0.8fr)",
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
                     gap: "16px",
+                    flexWrap: "wrap",
                     marginBottom: "16px",
                 }}
-                className="bac-detail-grid"
             >
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontSize: "15px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
+                <div>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                        <h3
+                            className="mb-0 fw-bold"
+                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
-                            Purchase Request Information
-                        </h5>
+                            {purchaseRequest?.pr_number || "-"}
+                        </h3>
+                        <StatusBadge status={activity?.status} />
                     </div>
 
-                    <div style={{ padding: "18px" }}>
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns:
-                                    "1fr 1fr",
-                                gap: "15px",
-                            }}
-                        >
-                            <div>
-                                <span style={labelStyle}>
-                                    Department
-                                </span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.department_name ||
-                                        "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>
-                                    Fiscal Year
-                                </span>
-                                <div style={valueStyle}>
-                                    FY{" "}
-                                    {purchaseRequest?.fiscal_year ||
-                                        "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>
-                                    Created By
-                                </span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.created_by_name ||
-                                        "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>
-                                    PR Status
-                                </span>
-                                <div>
-                                    {purchaseRequest?.status || "-"}
-                                </div>
-                            </div>
-
-                            <div
-                                style={{
-                                    gridColumn: "1 / -1",
-                                }}
-                            >
-                                <span style={labelStyle}>
-                                    Purpose
-                                </span>
-                                <div
-                                    style={{
-                                        ...valueStyle,
-                                        fontWeight: 500,
-                                        lineHeight: 1.6,
-                                    }}
-                                >
-                                    {purchaseRequest?.purpose || "-"}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        {purchaseRequest?.department_name || "Department"} • {formatCurrency(purchaseRequest?.total_amount)}
+                    </p>
                 </div>
 
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontSize: "15px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
-                        >
-                            Procurement Method
-                        </h5>
-                    </div>
-
-                    <div
+                {awaiting && (
+                    <button
+                        type="button"
                         style={{
-                            padding: "18px",
-                            display: "grid",
-                            gap: "12px",
+                            ...styles.startBtn,
+                            opacity: starting ? 0.65 : 1,
+                            cursor: starting ? "not-allowed" : "pointer",
                         }}
+                        onClick={handleStart}
+                        disabled={starting}
                     >
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                Method
-                            </span>
-                            <div
-                                style={{
-                                    ...valueStyle,
-                                    fontSize: "15px",
-                                }}
-                            >
-                                {formatMethod(
-                                    activity?.procurement_method
-                                )}
-                            </div>
-                        </div>
-
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                BAC Requirement
-                            </span>
-                            <div style={valueStyle}>
-                                {activity?.requires_bac
-                                    ? "Required"
-                                    : "Not Required"}
-                            </div>
-                        </div>
-
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                Method Status
-                            </span>
-                            <StatusPill
-                                status={activity?.status}
-                            />
-                        </div>
-
-                        {activity?.procurement_rule?.description && (
-                            <div
-                                style={{
-                                    padding: "12px",
-                                    borderTop: `1px solid ${BORDER}`,
-                                }}
-                            >
-                                <span style={labelStyle}>
-                                    Method Basis
-                                </span>
-                                <div
-                                    style={{
-                                        color: "#4B4B4B",
-                                        fontSize: "12px",
-                                        lineHeight: 1.55,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {
-                                        activity.procurement_rule
-                                            .description
-                                    }
-                                </div>
-                            </div>
+                        {starting ? (
+                            <>
+                                <span className="spinner-border spinner-border-sm" />
+                                Starting...
+                            </>
+                        ) : (
+                            <>
+                                <IconPlay />
+                                Start BAC Processing
+                            </>
                         )}
-                    </div>
-                </div>
-            </div>
-
-            {/* ITEMS */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div
-                    style={{
-                        ...sectionHeaderStyle,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "10px",
-                    }}
-                >
-                    <h5
-                        style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontSize: "15px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        Procurement Items
-                    </h5>
-
-                    <span
-                        style={{
-                            padding: "5px 10px",
-                            borderRadius: "20px",
-                            backgroundColor: SOFT,
-                            border: `1px solid ${BORDER}`,
-                            color: MUTED,
-                            fontSize: "10.5px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        {items.length}{" "}
-                        {items.length === 1 ? "Item" : "Items"}
-                    </span>
-                </div>
-
-                {items.length === 0 ? (
-                    <div
-                        style={{
-                            padding: "35px 18px",
-                            textAlign: "center",
-                            color: MUTED,
-                            fontSize: "13px",
-                            fontFamily,
-                        }}
-                    >
-                        No procurement items found.
-                    </div>
-                ) : (
-                    <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th
-                                        style={{
-                                            backgroundColor:
-                                                CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 13px",
-                                            fontSize: "10.5px",
-                                        }}
-                                    >
-                                        Item
-                                    </th>
-                                    <th
-                                        style={{
-                                            backgroundColor:
-                                                CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 13px",
-                                            fontSize: "10.5px",
-                                        }}
-                                    >
-                                        Specification
-                                    </th>
-                                    <th
-                                        className="text-center"
-                                        style={{
-                                            backgroundColor:
-                                                CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 13px",
-                                            fontSize: "10.5px",
-                                        }}
-                                    >
-                                        Qty
-                                    </th>
-                                    <th
-                                        className="text-end"
-                                        style={{
-                                            backgroundColor:
-                                                CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 13px",
-                                            fontSize: "10.5px",
-                                        }}
-                                    >
-                                        Unit Cost
-                                    </th>
-                                    <th
-                                        className="text-end"
-                                        style={{
-                                            backgroundColor:
-                                                CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 13px",
-                                            fontSize: "10.5px",
-                                        }}
-                                    >
-                                        Total
-                                    </th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {items.map((item) => (
-                                    <tr key={item.id}>
-                                        <td
-                                            style={{
-                                                padding: "12px 13px",
-                                                fontWeight: 600,
-                                                color: INK,
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {item.item_name}
-                                        </td>
-
-                                        <td
-                                            style={{
-                                                padding: "12px 13px",
-                                                color: "#4B4B4B",
-                                                fontSize: "12.5px",
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {item.specification}
-                                        </td>
-
-                                        <td
-                                            className="text-center"
-                                            style={{
-                                                padding: "12px 13px",
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {item.quantity}
-                                        </td>
-
-                                        <td
-                                            className="text-end"
-                                            style={{
-                                                padding: "12px 13px",
-                                                whiteSpace: "nowrap",
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {formatCurrency(
-                                                item.unit_cost
-                                            )}
-                                        </td>
-
-                                        <td
-                                            className="text-end"
-                                            style={{
-                                                padding: "12px 13px",
-                                                whiteSpace: "nowrap",
-                                                fontWeight: 600,
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {formatCurrency(
-                                                item.line_total
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    </button>
                 )}
             </div>
 
-            {/* BAC STATUS */}
-            <div style={{ ...cardStyle, marginBottom: "20px" }}>
-                <div style={sectionHeaderStyle}>
-                    <h5
-                        style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontSize: "15px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        BAC Processing
-                    </h5>
+            {/* Purchase Request Information */}
+            <div className="border rounded mb-4">
+
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">Purchase Request Information</span>
                 </div>
 
-                <div style={{ padding: "18px" }}>
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                                "repeat(3, minmax(0, 1fr))",
-                            gap: "12px",
-                        }}
-                        className="bac-processing-grid"
-                    >
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                Current Status
-                            </span>
-                            <StatusPill
-                                status={activity?.status}
-                            />
-                        </div>
+                <div className="px-4 pb-3 pt-2">
 
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                Started By
-                            </span>
-                            <div style={valueStyle}>
-                                {activity?.bac_started_by?.name ||
-                                    "-"}
-                            </div>
-                        </div>
+                    <div className="row g-4">
 
-                        <div
-                            style={{
-                                padding: "12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>
-                                Started At
-                            </span>
-                            <div style={valueStyle}>
-                                {formatDate(
-                                    activity?.bac_started_at
-                                )}
-                            </div>
-                        </div>
+                        <InfoField label="Fiscal Year" cols="col-md-4">
+                            {purchaseRequest?.fiscal_year
+                                ? `FY ${purchaseRequest.fiscal_year}`
+                                : "-"}
+                        </InfoField>
+
+                        <InfoField label="Created By" cols="col-md-4">
+                            {purchaseRequest?.created_by_name || "-"}
+                        </InfoField>
+
+                        <InfoField label="PR Status" cols="col-md-4">
+                            {purchaseRequest?.status || "-"}
+                        </InfoField>
+
+                        <InfoField label="Procurement Method" cols="col-md-4">
+                            {formatMethod(activity?.procurement_method)}
+                        </InfoField>
+
+                        <InfoField label="BAC Requirement" cols="col-md-4">
+                            {activity?.requires_bac ? "Required" : "Not Required"}
+                        </InfoField>
+
+                        {activity?.bac_started_at && (
+                            <>
+                                <InfoField label="BAC Started By" cols="col-md-4">
+                                    {activity?.bac_started_by?.name || "-"}
+                                </InfoField>
+
+                                <InfoField label="BAC Started At" cols="col-md-4">
+                                    {formatDate(activity.bac_started_at)}
+                                </InfoField>
+                            </>
+                        )}
+
+                        <InfoField label="Purpose" cols="col-12" plain>
+                            {purchaseRequest?.purpose || "-"}
+                        </InfoField>
+
+                        {activity?.procurement_rule?.description && (
+                            <InfoField label="Method Basis" cols="col-12" plain>
+                                {activity.procurement_rule.description}
+                            </InfoField>
+                        )}
+
                     </div>
 
-                    <div
-                        style={{
-                            marginTop: "13px",
-                            padding: "12px 13px",
-                            borderRadius: "9px",
-                            backgroundColor:
-                                activity?.status ===
-                                    "AWAITING_BAC"
-                                    ? "#FFF9F0"
-                                    : "#F2FAFD",
-                            border:
-                                activity?.status ===
-                                    "AWAITING_BAC"
-                                    ? "1px solid #F0DFC0"
-                                    : "1px solid #CFE9F0",
-                            color:
-                                activity?.status ===
-                                    "AWAITING_BAC"
-                                    ? WARNING
-                                    : BLUE,
-                            fontSize: "12.5px",
-                            fontFamily,
-                        }}
-                    >
-                        {activity?.status === "AWAITING_BAC"
-                            ? "This procurement request is ready for the BAC to begin processing."
-                            : "BAC processing has started. Continue with the applicable procurement workflow."}
-                    </div>
                 </div>
+
             </div>
 
-            <style>{`
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
+            {/* Procurement Items */}
+            <div className="border rounded">
 
-                @media (max-width: 850px) {
-                    .bac-detail-grid {
-                        grid-template-columns: 1fr !important;
-                    }
+                <div
+                    className="d-flex align-items-center justify-content-between px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold" style={{ color: "#8B0000" }}>Procurement Items</span>
+                </div>
 
-                    .bac-processing-grid {
-                        grid-template-columns: 1fr !important;
-                    }
-                }
-            `}</style>
+                <div className="table-responsive">
+
+                    <table className="table align-middle mb-0">
+
+                        <thead>
+
+                            <tr style={{ backgroundColor: "#8B0000" }}>
+
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Item</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Specification</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>Qty</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000" }}>Unit Cost</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-end" style={{ backgroundColor: "#8B0000" }}>Total</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {
+
+                                visibleItems.length === 0 ?
+
+                                    (
+                                        <tr>
+                                            <td colSpan="5" className="text-center py-4 text-muted">
+                                                No procurement items found.
+                                            </td>
+                                        </tr>
+                                    )
+
+                                    :
+
+                                    visibleItems.map((item) => (
+
+                                        <tr key={item.id}>
+
+                                            <td className="ps-3 fw-semibold">
+
+                                                {item.item_name}
+
+                                            </td>
+
+                                            <td>
+
+                                                {item.specification}
+
+                                            </td>
+
+                                            <td className="text-center">
+
+                                                {item.quantity}
+
+                                            </td>
+
+                                            <td className="text-end text-nowrap">
+
+                                                {formatCurrency(item.unit_cost)}
+
+                                            </td>
+
+                                            <td className="text-end text-nowrap fw-semibold pe-3">
+
+                                                {formatCurrency(item.line_total)}
+
+                                            </td>
+
+                                        </tr>
+
+                                    ))
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            {/* Footer / pagination - matches FiscalYearDetails */}
+            <div className="d-flex justify-content-between align-items-center mt-3 mb-4">
+                <span className="small text-muted">
+                    Showing {items.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, items.length)} of {items.length} items
+                </span>
+                <nav>
+                    <ul className="pagination pagination-sm mb-0">
+                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
+                            </button>
+                        </li>
+                        {Array.from({ length: pageCount }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                <button
+                                    className="page-link"
+                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                ›
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
         </BACLayout>
     );
 };

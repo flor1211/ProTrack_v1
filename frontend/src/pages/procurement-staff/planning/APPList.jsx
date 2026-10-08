@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
@@ -12,28 +12,26 @@ const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
+const GREEN = "#1E7E34";
+/* Explicit font stack — matches Bootstrap's default so table, inputs,
+   selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-/* ---------- Status color logic ---------- */
-/* Yellow = draft/pending/under review, Green = positive outcome, Red = negative outcome */
-const YELLOW = { bg: "#FFF3CD", color: "#8A6D00" };
-const GREEN = { bg: "#E6F4EA", color: "#1E7E34" };
-const RED = { bg: "#FBE7E7", color: "#8B0000" };
-
-const getStatusStyle = (status) => {
-    switch (status) {
-        case "APPROVED":
-            return GREEN;
-        case "REJECTED":
-            return RED;
-        case "DRAFT":
-        case "SUBMITTED":
-        case "UNDER_REVIEW":
-            return YELLOW;
-        default:
-            return YELLOW;
-    }
+/* ---------- Status palette (same colors as the BAC pages) ---------- */
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
+    SUBMITTED: { bg: "#E0F3F8", color: "#1E6F86" },
+    UNDER_REVIEW: { bg: "#FFF3CD", color: "#8A6D00" },
+    APPROVED: { bg: "#E6F4EA", color: "#1E7E34" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B" },
 };
+
+const getStatusColors = (status) =>
+    statusColors[status] || { bg: "#EAEAEA", color: "#555555" };
+
+const statusLabel = (status) => String(status || "-").replaceAll("_", " ");
+
+const statusOptions = ["ALL", "DRAFT", "SUBMITTED", "APPROVED", "REJECTED"];
 
 const styles = {
     /* ---------- Header row (title/subtitle + action button) ---------- */
@@ -47,6 +45,23 @@ const styles = {
     headerTitleWrap: {
         flex: "1 1 auto",
         minWidth: 0,
+    },
+    createBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 20px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        whiteSpace: "nowrap",
+        fontFamily,
+        flexShrink: 0,
+        cursor: "pointer",
     },
 
     /* ---------- KPI cards ---------- */
@@ -81,9 +96,10 @@ const styles = {
         display: "flex",
         alignItems: "baseline",
         gap: "8px",
+        flexWrap: "wrap",
     },
     statValue: {
-        fontSize: "22px",
+        fontSize: "24px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
@@ -96,7 +112,7 @@ const styles = {
         gap: "4px",
         fontSize: "12.5px",
         color: MUTED,
-        margin: "4px 0 0",
+        margin: 0,
         fontFamily,
     },
 
@@ -175,8 +191,11 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -192,27 +211,36 @@ const styles = {
         whiteSpace: "nowrap",
         fontFamily,
     },
-    createBtn: {
-        height: "40px",
-        borderRadius: "6px",
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
         border: "none",
-        padding: "0 20px",
-        fontSize: "15px",
-        fontWeight: 600,
-        color: "#FFFFFF",
-        backgroundColor: CRIMSON,
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        whiteSpace: "nowrap",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
         fontFamily,
-        flexShrink: 0,
         cursor: "pointer",
     },
 };
 
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconList = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
         <path d="M14 3v5h5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
         <path d="M9 13h6M9 17h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
@@ -220,23 +248,23 @@ const IconList = () => (
 );
 
 const IconClock = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
         <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconEdit = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 20h9" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
     </svg>
 );
 
-const IconShieldCheck = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+const IconCheckCircle = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
@@ -263,19 +291,470 @@ const IconDownload = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
 const IconPlus = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round"/>
     </svg>
 );
 
-const statusOptions = ["ALL", "DRAFT", "SUBMITTED", "APPROVED", "REJECTED"];
+/* ---------- Formatting helpers (letter month, same as other pages) ---------- */
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+/* =====================================================================
+   Export helpers (no external libraries needed)
+   - Excel: builds a real, styled .xlsx file (an .xlsx is a ZIP of XML)
+   - PDF:   opens a styled print report -> choose "Save as PDF"
+   ===================================================================== */
+const escapeXml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* Date -> Excel serial. Date-only strings (YYYY-MM-DD) are read as-is so the day never shifts. */
+const toExcelSerial = (value) => {
+    if (typeof value === "string") {
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000 + 25569;
+        }
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) + 25569;
+};
+
+/*
+   columns: [{ header, width, kind, display? }]
+     kind: "bold" | "text" | "center" | "integer" | "date" | "status"
+     status cells are { text, bg, color }
+*/
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    const lastRow = rows.length + 1;
+    const lastCol = colLetter(columns.length - 1);
+    const argb = (hex) => `FF${hex.replace("#", "").toUpperCase()}`;
+
+    /* One extra font + fill + cell style per distinct status color pair */
+    const statusKeys = [];
+    rows.forEach((row) =>
+        columns.forEach((col, i) => {
+            if (col.kind === "status") {
+                const key = `${row[i].bg}|${row[i].color}`;
+                if (!statusKeys.includes(key)) statusKeys.push(key);
+            }
+        })
+    );
+
+    const BASE_XFS = 5; /* 0 default, 1 header, 2 text, 3 bold, 4 center, 5 date */
+    const statusXf = (cell) => BASE_XFS + 1 + statusKeys.indexOf(`${cell.bg}|${cell.color}`);
+
+    const statusFonts = statusKeys
+        .map((key) => `<font><b/><sz val="11"/><color rgb="${argb(key.split("|")[1])}"/><name val="Calibri"/></font>`)
+        .join("");
+    const statusFills = statusKeys
+        .map((key) => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(key.split("|")[0])}"/><bgColor indexed="64"/></patternFill></fill>`)
+        .join("");
+    const statusXfs = statusKeys
+        .map((_, i) => `<xf numFmtId="0" fontId="${3 + i}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`)
+        .join("");
+
+    const stylesXml = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts>
+<fonts count="${3 + statusKeys.length}">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+${statusFonts}
+</fonts>
+<fills count="${3 + statusKeys.length}">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+${statusFills}
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${BASE_XFS + 1 + statusKeys.length}">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+${statusXfs}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${colLetter(i)}1`, 1, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, rowIndex) => {
+            const r = rowIndex + 2;
+
+            const cells = columns
+                .map((col, i) => {
+                    const ref = `${colLetter(i)}${r}`;
+                    const value = row[i];
+
+                    switch (col.kind) {
+                        case "bold":
+                            return textCell(ref, 3, value ?? "-");
+                        case "center":
+                            return textCell(ref, 4, value ?? "-");
+                        case "integer":
+                            return typeof value === "number"
+                                ? numberCell(ref, 4, value)
+                                : textCell(ref, 4, value ?? "-");
+                        case "date": {
+                            const serial = value ? toExcelSerial(value) : null;
+                            return serial === null
+                                ? textCell(ref, 5, "-")
+                                : numberCell(ref, 5, serial);
+                        }
+                        case "status":
+                            return textCell(ref, statusXf(value), value.text);
+                        default:
+                            return textCell(ref, 2, value ?? "-");
+                    }
+                })
+                .join("");
+
+            return `<row r="${r}" ht="20" customHeight="1">${cells}</row>`;
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: stylesXml },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        XLSX_MIME
+    );
+};
+
+/* Opens the browser print dialog with a styled report (choose "Save as PDF") */
+const printReport = ({ title, columns, rows }) => {
+    const generated = new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+
+    const cellClass = (kind) =>
+        kind === "bold" ? "bold" : ["center", "integer", "date", "status"].includes(kind) ? "center" : "";
+
+    const bodyHtml = rows
+        .map(
+            (row) =>
+                `<tr>${columns
+                    .map((col, i) => {
+                        const value = row[i];
+
+                        if (col.kind === "status") {
+                            return `<td class="center"><span class="badge" style="background:${value.bg};color:${value.color}">${escapeXml(value.text)}</span></td>`;
+                        }
+
+                        const text = col.display ? col.display(value) : (value ?? "-");
+                        return `<td class="${cellClass(col.kind)}">${escapeXml(text)}</td>`;
+                    })
+                    .join("")}</tr>`
+        )
+        .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeXml(title)}</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: center; }
+    td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.bold { font-weight: 700; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>${escapeXml(title)}</h1>
+    <p class="meta">Generated ${escapeXml(generated)} &nbsp;|&nbsp; ${rows.length} record${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead><tr>${columns.map((col) => `<th>${escapeXml(col.header)}</th>`).join("")}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+
+    const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    iframe.contentWindow.onafterprint = cleanup;
+
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(cleanup, 60000);
+    }, 300);
+};
+
+const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+/* Columns used by both the Excel and PDF exports */
+const exportColumns = [
+    { header: "Fiscal Year", width: 18, kind: "bold" },
+    { header: "Total Budget", width: 24, kind: "center" },
+    { header: "Created", width: 20, kind: "date", display: formatDate },
+    { header: "Status", width: 22, kind: "status" },
+];
+
+/* ---------- Shared components ---------- */
+const StatCard = ({ icon, label, value, subtext, valueColor = INK }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={{ ...styles.statValue, color: valueColor }}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
+const StatusBadge = ({ status }) => {
+    const colors = getStatusColors(status);
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+            }}
+        >
+            {statusLabel(status)}
+        </span>
+    );
+};
+
+const Th = ({ children, className = "", style = {} }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+    >
+        {children}
+    </th>
+);
 
 const APPList = () => {
     const navigate = useNavigate();
 
     const [apps, setApps] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
     const [showCreateModal, setShowCreateModal] = useState(false);
 
     const [search, setSearch] = useState("");
@@ -283,6 +762,11 @@ const APPList = () => {
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
     const pageSize = 10;
 
     useEffect(() => {
@@ -291,329 +775,428 @@ const APPList = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [statusFilter, search, dateFrom, dateTo]);
+    }, [search, statusFilter, dateFrom, dateTo]);
+
+    /* Close the export menu when clicking outside of it */
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const loadAPPs = async () => {
         try {
             setLoading(true);
+            setErrorMessage("");
 
             const response = await getAPPs();
-
-            setApps(response.data.data || []);
+            setApps(response?.data?.data || []);
         } catch (error) {
-            console.error(error);
-            alert("Unable to load APPs.");
+            console.error("Failed to load APPs:", error);
+            setApps([]);
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to load APPs. Please try again."
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-PH", {
-            style: "currency",
-            currency: "PHP",
-        }).format(Number(amount || 0));
-    };
-
-    const formatDate = (date) => {
-        if (!date) return "-";
-
-        return new Date(date).toLocaleDateString("en-PH", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    };
-
-    const getStatusBadge = (status) => {
-        const style = getStatusStyle(status);
-
-        return (
-            <span
-                className="badge rounded-pill px-3 py-2"
-                style={{
-                    backgroundColor: style.bg,
-                    color: style.color,
-                    fontWeight: 600,
-                    fontSize: "0.75rem",
-                }}
-            >
-                {status}
-            </span>
-        );
-    };
-
+    /* ---------- Filtering ---------- */
     const filteredApps = useMemo(() => {
-        const keyword = search.toLowerCase();
+        const keyword = search.trim().toLowerCase();
 
         return apps.filter((app) => {
+            const searchableText = [
+                app.fiscal_year,
+                app.status,
+                statusLabel(app.status),
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+
+            const matchesSearch =
+                keyword.length === 0 || searchableText.includes(keyword);
+
             const matchesStatus =
                 statusFilter === "ALL" || app.status === statusFilter;
 
-            const matchesSearch =
-                keyword.length === 0 ||
-                (app.fiscal_year?.toString() || "").toLowerCase().includes(keyword) ||
-                app.status.toLowerCase().includes(keyword);
+            const createdAt = app.created_at ? new Date(app.created_at) : null;
 
-            const matchesDateFrom =
-                !dateFrom || (app.created_at && new Date(app.created_at) >= new Date(dateFrom));
+            const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+            const to = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
 
-            const matchesDateTo =
-                !dateTo || (app.created_at && new Date(app.created_at) <= new Date(dateTo));
+            const matchesFrom = !from || (createdAt && createdAt >= from);
+            const matchesTo = !to || (createdAt && createdAt <= to);
 
-            return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
+            return matchesSearch && matchesStatus && matchesFrom && matchesTo;
         });
     }, [apps, search, statusFilter, dateFrom, dateTo]);
 
-    const kpis = useMemo(() => {
-        const totalBudget = filteredApps.reduce(
-            (sum, app) => sum + Number(app.total_budget || 0),
-            0
-        );
+    /* ---------- KPI ---------- */
+    const kpis = useMemo(() => ({
+        total: filteredApps.length,
+        draft: filteredApps.filter((app) => app.status === "DRAFT").length,
+        submitted: filteredApps.filter((app) => app.status === "SUBMITTED").length,
+        approved: filteredApps.filter((app) => app.status === "APPROVED").length,
+    }), [filteredApps]);
 
-        return {
-            total: filteredApps.length,
-            draft: filteredApps.filter((app) => app.status === "DRAFT").length,
-            submitted: filteredApps.filter((app) => app.status === "SUBMITTED").length,
-            approved: filteredApps.filter((app) => app.status === "APPROVED").length,
-            totalBudget,
-        };
-    }, [filteredApps]);
-
+    /* ---------- Pagination ---------- */
     const pageCount = Math.max(1, Math.ceil(filteredApps.length / pageSize));
+
     const safePage = Math.min(currentPage, pageCount);
-    const visibleApps = filteredApps.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+    const visibleApps = filteredApps.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize
+    );
+
+    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    const buildExportRows = () =>
+        filteredApps.map((app) => {
+            const colors = getStatusColors(app.status);
+
+            return [
+                `FY ${app.fiscal_year ?? "-"}`,
+                formatCurrency(app.total_budget),
+                app.created_at || null,
+                {
+                    text: statusLabel(app.status).toUpperCase(),
+                    bg: colors.bg,
+                    color: colors.color,
+                },
+            ];
+        });
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+
+        if (filteredApps.length === 0) return;
+
+        try {
+            setExporting(true);
+
+            const rows = buildExportRows();
+
+            if (format === "excel") {
+                downloadBlob(
+                    buildXlsxBlob({ sheetName: "Annual Procurement Plans", columns: exportColumns, rows }),
+                    `annual-procurement-plans-${Date.now()}.xlsx`
+                );
+            } else {
+                printReport({ title: "Annual Procurement Plans", columns: exportColumns, rows });
+            }
+        } catch (error) {
+            console.error(error);
+            setErrorMessage("Unable to export the list. Please try again.");
+        } finally {
+            setExporting(false);
+        }
+    };
 
     return (
         <ProcurementStaffLayout>
-            <div className="container-fluid p-0">
 
-                {/* Header row: title/subtitle on the left, Create APP centered vertically on the right */}
-                <div style={styles.headerRow}>
-                    <div style={styles.headerTitleWrap}>
-                        <PageHeader
-                            title="Annual Procurement Plans"
-                            subtitle="Create, manage, and submit your Annual Procurement Plans."
-                        />
-                    </div>
+            {/* Header row: title/subtitle on the left, Create APP on the right */}
+            <div style={styles.headerRow}>
+                <div style={styles.headerTitleWrap}>
+                    <PageHeader
+                        title="Annual Procurement Plans"
+                        subtitle="Create, manage, and submit your Annual Procurement Plans."
+                    />
+                </div>
 
+                <button
+                    type="button"
+                    style={styles.createBtn}
+                    onClick={() => setShowCreateModal(true)}
+                >
+                    <IconPlus />
+                    Create APP
+                </button>
+            </div>
+
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="app-kpi-grid">
+                <StatCard
+                    icon={<IconList />}
+                    label="TOTAL APPS"
+                    value={kpis.total}
+                    subtext="All annual procurement plans"
+                />
+                <StatCard
+                    icon={<IconEdit />}
+                    label="DRAFT"
+                    value={kpis.draft}
+                    subtext="Still being prepared"
+                />
+                <StatCard
+                    icon={<IconClock />}
+                    label="SUBMITTED"
+                    value={kpis.submitted}
+                    subtext="Awaiting head approval"
+                />
+                <StatCard
+                    icon={<IconCheckCircle />}
+                    label="APPROVED"
+                    value={kpis.approved}
+                    valueColor={GREEN}
+                    subtext="Fully approved plans"
+                />
+            </div>
+
+            {/* Search / filters bar */}
+            <div style={styles.searchBar}>
+
+                <div style={styles.searchInputWrap}>
+                    <span style={styles.searchIcon}>
+                        <IconSearch />
+                    </span>
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search by fiscal year or status..."
+                        style={styles.searchInput}
+                    />
+                </div>
+
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    style={styles.select}
+                >
+                    {statusOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                            {opt === "ALL" ? "All Status" : statusLabel(opt).charAt(0) + statusLabel(opt).slice(1).toLowerCase()}
+                        </option>
+                    ))}
+                </select>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>From</span>
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>To</span>
+                    <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <div ref={exportMenuRef} style={styles.exportWrap}>
                     <button
                         type="button"
-                        style={styles.createBtn}
-                        onClick={() => setShowCreateModal(true)}
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: filteredApps.length === 0 || exporting ? 0.6 : 1,
+                            cursor: filteredApps.length === 0 || exporting ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredApps.length === 0 || exporting}
                     >
-                        <IconPlus />
-                        Create APP
-                    </button>
-                </div>
-
-                {/* KPI cards */}
-                <div style={styles.cardGrid}>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <IconList />
-                            <p style={styles.statLabel}>TOTAL APPS</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>{kpis.total}</p>
-                        </div>
-                        <p style={styles.statSubtext}>All annual procurement plans</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <IconEdit />
-                            <p style={styles.statLabel}>DRAFT</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>{kpis.draft}</p>
-                        </div>
-                        <p style={styles.statSubtext}>Still being prepared</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <IconClock />
-                            <p style={styles.statLabel}>SUBMITTED</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={styles.statValue}>{kpis.submitted}</p>
-                        </div>
-                        <p style={styles.statSubtext}>Awaiting head approval</p>
-                    </div>
-
-                    <div style={styles.statCard}>
-                        <div style={styles.statHeader}>
-                            <IconShieldCheck />
-                            <p style={styles.statLabel}>APPROVED</p>
-                        </div>
-                        <div style={styles.statValueRow}>
-                            <p style={{ ...styles.statValue, color: "#1E7E34" }}>{kpis.approved}</p>
-                        </div>
-                        <p style={styles.statSubtext}>Fully approved plans</p>
-                    </div>
-
-                </div>
-
-                {/* Search / filter bar */}
-                <div style={styles.searchBar}>
-
-                    <div style={styles.searchInputWrap}>
-                        <span style={styles.searchIcon}>
-                            <IconSearch />
-                        </span>
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by fiscal year or status..."
-                            style={styles.searchInput}
-                        />
-                    </div>
-
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        style={styles.select}
-                    >
-                        {statusOptions.map((opt) => (
-                            <option key={opt} value={opt}>
-                                {opt === "ALL" ? "All Status" : opt.charAt(0) + opt.slice(1).toLowerCase()}
-                            </option>
-                        ))}
-                    </select>
-
-                    <div style={styles.dateFieldWrap}>
-                        <span style={styles.dateLabel}>From</span>
-                        <input
-                            type="date"
-                            value={dateFrom}
-                            onChange={(e) => setDateFrom(e.target.value)}
-                            style={styles.dateInput}
-                        />
-                    </div>
-
-                    <div style={styles.dateFieldWrap}>
-                        <span style={styles.dateLabel}>To</span>
-                        <input
-                            type="date"
-                            value={dateTo}
-                            onChange={(e) => setDateTo(e.target.value)}
-                            style={styles.dateInput}
-                        />
-                    </div>
-
-                    <button style={styles.exportBtn}>
                         <IconDownload />
-                        Export List
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
                     </button>
 
-                </div>
-
-                <div className="border rounded">
-                    <div
-                        className="d-flex align-items-center gap-2 px-3 py-3"
-                        style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
-                    >
-                        <span className="fw-bold" style={{ fontFamily }}>All Annual Procurement Plans</span>
-                    </div>
-
-                    {loading ? (
-                        <div className="text-center py-5">
-                            <div className="spinner-border" style={{ color: "#8B0000" }} />
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                className="app-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="app-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
                         </div>
-                    ) : (
-                        <table className="table align-middle mb-0" style={{ fontFamily }}>
-                            <thead>
-                                <tr style={{ backgroundColor: "#8B0000" }}>
-                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }} width="60">#</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Fiscal Year</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000" }}>Total Budget</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000" }}>Created</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white" style={{ backgroundColor: "#8B0000" }} width="150">Action</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {visibleApps.length > 0 ? (
-                                    visibleApps.map((app, index) => (
-                                        <tr key={app.id}>
-                                            <td className="ps-3 fw-semibold">{(safePage - 1) * pageSize + index + 1}</td>
-
-                                            <td>
-                                                <div className="fw-bold">FY {app.fiscal_year}</div>
-                                                <div className="small text-muted">APP</div>
-                                            </td>
-
-                                            <td className="fw-bold text-center">{formatCurrency(app.total_budget)}</td>
-
-                                            <td className="text-center">{formatDate(app.created_at)}</td>
-
-                                            <td className="text-center">{getStatusBadge(app.status)}</td>
-
-                                            <td className="text-center pe-3">
-                                                <button
-                                                    className="btn btn-sm"
-                                                    onClick={() => navigate(`/staff/apps/${app.id}`)}
-                                                    style={{
-                                                        backgroundColor: "#8B0000",
-                                                        color: "#fff",
-                                                        borderRadius: "6px",
-                                                        padding: "0.35rem 0.7rem",
-                                                        fontSize: "0.8rem",
-                                                        fontWeight: 600,
-                                                        whiteSpace: "nowrap",
-                                                    }}
-                                                >
-                                                    {app.status === "DRAFT" ? "MANAGE" : "VIEW DETAILS"}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="6" className="text-center py-4 text-muted">
-                                            No Annual Procurement Plans found. Try changing your search or status filter.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
                     )}
                 </div>
 
-                <div className="d-flex justify-content-between align-items-center mt-3">
-                    <span className="small text-muted">
-                        Showing {filteredApps.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredApps.length)} of {filteredApps.length} APPs
-                    </span>
-                    <nav>
-                        <ul className="pagination pagination-sm mb-0">
-                            <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                                <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
-                                    ‹
-                                </button>
-                            </li>
-                            {Array.from({ length: pageCount }, (_, index) => (
-                                <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                    <button
-                                        className="page-link"
-                                        style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
-                                        onClick={() => setCurrentPage(index + 1)}
-                                    >
-                                        {index + 1}
-                                    </button>
-                                </li>
-                            ))}
-                            <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                                <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
-                                    ›
-                                </button>
-                            </li>
-                        </ul>
-                    </nav>
+            </div>
+
+            {errorMessage && (
+                <div
+                    className="alert"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {errorMessage}
+                    <button
+                        type="button"
+                        className="btn btn-sm ms-2"
+                        onClick={loadAPPs}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
+                    >
+                        Retry
+                    </button>
                 </div>
+            )}
+
+            {/* Table */}
+            <div className="border rounded">
+
+                <div
+                    className="d-flex align-items-center px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold" style={{ color: CRIMSON }}>All Annual Procurement Plans</span>
+                </div>
+
+                <div className="table-responsive">
+
+    <table
+        className="table table-sm align-middle mb-0"
+        style={{ tableLayout: "fixed", fontSize: "0.9rem", fontFamily }}
+    >
+
+        <colgroup>
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "22%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "16%" }} />
+        </colgroup>
+
+        <thead>
+
+            <tr style={{ backgroundColor: CRIMSON }}>
+
+                <Th className="ps-3 text-start">Fiscal Year</Th>
+                <Th className="text-center">Total Budget</Th>
+                <Th className="text-center">Created</Th>
+                <Th className="text-center">Status</Th>
+                <Th className="text-center pe-3">Action</Th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {loading ? (
+                <tr>
+                    <td colSpan="5" className="text-center py-4">
+                        <div className="spinner-border spinner-border-sm" style={{ color: CRIMSON }} />
+                    </td>
+                </tr>
+            ) : visibleApps.length === 0 ? (
+                <tr>
+                    <td colSpan="5" className="text-center py-3 text-muted">
+                        No Annual Procurement Plans found.
+                    </td>
+                </tr>
+            ) : (
+                visibleApps.map((app) => (
+                    <tr key={app.id}>
+
+                        <td className="ps-3 py-2 text-nowrap fw-bold">
+                            FY {app.fiscal_year ?? "-"}
+                        </td>
+
+                        <td className="py-2 text-center text-nowrap fw-bold">
+                            {formatCurrency(app.total_budget)}
+                        </td>
+
+                        <td className="py-2 text-center text-nowrap">
+                            {formatDate(app.created_at)}
+                        </td>
+
+                        <td className="py-2 text-center">
+                            <StatusBadge status={app.status} />
+                        </td>
+
+                        <td className="py-2 text-center pe-3">
+                            <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => navigate(`/staff/apps/${app.id}`)}
+                                style={{
+                                    backgroundColor: CRIMSON,
+                                    color: "#fff",
+                                    borderRadius: "6px",
+                                    padding: "0.3rem 0.9rem",
+                                    fontSize: "0.78rem",
+                                    fontWeight: 600,
+                                    whiteSpace: "nowrap",
+                                }}
+                            >
+                                {app.status === "DRAFT" ? "MANAGE APP" : "VIEW APP"}
+                            </button>
+                        </td>
+
+                    </tr>
+                ))
+            )}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+            </div>
+
+            {/* Footer / pagination */}
+            <div className="d-flex justify-content-between align-items-center mt-3">
+                <span className="small text-muted">
+                    Showing {filteredApps.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredApps.length)} of {filteredApps.length} APPs
+                </span>
+                <nav>
+                    <ul className="pagination pagination-sm mb-0">
+                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
+                            </button>
+                        </li>
+                        {Array.from({ length: pageCount }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                <button
+                                    className="page-link"
+                                    style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
+                                >
+                                    {index + 1}
+                                </button>
+                            </li>
+                        ))}
+                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                ›
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
             </div>
 
             <CreateAPPModal
@@ -625,6 +1208,24 @@ const APPList = () => {
                     navigate(`/staff/apps/${appId}`);
                 }}
             />
+
+            <style>{`
+                .app-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+
+                @media (max-width: 1100px) {
+                    .app-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .app-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </ProcurementStaffLayout>
     );
 };

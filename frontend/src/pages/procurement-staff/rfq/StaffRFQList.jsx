@@ -1,292 +1,698 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-    Archive,
-    ArrowRight,
-    CalendarDays,
-    CheckCircle2,
-    ClipboardList,
-    Download,
-    FileClock,
-    FileText,
-    Filter,
-    RefreshCw,
-    Search,
-    Send,
-    Users,
-} from "lucide-react";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
 import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { getRFQs } from "../../../services/rfqService";
 
+/* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
-const MUTED = "#747474";
-const BORDER = "#E6E1DC";
-const SOFT = "#F8F6F3";
-const BLUE = "#2867A8";
-const GREEN = "#1E8E4C";
-const WARNING = "#9A7200";
-const PURPLE = "#6B4BA1";
-const ORANGE = "#A95A12";
-const RED = "#C0392B";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so table, inputs,
+   selects, and buttons all render the SAME typeface as the other pages. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-const fontFamily =
-    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
-
-const pageSize = 10;
-
-const cardStyle = {
-    backgroundColor: "#FFFFFF",
-    border: `1px solid ${BORDER}`,
-    borderRadius: "14px",
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
+    PUBLISHED: { bg: "#E0F3F8", color: "#1E6F86" },
+    CLOSED: { bg: "#FFF3CD", color: "#8A6D00" },
+    UNDER_EVALUATION: { bg: "#E0F3F8", color: "#1E6F86" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B" },
 };
 
-const iconCircle = (background, color) => ({
-    width: "34px",
-    height: "34px",
-    borderRadius: "10px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: background,
-    color,
-    flexShrink: 0,
-});
+const getStatusColors = (status) =>
+    statusColors[status] || { bg: "#EAEAEA", color: "#555555" };
 
-const statusMeta = {
-    DRAFT: {
-        label: "Draft",
-        background: "#F1F1F1",
-        color: "#646464",
-        description: "Staff preparation",
+const statusLabel = (status) => String(status || "-").replaceAll("_", " ");
+
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
     },
-    PUBLISHED: {
-        label: "Published",
-        background: "#E8F2FF",
-        color: BLUE,
-        description: "Open for supplier responses",
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
     },
-    CLOSED: {
-        label: "Closed",
-        background: "#FFF4DA",
-        color: WARNING,
-        description: "Ready for evaluation",
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
     },
-    UNDER_EVALUATION: {
-        label: "Under Evaluation",
-        background: "#E9F1FA",
-        color: BLUE,
-        description: "Quotation evaluation",
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
     },
-    RECOMMENDED: {
-        label: "Recommended",
-        background: "#F4EAFB",
-        color: PURPLE,
-        description: "Award recommendation",
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
     },
-    AWARDED: {
-        label: "Awarded",
-        background: "#E3F6E8",
-        color: GREEN,
-        description: "Supplier awarded",
+    statValue: {
+        fontSize: "28px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
     },
-    CANCELLED: {
-        label: "Cancelled",
-        background: "#FCE6E6",
-        color: RED,
-        description: "RFQ cancelled",
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: 0,
+        fontFamily,
+    },
+
+    /* ---------- Search / Filter bar ---------- */
+    searchBar: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        padding: "16px 20px",
+        marginBottom: "16px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "wrap",
+    },
+    searchInputWrap: {
+        position: "relative",
+        flex: "1 1 260px",
+        maxWidth: "340px",
+    },
+    searchIcon: {
+        position: "absolute",
+        left: "14px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        color: "#9A9A9A",
+        pointerEvents: "none",
+    },
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    select: {
+        height: "40px",
+        minWidth: "180px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+        cursor: "pointer",
+    },
+    dateFieldWrap: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+    dateLabel: {
+        fontSize: "13px",
+        color: MUTED,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+    dateInput: {
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+    exportWrap: {
+        marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        fontFamily,
+        cursor: "pointer",
     },
 };
 
-const getStatusMeta = (status) =>
-    statusMeta[status] || {
-        label: String(status || "Unknown")
-            .replaceAll("_", " ")
-            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
-        background: "#F1F1F1",
-        color: "#646464",
-        description: "RFQ status",
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
+const IconFile = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconPen = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 7l3 3" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconRadio = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="2" fill="#8B0000"/>
+        <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconCheckCircle = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconSearch = () => (
+    <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+);
+
+const IconDownload = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+/* ---------- Date formatting helper (letter month, same as other pages) ---------- */
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+/* =====================================================================
+   Export helpers (no external libraries needed)
+   - Excel: builds a real, styled .xlsx file (an .xlsx is a ZIP of XML)
+   - PDF:   opens a styled print report -> choose "Save as PDF"
+   ===================================================================== */
+const escapeXml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* Date -> Excel serial. Date-only strings (YYYY-MM-DD) are read as-is so the day never shifts. */
+const toExcelSerial = (value) => {
+    if (typeof value === "string") {
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000 + 25569;
+        }
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) + 25569;
+};
+
+/*
+   columns: [{ header, width, kind, display? }]
+     kind: "bold" | "text" | "center" | "integer" | "date" | "status"
+     status cells are { text, bg, color }
+*/
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    const lastRow = rows.length + 1;
+    const lastCol = colLetter(columns.length - 1);
+    const argb = (hex) => `FF${hex.replace("#", "").toUpperCase()}`;
+
+    /* One extra font + fill + cell style per distinct status color pair */
+    const statusKeys = [];
+    rows.forEach((row) =>
+        columns.forEach((col, i) => {
+            if (col.kind === "status") {
+                const key = `${row[i].bg}|${row[i].color}`;
+                if (!statusKeys.includes(key)) statusKeys.push(key);
+            }
+        })
+    );
+
+    const BASE_XFS = 5; /* 0 default, 1 header, 2 text, 3 bold, 4 center, 5 date */
+    const statusXf = (cell) => BASE_XFS + 1 + statusKeys.indexOf(`${cell.bg}|${cell.color}`);
+
+    const statusFonts = statusKeys
+        .map((key) => `<font><b/><sz val="11"/><color rgb="${argb(key.split("|")[1])}"/><name val="Calibri"/></font>`)
+        .join("");
+    const statusFills = statusKeys
+        .map((key) => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(key.split("|")[0])}"/><bgColor indexed="64"/></patternFill></fill>`)
+        .join("");
+    const statusXfs = statusKeys
+        .map((_, i) => `<xf numFmtId="0" fontId="${3 + i}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`)
+        .join("");
+
+    const stylesXml = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts>
+<fonts count="${3 + statusKeys.length}">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+${statusFonts}
+</fonts>
+<fills count="${3 + statusKeys.length}">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+${statusFills}
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${BASE_XFS + 1 + statusKeys.length}">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+${statusXfs}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${colLetter(i)}1`, 1, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, rowIndex) => {
+            const r = rowIndex + 2;
+
+            const cells = columns
+                .map((col, i) => {
+                    const ref = `${colLetter(i)}${r}`;
+                    const value = row[i];
+
+                    switch (col.kind) {
+                        case "bold":
+                            return textCell(ref, 3, value ?? "-");
+                        case "center":
+                            return textCell(ref, 4, value ?? "-");
+                        case "integer":
+                            return typeof value === "number"
+                                ? numberCell(ref, 4, value)
+                                : textCell(ref, 4, value ?? "-");
+                        case "date": {
+                            const serial = value ? toExcelSerial(value) : null;
+                            return serial === null
+                                ? textCell(ref, 5, "-")
+                                : numberCell(ref, 5, serial);
+                        }
+                        case "status":
+                            return textCell(ref, statusXf(value), value.text);
+                        default:
+                            return textCell(ref, 2, value ?? "-");
+                    }
+                })
+                .join("");
+
+            return `<row r="${r}" ht="20" customHeight="1">${cells}</row>`;
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: stylesXml },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        XLSX_MIME
+    );
+};
+
+/* Opens the browser print dialog with a styled report (choose "Save as PDF") */
+const printReport = ({ title, columns, rows }) => {
+    const generated = new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+
+    const cellClass = (kind) =>
+        kind === "bold" ? "bold" : ["center", "integer", "date", "status"].includes(kind) ? "center" : "";
+
+    const bodyHtml = rows
+        .map(
+            (row) =>
+                `<tr>${columns
+                    .map((col, i) => {
+                        const value = row[i];
+
+                        if (col.kind === "status") {
+                            return `<td class="center"><span class="badge" style="background:${value.bg};color:${value.color}">${escapeXml(value.text)}</span></td>`;
+                        }
+
+                        const text = col.display ? col.display(value) : (value ?? "-");
+                        return `<td class="${cellClass(col.kind)}">${escapeXml(text)}</td>`;
+                    })
+                    .join("")}</tr>`
+        )
+        .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeXml(title)}</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: center; }
+    td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.bold { font-weight: 700; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>${escapeXml(title)}</h1>
+    <p class="meta">Generated ${escapeXml(generated)} &nbsp;|&nbsp; ${rows.length} record${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead><tr>${columns.map((col) => `<th>${escapeXml(col.header)}</th>`).join("")}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+
+    const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     };
 
-const formatDate = (value, includeTime = false) => {
-    if (!value) return "-";
+    iframe.contentWindow.onafterprint = cleanup;
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "-";
-
-    return date.toLocaleString("en-PH", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        ...(includeTime
-            ? {
-                hour: "2-digit",
-                minute: "2-digit",
-            }
-            : {}),
-    });
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(cleanup, 60000);
+    }, 300);
 };
 
-const formatCurrency = (value) => {
-    const amount = Number(value);
-    if (Number.isNaN(amount)) return "-";
-
-    return amount.toLocaleString("en-PH", {
-        style: "currency",
-        currency: "PHP",
-    });
-};
-
-const getDeadlineInfo = (closingDate, status) => {
-    if (!closingDate) {
-        return { label: "No closing date", color: MUTED };
-    }
-
-    if (["CLOSED", "UNDER_EVALUATION", "RECOMMENDED", "AWARDED", "CANCELLED"].includes(status)) {
-        return { label: "Closed", color: MUTED };
-    }
-
-    const closing = new Date(closingDate);
-    if (Number.isNaN(closing.getTime())) {
-        return { label: "Invalid date", color: MUTED };
-    }
-
-    const today = new Date();
-    const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const startClosing = new Date(
-        closing.getFullYear(),
-        closing.getMonth(),
-        closing.getDate()
-    );
-    const daysLeft = Math.ceil((startClosing - startToday) / 86400000);
-
-    if (daysLeft < 0) return { label: "Past due", color: RED };
-    if (daysLeft === 0) return { label: "Closes today", color: RED };
-    if (daysLeft === 1) return { label: "Closes tomorrow", color: ORANGE };
-    if (daysLeft <= 3) return { label: `${daysLeft} days left`, color: ORANGE };
-
-    return { label: `${daysLeft} days left`, color: GREEN };
-};
-
-const getNextAction = (rfq) => {
-    switch (rfq.status) {
-        case "DRAFT":
-            return {
-                label: "Continue preparation",
-                tone: "staff",
-                description: "Review the RFQ and supplier invitations.",
-            };
-        case "PUBLISHED":
-            return {
-                label: "Monitor responses",
-                tone: "bac",
-                description: "The RFQ is published and supplier responses are being collected.",
-            };
-        case "CLOSED":
-        case "UNDER_EVALUATION":
-            return {
-                label: "View evaluation stage",
-                tone: "bac",
-                description: "BAC handles quotation evaluation and supplier recommendation.",
-            };
-        case "RECOMMENDED":
-            return {
-                label: "View recommendation",
-                tone: "head",
-                description: "The supplier recommendation is ready for Procurement Head action.",
-            };
-        case "AWARDED":
-            return {
-                label: "View awarded RFQ",
-                tone: "done",
-                description: "The RFQ has already been awarded.",
-            };
-        case "CANCELLED":
-            return {
-                label: "View RFQ record",
-                tone: "muted",
-                description: "This RFQ is no longer active.",
-            };
-        default:
-            return {
-                label: "View RFQ",
-                tone: "muted",
-                description: "Open the RFQ record for details.",
-            };
-    }
-};
-
-const nextActionStyles = {
-    staff: { background: "#FFF1F0", color: CRIMSON },
-    bac: { background: "#EEF5FD", color: BLUE },
-    head: { background: "#F4EAFB", color: PURPLE },
-    done: { background: "#EAF7EE", color: GREEN },
-    muted: { background: SOFT, color: MUTED },
-};
-
-const exportToCSV = (rows, filename) => {
-    if (!rows.length) return;
-
-    const headers = Object.keys(rows[0]);
-    const csvLines = [
-        headers.join(","),
-        ...rows.map((row) =>
-            headers
-                .map((header) => {
-                    const value = String(row[header] ?? "");
-                    return `"${value.replace(/"/g, '""')}"`;
-                })
-                .join(",")
-        ),
-    ];
-
-    const blob = new Blob([csvLines.join("\n")], {
-        type: "text/csv;charset=utf-8;",
-    });
+const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
 };
 
+/* Columns used by both the Excel and PDF exports */
+const exportColumns = [
+    { header: "RFQ Number", width: 22, kind: "bold" },
+    { header: "Title", width: 42, kind: "text" },
+    { header: "PR Number", width: 22, kind: "text" },
+    { header: "Department", width: 42, kind: "text" },
+    { header: "Closing Date", width: 20, kind: "date", display: formatDate },
+    { header: "Status", width: 24, kind: "status" },
+    { header: "Invited Suppliers", width: 20, kind: "integer" },
+    { header: "Quotations", width: 16, kind: "integer" },
+];
+
+const StatCard = ({ icon, label, value, subtext }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={styles.statValue}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
 const StatusBadge = ({ status }) => {
-    const meta = getStatusMeta(status);
+    const colors = getStatusColors(status);
 
     return (
-        <div
+        <span
+            className="badge rounded-pill px-3 py-2"
             style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "5px 9px",
-                borderRadius: "999px",
-                backgroundColor: meta.background,
-                color: meta.color,
-                fontSize: "10px",
-                fontWeight: 850,
-                letterSpacing: "0.02em",
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
                 whiteSpace: "nowrap",
-                fontFamily,
             }}
         >
-            <span
-                style={{
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "50%",
-                    backgroundColor: meta.color,
-                }}
-            />
-            {meta.label}
-        </div>
+            {statusLabel(status)}
+        </span>
     );
 };
 
@@ -295,8 +701,7 @@ const StaffRFQList = () => {
 
     const [rfqs, setRFQs] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
 
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
@@ -304,794 +709,481 @@ const StaffRFQList = () => {
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
 
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
+    const pageSize = 10;
+
     useEffect(() => {
-        loadRFQs();
+        fetchRFQs();
     }, []);
 
     useEffect(() => {
         setCurrentPage(1);
     }, [search, statusFilter, dateFrom, dateTo]);
 
-    const loadRFQs = async ({ refresh = false } = {}) => {
-        try {
-            if (refresh) {
-                setRefreshing(true);
-            } else {
-                setLoading(true);
+    /* Close the export menu when clicking outside of it */
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
             }
+        };
 
-            setError("");
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const fetchRFQs = async () => {
+        try {
+            setLoading(true);
+            setErrorMessage("");
 
             const response = await getRFQs();
             const data = response?.data?.data ?? response?.data ?? [];
-
             setRFQs(Array.isArray(data) ? data : []);
-        } catch (err) {
-            console.error("Error fetching Staff RFQs:", err);
-            setError(
-                err?.response?.data?.message ||
-                err?.response?.data?.detail ||
+        } catch (error) {
+            console.error("Error fetching Staff RFQs:", error);
+            setErrorMessage(
+                error?.response?.data?.message ||
+                error?.response?.data?.detail ||
                 "Unable to load RFQs. Please try again."
             );
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
     };
 
-    const statistics = useMemo(() => {
-        const quotationTotal = rfqs.reduce(
-            (sum, rfq) => sum + Number(rfq?.quotation_count || 0),
-            0
-        );
-
-        return {
-            total: rfqs.length,
-            draft: rfqs.filter((rfq) => rfq.status === "DRAFT").length,
-            published: rfqs.filter((rfq) => rfq.status === "PUBLISHED").length,
-            evaluation: rfqs.filter((rfq) =>
-                ["CLOSED", "UNDER_EVALUATION"].includes(rfq.status)
-            ).length,
-            awarded: rfqs.filter((rfq) => rfq.status === "AWARDED").length,
-            quotations: quotationTotal,
-        };
-    }, [rfqs]);
+    const statistics = useMemo(() => ({
+        total: rfqs.length,
+        draft: rfqs.filter((rfq) => rfq.status === "DRAFT").length,
+        published: rfqs.filter((rfq) => rfq.status === "PUBLISHED").length,
+        evaluation: rfqs.filter((rfq) =>
+            ["CLOSED", "UNDER_EVALUATION", "RECOMMENDED"].includes(rfq.status)
+        ).length,
+    }), [rfqs]);
 
     const filteredRFQs = useMemo(() => {
         const keyword = search.trim().toLowerCase();
 
         return rfqs.filter((rfq) => {
-            const searchValues = [
-                rfq?.rfq_number,
-                rfq?.title,
-                rfq?.pr_number,
-                rfq?.department_name,
-                rfq?.procurement_method,
+            const searchableText = [
+                rfq.rfq_number,
+                rfq.title,
+                rfq.pr_number,
+                rfq.department_name,
             ]
                 .filter(Boolean)
-                .map((value) => String(value).toLowerCase());
+                .join(" ")
+                .toLowerCase();
 
             const matchesSearch =
-                !keyword || searchValues.some((value) => value.includes(keyword));
+                keyword.length === 0 || searchableText.includes(keyword);
 
             const matchesStatus =
                 statusFilter === "ALL" || rfq.status === statusFilter;
 
-            const closingDate = rfq?.closing_date
+            const closing = rfq.closing_date
                 ? new Date(rfq.closing_date)
                 : null;
 
-            const matchesFrom =
-                !dateFrom ||
-                (closingDate &&
-                    !Number.isNaN(closingDate.getTime()) &&
-                    closingDate >= new Date(`${dateFrom}T00:00:00`));
+            const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+            const to = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
 
-            const matchesTo =
-                !dateTo ||
-                (closingDate &&
-                    !Number.isNaN(closingDate.getTime()) &&
-                    closingDate <= new Date(`${dateTo}T23:59:59.999`));
+            const matchesFrom = !from || (closing && closing >= from);
+            const matchesTo = !to || (closing && closing <= to);
 
-            return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+            return (
+                matchesSearch &&
+                matchesStatus &&
+                matchesFrom &&
+                matchesTo
+            );
         });
     }, [rfqs, search, statusFilter, dateFrom, dateTo]);
 
-    const pageCount = Math.max(1, Math.ceil(filteredRFQs.length / pageSize));
+    const pageCount = Math.max(
+        1,
+        Math.ceil(filteredRFQs.length / pageSize)
+    );
+
     const safePage = Math.min(currentPage, pageCount);
+
     const visibleRFQs = filteredRFQs.slice(
         (safePage - 1) * pageSize,
         safePage * pageSize
     );
 
-    const handleExport = () => {
-        const rows = filteredRFQs.map((rfq) => ({
-            "RFQ Number": rfq?.rfq_number || "-",
-            Title: rfq?.title || "-",
-            "PR Number": rfq?.pr_number || "-",
-            Department: rfq?.department_name || "-",
-            "Closing Date": rfq?.closing_date
-                ? formatDate(rfq.closing_date, true)
-                : "-",
-            Status: getStatusMeta(rfq?.status).label,
-            Invited: rfq?.invited_suppliers ?? 0,
-            Quotations: rfq?.quotation_count ?? 0,
-        }));
+    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    const buildExportRows = () =>
+        filteredRFQs.map((rfq) => {
+            const colors = getStatusColors(rfq.status);
 
-        exportToCSV(rows, `staff_rfq_list_${Date.now()}.csv`);
+            return [
+                rfq.rfq_number || "-",
+                rfq.title || "-",
+                rfq.pr_number || "-",
+                rfq.department_name || "-",
+                rfq.closing_date || null,
+                {
+                    text: statusLabel(rfq.status).toUpperCase(),
+                    bg: colors.bg,
+                    color: colors.color,
+                },
+                rfq.invited_suppliers ?? 0,
+                rfq.quotation_count ?? 0,
+            ];
+        });
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+
+        if (filteredRFQs.length === 0) return;
+
+        try {
+            setExporting(true);
+
+            const rows = buildExportRows();
+
+            if (format === "excel") {
+                downloadBlob(
+                    buildXlsxBlob({ sheetName: "Staff RFQ List", columns: exportColumns, rows }),
+                    `staff-rfq-list-${Date.now()}.xlsx`
+                );
+            } else {
+                printReport({ title: "Staff RFQ List", columns: exportColumns, rows });
+            }
+        } catch (error) {
+            console.error(error);
+            setErrorMessage("Unable to export the list. Please try again.");
+        } finally {
+            setExporting(false);
+        }
     };
 
-    const resetFilters = () => {
-        setSearch("");
-        setStatusFilter("ALL");
-        setDateFrom("");
-        setDateTo("");
-    };
-
-    const hasFilters =
-        search.trim() !== "" ||
-        statusFilter !== "ALL" ||
-        dateFrom !== "" ||
-        dateTo !== "";
-
-    const handleRowNavigation = (rfq) => {
-        if (!rfq?.id) return;
-        navigate(`/staff/rfq/${rfq.id}`);
-    };
+    /* Staff only prepares DRAFT RFQs; every other stage is view-only */
+    const getAction = (rfq) =>
+        rfq.status === "DRAFT"
+            ? { label: "PREPARE RFQ", route: `/staff/rfq/${rfq.id}` }
+            : { label: "VIEW DETAILS", route: `/staff/rfq/${rfq.id}` };
 
     return (
         <ProcurementStaffLayout>
             <ProcurementPageHeader
                 title="RFQ Management"
-                subtitle="Navigate and monitor Request for Quotations handled through the Small Value Procurement workflow."
+                subtitle="Prepare RFQs, invite suppliers, and monitor each RFQ through the Small Value Procurement workflow."
             />
 
-            {error && (
-                <div
-                    className="alert alert-danger d-flex align-items-center justify-content-between gap-3"
-                    style={{ fontFamily }}
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="staff-rfq-kpi-grid">
+                <StatCard
+                    icon={<IconFile />}
+                    label="TOTAL RFQs"
+                    value={statistics.total}
+                    subtext="All RFQs"
+                />
+                <StatCard
+                    icon={<IconPen />}
+                    label="DRAFT"
+                    value={statistics.draft}
+                    subtext="For preparation"
+                />
+                <StatCard
+                    icon={<IconRadio />}
+                    label="PUBLISHED"
+                    value={statistics.published}
+                    subtext="Open RFQs"
+                />
+                <StatCard
+                    icon={<IconCheckCircle />}
+                    label="FOR EVALUATION"
+                    value={statistics.evaluation}
+                    subtext="BAC queue"
+                />
+            </div>
+
+            {/* Search / filters bar */}
+            <div style={styles.searchBar}>
+
+                <div style={styles.searchInputWrap}>
+                    <span style={styles.searchIcon}>
+                        <IconSearch />
+                    </span>
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search RFQ, PR, department..."
+                        style={styles.searchInput}
+                    />
+                </div>
+
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    style={styles.select}
                 >
-                    <div className="d-flex align-items-center gap-2">
-                        <FileText size={18} />
-                        <span>{error}</span>
-                    </div>
+                    <option value="ALL">All Status</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="PUBLISHED">Published</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="UNDER_EVALUATION">Under Evaluation</option>
+                    <option value="RECOMMENDED">Recommended</option>
+                    <option value="AWARDED">Awarded</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>From</span>
+                    <input
+                        type="date"
+                        value={dateFrom}
+                        onChange={(e) => setDateFrom(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <div style={styles.dateFieldWrap}>
+                    <span style={styles.dateLabel}>To</span>
+                    <input
+                        type="date"
+                        value={dateTo}
+                        onChange={(e) => setDateTo(e.target.value)}
+                        style={styles.dateInput}
+                    />
+                </div>
+
+                <div ref={exportMenuRef} style={styles.exportWrap}>
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger"
-                        onClick={() => loadRFQs()}
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: filteredRFQs.length === 0 || exporting ? 0.6 : 1,
+                            cursor: filteredRFQs.length === 0 || exporting ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredRFQs.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                className="staff-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="staff-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+            </div>
+
+            {errorMessage && (
+                <div
+                    className="alert"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {errorMessage}
+                    <button
+                        type="button"
+                        className="btn btn-sm ms-2"
+                        onClick={fetchRFQs}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
                     >
                         Retry
                     </button>
                 </div>
             )}
 
-            {/* PAGE INTRO */}
-            <div
-                style={{
-                    ...cardStyle,
-                    padding: "18px 20px",
-                    marginBottom: "16px",
-                    background: "linear-gradient(135deg, #FFFFFF 0%, #FBF7F4 100%)",
-                }}
-            >
-                <div className="row g-3 align-items-center">
-                    <div className="col-lg-8">
-                        <div className="d-flex align-items-start gap-3">
-                            <div style={iconCircle("#FFF0EF", CRIMSON)}>
-                                <ClipboardList size={19} />
-                            </div>
-                            <div>
-                                <div
-                                    style={{
-                                        color: CRIMSON,
-                                        fontSize: "11px",
-                                        fontWeight: 850,
-                                        letterSpacing: "0.06em",
-                                        textTransform: "uppercase",
-                                        fontFamily,
-                                    }}
-                                >
-                                    Procurement Staff Workspace
-                                </div>
-                                <h5
-                                    style={{
-                                        margin: "3px 0 4px",
-                                        color: INK,
-                                        fontSize: "17px",
-                                        fontWeight: 800,
-                                        fontFamily,
-                                    }}
-                                >
-                                    Keep every RFQ stage easy to find.
-                                </h5>
-                                <p
-                                    style={{
-                                        margin: 0,
-                                        color: MUTED,
-                                        fontSize: "12px",
-                                        lineHeight: 1.55,
-                                        fontFamily,
-                                    }}
-                                >
-                                    Open an RFQ to continue Staff preparation, review supplier invitation activity, or follow the record after BAC publication.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            {/* Table */}
+            <div className="border rounded">
 
-                    <div className="col-lg-4">
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "8px",
-                            }}
-                        >
-                            <div
-                                style={{
-                                    padding: "10px 12px",
-                                    borderRadius: "10px",
-                                    backgroundColor: "#FFFFFF",
-                                    border: `1px solid ${BORDER}`,
-                                }}
-                            >
-                                <div style={{ color: MUTED, fontSize: "9px", fontWeight: 850, textTransform: "uppercase", letterSpacing: "0.05em", fontFamily }}>
-                                    Quotation Records
-                                </div>
-                                <div style={{ color: INK, fontSize: "18px", fontWeight: 850, marginTop: "2px", fontFamily }}>
-                                    {statistics.quotations}
-                                </div>
-                            </div>
-                            <div
-                                style={{
-                                    padding: "10px 12px",
-                                    borderRadius: "10px",
-                                    backgroundColor: "#FFFFFF",
-                                    border: `1px solid ${BORDER}`,
-                                }}
-                            >
-                                <div style={{ color: MUTED, fontSize: "9px", fontWeight: 850, textTransform: "uppercase", letterSpacing: "0.05em", fontFamily }}>
-                                    Awarded RFQs
-                                </div>
-                                <div style={{ color: GREEN, fontSize: "18px", fontWeight: 850, marginTop: "2px", fontFamily }}>
-                                    {statistics.awarded}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* KPI CARDS */}
-            <div
-                className="row g-3"
-                style={{ marginBottom: "16px" }}
-            >
-                <div className="col-6 col-xl-3">
-                    <div style={{ ...cardStyle, padding: "16px 17px", height: "100%" }}>
-                        <div className="d-flex align-items-center gap-2">
-                            <div style={iconCircle("#F0F0F0", "#666666")}>
-                                <FileText size={17} />
-                            </div>
-                            <div>
-                                <div style={{ color: MUTED, fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", fontFamily }}>
-                                    Total RFQs
-                                </div>
-                                <div style={{ color: INK, fontSize: "24px", lineHeight: 1.1, fontWeight: 850, fontFamily }}>
-                                    {statistics.total}
-                                </div>
-                            </div>
-                        </div>
-                        <div style={{ marginTop: "11px", color: MUTED, fontSize: "11px", fontFamily }}>
-                            All RFQ records in your tenant
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-xl-3">
-                    <div style={{ ...cardStyle, padding: "16px 17px", height: "100%" }}>
-                        <div className="d-flex align-items-center gap-2">
-                            <div style={iconCircle("#FFF0EF", CRIMSON)}>
-                                <Send size={17} />
-                            </div>
-                            <div>
-                                <div style={{ color: MUTED, fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", fontFamily }}>
-                                    Draft
-                                </div>
-                                <div style={{ color: CRIMSON, fontSize: "24px", lineHeight: 1.1, fontWeight: 850, fontFamily }}>
-                                    {statistics.draft}
-                                </div>
-                            </div>
-                        </div>
-                        <div style={{ marginTop: "11px", color: MUTED, fontSize: "11px", fontFamily }}>
-                            Staff preparation and supplier invitations
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-xl-3">
-                    <div style={{ ...cardStyle, padding: "16px 17px", height: "100%" }}>
-                        <div className="d-flex align-items-center gap-2">
-                            <div style={iconCircle("#E8F2FF", BLUE)}>
-                                <Users size={17} />
-                            </div>
-                            <div>
-                                <div style={{ color: MUTED, fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", fontFamily }}>
-                                    Published
-                                </div>
-                                <div style={{ color: BLUE, fontSize: "24px", lineHeight: 1.1, fontWeight: 850, fontFamily }}>
-                                    {statistics.published}
-                                </div>
-                            </div>
-                        </div>
-                        <div style={{ marginTop: "11px", color: MUTED, fontSize: "11px", fontFamily }}>
-                            Currently open for supplier responses
-                        </div>
-                    </div>
-                </div>
-
-                <div className="col-6 col-xl-3">
-                    <div style={{ ...cardStyle, padding: "16px 17px", height: "100%" }}>
-                        <div className="d-flex align-items-center gap-2">
-                            <div style={iconCircle("#FFF4DA", WARNING)}>
-                                <FileClock size={17} />
-                            </div>
-                            <div>
-                                <div style={{ color: MUTED, fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", fontFamily }}>
-                                    Evaluation Queue
-                                </div>
-                                <div style={{ color: WARNING, fontSize: "24px", lineHeight: 1.1, fontWeight: 850, fontFamily }}>
-                                    {statistics.evaluation}
-                                </div>
-                            </div>
-                        </div>
-                        <div style={{ marginTop: "11px", color: MUTED, fontSize: "11px", fontFamily }}>
-                            Closed or currently under evaluation
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* FILTER BAR */}
-            <div
-                style={{
-                    ...cardStyle,
-                    padding: "14px",
-                    marginBottom: "16px",
-                }}
-            >
-                <div className="d-flex align-items-center gap-2 mb-3">
-                    <Filter size={15} color={CRIMSON} />
-                    <div style={{ color: INK, fontSize: "12px", fontWeight: 800, fontFamily }}>
-                        Search & Filters
-                    </div>
-                    {hasFilters && (
-                        <button
-                            type="button"
-                            className="btn btn-link text-decoration-none p-0 ms-1"
-                            onClick={resetFilters}
-                            style={{ color: CRIMSON, fontSize: "11px", fontWeight: 750, fontFamily }}
-                        >
-                            Clear filters
-                        </button>
-                    )}
-                </div>
-
-                <div className="row g-2 align-items-center">
-                    <div className="col-xl-5">
-                        <div className="input-group">
-                            <span
-                                className="input-group-text bg-white"
-                                style={{ borderColor: BORDER }}
-                            >
-                                <Search size={15} color={MUTED} />
-                            </span>
-                            <input
-                                type="text"
-                                className="form-control"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder="Search RFQ number, PR number, title, or department..."
-                                style={{ borderColor: BORDER, fontFamily, fontSize: "13px" }}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="col-md-6 col-xl-2">
-                        <select
-                            className="form-select"
-                            value={statusFilter}
-                            onChange={(event) => setStatusFilter(event.target.value)}
-                            style={{ borderColor: BORDER, fontFamily, fontSize: "13px" }}
-                        >
-                            <option value="ALL">All statuses</option>
-                            <option value="DRAFT">Draft</option>
-                            <option value="PUBLISHED">Published</option>
-                            <option value="CLOSED">Closed</option>
-                            <option value="UNDER_EVALUATION">Under Evaluation</option>
-                            <option value="RECOMMENDED">Recommended</option>
-                            <option value="AWARDED">Awarded</option>
-                            <option value="CANCELLED">Cancelled</option>
-                        </select>
-                    </div>
-
-                    <div className="col-md-3 col-xl-1">
-                        <input
-                            type="date"
-                            className="form-control"
-                            value={dateFrom}
-                            onChange={(event) => setDateFrom(event.target.value)}
-                            title="Closing date from"
-                            style={{ borderColor: BORDER, fontFamily, fontSize: "12px" }}
-                        />
-                    </div>
-
-                    <div className="col-md-3 col-xl-1">
-                        <input
-                            type="date"
-                            className="form-control"
-                            value={dateTo}
-                            onChange={(event) => setDateTo(event.target.value)}
-                            title="Closing date to"
-                            style={{ borderColor: BORDER, fontFamily, fontSize: "12px" }}
-                        />
-                    </div>
-
-                    <div className="col-xl-3 d-flex justify-content-xl-end gap-2">
-                        <button
-                            type="button"
-                            className="btn btn-outline-secondary"
-                            onClick={() => loadRFQs({ refresh: true })}
-                            disabled={refreshing}
-                            style={{ fontFamily, fontSize: "12px", fontWeight: 700 }}
-                        >
-                            <RefreshCw
-                                size={14}
-                                className="me-1"
-                                style={refreshing ? { animation: "spin 1s linear infinite" } : undefined}
-                            />
-                            Refresh
-                        </button>
-
-                        <button
-                            type="button"
-                            className="btn"
-                            onClick={handleExport}
-                            disabled={filteredRFQs.length === 0}
-                            style={{
-                                backgroundColor: filteredRFQs.length ? CRIMSON : "#D8D8D8",
-                                color: "#FFFFFF",
-                                border: "none",
-                                fontFamily,
-                                fontSize: "12px",
-                                fontWeight: 750,
-                            }}
-                        >
-                            <Download size={14} className="me-1" />
-                            Export
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* RFQ TABLE */}
-            <div style={{ ...cardStyle, overflow: "hidden" }}>
                 <div
-                    className="d-flex justify-content-between align-items-center gap-3 flex-wrap"
-                    style={{
-                        padding: "15px 18px",
-                        borderBottom: `1px solid ${BORDER}`,
-                    }}
+                    className="d-flex align-items-center px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <div>
-                        <div style={{ color: CRIMSON, fontSize: "14px", fontWeight: 850, fontFamily }}>
-                            Request for Quotations
-                        </div>
-                        <div style={{ color: MUTED, fontSize: "11px", marginTop: "2px", fontFamily }}>
-                            Select an RFQ to open its Staff details page.
-                        </div>
-                    </div>
-
-                    <div
-                        style={{
-                            padding: "6px 10px",
-                            borderRadius: "999px",
-                            backgroundColor: SOFT,
-                            color: MUTED,
-                            fontSize: "10px",
-                            fontWeight: 800,
-                            fontFamily,
-                        }}
-                    >
-                        {filteredRFQs.length} result{filteredRFQs.length !== 1 ? "s" : ""}
-                    </div>
+                    <span className="fw-bold" style={{ color: CRIMSON }}>RFQ List</span>
                 </div>
 
                 <div className="table-responsive">
+
                     <table className="table align-middle mb-0">
+
                         <thead>
-                            <tr>
+
+                            <tr style={{ backgroundColor: CRIMSON }}>
+
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>RFQ Number</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>PR Number</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Department</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Closing Date</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Status</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Invited</th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Quotations</th>
+
                                 <th
-                                    className="text-uppercase small fw-semibold text-white py-3 ps-3"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    RFQ Number
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    PR Number
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3"
+                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
                                     style={{ backgroundColor: CRIMSON }}
-                                >
-                                    Department
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    Closing Date
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3 text-center"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    Status
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3 text-center"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    Invited
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3 text-center"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
-                                >
-                                    Quotations
-                                </th>
-                                <th
-                                    className="text-uppercase small fw-semibold text-white py-3 text-center pe-3"
-                                    style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", minWidth: "150px" }}
                                 >
                                     Action
                                 </th>
+
                             </tr>
+
                         </thead>
 
                         <tbody>
+
                             {loading ? (
                                 <tr>
                                     <td colSpan="8" className="text-center py-5">
-                                        <RefreshCw
-                                            size={25}
-                                            color={CRIMSON}
-                                            style={{ animation: "spin 1s linear infinite" }}
-                                        />
-                                        <div
-                                            className="mt-2"
-                                            style={{ color: MUTED, fontSize: "12px", fontFamily }}
-                                        >
-                                            Loading RFQs...
-                                        </div>
+                                        <div className="spinner-border" style={{ color: CRIMSON }} />
                                     </td>
                                 </tr>
                             ) : visibleRFQs.length === 0 ? (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-5">
-                                        <Archive size={28} color={MUTED} className="mb-2" />
-                                        <div style={{ color: INK, fontSize: "13px", fontWeight: 800, fontFamily }}>
-                                            No RFQs found
-                                        </div>
-                                        <div style={{ color: MUTED, fontSize: "11px", marginTop: "4px", fontFamily }}>
-                                            {hasFilters
-                                                ? "Try clearing or adjusting your filters."
-                                                : "RFQs will appear here once they are created."}
-                                        </div>
-                                        {hasFilters && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-link text-decoration-none mt-2"
-                                                onClick={resetFilters}
-                                                style={{ color: CRIMSON, fontSize: "12px", fontWeight: 750, fontFamily }}
-                                            >
-                                                Clear filters
-                                            </button>
-                                        )}
+                                    <td colSpan="8" className="text-center py-4 text-muted">
+                                        No RFQs found.
                                     </td>
                                 </tr>
                             ) : (
                                 visibleRFQs.map((rfq) => {
-                                    const deadline = getDeadlineInfo(rfq.closing_date, rfq.status);
-                                    const action = getNextAction(rfq);
-                                    const actionStyle = nextActionStyles[action.tone] || nextActionStyles.muted;
+                                    const action = getAction(rfq);
 
                                     return (
                                         <tr key={rfq.id}>
-                                            <td className="ps-3" style={{ whiteSpace: "nowrap" }}>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-link p-0 text-decoration-none"
-                                                    onClick={() => handleRowNavigation(rfq)}
-                                                    style={{ color: INK, fontSize: "13px", fontWeight: 850, fontFamily }}
-                                                >
-                                                    {rfq.rfq_number || "RFQ"}
-                                                </button>
-                                                <div
-                                                    style={{
-                                                        color: MUTED,
-                                                        fontSize: "10px",
-                                                        marginTop: "2px",
-                                                        maxWidth: "250px",
-                                                        overflow: "hidden",
-                                                        textOverflow: "ellipsis",
-                                                        whiteSpace: "nowrap",
-                                                        fontFamily,
-                                                    }}
-                                                    title={rfq.title || ""}
-                                                >
-                                                    {rfq.title || "Request for Quotation"}
-                                                </div>
+
+                                            <td className="ps-3 text-nowrap">
+
+                                                <div className="fw-bold">{rfq.rfq_number || "-"}</div>
+
+                                                <div className="small text-muted">{rfq.title || "-"}</div>
+
                                             </td>
 
-                                            <td style={{ whiteSpace: "nowrap", fontSize: "12px", fontWeight: 700, color: INK, fontFamily }}>
+                                            <td className="text-nowrap">
+
                                                 {rfq.pr_number || "-"}
+
                                             </td>
 
                                             <td>
-                                                <div style={{ color: INK, fontSize: "12px", fontWeight: 650, fontFamily }}>
-                                                    {rfq.department_name || "-"}
-                                                </div>
-                                                {rfq.procurement_method && (
-                                                    <div style={{ color: MUTED, fontSize: "10px", marginTop: "2px", fontFamily }}>
-                                                        {String(rfq.procurement_method)
-                                                            .replaceAll("_", " ")
-                                                            .replace(/\b\w/g, (letter) => letter.toUpperCase())}
-                                                    </div>
-                                                )}
+
+                                                {rfq.department_name || "-"}
+
                                             </td>
 
-                                            <td style={{ whiteSpace: "nowrap" }}>
-                                                <div className="d-flex align-items-center gap-1" style={{ color: INK, fontSize: "11.5px", fontWeight: 700, fontFamily }}>
-                                                    <CalendarDays size={13} color={MUTED} />
-                                                    {formatDate(rfq.closing_date)}
-                                                </div>
-                                                <div style={{ color: deadline.color, fontSize: "10px", fontWeight: 750, marginTop: "3px", fontFamily }}>
-                                                    {deadline.label}
-                                                </div>
+                                            <td className="text-nowrap">
+
+                                                {formatDate(rfq.closing_date)}
+
                                             </td>
 
                                             <td className="text-center">
+
                                                 <StatusBadge status={rfq.status} />
-                                                <div style={{ color: MUTED, fontSize: "9px", marginTop: "4px", fontFamily }}>
-                                                    {getStatusMeta(rfq.status).description}
-                                                </div>
+
                                             </td>
 
                                             <td className="text-center">
-                                                <div style={{ color: INK, fontSize: "13px", fontWeight: 800, fontFamily }}>
-                                                    {rfq.invited_suppliers ?? 0}
-                                                </div>
+
+                                                {rfq.invited_suppliers ?? 0}
+
                                             </td>
 
                                             <td className="text-center">
-                                                <div style={{ color: INK, fontSize: "13px", fontWeight: 800, fontFamily }}>
-                                                    {rfq.quotation_count ?? 0}
-                                                </div>
+
+                                                {rfq.quotation_count ?? 0}
+
                                             </td>
 
-                                            <td className="text-center pe-3">
-                                                <div
-                                                    className="d-flex align-items-center justify-content-center gap-2"
-                                                    style={{ flexWrap: "wrap" }}
+                                            <td className="text-center">
+
+                                                <button
+                                                    className="btn btn-sm"
+                                                    onClick={() => navigate(action.route)}
+                                                    style={{
+                                                        backgroundColor: CRIMSON,
+                                                        color: "#fff",
+                                                        borderRadius: "6px",
+                                                        padding: "0.35rem 1.0rem",
+                                                        fontSize: "0.8rem",
+                                                        fontWeight: 600,
+                                                        whiteSpace: "nowrap",
+                                                    }}
                                                 >
-                                                    <div
-                                                        style={{
-                                                            padding: "6px 8px",
-                                                            borderRadius: "8px",
-                                                            backgroundColor: actionStyle.background,
-                                                            color: actionStyle.color,
-                                                            fontSize: "9px",
-                                                            fontWeight: 800,
-                                                            maxWidth: "145px",
-                                                            lineHeight: 1.25,
-                                                            fontFamily,
-                                                        }}
-                                                    >
-                                                        {action.label}
-                                                    </div>
+                                                    {action.label}
+                                                </button>
 
-                                                    <button
-                                                        type="button"
-                                                        className="btn"
-                                                        onClick={() => handleRowNavigation(rfq)}
-                                                        style={{
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            gap: "5px",
-                                                            backgroundColor: CRIMSON,
-                                                            color: "#FFFFFF",
-                                                            border: "none",
-                                                            borderRadius: "7px",
-                                                            padding: "7px 10px",
-                                                            fontSize: "10px",
-                                                            fontWeight: 850,
-                                                            whiteSpace: "nowrap",
-                                                            fontFamily,
-                                                        }}
-                                                    >
-                                                        OPEN
-                                                        <ArrowRight size={12} />
-                                                    </button>
-                                                </div>
                                             </td>
+
                                         </tr>
                                     );
                                 })
                             )}
+
                         </tbody>
+
                     </table>
+
                 </div>
+
             </div>
 
-            {/* PAGINATION */}
-            <div className="d-flex justify-content-between align-items-center gap-3 mt-3 flex-wrap">
-                <div style={{ color: MUTED, fontSize: "11px", fontFamily }}>
-                    Showing {filteredRFQs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}
-                    -{Math.min(safePage * pageSize, filteredRFQs.length)} of {filteredRFQs.length} RFQs
-                </div>
-
-                <nav aria-label="RFQ pagination">
+            {/* Footer / pagination */}
+            <div className="d-flex justify-content-between align-items-center mt-3">
+                <span className="small text-muted">
+                    Showing {filteredRFQs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredRFQs.length)} of {filteredRFQs.length} RFQs
+                </span>
+                <nav>
                     <ul className="pagination pagination-sm mb-0">
                         <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                                disabled={safePage === 1}
-                                style={{ fontFamily }}
-                            >
-                                Previous
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
+                                ‹
                             </button>
                         </li>
-
-                        {Array.from({ length: pageCount }, (_, index) => index + 1).map((page) => (
-                            <li
-                                className={`page-item ${safePage === page ? "active" : ""}`}
-                                key={page}
-                            >
+                        {Array.from({ length: pageCount }, (_, index) => (
+                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
-                                    type="button"
                                     className="page-link"
-                                    onClick={() => setCurrentPage(page)}
-                                    style={
-                                        safePage === page
-                                            ? {
-                                                backgroundColor: CRIMSON,
-                                                borderColor: CRIMSON,
-                                                color: "#FFFFFF",
-                                                fontFamily,
-                                            }
-                                            : { fontFamily }
-                                    }
+                                    style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                    onClick={() => setCurrentPage(index + 1)}
                                 >
-                                    {page}
+                                    {index + 1}
                                 </button>
                             </li>
                         ))}
-
                         <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}
-                                disabled={safePage === pageCount}
-                                style={{ fontFamily }}
-                            >
-                                Next
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
+                                ›
                             </button>
                         </li>
                     </ul>
@@ -1099,9 +1191,20 @@ const StaffRFQList = () => {
             </div>
 
             <style>{`
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
+                .staff-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+
+                @media (max-width: 1100px) {
+                    .staff-rfq-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .staff-rfq-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
                 }
             `}</style>
         </ProcurementStaffLayout>

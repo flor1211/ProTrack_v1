@@ -1,25 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-    ArrowLeft,
-    Building2,
-    CalendarClock,
-    Check,
-    CheckCircle2,
-    ClipboardCheck,
-    Eye,
-    FileCheck2,
-    FileText,
-    Lock,
-    Mail,
-    RefreshCw,
-    Send,
-    ShieldCheck,
-    Users,
-} from "lucide-react";
 
 import BACLayout from "../../../layouts/BACLayout";
-import BACPageHeader from "../../../components/bac/BACPageHeader";
 import PublishRFQModal from "../../../components/department/modals/PublishRFQModal";
 import CloseRFQModal from "../../../components/procurement/modals/CloseRFQModal";
 import ViewQuotationModal from "../../../components/bac/modals/ViewQuotationModal";
@@ -32,179 +14,244 @@ import {
 
 import { getQuotationDetails } from "../../../services/quotationEvaluationService";
 
-const CRIMSON = "#7A1620";
-const CRIMSON_DARK = "#64111A";
-const INK = "#1F2329";
-const MUTED = "#6B7280";
-const SOFT_MUTED = "#8A8F98";
-const BORDER = "#E9E7E4";
-const SOFT = "#FAF8F6";
-const GREEN = "#1E8E4C";
-const BLUE = "#1E86A8";
-const WARNING = "#B8860B";
-const PURPLE = "#6B4BA1";
-const RED = "#C0392B";
+/* Route of the BAC RFQ list page (BACRFQList). Change here if your route differs. */
+const BAC_RFQ_LIST_ROUTE = "/bac/rfq";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so cards, tables,
+   and buttons all render the SAME typeface as the other pages. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-const cardStyle = {
-    backgroundColor: "#FFFFFF",
-    borderRadius: "14px",
-    border: `1px solid ${BORDER}`,
-    boxShadow: "0 2px 10px rgba(0,0,0,0.045)",
-    overflow: "hidden",
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
+    },
+    statValue: {
+        fontSize: "24px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: 0,
+        fontFamily,
+    },
+    /* Every action button: red background, white text / icon */
+    primaryBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
 };
 
-const cardHeaderStyle = {
-    padding: "13px 18px",
-    borderBottom: `1px solid ${BORDER}`,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: "12px",
-    flexWrap: "wrap",
-};
-
-const cardTitleStyle = {
-    margin: 0,
-    fontWeight: 750,
-    color: CRIMSON,
-    fontSize: "15px",
-    fontFamily,
-};
-
-const labelStyle = {
-    fontSize: "11px",
-    color: "#7A7A7A",
-    fontWeight: 600,
-    display: "block",
-    marginBottom: "5px",
-    fontFamily,
-};
-
-const valueStyle = {
-    fontSize: "14px",
-    fontWeight: 650,
-    color: INK,
-    fontFamily,
-};
-
-const primaryButton = {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
-    backgroundColor: CRIMSON,
-    color: "#FFFFFF",
-    border: "none",
-    borderRadius: "8px",
-    padding: "9px 15px",
-    fontWeight: 700,
-    fontSize: "12px",
-    cursor: "pointer",
-    fontFamily,
-    whiteSpace: "nowrap",
-};
-
-const outlineButton = {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
-    backgroundColor: "#FFFFFF",
-    color: CRIMSON,
-    border: `1px solid ${CRIMSON}`,
-    borderRadius: "8px",
-    padding: "8px 14px",
-    fontWeight: 700,
-    fontSize: "12px",
-    cursor: "pointer",
-    fontFamily,
-    whiteSpace: "nowrap",
-};
-
+/* ---------- Status palettes (same colors as the list pages) ---------- */
 const statusColors = {
-    DRAFT: { bg: "#F1F1F1", color: "#666666", label: "Draft" },
-    PUBLISHED: { bg: "#E0F3F8", color: BLUE, label: "Published" },
-    CLOSED: { bg: "#FFF4DA", color: WARNING, label: "Closed" },
-    UNDER_EVALUATION: { bg: "#E0F3F8", color: BLUE, label: "Under Evaluation" },
+    DRAFT: { bg: "#EAEAEA", color: "#555555", label: "Draft" },
+    PUBLISHED: { bg: "#E0F3F8", color: "#1E6F86", label: "Published" },
+    CLOSED: { bg: "#FFF3CD", color: "#8A6D00", label: "Closed" },
+    UNDER_EVALUATION: { bg: "#E0F3F8", color: "#1E6F86", label: "Under Evaluation" },
     RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E", label: "Recommended" },
-    AWARDED: { bg: "#E3F6E8", color: GREEN, label: "Awarded" },
-    CANCELLED: { bg: "#FCE6E6", color: RED, label: "Cancelled" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Awarded" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B", label: "Cancelled" },
 };
 
 const supplierStatusColors = {
-    INVITED: { bg: "#E0F3F8", color: BLUE, label: "Invited" },
-    VIEWED: { bg: "#FFF4DA", color: WARNING, label: "Viewed" },
-    RESPONDED: { bg: "#E3F6E8", color: GREEN, label: "Responded" },
-    DECLINED: { bg: "#FCE6E6", color: RED, label: "Declined" },
+    INVITED: { bg: "#E0F3F8", color: "#1E6F86", label: "Invited" },
+    VIEWED: { bg: "#FFF3CD", color: "#8A6D00", label: "Viewed" },
+    RESPONDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Responded" },
+    DECLINED: { bg: "#FCE6E6", color: "#C0392B", label: "Declined" },
 };
 
 const quotationStatusColors = {
-    SUBMITTED: { bg: "#E0F3F8", color: BLUE, label: "Submitted" },
-    UNDER_EVALUATION: { bg: "#FFF4DA", color: WARNING, label: "Under Evaluation" },
-    AWARDED: { bg: "#E3F6E8", color: GREEN, label: "Awarded" },
-    NOT_AWARDED: { bg: "#F1F1F1", color: "#666666", label: "Not Awarded" },
-    REJECTED: { bg: "#FCE6E6", color: RED, label: "Rejected" },
-};
-
-const renderPill = (config, size = "md") => {
-    const colors = config || {
-        bg: "#F1F1F1",
-        color: "#666666",
-        label: "Unknown",
-    };
-
-    return (
-        <span
-            style={{
-                display: "inline-flex",
-                alignItems: "center",
-                padding: size === "lg" ? "7px 15px" : "5px 12px",
-                borderRadius: "999px",
-                fontSize: size === "lg" ? "12px" : "11px",
-                fontWeight: 750,
-                letterSpacing: "0.2px",
-                backgroundColor: colors.bg,
-                color: colors.color,
-                whiteSpace: "nowrap",
-                fontFamily,
-            }}
-        >
-            {colors.label}
-        </span>
-    );
+    SUBMITTED: { bg: "#E0F3F8", color: "#1E6F86", label: "Submitted" },
+    UNDER_EVALUATION: { bg: "#FFF3CD", color: "#8A6D00", label: "Under Evaluation" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Awarded" },
+    NOT_AWARDED: { bg: "#EAEAEA", color: "#555555", label: "Not Awarded" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B", label: "Rejected" },
 };
 
 const getPillConfig = (map, status) =>
     map[status] || {
-        bg: "#F1F1F1",
-        color: "#666666",
+        bg: "#EAEAEA",
+        color: "#555555",
         label: String(status || "Unknown")
             .replaceAll("_", " ")
             .replace(/\b\w/g, (letter) => letter.toUpperCase()),
     };
 
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+    </button>
+);
+
+const IconClipboard = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconDepartments = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+    </svg>
+);
+
+const IconCheckCircle = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconFile = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+/* White icons — used inside the red buttons */
+const IconSend = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconLock = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="11" width="14" height="10" rx="2" stroke="#FFFFFF" strokeWidth="2"/>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+);
+
+const IconClipboardCheck = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#FFFFFF" strokeWidth="2"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#FFFFFF" strokeWidth="2"/>
+        <path d="M9 13.5l2 2 4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconEye = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="3" stroke="#FFFFFF" strokeWidth="2"/>
+    </svg>
+);
+
+const IconCalendarClock = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M3 9.5h18" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 3v4M16 3v4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M12 13v3l2 1" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+const IconUsers = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="9" cy="8" r="3" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M3 20v-1a5 5 0 0 1 10 0v1" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <circle cx="17" cy="9" r="2.5" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M16 14.5a4 4 0 0 1 5 4V20" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+);
+
+/* ---------- Helpers ---------- */
 const formatCurrency = (amount) =>
     Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
         currency: "PHP",
     });
 
+/* Letter month, same as the Fiscal Year pages */
 const formatDate = (date, includeTime = false) => {
     if (!date) return "-";
 
     const parsed = new Date(date);
     if (Number.isNaN(parsed.getTime())) return "-";
 
-    return parsed.toLocaleString("en-PH", {
+    return parsed.toLocaleString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
-        ...(includeTime
-            ? { hour: "2-digit", minute: "2-digit" }
-            : {}),
+        ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
 };
 
@@ -214,13 +261,101 @@ const getItemTotal = (item) =>
 const getItemUnitCost = (item) =>
     Number(item?.unit_cost ?? item?.estimated_unit_cost ?? item?.unit_price ?? 0);
 
+const StatusBadge = ({ config }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: config.bg,
+            color: config.color,
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {config.label}
+    </span>
+);
+
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const Th = ({ children, className = "" }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+    >
+        {children}
+    </th>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                RFQ Details
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Review, publish, and manage the BAC stage of the Request for Quotation.
+            </p>
+        </div>
+    </div>
+);
+
+const SectionCard = ({ title, children }) => (
+    <div className="border rounded mb-4">
+        <div
+            className="d-flex align-items-center gap-2 px-3 py-3"
+            style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+        >
+            <span className="fw-bold">{title}</span>
+        </div>
+
+        <div className="px-4 pb-3 pt-2">{children}</div>
+    </div>
+);
+
+const TableCard = ({ title, subtitle, right, children }) => (
+    <div className="border rounded mb-4">
+        <div
+            className="d-flex align-items-center justify-content-between gap-3 flex-wrap px-3 py-3"
+            style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+        >
+            <div>
+                <span className="fw-bold" style={{ color: CRIMSON }}>{title}</span>
+                {subtitle && (
+                    <div className="small text-muted" style={{ fontFamily }}>{subtitle}</div>
+                )}
+            </div>
+
+            {right}
+        </div>
+
+        {children}
+    </div>
+);
+
 const BACRFQDetails = () => {
     const navigate = useNavigate();
     const { id } = useParams();
 
     const [rfq, setRFQ] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [activeTab, setActiveTab] = useState("overview");
 
     const [showPublishModal, setShowPublishModal] = useState(false);
@@ -234,7 +369,8 @@ const BACRFQDetails = () => {
     const [loadingQuotation, setLoadingQuotation] = useState(false);
 
     const [error, setError] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
+
+    const goBack = () => navigate(BAC_RFQ_LIST_ROUTE);
 
     const fetchRFQ = async () => {
         const response = await getRFQDetails(id);
@@ -248,7 +384,6 @@ const BACRFQDetails = () => {
             try {
                 setLoading(true);
                 setError("");
-                setSuccessMessage("");
                 await fetchRFQ();
             } catch (err) {
                 console.error(err);
@@ -264,22 +399,6 @@ const BACRFQDetails = () => {
 
         load();
     }, [id]);
-
-    const handleRefresh = async () => {
-        try {
-            setRefreshing(true);
-            setError("");
-            await fetchRFQ();
-        } catch (err) {
-            console.error(err);
-            setError(
-                err?.response?.data?.message ||
-                "Unable to refresh the RFQ."
-            );
-        } finally {
-            setRefreshing(false);
-        }
-    };
 
     const items = rfq?.items ?? [];
     const suppliers = rfq?.suppliers ?? [];
@@ -353,11 +472,9 @@ const BACRFQDetails = () => {
         try {
             setPublishing(true);
             setError("");
-            setSuccessMessage("");
 
             await publishRFQ(id);
             setShowPublishModal(false);
-            setSuccessMessage("RFQ published successfully.");
             await fetchRFQ();
         } catch (err) {
             console.error(err);
@@ -376,11 +493,9 @@ const BACRFQDetails = () => {
         try {
             setClosing(true);
             setError("");
-            setSuccessMessage("");
 
             await closeRFQ(id);
             setShowCloseModal(false);
-            setSuccessMessage("RFQ closed successfully.");
             await fetchRFQ();
         } catch (err) {
             console.error(err);
@@ -414,44 +529,30 @@ const BACRFQDetails = () => {
         }
     };
 
+    const handlePublishClick = () => {
+        if (canPublish) {
+            setShowPublishModal(true);
+        } else if (isDirectContracting) {
+            alert(
+                "Direct Contracting requires exactly one selected supplier before the RFQ can be published."
+            );
+        } else {
+            alert(
+                "At least one supplier must be invited before the RFQ can be published."
+            );
+        }
+    };
+
     if (loading) {
         return (
             <BACLayout>
-                <BACPageHeader
-                    title="RFQ Details"
-                    subtitle="Review, publish, and manage the BAC stage of the Request for Quotation."
-                />
+                <PageTitle onBack={goBack} />
 
-                <div
-                    style={{
-                        minHeight: "52vh",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexDirection: "column",
-                        gap: "10px",
-                        color: MUTED,
-                        fontFamily,
-                    }}
-                >
-                    <RefreshCw
-                        size={28}
-                        color={CRIMSON}
-                        style={{
-                            animation: "bac-rfq-spin 1s linear infinite",
-                        }}
-                    />
-                    <div style={{ fontWeight: 650 }}>
-                        Loading RFQ details...
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
                     </div>
                 </div>
-
-                <style>{`
-                    @keyframes bac-rfq-spin {
-                        from { transform: rotate(0deg); }
-                        to { transform: rotate(360deg); }
-                    }
-                `}</style>
             </BACLayout>
         );
     }
@@ -459,42 +560,26 @@ const BACRFQDetails = () => {
     if (!rfq) {
         return (
             <BACLayout>
-                <BACPageHeader
-                    title="RFQ Details"
-                    subtitle="Request for Quotation"
-                />
+                <PageTitle onBack={goBack} />
 
                 <div
-                    className="alert alert-danger d-flex align-items-center gap-2"
-                    style={{ fontFamily }}
+                    className="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
                 >
-                    <FileText size={18} />
-                    <span>{error || "RFQ not found."}</span>
+                    {error || "RFQ not found."}
                 </div>
-
-                <button
-                    type="button"
-                    style={outlineButton}
-                    onClick={() => navigate("/bac/rfq")}
-                >
-                    <ArrowLeft size={15} />
-                    Back to RFQs
-                </button>
             </BACLayout>
         );
     }
 
     const currentStatus = getPillConfig(statusColors, rfq.status);
 
-    const workflowStep =
-        rfq.status === "DRAFT"
-            ? 2
-            : rfq.status === "PUBLISHED"
-                ? 3
-                : rfq.status === "CLOSED"
-                    ? 4
-                    : 5;
-
+    /* One guidance message for the current stage. Other statuses show none. */
     const nextAction =
         rfq.status === "DRAFT"
             ? isDirectContracting
@@ -536,7 +621,7 @@ const BACRFQDetails = () => {
                         title: "Proceed to quotation evaluation",
                         description:
                             "The RFQ is closed. Continue to the BAC evaluation screen to assess submitted quotations and prepare the supplier recommendation.",
-                        tone: "evaluate",
+                        tone: "ready",
                     }
                     : rfq.status === "RECOMMENDED"
                         ? {
@@ -545,583 +630,194 @@ const BACRFQDetails = () => {
                                 "The BAC recommendation is ready for Procurement Head award approval.",
                             tone: "waiting",
                         }
-                        : {
-                            title: "RFQ processing continues in the next stage",
-                            description:
-                                "No BAC RFQ action is required at the current status.",
-                            tone: "waiting",
-                        };
+                        : null;
+
+    const noticeColors = nextAction && {
+        ready: { bg: "#E6F4EA", color: "#1E7E34" },
+        active: { bg: "#E0F3F8", color: "#1E6F86" },
+        waiting: { bg: "#FFF3CD", color: "#8A6D00" },
+    }[nextAction.tone];
+
+    const tabs = [
+        ["overview", "Overview"],
+        ["items", "Procurement Items"],
+        ["suppliers", `Suppliers (${suppliers.length})`],
+        ["quotations", `Quotations (${quotations.length})`],
+    ];
 
     return (
         <BACLayout>
-            <BACPageHeader
-                title="RFQ Details"
-                subtitle="Review, publish, and manage the BAC stage of the Request for Quotation."
-            />
 
-            <div
-                className="d-flex justify-content-between align-items-center mb-3"
-                style={{ gap: "10px", flexWrap: "wrap" }}
-            >
-                <button
-                    type="button"
-                    className="btn btn-link text-decoration-none px-0"
-                    onClick={() => navigate("/bac/rfq")}
+            <PageTitle onBack={goBack} />
+
+            {error && (
+                <div
+                    className="alert"
                     style={{
-                        color: CRIMSON,
-                        fontWeight: 750,
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
                         fontFamily,
                     }}
                 >
-                    <ArrowLeft size={16} className="me-1" />
-                    Back to RFQs
-                </button>
-
-                <button
-                    type="button"
-                    style={{
-                        ...outlineButton,
-                        color: INK,
-                        borderColor: "#D9DDE2",
-                    }}
-                    onClick={handleRefresh}
-                    disabled={refreshing}
-                >
-                    <RefreshCw
-                        size={15}
-                        style={
-                            refreshing
-                                ? {
-                                    animation:
-                                        "bac-rfq-spin 1s linear infinite",
-                                }
-                                : undefined
-                        }
-                    />
-                    Refresh
-                </button>
-            </div>
-
-            {(error || successMessage) && (
-                <div className="mb-3">
-                    {error && (
-                        <div
-                            className="alert alert-danger mb-2"
-                            style={{ fontFamily }}
-                        >
-                            {error}
-                        </div>
-                    )}
-                    {successMessage && (
-                        <div
-                            className="alert alert-success mb-0"
-                            style={{ fontFamily }}
-                        >
-                            {successMessage}
-                        </div>
-                    )}
+                    {error}
                 </div>
             )}
 
-            {/* HERO */}
+            {/* Summary card (RFQ number, status, title + actions) */}
             <div
                 style={{
-                    ...cardStyle,
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
                     marginBottom: "16px",
-                    background:
-                        "linear-gradient(135deg, #FFFFFF 0%, #FCF7F6 100%)",
                 }}
             >
-                <div style={{ padding: "20px" }}>
-                    <div className="row g-4 align-items-center">
-                        <div className="col-lg-8">
-                            <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                                <span
-                                    style={{
-                                        color: CRIMSON,
-                                        fontSize: "11px",
-                                        fontWeight: 800,
-                                        letterSpacing: "0.06em",
-                                        textTransform: "uppercase",
-                                        fontFamily,
-                                    }}
-                                >
-                                    BAC · Request for Quotation
-                                </span>
-
-                                {renderPill(currentStatus, "lg")}
-                            </div>
-
-                            <div className="d-flex align-items-end gap-3 flex-wrap">
-                                <h2
-                                    style={{
-                                        margin: 0,
-                                        color: INK,
-                                        fontSize: "25px",
-                                        fontWeight: 800,
-                                        lineHeight: 1.15,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {rfq.rfq_number}
-                                </h2>
-
-                                <span
-                                    style={{
-                                        color: SOFT_MUTED,
-                                        fontSize: "12px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    BAC Processing Workspace
-                                </span>
-                            </div>
-
-                            <p
-                                style={{
-                                    margin: "7px 0 0",
-                                    color: "#5E636A",
-                                    fontSize: "14px",
-                                    lineHeight: 1.5,
-                                    fontFamily,
-                                    maxWidth: "900px",
-                                }}
-                            >
-                                {rfq.title || "Request for Quotation"}
-                            </p>
-                        </div>
-
-                        <div className="col-lg-4">
-                            <div
-                                style={{
-                                    padding: "14px 15px",
-                                    borderRadius: "11px",
-                                    border: `1px solid ${BORDER}`,
-                                    backgroundColor: "#FFFFFF",
-                                }}
-                            >
-                                <div style={labelStyle}>BAC Current Action</div>
-
-                                <div className="d-flex align-items-center gap-2">
-                                    <div
-                                        style={{
-                                            width: "36px",
-                                            height: "36px",
-                                            borderRadius: "10px",
-                                            backgroundColor: "#FFF0F0",
-                                            color: CRIMSON,
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        {rfq.status === "DRAFT" ? (
-                                            <Send size={17} />
-                                        ) : rfq.status === "PUBLISHED" ? (
-                                            <Lock size={17} />
-                                        ) : rfq.status === "CLOSED" ? (
-                                            <ClipboardCheck size={17} />
-                                        ) : (
-                                            <CheckCircle2 size={17} />
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <div
-                                            style={{
-                                                color: INK,
-                                                fontWeight: 750,
-                                                fontSize: "13px",
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {nextAction.title}
-                                        </div>
-                                        <div
-                                            style={{
-                                                color: MUTED,
-                                                fontSize: "11px",
-                                                marginTop: "2px",
-                                                fontFamily,
-                                            }}
-                                        >
-                                            BAC-controlled workflow stage
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {(rfq.status === "DRAFT" || rfq.status === "PUBLISHED") && (
-                    <div
-                        style={{
-                            padding: "12px 20px",
-                            borderTop: `1px solid ${BORDER}`,
-                            backgroundColor: rfq.status === "DRAFT" ? "#FFF9F9" : "#FAFCFD",
-                        }}
-                    >
-                        <div className="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                            <div
-                                className="d-flex align-items-center gap-2"
-                                style={{
-                                    color: rfq.status === "DRAFT" ? CRIMSON : BLUE,
-                                    fontSize: "11.5px",
-                                    fontWeight: 700,
-                                    fontFamily,
-                                }}
-                            >
-                                {rfq.status === "DRAFT" ? (
-                                    <ShieldCheck size={15} />
-                                ) : (
-                                    <CalendarClock size={15} />
-                                )}
-                                {rfq.status === "DRAFT"
-                                    ? isDirectContracting
-                                        ? "Confirm exactly one selected supplier before publication."
-                                        : "Check supplier invitations before publication."
-                                    : `Closing date: ${formatDate(rfq.closing_date, true)}`}
-                            </div>
-
-                            <div className="d-flex gap-2 flex-wrap">
-                                {rfq.status === "DRAFT" && (
-                                    <button
-                                        type="button"
-                                        style={{
-                                            ...primaryButton,
-                                            opacity: canPublish ? 1 : 0.55,
-                                        }}
-                                        onClick={() => {
-                                            if (canPublish) {
-                                                setShowPublishModal(true);
-                                            } else if (isDirectContracting) {
-                                                alert(
-                                                    "Direct Contracting requires exactly one selected supplier before the RFQ can be published."
-                                                );
-                                            } else {
-                                                alert(
-                                                    "At least one supplier must be invited before the RFQ can be published."
-                                                );
-                                            }
-                                        }}
-                                        disabled={publishing}
-                                    >
-                                        <Send size={14} />
-                                        Publish RFQ
-                                    </button>
-                                )}
-
-                                {rfq.status === "PUBLISHED" && (
-                                    <button
-                                        type="button"
-                                        style={primaryButton}
-                                        onClick={() => setShowCloseModal(true)}
-                                        disabled={closing}
-                                    >
-                                        <Lock size={14} />
-                                        Close RFQ
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {/* WORKFLOW */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div style={{ padding: "14px 17px" }}>
-                    <div className="row g-3 align-items-center">
-                        <div className="col-xl-4">
-                            <div
-                                style={{
-                                    color: CRIMSON,
-                                    fontWeight: 800,
-                                    fontSize: "11px",
-                                    textTransform: "uppercase",
-                                    letterSpacing: "0.05em",
-                                    fontFamily,
-                                }}
-                            >
-                                {isDirectContracting
-                                    ? "Direct Contracting BAC Workflow"
-                                    : "SVP BAC Workflow"}
-                            </div>
-                            <div
-                                style={{
-                                    color: MUTED,
-                                    fontSize: "11.5px",
-                                    marginTop: "3px",
-                                    lineHeight: 1.45,
-                                    fontFamily,
-                                }}
-                            >
-                                {isDirectContracting
-                                    ? "Staff prepares the RFQ with one selected supplier. BAC reviews and publishes it, then proceeds to quotation evaluation."
-                                    : "Staff prepares the RFQ. BAC publishes and closes it, then moves the closed RFQ into quotation evaluation."}
-                            </div>
-                        </div>
-
-                        <div className="col-xl-8">
-                            <div className="row g-2">
-                                {[
-                                    ["01", "RFQ Created", "Draft prepared"],
-                                    ["02", "BAC Review", "Check suppliers"],
-                                    ["03", "Published", "Quotation period"],
-                                    ["04", "Closed", "Ready to evaluate"],
-                                    ["05", "Evaluation", "Recommend supplier"],
-                                ].map(([number, title, description]) => {
-                                    const numericStep = Number(number);
-                                    const active = workflowStep === numericStep;
-                                    const complete = workflowStep > numericStep;
-
-                                    return (
-                                        <div
-                                            className="col-6 col-lg"
-                                            key={number}
-                                        >
-                                            <div
-                                                style={{
-                                                    height: "100%",
-                                                    borderRadius: "10px",
-                                                    border: `1px solid ${active ? "#DCAEB2" : BORDER
-                                                        }`,
-                                                    backgroundColor: active
-                                                        ? "#FFF7F7"
-                                                        : complete
-                                                            ? "#F9FBF9"
-                                                            : SOFT,
-                                                    padding: "9px 10px",
-                                                }}
-                                            >
-                                                <div className="d-flex align-items-center gap-2">
-                                                    <div
-                                                        style={{
-                                                            width: "24px",
-                                                            height: "24px",
-                                                            borderRadius: "50%",
-                                                            display: "flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            backgroundColor: active
-                                                                ? CRIMSON
-                                                                : complete
-                                                                    ? "#E3F6E8"
-                                                                    : "#ECEAE7",
-                                                            color: active
-                                                                ? "#FFF"
-                                                                : complete
-                                                                    ? GREEN
-                                                                    : MUTED,
-                                                            fontSize: "8.5px",
-                                                            fontWeight: 850,
-                                                            flexShrink: 0,
-                                                            fontFamily,
-                                                        }}
-                                                    >
-                                                        {complete ? (
-                                                            <Check size={12} />
-                                                        ) : (
-                                                            number
-                                                        )}
-                                                    </div>
-
-                                                    <div
-                                                        style={{
-                                                            color: active ? CRIMSON : INK,
-                                                            fontWeight: 750,
-                                                            fontSize: "10px",
-                                                            lineHeight: 1.2,
-                                                            fontFamily,
-                                                        }}
-                                                    >
-                                                        {title}
-                                                    </div>
-                                                </div>
-
-                                                <div
-                                                    style={{
-                                                        color: MUTED,
-                                                        fontSize: "9px",
-                                                        marginTop: "6px",
-                                                        lineHeight: 1.3,
-                                                        fontFamily,
-                                                    }}
-                                                >
-                                                    {description}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* KPI */}
-            <div className="row g-3" style={{ marginBottom: "16px" }}>
-                {[
-                    {
-                        icon: <FileText size={16} color={CRIMSON} />,
-                        label: "PROCUREMENT ITEMS",
-                        value: items.length,
-                        subtext: `${formatCurrency(grandTotal)} estimated`,
-                    },
-                    {
-                        icon: <Building2 size={16} color={CRIMSON} />,
-                        label: "INVITED SUPPLIERS",
-                        value: invitedCount,
-                        subtext: "Suppliers invited",
-                    },
-                    {
-                        icon: <Mail size={16} color={CRIMSON} />,
-                        label: "RESPONDED SUPPLIERS",
-                        value: respondedCount,
-                        subtext: "Have responded",
-                    },
-                    {
-                        icon: <FileCheck2 size={16} color={CRIMSON} />,
-                        label: "QUOTATIONS",
-                        value: quotationCount,
-                        subtext: "Submitted",
-                    },
-                ].map((stat) => (
-                    <div className="col-6 col-xl-3" key={stat.label}>
-                        <div
-                            style={{
-                                ...cardStyle,
-                                padding: "14px 16px",
-                                height: "100%",
-                            }}
+                <div>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                        <h3
+                            className="mb-0 fw-bold"
+                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
-                            <div className="d-flex align-items-center gap-2 mb-3">
-                                {stat.icon}
-                                <span
-                                    style={{
-                                        fontSize: "10.5px",
-                                        fontWeight: 800,
-                                        letterSpacing: "0.04em",
-                                        color: CRIMSON,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {stat.label}
-                                </span>
-                            </div>
-
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "baseline",
-                                    gap: "8px",
-                                }}
-                            >
-                                <span
-                                    style={{
-                                        fontSize: "26px",
-                                        lineHeight: 1.1,
-                                        fontWeight: 850,
-                                        color: INK,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {stat.value}
-                                </span>
-                                <span
-                                    style={{
-                                        color: "#9A9A9A",
-                                        fontSize: "10.5px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {stat.subtext}
-                                </span>
-                            </div>
-                        </div>
+                            {rfq.rfq_number}
+                        </h3>
+                        <StatusBadge config={currentStatus} />
                     </div>
-                ))}
-            </div>
 
-            {/* ACTION / NEXT STEP */}
-            <div
-                style={{
-                    ...cardStyle,
-                    marginBottom: "16px",
-                    backgroundColor:
-                        nextAction.tone === "ready" || nextAction.tone === "evaluate"
-                            ? "#F7FBF8"
-                            : nextAction.tone === "active"
-                                ? "#FAFCFD"
-                                : "#FFF9E8",
-                }}
-            >
-                <div style={{ padding: "14px 17px" }}>
-                    <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap">
-                        <div className="d-flex align-items-start gap-2">
-                            {nextAction.tone === "ready" || nextAction.tone === "evaluate" ? (
-                                <CheckCircle2 size={19} color={GREEN} style={{ marginTop: "1px" }} />
-                            ) : nextAction.tone === "active" ? (
-                                <CalendarClock size={19} color={BLUE} style={{ marginTop: "1px" }} />
-                            ) : (
-                                <ShieldCheck size={19} color={WARNING} style={{ marginTop: "1px" }} />
-                            )}
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        {rfq.title || "Request for Quotation"}
+                    </p>
+                </div>
 
-                            <div>
-                                <div
-                                    style={{
-                                        color: INK,
-                                        fontSize: "12.5px",
-                                        fontWeight: 800,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {nextAction.title}
-                                </div>
-                                <div
-                                    style={{
-                                        color: MUTED,
-                                        fontSize: "11px",
-                                        lineHeight: 1.55,
-                                        marginTop: "3px",
-                                        maxWidth: "900px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {nextAction.description}
-                                </div>
-                            </div>
-                        </div>
+                <div className="d-flex gap-2 flex-wrap">
+                    {isDraft && (
+                        <button
+                            type="button"
+                            style={{
+                                ...styles.primaryBtn,
+                                opacity: canPublish ? 1 : 0.55,
+                            }}
+                            onClick={handlePublishClick}
+                            disabled={publishing}
+                        >
+                            <IconSend />
+                            Publish RFQ
+                        </button>
+                    )}
 
-                        {rfq.status === "CLOSED" && (
-                            <button
-                                type="button"
-                                style={primaryButton}
-                                onClick={() => navigate(`/bac/evaluation/${rfq.id}`)}
-                            >
-                                <ClipboardCheck size={14} />
-                                Continue to Evaluation
-                            </button>
-                        )}
+                    {isPublished && (
+                        <button
+                            type="button"
+                            style={{
+                                ...styles.primaryBtn,
+                                opacity: closing ? 0.65 : 1,
+                            }}
+                            onClick={() => setShowCloseModal(true)}
+                            disabled={closing}
+                        >
+                            <IconLock />
+                            Close RFQ
+                        </button>
+                    )}
 
-                        {rfq.status === "RECOMMENDED" && (
-                            <button
-                                type="button"
-                                style={outlineButton}
-                                onClick={() => navigate(`/bac/evaluation/${rfq.id}`)}
-                            >
-                                <Eye size={14} />
-                                View Evaluation
-                            </button>
-                        )}
-                    </div>
+                    {rfq.status === "CLOSED" && (
+                        <button
+                            type="button"
+                            style={styles.primaryBtn}
+                            onClick={() => navigate(`/bac/evaluation/${rfq.id}`)}
+                        >
+                            <IconClipboardCheck />
+                            Continue to Evaluation
+                        </button>
+                    )}
+
+                    {rfq.status === "RECOMMENDED" && (
+                        <button
+                            type="button"
+                            style={styles.primaryBtn}
+                            onClick={() => navigate(`/bac/evaluation/${rfq.id}`)}
+                        >
+                            <IconEye />
+                            View Evaluation
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* TABS */}
+            {/* Stage guidance */}
+            {nextAction?.tone === "waiting" && (
+                <div
+                    style={{
+                        padding: "12px 16px",
+                        borderRadius: "10px",
+                        backgroundColor: noticeColors.bg,
+                        color: noticeColors.color,
+                        marginBottom: "16px",
+                        fontFamily,
+                    }}
+                >
+                    <div className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                        {nextAction.title}
+                    </div>
+                    <div style={{ fontSize: "0.85rem", marginTop: "2px", lineHeight: 1.5 }}>
+                        {nextAction.description}
+                    </div>
+                </div>
+            )}
+
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="bac-rfq-kpi-grid">
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClipboard />
+                        <p style={styles.statLabel}>PROCUREMENT ITEMS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{items.length}</p>
+                        <p style={styles.statSubtext}>{formatCurrency(grandTotal)} estimated</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconDepartments />
+                        <p style={styles.statLabel}>INVITED SUPPLIERS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{invitedCount}</p>
+                        <p style={styles.statSubtext}>Suppliers invited</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconCheckCircle />
+                        <p style={styles.statLabel}>RESPONDED SUPPLIERS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{respondedCount}</p>
+                        <p style={styles.statSubtext}>Have responded</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconFile />
+                        <p style={styles.statLabel}>QUOTATIONS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{quotationCount}</p>
+                        <p style={styles.statSubtext}>Submitted</p>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* Tabs */}
             <div
                 style={{
                     display: "flex",
@@ -1131,12 +827,7 @@ const BACRFQDetails = () => {
                     flexWrap: "wrap",
                 }}
             >
-                {[
-                    ["overview", "Overview"],
-                    ["items", "Procurement Items"],
-                    ["suppliers", `Suppliers (${suppliers.length})`],
-                    ["quotations", `Quotations (${quotations.length})`],
-                ].map(([key, label]) => (
+                {tabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
@@ -1148,9 +839,9 @@ const BACRFQDetails = () => {
                                 activeTab === key
                                     ? `2px solid ${CRIMSON}`
                                     : "2px solid transparent",
-                            padding: "10px 14px",
-                            fontSize: "13px",
-                            fontWeight: 700,
+                            padding: "10px 16px",
+                            fontSize: "14px",
+                            fontWeight: 600,
                             color: activeTab === key ? CRIMSON : "#6B6B6B",
                             cursor: "pointer",
                             fontFamily,
@@ -1162,744 +853,377 @@ const BACRFQDetails = () => {
                 ))}
             </div>
 
-            {/* OVERVIEW */}
+            {/* Overview */}
             {activeTab === "overview" && (
                 <div className="row g-3">
+
                     <div className="col-xl-7">
-                        <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                            <div style={cardHeaderStyle}>
-                                <h5 style={cardTitleStyle}>RFQ Information</h5>
+
+                        <SectionCard title="RFQ Information">
+                            <div className="row g-4">
+
+                                <InfoField label="RFQ Number" cols="col-md-6">
+                                    {rfq.rfq_number}
+                                </InfoField>
+
+                                <InfoField label="Status" cols="col-md-6">
+                                    <StatusBadge config={currentStatus} />
+                                </InfoField>
+
+                                <InfoField label="Procurement Method" cols="col-md-6">
+                                    {procurementMethodLabel}
+                                </InfoField>
+
+                                <InfoField label="Title" cols="col-12" plain>
+                                    {rfq.title || "-"}
+                                </InfoField>
+
+                                <InfoField label="Closing Date" cols="col-md-6">
+                                    {formatDate(rfq.closing_date, true)}
+                                </InfoField>
+
+                                <InfoField label="Published Date" cols="col-md-6">
+                                    {formatDate(rfq.published_at, true)}
+                                </InfoField>
+
                             </div>
+                        </SectionCard>
 
-                            <div style={{ padding: "17px 18px" }}>
-                                <div className="row g-3">
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>RFQ Number</span>
-                                        <div style={valueStyle}>{rfq.rfq_number}</div>
-                                    </div>
+                        <SectionCard title="Purchase Request Information">
+                            <div className="row g-4">
 
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Status</span>
-                                        {renderPill(currentStatus)}
-                                    </div>
+                                <InfoField label="PR Number" cols="col-md-6">
+                                    {rfq.purchase_request?.pr_number || "-"}
+                                </InfoField>
 
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Procurement Method</span>
-                                        <div style={valueStyle}>
-                                            {procurementMethodLabel}
-                                        </div>
-                                    </div>
+                                <InfoField label="Department" cols="col-md-6">
+                                    {rfq.purchase_request?.department ||
+                                        rfq.purchase_request?.department_name ||
+                                        "-"}
+                                </InfoField>
 
-                                    <div className="col-12">
-                                        <span style={labelStyle}>Title</span>
-                                        <div
-                                            style={{
-                                                fontSize: "14px",
-                                                color: "#3A3A3A",
-                                                lineHeight: 1.5,
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {rfq.title || "-"}
-                                        </div>
-                                    </div>
+                                <InfoField label="Purpose" cols="col-12" plain>
+                                    {rfq.purchase_request?.purpose || "-"}
+                                </InfoField>
 
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Closing Date</span>
-                                        <div style={valueStyle}>
-                                            {formatDate(rfq.closing_date, true)}
-                                        </div>
-                                    </div>
+                                <InfoField label="Total Budget" cols="col-md-6">
+                                    <span style={{ color: CRIMSON }}>
+                                        {formatCurrency(rfq.purchase_request?.total_amount)}
+                                    </span>
+                                </InfoField>
 
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Published Date</span>
-                                        <div style={valueStyle}>
-                                            {formatDate(rfq.published_at, true)}
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
-                        </div>
+                        </SectionCard>
 
-                        <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                            <div style={cardHeaderStyle}>
-                                <h5 style={cardTitleStyle}>Purchase Request Information</h5>
-                            </div>
-
-                            <div style={{ padding: "17px 18px" }}>
-                                <div className="row g-3">
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>PR Number</span>
-                                        <div style={valueStyle}>
-                                            {rfq.purchase_request?.pr_number || "-"}
-                                        </div>
-                                    </div>
-
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Department</span>
-                                        <div style={valueStyle}>
-                                            {rfq.purchase_request?.department ||
-                                                rfq.purchase_request?.department_name ||
-                                                "-"}
-                                        </div>
-                                    </div>
-
-                                    <div className="col-12">
-                                        <span style={labelStyle}>Purpose</span>
-                                        <div
-                                            style={{
-                                                fontSize: "14px",
-                                                color: "#3A3A3A",
-                                                lineHeight: 1.5,
-                                                fontFamily,
-                                            }}
-                                        >
-                                            {rfq.purchase_request?.purpose || "-"}
-                                        </div>
-                                    </div>
-
-                                    <div className="col-md-6">
-                                        <span style={labelStyle}>Total Budget</span>
-                                        <div
-                                            style={{
-                                                ...valueStyle,
-                                                color: CRIMSON,
-                                                fontSize: "15px",
-                                            }}
-                                        >
-                                            {formatCurrency(
-                                                rfq.purchase_request?.total_amount
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div className="col-xl-5">
-                        <div
-                            style={{
-                                ...cardStyle,
-                                marginBottom: "16px",
-                                backgroundColor: "#FFF9F9",
-                            }}
-                        >
-                            <div style={cardHeaderStyle}>
-                                <div className="d-flex align-items-center gap-2">
-                                    <ShieldCheck size={17} color={CRIMSON} />
-                                    <h5 style={cardTitleStyle}>BAC Responsibility</h5>
-                                </div>
-                            </div>
 
-                            <div style={{ padding: "16px 17px" }}>
-                                <div
-                                    style={{
-                                        fontSize: "12px",
-                                        color: "#5F6268",
-                                        lineHeight: 1.65,
-                                        fontFamily,
-                                    }}
-                                >
-                                    {isDirectContracting
-                                        ? "BAC owns the publication and closing stages of this Direct Contracting RFQ and takes the closed RFQ into quotation evaluation."
-                                        : "BAC owns the publication and closing stages of this RFQ and takes the closed RFQ into quotation evaluation."}
-                                </div>
+                        <SectionCard title="RFQ Timing">
 
-                                <div className="mt-3">
-                                    {[
-                                        [
-                                            rfq.status !== "DRAFT",
-                                            isDirectContracting
-                                                ? "Review single-supplier preparation"
-                                                : "Review supplier preparation",
-                                        ],
-                                        [rfq.status !== "DRAFT", "Publish RFQ"],
-                                        [!isDraft && !isPublished, "Monitor quotation period"],
-                                        [!["DRAFT", "PUBLISHED"].includes(rfq.status), "Close and evaluate"],
-                                    ].map(([complete, textValue]) => (
-                                        <div
-                                            className="d-flex align-items-center gap-2 mb-2"
-                                            key={textValue}
-                                        >
-                                            <div
-                                                style={{
-                                                    width: "22px",
-                                                    height: "22px",
-                                                    borderRadius: "50%",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    backgroundColor: complete
-                                                        ? "#E3F6E8"
-                                                        : "#EFEDEA",
-                                                    color: complete ? GREEN : "#9B9B9B",
-                                                    flexShrink: 0,
-                                                }}
-                                            >
-                                                {complete ? (
-                                                    <Check size={12} />
-                                                ) : (
-                                                    <CalendarClock size={12} />
-                                                )}
-                                            </div>
-
-                                            <span
-                                                style={{
-                                                    fontSize: "11.5px",
-                                                    fontWeight: complete ? 650 : 550,
-                                                    color: complete ? INK : MUTED,
-                                                    fontFamily,
-                                                }}
-                                            >
-                                                {textValue}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={cardStyle}>
-                            <div style={cardHeaderStyle}>
-                                <h5 style={cardTitleStyle}>RFQ Timing</h5>
-                            </div>
-
-                            <div style={{ padding: "16px 17px" }}>
-                                <div className="d-flex align-items-start gap-3 mb-3">
-                                    <CalendarClock
-                                        size={18}
-                                        color={CRIMSON}
-                                        style={{ marginTop: "2px" }}
-                                    />
-                                    <div>
-                                        <div style={labelStyle}>Closing Date</div>
-                                        <div style={valueStyle}>
-                                            {formatDate(rfq.closing_date, true)}
-                                        </div>
+                            <div className="d-flex align-items-start gap-3 mb-4">
+                                <IconCalendarClock />
+                                <div>
+                                    <div
+                                        className="text-uppercase small fw-bold mb-1"
+                                        style={{ letterSpacing: "0.5px", color: MUTED }}
+                                    >
+                                        Closing Date
                                     </div>
-                                </div>
-
-                                <div className="d-flex align-items-start gap-3">
-                                    <Users
-                                        size={18}
-                                        color={CRIMSON}
-                                        style={{ marginTop: "2px" }}
-                                    />
-                                    <div>
-                                        <div style={labelStyle}>Response Coverage</div>
-                                        <div style={valueStyle}>
-                                            {invitedCount} invited · {respondedCount} responded
-                                        </div>
+                                    <div className="fw-bold" style={{ color: "#000000" }}>
+                                        {formatDate(rfq.closing_date, true)}
                                     </div>
                                 </div>
                             </div>
-                        </div>
+
+                            <div className="d-flex align-items-start gap-3">
+                                <IconUsers />
+                                <div>
+                                    <div
+                                        className="text-uppercase small fw-bold mb-1"
+                                        style={{ letterSpacing: "0.5px", color: MUTED }}
+                                    >
+                                        Response Coverage
+                                    </div>
+                                    <div className="fw-bold" style={{ color: "#000000" }}>
+                                        {invitedCount} invited · {respondedCount} responded
+                                    </div>
+                                </div>
+                            </div>
+
+                        </SectionCard>
+
                     </div>
+
                 </div>
             )}
 
-            {/* ITEMS */}
+            {/* Items */}
             {activeTab === "items" && (
-                <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                    <div style={cardHeaderStyle}>
-                        <h5 style={cardTitleStyle}>Procurement Items</h5>
-                        <span
-                            style={{
-                                color: SOFT_MUTED,
-                                fontSize: "12px",
-                                fontWeight: 650,
-                                fontFamily,
-                            }}
-                        >
+                <TableCard
+                    title="Procurement Items"
+                    right={
+                        <span className="small fw-semibold text-muted" style={{ fontFamily }}>
                             {items.length} item{items.length === 1 ? "" : "s"}
                         </span>
-                    </div>
-
+                    }
+                >
                     <div className="table-responsive">
                         <table className="table align-middle mb-0">
+
                             <thead>
-                                <tr style={{ backgroundColor: "#8B0000" }}>
-                                    {[
-                                        "#",
-                                        "Item Name",
-                                        "Specifications",
-                                        "Unit",
-                                        "Quantity",
-                                        "Estimated Unit Cost",
-                                        "Estimated Total",
-                                    ].map((heading, index) => (
-                                        <th
-                                            key={heading}
-                                            className={`text-uppercase small fw-semibold py-3 text-white ${index === 0 ? "ps-3" : ""
-                                                } ${[4, 5, 6].includes(index)
-                                                    ? "text-end"
-                                                    : ""
-                                                }`}
-                                            style={{
-                                                backgroundColor: "#8B0000",
-                                                whiteSpace: "nowrap",
-                                                paddingRight:
-                                                    index === 6 ? "18px" : undefined,
-                                                textAlign:
-                                                    index === 4 ? "center" : undefined,
-                                            }}
-                                        >
-                                            {heading}
-                                        </th>
-                                    ))}
+
+                                <tr style={{ backgroundColor: CRIMSON }}>
+
+                                    <Th className="ps-3">#</Th>
+                                    <Th>Item Name</Th>
+                                    <Th>Specifications</Th>
+                                    <Th>Unit</Th>
+                                    <Th className="text-center">Quantity</Th>
+                                    <Th className="text-end">Estimated Unit Cost</Th>
+                                    <Th className="text-end pe-3">Estimated Total</Th>
+
                                 </tr>
+
                             </thead>
 
                             <tbody>
+
                                 {items.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan="7"
-                                            className="text-center py-5 text-muted"
-                                            style={{ fontFamily }}
-                                        >
-                                            No procurement items found.
+                                        <td colSpan="7" className="text-center py-5 text-muted">
+                                            <div className="fw-bold" style={{ color: "#3A3A3A" }}>
+                                                No procurement items found
+                                            </div>
                                         </td>
                                     </tr>
                                 ) : (
                                     items.map((item, index) => (
                                         <tr key={item.id ?? index}>
+
                                             <td className="ps-3">{index + 1}</td>
-                                            <td
-                                                className="fw-semibold"
-                                                style={{ color: INK, fontFamily }}
-                                            >
-                                                {item.item_name || "-"}
+
+                                            <td className="fw-semibold">{item.item_name || "-"}</td>
+
+                                            <td style={{ minWidth: "250px" }}>{item.specification || "-"}</td>
+
+                                            <td>{item.unit || "-"}</td>
+
+                                            <td className="text-center">{item.quantity ?? "-"}</td>
+
+                                            <td className="text-end text-nowrap">
+                                                {formatCurrency(getItemUnitCost(item))}
                                             </td>
-                                            <td
-                                                style={{
-                                                    minWidth: "250px",
-                                                    color: "#4F5358",
-                                                    fontFamily,
-                                                }}
-                                            >
-                                                {item.specification || "-"}
-                                            </td>
-                                            <td style={{ fontFamily }}>
-                                                {item.unit || "-"}
-                                            </td>
-                                            <td
-                                                className="text-center"
-                                                style={{ fontFamily }}
-                                            >
-                                                {item.quantity ?? "-"}
-                                            </td>
-                                            <td
-                                                className="text-end"
-                                                style={{
-                                                    whiteSpace: "nowrap",
-                                                    fontFamily,
-                                                }}
-                                            >
-                                                {formatCurrency(
-                                                    getItemUnitCost(item)
-                                                )}
-                                            </td>
-                                            <td
-                                                className="text-end fw-bold"
-                                                style={{
-                                                    color: INK,
-                                                    paddingRight: "18px",
-                                                    whiteSpace: "nowrap",
-                                                    fontFamily,
-                                                }}
-                                            >
+
+                                            <td className="text-end text-nowrap fw-bold pe-3">
                                                 {formatCurrency(getItemTotal(item))}
                                             </td>
+
                                         </tr>
                                     ))
                                 )}
+
                             </tbody>
 
                             <tfoot>
-                                <tr style={{ borderTop: "2px solid #F0F0F0" }}>
-                                    <td
-                                        colSpan="6"
-                                        style={{
-                                            padding: "15px 18px",
-                                            textAlign: "right",
-                                            fontWeight: 750,
-                                            color: CRIMSON,
-                                            fontFamily,
-                                        }}
-                                    >
+                                <tr>
+                                    <td colSpan="6" className="text-end fw-bold py-3" style={{ color: CRIMSON }}>
                                         Grand Total
                                     </td>
-                                    <td
-                                        className="text-end"
-                                        style={{
-                                            padding: "15px 18px",
-                                            fontWeight: 800,
-                                            fontSize: "15px",
-                                            color: CRIMSON,
-                                            fontFamily,
-                                        }}
-                                    >
+                                    <td className="text-end fw-bold py-3 pe-3 text-nowrap" style={{ color: CRIMSON }}>
                                         {formatCurrency(grandTotal)}
                                     </td>
                                 </tr>
                             </tfoot>
+
                         </table>
                     </div>
-                </div>
+                </TableCard>
             )}
 
-            {/* SUPPLIERS */}
+            {/* Suppliers */}
             {activeTab === "suppliers" && (
-                <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                    <div style={cardHeaderStyle}>
-                        <div>
-                            <h5 style={cardTitleStyle}>Invited Suppliers</h5>
-                            <div
-                                style={{
-                                    color: MUTED,
-                                    fontSize: "11px",
-                                    marginTop: "2px",
-                                    fontFamily,
-                                }}
-                            >
-                                {isDirectContracting
-                                    ? "Single supplier selected for Direct Contracting."
-                                    : "Supplier invitation status prepared by Procurement Staff."}
-                            </div>
-                        </div>
-
+                <TableCard
+                    title="Invited Suppliers"
+                    right={
                         <span
+                            className="badge rounded-pill px-3 py-2"
                             style={{
-                                backgroundColor:
-                                    invitedCount > 0 ? "#E3F6E8" : "#F1F1F1",
-                                color: invitedCount > 0 ? GREEN : MUTED,
-                                borderRadius: "999px",
-                                padding: "5px 10px",
-                                fontSize: "10.5px",
-                                fontWeight: 800,
-                                fontFamily,
+                                backgroundColor: invitedCount > 0 ? "#E6F4EA" : "#EAEAEA",
+                                color: invitedCount > 0 ? "#1E7E34" : "#555555",
+                                fontWeight: 600,
+                                fontSize: "0.75rem",
                             }}
                         >
                             {invitedCount} invited
                         </span>
-                    </div>
+                    }
+                >
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
 
-                    {isDirectContracting && suppliers.length === 1 && (
-                        <div
-                            style={{
-                                margin: "0 17px 14px",
-                                padding: "10px 12px",
-                                borderRadius: "8px",
-                                backgroundColor: "#F7FBF8",
-                                border: "1px solid #CFE8D7",
-                                color: "#246B3E",
-                                fontSize: "11.5px",
-                                lineHeight: 1.5,
-                                fontFamily,
-                            }}
-                        >
-                            Direct Contracting supplier requirement is satisfied: exactly one supplier has been selected.
-                        </div>
-                    )}
+                            <thead>
 
-                    {suppliers.length === 0 ? (
-                        <div
-                            style={{
-                                textAlign: "center",
-                                padding: "52px 20px",
-                                color: "#9A9A9A",
-                                fontFamily,
-                            }}
-                        >
-                            <Building2
-                                size={37}
-                                strokeWidth={1.5}
-                                style={{ marginBottom: "12px" }}
-                            />
-                            <h6
-                                style={{
-                                    fontWeight: 750,
-                                    color: "#3A3A3A",
-                                    marginBottom: "5px",
-                                    fontFamily,
-                                }}
-                            >
-                                No suppliers invited yet
-                            </h6>
-                            <p
-                                style={{
-                                    margin: 0,
-                                    fontSize: "12px",
-                                    lineHeight: 1.5,
-                                    fontFamily,
-                                }}
-                            >
-                                {isDirectContracting
-                                    ? "Procurement Staff must select exactly one supplier before BAC can publish this RFQ."
-                                    : "Procurement Staff must invite suppliers before BAC can publish this RFQ."}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead>
-                                    <tr style={{ backgroundColor: "#8B0000" }}>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Company
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Contact Person
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Email
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Status
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Invited
-                                        </th>
+                                <tr style={{ backgroundColor: CRIMSON }}>
+
+                                    <Th className="ps-3">Company</Th>
+                                    <Th>Contact Person</Th>
+                                    <Th>Email</Th>
+                                    <Th className="text-center">Status</Th>
+                                    <Th>Invited</Th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {suppliers.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="5" className="text-center py-5 text-muted">
+                                            <div className="fw-bold" style={{ color: "#3A3A3A" }}>
+                                                No suppliers invited yet
+                                            </div>
+                                            <div className="small">
+                                                {isDirectContracting
+                                                    ? "Procurement Staff must select exactly one supplier before BAC can publish this RFQ."
+                                                    : "Procurement Staff must invite suppliers before BAC can publish this RFQ."}
+                                            </div>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {suppliers.map((supplier, index) => (
-                                        <tr
-                                            key={
-                                                supplier.supplier_id ??
-                                                supplier.id ??
-                                                index
-                                            }
-                                        >
-                                            <td
-                                                className="ps-3 fw-semibold"
-                                                style={{ color: INK, fontFamily }}
-                                            >
+                                ) : (
+                                    suppliers.map((supplier, index) => (
+                                        <tr key={supplier.supplier_id ?? supplier.id ?? index}>
+
+                                            <td className="ps-3 fw-semibold">
                                                 {supplier.company_name || "Unnamed Supplier"}
                                             </td>
-                                            <td style={{ fontFamily }}>
-                                                {supplier.contact_person || "-"}
-                                            </td>
-                                            <td style={{ fontFamily }}>
-                                                {supplier.email || "-"}
-                                            </td>
+
+                                            <td>{supplier.contact_person || "-"}</td>
+
+                                            <td>{supplier.email || "-"}</td>
+
                                             <td className="text-center">
-                                                {renderPill(
-                                                    getPillConfig(
-                                                        supplierStatusColors,
-                                                        supplier.status
-                                                    )
-                                                )}
+                                                <StatusBadge
+                                                    config={getPillConfig(supplierStatusColors, supplier.status)}
+                                                />
                                             </td>
-                                            <td style={{ fontFamily }}>
+
+                                            <td className="text-nowrap">
                                                 {formatDate(supplier.invited_at, true)}
                                             </td>
+
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
+                                    ))
+                                )}
+
+                            </tbody>
+
+                        </table>
+                    </div>
+                </TableCard>
             )}
 
-            {/* QUOTATIONS */}
+            {/* Quotations */}
             {activeTab === "quotations" && (
-                <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                    <div style={cardHeaderStyle}>
-                        <div>
-                            <h5 style={cardTitleStyle}>Submitted Quotations</h5>
-                            <div
-                                style={{
-                                    color: MUTED,
-                                    fontSize: "11px",
-                                    marginTop: "2px",
-                                    fontFamily,
-                                }}
-                            >
-                                Review submitted quotation details before entering the evaluation workflow.
-                            </div>
-                        </div>
-                        <span
-                            style={{
-                                color: SOFT_MUTED,
-                                fontSize: "11px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
-                        >
-                            {quotations.length} quotation
-                            {quotations.length === 1 ? "" : "s"}
+                <TableCard
+                    title="Submitted Quotations"
+                    right={
+                        <span className="small fw-semibold text-muted" style={{ fontFamily }}>
+                            {quotations.length} quotation{quotations.length === 1 ? "" : "s"}
                         </span>
-                    </div>
+                    }
+                >
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
 
-                    {quotations.length === 0 ? (
-                        <div
-                            style={{
-                                textAlign: "center",
-                                padding: "52px 20px",
-                                color: "#9A9A9A",
-                                fontFamily,
-                            }}
-                        >
-                            <FileCheck2
-                                size={37}
-                                strokeWidth={1.5}
-                                style={{ marginBottom: "12px" }}
-                            />
-                            <h6
-                                style={{
-                                    fontWeight: 750,
-                                    color: "#3A3A3A",
-                                    marginBottom: "5px",
-                                    fontFamily,
-                                }}
-                            >
-                                No quotations submitted yet
-                            </h6>
-                            <p
-                                style={{
-                                    margin: 0,
-                                    fontSize: "12px",
-                                    fontFamily,
-                                }}
-                            >
-                                Supplier quotations will appear here after submission.
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead>
-                                    <tr style={{ backgroundColor: "#8B0000" }}>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Supplier
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white text-end"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Total Amount
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Submitted
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Status
-                                        </th>
-                                        <th
-                                            className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                            style={{ backgroundColor: "#8B0000" }}
-                                        >
-                                            Action
-                                        </th>
+                            <thead>
+
+                                <tr style={{ backgroundColor: CRIMSON }}>
+
+                                    <Th className="ps-3">Supplier</Th>
+                                    <Th className="text-end">Total Amount</Th>
+                                    <Th>Submitted</Th>
+                                    <Th>Status</Th>
+                                    <Th className="text-center">Action</Th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {quotations.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="5" className="text-center py-5 text-muted">
+                                            <div className="fw-bold" style={{ color: "#3A3A3A" }}>
+                                                No quotations submitted yet
+                                            </div>
+                                            <div className="small">
+                                                Supplier quotations will appear here after submission.
+                                            </div>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {quotations.map((quotation, index) => (
-                                        <tr
-                                            key={
-                                                quotation.quotation_id ??
-                                                quotation.id ??
-                                                index
-                                            }
-                                        >
+                                ) : (
+                                    quotations.map((quotation, index) => (
+                                        <tr key={quotation.quotation_id ?? quotation.id ?? index}>
+
                                             <td className="ps-3">
-                                                <div
-                                                    className="fw-semibold"
-                                                    style={{ color: INK, fontFamily }}
-                                                >
-                                                    {quotation.company_name ||
-                                                        "Unnamed Supplier"}
+                                                <div className="fw-semibold">
+                                                    {quotation.company_name || "Unnamed Supplier"}
                                                 </div>
-                                                <div
-                                                    style={{
-                                                        color: SOFT_MUTED,
-                                                        fontSize: "10.5px",
-                                                        marginTop: "2px",
-                                                        fontFamily,
-                                                    }}
-                                                >
+                                                <div className="small text-muted">
                                                     {quotation.email || "No email"}
                                                 </div>
                                             </td>
-                                            <td
-                                                className="text-end fw-semibold"
-                                                style={{
-                                                    whiteSpace: "nowrap",
-                                                    fontFamily,
-                                                }}
-                                            >
+
+                                            <td className="text-end text-nowrap fw-semibold">
                                                 {formatCurrency(quotation.total_amount)}
                                             </td>
-                                            <td
-                                                style={{
-                                                    whiteSpace: "nowrap",
-                                                    fontFamily,
-                                                }}
-                                            >
+
+                                            <td className="text-nowrap">
                                                 {formatDate(quotation.submitted_at, true)}
                                             </td>
+
                                             <td>
-                                                {renderPill(
-                                                    getPillConfig(
-                                                        quotationStatusColors,
-                                                        quotation.status
-                                                    )
-                                                )}
+                                                <StatusBadge
+                                                    config={getPillConfig(quotationStatusColors, quotation.status)}
+                                                />
                                             </td>
+
                                             <td className="text-center">
                                                 <button
-                                                    type="button"
-                                                    style={{
-                                                        ...outlineButton,
-                                                        padding: "6px 11px",
-                                                        fontSize: "11px",
-                                                    }}
+                                                    className="btn btn-sm d-inline-flex align-items-center gap-2"
                                                     onClick={() =>
                                                         handleViewQuotation(
-                                                            quotation.quotation_id ??
-                                                            quotation.id
+                                                            quotation.quotation_id ?? quotation.id
                                                         )
                                                     }
                                                     disabled={loadingQuotation}
+                                                    style={{
+                                                        backgroundColor: CRIMSON,
+                                                        color: "#fff",
+                                                        borderRadius: "6px",
+                                                        padding: "0.35rem 1.0rem",
+                                                        fontSize: "0.8rem",
+                                                        fontWeight: 600,
+                                                        whiteSpace: "nowrap",
+                                                    }}
                                                 >
-                                                    <Eye size={13} />
-                                                    View
+                                                    <IconEye />
+                                                    VIEW
                                                 </button>
                                             </td>
+
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
+                                    ))
+                                )}
+
+                            </tbody>
+
+                        </table>
+                    </div>
+                </TableCard>
             )}
 
             <PublishRFQModal
@@ -1928,17 +1252,19 @@ const BACRFQDetails = () => {
             />
 
             <style>{`
-                @keyframes bac-rfq-spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
+                @media (max-width: 1100px) {
+                    .bac-rfq-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
                 }
 
-                @media (max-width: 767px) {
-                    .table {
-                        min-width: 900px;
+                @media (max-width: 600px) {
+                    .bac-rfq-kpi-grid {
+                        grid-template-columns: 1fr !important;
                     }
                 }
             `}</style>
+
         </BACLayout>
     );
 };
