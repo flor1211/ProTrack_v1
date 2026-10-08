@@ -1323,7 +1323,7 @@ export default function PPMPItemModal({
                                     ? "Saving..."
                                     : isEdit
                                         ? "Save Changes"
-                                        : "Add Item"}
+                                        : ""}
                             </HoverButton>
                         </div>
                     </div>

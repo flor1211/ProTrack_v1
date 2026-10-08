@@ -7,6 +7,12 @@ import {
     getPurchaseRequestDetails,
 } from "../../../services/procurementService";
 
+/* ---------- Typography tokens (same as PPMPDetails) ---------- */
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
 const PurchaseRequestDetails = () => {
 
     const navigate = useNavigate();
@@ -83,6 +89,16 @@ const PurchaseRequestDetails = () => {
 
     };
 
+    const formatStatusLabel = (status) => {
+
+        if (!status) return "-";
+
+        const text = String(status).replaceAll("_", " ").toLowerCase();
+
+        return text.charAt(0).toUpperCase() + text.slice(1);
+
+    };
+
     const getStatusBadge = (status) => {
 
         switch (status) {
@@ -120,32 +136,29 @@ const PurchaseRequestDetails = () => {
         danger: { bg: "#FCE6E6", color: "#C0392B" },
     };
 
-    const renderStatusPill = (status, size = "md") => {
+    // Pill sizing matches the PPMPDetails badges (0.75rem, 600, px-3 py-2)
+    const renderStatusPill = (status) => {
 
         const variant = getStatusBadge(status);
         const colors = badgeColors[variant] || badgeColors.secondary;
 
         return (
             <span
+                className="badge rounded-pill px-3 py-2"
                 style={{
-                    display: "inline-block",
-                    padding: size === "lg" ? "7px 16px" : "5px 14px",
-                    borderRadius: "20px",
-                    fontSize: size === "lg" ? "13px" : "12px",
-                    fontWeight: 700,
-                    letterSpacing: "0.3px",
-                    textTransform: "uppercase",
                     backgroundColor: colors.bg,
                     color: colors.color,
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
                 }}
             >
-                {status}
+                {formatStatusLabel(status)}
             </span>
         );
 
     };
 
-    // shared style tokens (mirrors PRApprove)
+    // shared style tokens
     const cardStyle = {
         backgroundColor: "#FFFFFF",
         borderRadius: "14px",
@@ -159,44 +172,76 @@ const PurchaseRequestDetails = () => {
         borderBottom: "1px solid #F0F0F0",
     };
 
+    // Section titles: bold, 1rem (same as PPMPDetails "fw-bold" titles)
     const cardTitleStyle = {
         margin: 0,
         fontWeight: 700,
         color: "#7A1620",
-        fontSize: "15px",
+        fontSize: "1rem",
     };
 
+    // Field labels: uppercase, small, bold, muted (same as PPMPDetails InfoField)
     const labelStyle = {
-        fontSize: "12px",
-        color: "#7A7A7A",
-        fontWeight: 500,
         display: "block",
+        fontSize: "0.875rem",
+        color: MUTED,
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.5px",
         marginBottom: "4px",
     };
 
+    // Field values: 1rem, bold, black (same as PPMPDetails InfoField)
     const valueStyle = {
-        fontSize: "14px",
-        fontWeight: 600,
-        color: "#2B2B2B",
+        fontSize: "1rem",
+        fontWeight: 700,
+        color: "#000000",
+        lineHeight: 1.6,
     };
 
+    // Table headers: uppercase, small, semibold (same as PPMPDetails table)
     const thStyle = {
         padding: "12px 16px",
         textAlign: "left",
         color: "#FFFFFF",
-        fontSize: "11px",
-        fontWeight: 700,
-        letterSpacing: "0.5px",
+        fontSize: "0.875rem",
+        fontWeight: 600,
         textTransform: "uppercase",
         whiteSpace: "nowrap",
     };
 
+    // Table cells: 1rem body text (same as PPMPDetails table)
     const tdStyle = {
         padding: "12px 16px",
-        fontSize: "13px",
+        fontSize: "1rem",
         color: "#3A3A3A",
         verticalAlign: "middle",
         borderBottom: "1px solid #F5F5F5",
+    };
+
+    // Compact budget boxes: label/value sizes match PPMPDetails Item Status cards
+    const budgetLabelStyle = {
+        display: "block",
+        fontSize: "11px",
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.03em",
+        color: MUTED,
+        marginBottom: "4px",
+    };
+
+    const budgetValueStyle = {
+        fontWeight: 700,
+        margin: 0,
+        fontSize: "20px",
+        lineHeight: 1.2,
+        color: "#2B2B2B",
+    };
+
+    const budgetBoxStyle = {
+        border: "1px solid #F0F0F0",
+        borderRadius: "10px",
+        padding: "10px 14px",
     };
 
     // Back button + title row, used on every return path
@@ -240,6 +285,7 @@ const PurchaseRequestDetails = () => {
                         fontWeight: 700,
                         fontSize: "1.4rem",
                         color: "#1F2329",
+                        fontFamily,
                     }}
                 >
 
@@ -252,6 +298,7 @@ const PurchaseRequestDetails = () => {
                         margin: 0,
                         color: "#6B6B6B",
                         fontSize: "0.88rem",
+                        fontFamily,
                     }}
                 >
 
@@ -302,7 +349,7 @@ const PurchaseRequestDetails = () => {
                         color: "#7A1620",
                         borderRadius: "10px",
                         padding: "16px 20px",
-                        fontSize: "14px",
+                        fontSize: "1rem",
                         fontWeight: 500,
                     }}
                 >
@@ -340,7 +387,7 @@ const PurchaseRequestDetails = () => {
                         style={{
                             display: "flex",
                             justifyContent: "space-between",
-                            alignItems: "flex-start",
+                            alignItems: "center",
                             flexWrap: "wrap",
                             gap: "16px",
                         }}
@@ -352,8 +399,9 @@ const PurchaseRequestDetails = () => {
                                 style={{
                                     fontWeight: 700,
                                     margin: 0,
-                                    color: "#2B2B2B",
-                                    fontSize: "22px",
+                                    color: INK,
+                                    fontSize: "1.4rem",
+                                    fontFamily,
                                 }}
                             >
 
@@ -361,15 +409,22 @@ const PurchaseRequestDetails = () => {
 
                             </h3>
 
-                            <div style={{ color: "#9A9A9A", fontSize: "13px", fontWeight: 500, marginTop: "4px" }}>
+                            <p
+                                style={{
+                                    margin: "4px 0 0",
+                                    color: MUTED,
+                                    fontSize: "0.88rem",
+                                    fontFamily,
+                                }}
+                            >
 
                                 Purchase Request
 
-                            </div>
+                            </p>
 
                         </div>
 
-                        {renderStatusPill(purchaseRequest.status, "lg")}
+                        {renderStatusPill(purchaseRequest.status)}
 
                     </div>
 
@@ -479,8 +534,9 @@ const PurchaseRequestDetails = () => {
 
                                     <div
                                         style={{
-                                            fontSize: "14px",
-                                            color: "#3A3A3A",
+                                            fontSize: "1rem",
+                                            color: "#000000",
+                                            lineHeight: 1.6,
                                         }}
                                     >
 
@@ -573,26 +629,13 @@ const PurchaseRequestDetails = () => {
                             }}
                         >
 
-                            <div
-                                style={{
-                                    border: "1px solid #F0F0F0",
-                                    borderRadius: "10px",
-                                    padding: "10px 14px",
-                                }}
-                            >
+                            <div style={budgetBoxStyle}>
 
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={budgetLabelStyle}>
                                     Approved APP Budget
                                 </span>
 
-                                <h4
-                                    style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        fontSize: "16px",
-                                        color: "#2B2B2B",
-                                    }}
-                                >
+                                <h4 style={budgetValueStyle}>
 
                                     {formatCurrency(
                                         purchaseRequest.app_budget
@@ -602,26 +645,13 @@ const PurchaseRequestDetails = () => {
 
                             </div>
 
-                            <div
-                                style={{
-                                    border: "1px solid #F0F0F0",
-                                    borderRadius: "10px",
-                                    padding: "10px 14px",
-                                }}
-                            >
+                            <div style={budgetBoxStyle}>
 
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={budgetLabelStyle}>
                                     Committed Budget
                                 </span>
 
-                                <h4
-                                    style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        fontSize: "16px",
-                                        color: "#2B2B2B",
-                                    }}
-                                >
+                                <h4 style={budgetValueStyle}>
 
                                     {formatCurrency(
                                         purchaseRequest.committed_budget
@@ -631,26 +661,13 @@ const PurchaseRequestDetails = () => {
 
                             </div>
 
-                            <div
-                                style={{
-                                    border: "1px solid #F0F0F0",
-                                    borderRadius: "10px",
-                                    padding: "10px 14px",
-                                }}
-                            >
+                            <div style={budgetBoxStyle}>
 
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={budgetLabelStyle}>
                                     Current Purchase Request
                                 </span>
 
-                                <h4
-                                    style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        fontSize: "16px",
-                                        color: "#2B2B2B",
-                                    }}
-                                >
+                                <h4 style={budgetValueStyle}>
 
                                     {formatCurrency(
                                         purchaseRequest.total_amount
@@ -660,23 +677,15 @@ const PurchaseRequestDetails = () => {
 
                             </div>
 
-                            <div
-                                style={{
-                                    border: "1px solid #F0F0F0",
-                                    borderRadius: "10px",
-                                    padding: "10px 14px",
-                                }}
-                            >
+                            <div style={budgetBoxStyle}>
 
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={budgetLabelStyle}>
                                     Remaining Budget
                                 </span>
 
                                 <h4
                                     style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        fontSize: "16px",
+                                        ...budgetValueStyle,
                                         color: "#7A1620",
                                     }}
                                 >
@@ -719,16 +728,12 @@ const PurchaseRequestDetails = () => {
                     </h5>
 
                     <span
+                        className="badge rounded-pill px-3 py-2"
                         style={{
-                            display: "inline-block",
-                            padding: "5px 14px",
-                            borderRadius: "20px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.3px",
                             backgroundColor: "#7A1620",
                             color: "#FFFFFF",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
                         }}
                     >
 
@@ -748,6 +753,7 @@ const PurchaseRequestDetails = () => {
                                 textAlign: "center",
                                 padding: "60px 0",
                                 color: "#9A9A9A",
+                                fontSize: "1rem",
                             }}
                         >
 
@@ -762,7 +768,7 @@ const PurchaseRequestDetails = () => {
 
                             No Procurement Items
 
-                            <div style={{ fontSize: "13px", marginTop: "4px" }}>
+                            <div style={{ fontSize: "0.875rem", marginTop: "4px" }}>
                                 This Purchase Request does not contain any procurement items.
                             </div>
 
@@ -787,7 +793,7 @@ const PurchaseRequestDetails = () => {
                                             Item
                                         </th>
 
-                                        <th style={{ ...thStyle, width: "45%" }}>
+                                        <th style={{ ...thStyle, width: "40%" }}>
                                             Specification
                                         </th>
 
@@ -799,11 +805,11 @@ const PurchaseRequestDetails = () => {
                                             Unit
                                         </th>
 
-                                        <th style={{ ...thStyle, textAlign: "center", width: "12%" }}>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "14%" }}>
                                             Unit Cost
                                         </th>
 
-                                        <th style={{ ...thStyle, textAlign: "center", paddingRight: "18px", width: "12%" }}>
+                                        <th style={{ ...thStyle, textAlign: "center", paddingRight: "18px", width: "15%" }}>
                                             Total
                                         </th>
 
@@ -841,13 +847,13 @@ const PurchaseRequestDetails = () => {
 
                                             </td>
 
-                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                            <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>
 
                                                 {formatCurrency(item.unit_cost)}
 
                                             </td>
 
-                                            <td style={{ ...tdStyle, textAlign: "center", paddingRight: "18px", fontWeight: 700, color: "#2B2B2B" }}>
+                                            <td style={{ ...tdStyle, textAlign: "center", paddingRight: "18px", fontWeight: 700, color: "#2B2B2B", whiteSpace: "nowrap" }}>
 
                                                 {formatCurrency(item.line_total)}
 
@@ -869,7 +875,7 @@ const PurchaseRequestDetails = () => {
                                                 padding: "16px 18px",
                                                 textAlign: "right",
                                                 fontWeight: 700,
-                                                fontSize: "15px",
+                                                fontSize: "1rem",
                                                 color: "#2B2B2B",
                                             }}
                                         >
@@ -883,8 +889,9 @@ const PurchaseRequestDetails = () => {
                                                 padding: "16px 18px",
                                                 textAlign: "center",
                                                 fontWeight: 700,
-                                                fontSize: "18px",
+                                                fontSize: "1.1rem",
                                                 color: "#7A1620",
+                                                whiteSpace: "nowrap",
                                             }}
                                         >
 
@@ -955,7 +962,7 @@ const PurchaseRequestDetails = () => {
                                         borderRadius: "50%",
                                         backgroundColor: "#7A1620",
                                         flexShrink: 0,
-                                        marginTop: "4px",
+                                        marginTop: "6px",
                                     }}
                                 />
 
@@ -976,8 +983,8 @@ const PurchaseRequestDetails = () => {
                                 <div
                                     style={{
                                         fontWeight: 700,
-                                        color: "#2B2B2B",
-                                        fontSize: "14px",
+                                        color: "#000000",
+                                        fontSize: "1rem",
                                     }}
                                 >
 
@@ -988,7 +995,7 @@ const PurchaseRequestDetails = () => {
                                 <div
                                     style={{
                                         color: "#6B6B6B",
-                                        fontSize: "13px",
+                                        fontSize: "0.88rem",
                                         marginTop: "2px",
                                     }}
                                 >
@@ -999,8 +1006,8 @@ const PurchaseRequestDetails = () => {
 
                                 <div
                                     style={{
-                                        color: "#9A9A9A",
-                                        fontSize: "12px",
+                                        color: MUTED,
+                                        fontSize: "0.88rem",
                                         marginTop: "2px",
                                     }}
                                 >
@@ -1043,7 +1050,7 @@ const PurchaseRequestDetails = () => {
                                             ? "none"
                                             : "2px solid #D9D9D9",
                                         flexShrink: 0,
-                                        marginTop: "4px",
+                                        marginTop: "6px",
                                         boxSizing: "border-box",
                                     }}
                                 />
@@ -1055,8 +1062,8 @@ const PurchaseRequestDetails = () => {
                                 <div
                                     style={{
                                         fontWeight: 700,
-                                        color: "#2B2B2B",
-                                        fontSize: "14px",
+                                        color: "#000000",
+                                        fontSize: "1rem",
                                     }}
                                 >
 
@@ -1067,7 +1074,7 @@ const PurchaseRequestDetails = () => {
                                 <div
                                     style={{
                                         color: "#6B6B6B",
-                                        fontSize: "13px",
+                                        fontSize: "0.88rem",
                                         marginTop: "2px",
                                     }}
                                 >
@@ -1078,8 +1085,8 @@ const PurchaseRequestDetails = () => {
 
                                 <div
                                     style={{
-                                        color: "#9A9A9A",
-                                        fontSize: "12px",
+                                        color: MUTED,
+                                        fontSize: "0.88rem",
                                         marginTop: "2px",
                                     }}
                                 >
@@ -1121,17 +1128,17 @@ const PurchaseRequestDetails = () => {
                     {purchaseRequest.status === "DRAFT" && (
 
                         <button
+                            className="btn"
                             style={{
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "8px",
                                 backgroundColor: "#1E8E4C",
                                 color: "#FFFFFF",
-                                border: "none",
+                                border: "1px solid #1E8E4C",
                                 borderRadius: "8px",
                                 padding: "10px 18px",
-                                fontWeight: 600,
-                                fontSize: "13px",
+                                fontSize: "1rem",
                                 cursor: "pointer",
                             }}
                         >
@@ -1145,17 +1152,17 @@ const PurchaseRequestDetails = () => {
                     {purchaseRequest.status === "REJECTED" && (
 
                         <button
+                            className="btn"
                             style={{
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "8px",
                                 backgroundColor: "#B8860B",
                                 color: "#FFFFFF",
-                                border: "none",
+                                border: "1px solid #B8860B",
                                 borderRadius: "8px",
                                 padding: "10px 18px",
-                                fontWeight: 600,
-                                fontSize: "13px",
+                                fontSize: "1rem",
                                 cursor: "pointer",
                             }}
                         >

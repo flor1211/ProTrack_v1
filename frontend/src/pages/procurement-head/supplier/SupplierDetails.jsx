@@ -10,6 +10,238 @@ import {
     getSupplierDocuments
 } from "../../../services/procurementSupplierService";
 
+/* Route of the supplier list page. Change here if your route differs. */
+const SUPPLIER_LIST_ROUTE = "/head/suppliers";
+
+/* ---------- Design tokens (same as RFQDetails) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    smallBtn: {
+        backgroundColor: CRIMSON,
+        color: "#fff",
+        border: "none",
+        borderRadius: "6px",
+        padding: "0.35rem 1.0rem",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        cursor: "pointer",
+        fontFamily,
+    },
+};
+
+/* ---------- Status palettes (same colors as RFQDetails) ---------- */
+const pillColors = {
+    success: { bg: "#E6F4EA", color: "#1E7E34" },
+    warning: { bg: "#FFF3CD", color: "#8A6D00" },
+    danger: { bg: "#FCE6E6", color: "#C0392B" },
+    info: { bg: "#E0F3F8", color: "#1E6F86" },
+    secondary: { bg: "#EAEAEA", color: "#555555" },
+};
+
+const toTitleCase = (value) =>
+    String(value || "Unknown")
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const getComplianceVariant = (status) => {
+    if (status === "Verified" || status === "VERIFIED") return "success";
+    if (status === "Pending" || status === "PENDING") return "warning";
+    return "warning";
+};
+
+const getDocStatusVariant = (status) => {
+    if (status === "APPROVED") return "success";
+    if (status === "REJECTED") return "danger";
+    return "warning";
+};
+
+/* ---------- Helpers ---------- */
+/* Letter month, same as the other pages */
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+/* ---------- Shared UI pieces ---------- */
+const StatusBadge = ({ label, variant = "secondary" }) => {
+    const colors = pillColors[variant] || pillColors.secondary;
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+            }}
+        >
+            {label}
+        </span>
+    );
+};
+
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title="Back"
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </button>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Supplier Details
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Review the supplier profile, compliance status and submitted documents.
+            </p>
+        </div>
+    </div>
+);
+
+const InfoField = ({ label, children, cols = "col-md-6", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED, fontFamily }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{
+                color: "#000000",
+                lineHeight: 1.6,
+                overflowWrap: "anywhere",
+                fontFamily,
+            }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const SectionHeader = ({ title, right }) => (
+    <div
+        className="d-flex justify-content-between align-items-center px-3 py-3"
+        style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+    >
+        <span className="fw-bold" style={{ fontFamily }}>{title}</span>
+        {right}
+    </div>
+);
+
+const InfoCard = ({ title, right, children }) => (
+    <div
+        className="border rounded h-100"
+        style={{ fontFamily, backgroundColor: "#ffffff" }}
+    >
+        <SectionHeader title={title} right={right} />
+        <div className="px-4 pb-3 pt-2">
+            <div className="row g-4">{children}</div>
+        </div>
+    </div>
+);
+
+const Th = ({ children, className = "", style = {} }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+    >
+        {children}
+    </th>
+);
+
+const ProgressRow = ({ label, percentage, footnote }) => (
+    <div>
+        <div
+            className="text-uppercase small fw-bold mb-2"
+            style={{ letterSpacing: "0.5px", color: MUTED, fontFamily }}
+        >
+            {label}
+        </div>
+
+        <div
+            style={{
+                height: "8px",
+                borderRadius: "20px",
+                backgroundColor: "#EAEAEA",
+                overflow: "hidden",
+            }}
+        >
+            <div
+                style={{
+                    height: "100%",
+                    width: `${Number(percentage || 0)}%`,
+                    backgroundColor: CRIMSON,
+                    borderRadius: "20px",
+                }}
+            />
+        </div>
+
+        <div
+            className="fw-bold mt-2"
+            style={{ fontSize: "0.85rem", color: INK, fontFamily }}
+        >
+            {percentage}% Complete
+        </div>
+
+        {footnote && (
+            <div
+                className="small mt-1"
+                style={{ color: MUTED, fontFamily }}
+            >
+                {footnote}
+            </div>
+        )}
+    </div>
+);
+
+/* ---------- Page ---------- */
 const SupplierDetails = () => {
 
     const navigate = useNavigate();
@@ -20,6 +252,8 @@ const SupplierDetails = () => {
 
     const [supplier, setSupplier] = useState(null)
     const [documents, setDocuments] = useState([])
+
+    const goBack = () => navigate(SUPPLIER_LIST_ROUTE);
 
     useEffect(() => {
 
@@ -54,203 +288,22 @@ const SupplierDetails = () => {
         setSelectedDocumentId(null);
     }
 
-    const formatDate = (date) => {
-
-        if (!date) return "-";
-
-        return new Date(date).toLocaleString(
-            "en-PH",
-            {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-            }
-        );
-
-    };
-
-    // ---------- shared style tokens (mirrors PRApprove) ----------
-    const CRIMSON = "#7A1620";
-
-    const fontFamily =
-        "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-
-    const cardStyle = {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
-        overflow: "hidden",
-    };
-
-    const cardHeaderStyle = {
-        padding: "12px 18px",
-        borderBottom: "1px solid #F0F0F0",
-    };
-
-    const cardTitleStyle = {
-        margin: 0,
-        fontWeight: 700,
-        color: CRIMSON,
-        fontSize: "15px",
-    };
-
-    const labelStyle = {
-        fontSize: "12px",
-        color: "#7A7A7A",
-        fontWeight: 500,
-        display: "block",
-        marginBottom: "4px",
-    };
-
-    const valueStyle = {
-        fontSize: "14px",
-        fontWeight: 600,
-        color: "#2B2B2B",
-    };
-
-    const actionBtn = {
-        border: "none",
-        borderRadius: "8px",
-        backgroundColor: CRIMSON,
-        padding: "8px 16px",
-        fontSize: "13px",
-        fontWeight: 600,
-        color: "#ffffff",
-        cursor: "pointer",
-        fontFamily,
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-    };
-
-    // ---------- badge helpers ----------
-    const badgeColors = {
-        secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
-        warning: { bg: "#FFF4DA", color: "#B8860B" },
-        info: { bg: "#E0F3F8", color: "#1E86A8" },
-        success: { bg: "#E3F6E8", color: "#1E8E4C" },
-        danger: { bg: "#FCE6E6", color: "#C0392B" },
-    };
-
-    const renderPill = (label, variant, size = "md") => {
-
-        const colors = badgeColors[variant] || badgeColors.secondary;
-
-        return (
-            <span
-                style={{
-                    display: "inline-block",
-                    padding: size === "lg" ? "7px 16px" : "5px 14px",
-                    borderRadius: "20px",
-                    fontSize: size === "lg" ? "13px" : "12px",
-                    fontWeight: 700,
-                    letterSpacing: "0.3px",
-                    textTransform: "uppercase",
-                    backgroundColor: colors.bg,
-                    color: colors.color,
-                }}
-            >
-                {label}
-            </span>
-        );
-
-    };
-
-    const getComplianceVariant = (status) => {
-        if (status === "Verified" || status === "VERIFIED") return "success";
-        if (status === "Pending" || status === "PENDING") return "warning";
-        return "warning";
-    };
-
-    const getDocStatusVariant = (status) => {
-        if (status === "APPROVED") return "success";
-        if (status === "REJECTED") return "danger";
-        return "warning";
-    };
-
-    // ---------- Back button + title row (mirrors PRApprove's PageTitleRow) ----------
-    const PageTitleRow = ({ subtitle }) => (
-
-        <div
-            style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                marginBottom: "20px",
-            }}
-        >
-
-            <button
-                type="button"
-                onClick={() => navigate("/head/suppliers")}
-                style={{
-                    background: "none",
-                    border: "1px solid #D1D5DB",
-                    borderRadius: "6px",
-                    width: "34px",
-                    height: "34px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    flexShrink: 0,
-                }}
-            >
-                <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M8 2L2 8L8 14" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </button>
-
-            <div>
-
-                <h4
-                    style={{
-                        margin: 0,
-                        fontWeight: 700,
-                        fontSize: "1.4rem",
-                        color: "#1F2329",
-                    }}
-                >
-
-                    Supplier Details
-
-                </h4>
-
-                <p
-                    style={{
-                        margin: 0,
-                        color: "#6B6B6B",
-                        fontSize: "0.88rem",
-                    }}
-                >
-
-                    {subtitle}
-
-                </p>
-
-            </div>
-
-        </div>
-
-    );
-
+    /* ---------- Loading ---------- */
     if (!supplier) {
 
         return (
 
             <ProcurementLayout>
 
-                <PageTitleRow subtitle="Loading..." />
+                <PageTitle onBack={goBack} />
 
-                <div style={{ textAlign: "center", padding: "60px 0" }}>
-
-                    <div
-                        className="spinner-border"
-                        style={{ color: CRIMSON }}
-                    />
-
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div
+                            className="spinner-border"
+                            style={{ color: CRIMSON }}
+                        />
+                    </div>
                 </div>
 
             </ProcurementLayout>
@@ -259,210 +312,129 @@ const SupplierDetails = () => {
 
     }
 
+    /* ---------- Derived data ---------- */
+    const accountLabel =
+        supplier.is_active === true
+            ? "Active"
+            : supplier.is_active === false
+                ? "Inactive"
+                : "Unknown";
+
+    const accountVariant =
+        supplier.is_active === true
+            ? "success"
+            : supplier.is_active === false
+                ? "danger"
+                : "warning";
+
+    const complianceVariant = getComplianceVariant(supplier.verification_status);
+
     return (
 
         <ProcurementLayout>
 
-            <PageTitleRow subtitle={supplier.company_name} />
+            <PageTitle onBack={goBack} />
 
-            {/* ========================= */}
-            {/* Header */}
-            {/* ========================= */}
+            {/* Summary card (company, verification status + account status) */}
+            <div
+                style={{
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
+                    marginBottom: "16px",
+                }}
+            >
 
-            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+                <div>
 
-                <div style={{ padding: "18px 20px" }}>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
 
-                    <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "flex-start",
-                            flexWrap: "wrap",
-                            gap: "16px",
-                        }}
-                    >
-
-                        <div>
-
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "14px",
-                                    flexWrap: "wrap",
-                                }}
-                            >
-
-                                <h3
-                                    style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        color: "#2B2B2B",
-                                        fontSize: "22px",
-                                    }}
-                                >
-
-                                    {supplier.company_name}
-
-                                </h3>
-
-                                {renderPill(
-                                    supplier.verification_status,
-                                    getComplianceVariant(supplier.verification_status),
-                                    "lg"
-                                )}
-
-                            </div>
-
-                            <div style={{ color: "#9A9A9A", fontSize: "13px", fontWeight: 500, marginTop: "4px" }}>
-
-                                Supplier Account
-
-                            </div>
-
-                        </div>
-
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: "10px",
-                                flexWrap: "wrap",
-                                justifyContent: "flex-end",
-                                alignItems: "center",
-                            }}
+                        <h3
+                            className="mb-0 fw-bold"
+                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
+                            {supplier.company_name}
+                        </h3>
 
-                            <span
-                                style={{
-                                    fontSize: "13px",
-                                    color: "#7A7A7A",
-                                    fontWeight: 500,
-                                }}
-                            >
-                                Account Status:
-                            </span>
-
-                            {renderPill(
-                                supplier.is_active === true
-                                    ? "ACTIVE"
-                                    : supplier.is_active === false
-                                        ? "INACTIVE"
-                                        : "UNKNOWN",
-                                supplier.is_active === true
-                                    ? "success"
-                                    : supplier.is_active === false
-                                        ? "danger"
-                                        : "warning"
-                            )}
-
-                        </div>
+                        <StatusBadge
+                            label={toTitleCase(supplier.verification_status)}
+                            variant={complianceVariant}
+                        />
 
                     </div>
+
+                    <p
+                        className="mb-0 mt-1"
+                        style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}
+                    >
+                        Supplier Account
+                    </p>
+
+                </div>
+
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+
+                    <span
+                        className="text-uppercase small fw-bold"
+                        style={{ letterSpacing: "0.5px", color: MUTED, fontFamily }}
+                    >
+                        Account Status
+                    </span>
+
+                    <StatusBadge label={accountLabel} variant={accountVariant} />
 
                 </div>
 
             </div>
 
+            {/* Profile grid */}
             <div
+                className="supplier-details-grid"
                 style={{
                     display: "grid",
                     gridTemplateColumns: "7fr 3fr",
-                    gap: "20px",
+                    gap: "16px",
                     alignItems: "stretch",
-                    marginBottom: "20px",
+                    marginBottom: "24px",
                 }}
             >
 
-                {/* ===================================== */}
                 {/* Company Information */}
-                {/* ===================================== */}
+                <InfoCard title="Company Information">
 
-                <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
+                    <InfoField label="Company Name">
+                        {supplier.company_name || "-"}
+                    </InfoField>
 
-                    <div style={cardHeaderStyle}>
+                    <InfoField label="Business Type">
+                        {supplier.business_type || "-"}
+                    </InfoField>
 
-                        <h5 style={cardTitleStyle}>
+                    <InfoField label="Address" cols="col-12" plain>
+                        {supplier.address || "-"}
+                    </InfoField>
 
-                            Company Information
+                </InfoCard>
 
-                        </h5>
-
-                    </div>
-
-                    <div style={{ padding: "16px 18px", flex: 1 }}>
-
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "14px",
-                            }}
-                        >
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Company Name
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.company_name}
-
-                                </div>
-
-                            </div>
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Business Type
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.business_type || "-"}
-
-                                </div>
-
-                            </div>
-
-                            <div style={{ gridColumn: "1 / -1" }}>
-
-                                <span style={labelStyle}>
-                                    Address
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.address || "-"}
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {/* ===================================== */}
                 {/* Avatar / Profile Snapshot */}
-                {/* ===================================== */}
-
-                <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
+                <div
+                    className="border rounded h-100"
+                    style={{ fontFamily, backgroundColor: "#ffffff" }}
+                >
 
                     <div
+                        className="px-4 py-4"
                         style={{
-                            padding: "16px 18px",
-                            textAlign: "center",
-                            flex: 1,
+                            height: "100%",
                             display: "flex",
                             flexDirection: "column",
                             justifyContent: "center",
                             alignItems: "center",
+                            textAlign: "center",
+                            gap: "10px",
                         }}
                     >
 
@@ -474,258 +446,69 @@ const SupplierDetails = () => {
                                 height: 72,
                                 objectFit: "cover",
                                 borderRadius: "50%",
-                                border: "3px solid #F0F0F0",
-                                marginBottom: "10px",
+                                border: `3px solid ${BORDER}`,
                             }}
                         />
-
-                        <h5
-                            style={{
-                                fontWeight: 700,
-                                color: "#2B2B2B",
-                                margin: "0 0 8px 0",
-                                fontSize: "15px",
-                            }}
-                        >
-
-                            {supplier.company_name}
-
-                        </h5>
-
-                        {renderPill(
-                            supplier.verification_status,
-                            getComplianceVariant(supplier.verification_status)
-                        )}
-
-                    </div>
-
-                </div>
-
-                {/* ===================================== */}
-                {/* Contact Information */}
-                {/* ===================================== */}
-
-                <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
-
-                    <div style={cardHeaderStyle}>
-
-                        <h5 style={cardTitleStyle}>
-
-                            Contact Information
-
-                        </h5>
-
-                    </div>
-
-                    <div style={{ padding: "16px 18px", flex: 1 }}>
 
                         <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "14px",
-                            }}
+                            className="fw-bold"
+                            style={{ color: INK, fontSize: "1rem", lineHeight: 1.4 }}
                         >
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Contact Person
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.contact_person}
-
-                                </div>
-
-                            </div>
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Email
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.email}
-
-                                </div>
-
-                            </div>
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Mobile Number
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.mobile_number || "-"}
-
-                                </div>
-
-                            </div>
-
-                            <div>
-
-                                <span style={labelStyle}>
-                                    Telephone Number
-                                </span>
-
-                                <div style={valueStyle}>
-
-                                    {supplier.phone_number || "-"}
-
-                                </div>
-
-                            </div>
-
+                            {supplier.company_name}
                         </div>
+
+                        <StatusBadge
+                            label={toTitleCase(supplier.verification_status)}
+                            variant={complianceVariant}
+                        />
 
                     </div>
 
                 </div>
 
-                {/* ===================================== */}
+                {/* Contact Information */}
+                <InfoCard title="Contact Information">
+
+                    <InfoField label="Contact Person">
+                        {supplier.contact_person || "-"}
+                    </InfoField>
+
+                    <InfoField label="Email">
+                        {supplier.email || "-"}
+                    </InfoField>
+
+                    <InfoField label="Mobile Number">
+                        {supplier.mobile_number || "-"}
+                    </InfoField>
+
+                    <InfoField label="Telephone Number">
+                        {supplier.phone_number || "-"}
+                    </InfoField>
+
+                </InfoCard>
+
                 {/* Completion */}
-                {/* ===================================== */}
+                <div
+                    className="border rounded h-100"
+                    style={{ fontFamily, backgroundColor: "#ffffff" }}
+                >
 
-                <div style={{ ...cardStyle, display: "flex", flexDirection: "column" }}>
+                    <SectionHeader title="Completion" />
 
-                    <div style={cardHeaderStyle}>
+                    <div className="px-4 pb-3 pt-2">
 
-                        <h5 style={cardTitleStyle}>
-
-                            Completion
-
-                        </h5>
-
-                    </div>
-
-                    <div style={{ padding: "16px 18px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-
-                        <div style={{ marginBottom: "14px" }}>
-
-                            <div
-                                style={{
-                                    fontSize: "13px",
-                                    fontWeight: 600,
-                                    color: "#2B2B2B",
-                                    marginBottom: "6px",
-                                }}
-                            >
-
-                                Profile
-
-                            </div>
-
-                            <div
-                                style={{
-                                    height: "8px",
-                                    borderRadius: "20px",
-                                    backgroundColor: "#F1F1F1",
-                                    overflow: "hidden",
-                                }}
-                            >
-
-                                <div
-                                    style={{
-                                        height: "100%",
-                                        width: `${supplier.profile_completion_percentage}%`,
-                                        backgroundColor: CRIMSON,
-                                        borderRadius: "20px",
-                                    }}
-                                />
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    color: "#2B2B2B",
-                                }}
-                            >
-
-                                {supplier.profile_completion_percentage}% Complete
-
-                            </div>
-
+                        <div className="mb-4">
+                            <ProgressRow
+                                label="Profile"
+                                percentage={supplier.profile_completion_percentage}
+                            />
                         </div>
 
-                        <hr
-                            style={{
-                                border: "none",
-                                borderTop: "1px solid #F0F0F0",
-                                margin: "0 0 14px 0",
-                            }}
+                        <ProgressRow
+                            label="Document"
+                            percentage={supplier.document_completion_percentage}
+                            footnote={`Uploaded ${supplier.uploaded_documents_count}/${supplier.required_documents_count}`}
                         />
-
-                        <div>
-
-                            <div
-                                style={{
-                                    fontSize: "13px",
-                                    fontWeight: 600,
-                                    color: "#2B2B2B",
-                                    marginBottom: "6px",
-                                }}
-                            >
-
-                                Document
-
-                            </div>
-
-                            <div
-                                style={{
-                                    height: "8px",
-                                    borderRadius: "20px",
-                                    backgroundColor: "#F1F1F1",
-                                    overflow: "hidden",
-                                }}
-                            >
-
-                                <div
-                                    style={{
-                                        height: "100%",
-                                        width: `${supplier.document_completion_percentage}%`,
-                                        backgroundColor: CRIMSON,
-                                        borderRadius: "20px",
-                                    }}
-                                />
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    color: "#2B2B2B",
-                                }}
-                            >
-
-                                {supplier.document_completion_percentage}% Complete
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "4px",
-                                    fontSize: "11px",
-                                    color: "#9A9A9A",
-                                }}
-                            >
-
-                                Uploaded {supplier.uploaded_documents_count}/{supplier.required_documents_count}
-
-                            </div>
-
-                        </div>
 
                     </div>
 
@@ -733,47 +516,18 @@ const SupplierDetails = () => {
 
             </div>
 
-            {/* ===================================== */}
             {/* Uploaded Documents */}
-            {/* ===================================== */}
+            <div className="border rounded mb-4" style={{ fontFamily }}>
 
-            <div style={{ ...cardStyle, marginBottom: "20px" }}>
-
-                <div
-                    style={{
-                        ...cardHeaderStyle,
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                    }}
-                >
-
-                    <h5 style={cardTitleStyle}>
-
-                        Uploaded Documents
-
-                    </h5>
-
-                    <span
-                        style={{
-                            display: "inline-block",
-                            padding: "5px 14px",
-                            borderRadius: "20px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.3px",
-                            backgroundColor: CRIMSON,
-                            color: "#FFFFFF",
-                        }}
-                    >
-
-                        {documents.length} Document
-                        {documents.length !== 1 ? "s" : ""}
-
-                    </span>
-
-                </div>
+                <SectionHeader
+                    title="Uploaded Documents"
+                    right={
+                        <span className="small text-muted fw-normal">
+                            {documents.length} Document
+                            {documents.length !== 1 ? "s" : ""}
+                        </span>
+                    }
+                />
 
                 <div className="table-responsive">
 
@@ -789,92 +543,77 @@ const SupplierDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: CRIMSON }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Requirement</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Document Number</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Status</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Uploaded</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "18px" }}>Action</th>
+                                <Th className="ps-3">Requirement</Th>
+                                <Th>Document Number</Th>
+                                <Th className="text-center">Status</Th>
+                                <Th className="text-center">Uploaded</Th>
+                                <Th className="text-center pe-3">Action</Th>
 
                             </tr>
 
                         </thead>
 
-                        {documents.length === 0 ? (
+                        <tbody>
 
-                            <tbody>
+                            {documents.length === 0 ? (
+
                                 <tr>
-                                    <td colSpan="5" className="text-center py-5 text-muted">
-                                        No Documents Uploaded
-                                        <div style={{ fontSize: "13px", marginTop: "4px" }}>
-                                            This supplier has not uploaded any documents yet.
-                                        </div>
+                                    <td colSpan="5" className="text-center py-4 text-muted">
+                                        No documents uploaded. This supplier has not uploaded any documents yet.
                                     </td>
                                 </tr>
-                            </tbody>
 
-                        ) : (
+                            ) : (
 
-                            <tbody>
-
-                                {documents.map((document) => (
+                                documents.map((document) => (
 
                                     <tr key={document.id}>
 
-                                        <td className="ps-3 fw-semibold" style={{ color: "#2B2B2B" }}>
-
-                                            {document.requirement_name}
-
+                                        <td className="ps-3 fw-semibold">
+                                            {document.requirement_name || "-"}
                                         </td>
 
                                         <td>
-
-                                            {document.document_number}
-
+                                            {document.document_number || "-"}
                                         </td>
 
                                         <td className="text-center">
-
-                                            {renderPill(
-                                                document.status === "APPROVED"
-                                                    ? "Approved"
-                                                    : document.status === "REJECTED"
-                                                        ? "Rejected"
-                                                        : "Pending Review",
-                                                getDocStatusVariant(document.status)
-                                            )}
-
+                                            <StatusBadge
+                                                label={
+                                                    document.status === "APPROVED"
+                                                        ? "Approved"
+                                                        : document.status === "REJECTED"
+                                                            ? "Rejected"
+                                                            : "Pending Review"
+                                                }
+                                                variant={getDocStatusVariant(document.status)}
+                                            />
                                         </td>
 
-                                        <td className="text-center">
-
+                                        <td className="text-center text-nowrap">
                                             {formatDate(document.uploaded_at)}
-
                                         </td>
 
-                                        <td className="text-end" style={{ paddingRight: "18px" }}>
-
+                                        <td className="text-center pe-3">
                                             <button
-                                                style={actionBtn}
+                                                type="button"
+                                                className="btn btn-sm"
+                                                style={styles.smallBtn}
                                                 onClick={() => handleReview(document.id)}
                                             >
-                                                Review Details
+                                                REVIEW DETAILS
                                             </button>
-
                                         </td>
 
                                     </tr>
 
-                                ))}
+                                ))
 
-                            </tbody>
+                            )}
 
-                        )}
+                        </tbody>
 
                     </table>
 
@@ -889,6 +628,14 @@ const SupplierDetails = () => {
                 onClose={handleCloseReview}
                 onUpdated={loadData}
             />
+
+            <style>{`
+                @media (max-width: 1100px) {
+                    .supplier-details-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
 
         </ProcurementLayout>
 

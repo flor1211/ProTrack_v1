@@ -11,7 +11,10 @@ export default function DepartmentLayout({ children }) {
     const toggleSidebar = () => setIsOpen((prev) => !prev);
 
     return (
-        <div className="d-flex vh-100 bg-light">
+        <div
+            className="d-flex vh-100"
+            style={{ backgroundColor: "#ffffff" }}
+        >
 
             <Sidebar user={user} isOpen={isOpen} />
 
@@ -23,7 +26,7 @@ export default function DepartmentLayout({ children }) {
                     className="flex-grow-1 p-4"
                     style={{
                         overflowY: "auto",
-                        background: "#F8F9FA"
+                        backgroundColor: "#ffffff"
                     }}
                 >
                     {children}

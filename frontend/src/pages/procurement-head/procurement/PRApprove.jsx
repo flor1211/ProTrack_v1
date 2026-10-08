@@ -1,14 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-    AlertCircle,
-    ArrowLeft,
-    CheckCircle2,
-    Clock3,
-    FileText,
-    Loader2,
-    XCircle,
-} from "lucide-react";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
@@ -20,143 +11,127 @@ import {
     approveProcurementMethod,
 } from "../../../services/procurementService";
 
+/* ---------- Design tokens (same as PurchaseRequestDetails) ---------- */
 const CRIMSON = "#7A1620";
-const INK = "#2B2B2B";
-const MUTED = "#777777";
-const BORDER = "#E9E5E0";
-const SOFT = "#FAF8F6";
-const GREEN = "#1E8E4C";
-const WARNING = "#B8860B";
-const BLUE = "#1E6F86";
-const RED = "#C0392B";
-
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
 const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const cardStyle = {
     backgroundColor: "#FFFFFF",
-    border: `1px solid ${BORDER}`,
     borderRadius: "14px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: "1px solid #F0F0F0",
     overflow: "hidden",
 };
 
-const sectionHeaderStyle = {
-    padding: "14px 18px",
-    borderBottom: `1px solid ${BORDER}`,
+const cardHeaderStyle = {
+    padding: "12px 18px",
+    borderBottom: "1px solid #F0F0F0",
+};
+
+const cardTitleStyle = {
+    margin: 0,
+    fontWeight: 700,
+    color: CRIMSON,
+    fontSize: "1rem",
 };
 
 const labelStyle = {
     display: "block",
-    marginBottom: "4px",
-    fontSize: "11px",
-    fontWeight: 700,
+    fontSize: "0.875rem",
     color: MUTED,
+    fontWeight: 700,
     textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    fontFamily,
+    letterSpacing: "0.5px",
+    marginBottom: "4px",
 };
 
 const valueStyle = {
-    fontSize: "14px",
-    fontWeight: 600,
-    color: INK,
-    fontFamily,
+    fontSize: "1rem",
+    fontWeight: 700,
+    color: "#000000",
+    lineHeight: 1.6,
 };
 
-const primaryButton = {
-    border: "none",
-    borderRadius: "8px",
-    backgroundColor: CRIMSON,
+const thStyle = {
+    padding: "12px 16px",
+    textAlign: "left",
     color: "#FFFFFF",
-    padding: "9px 15px",
-    fontSize: "13px",
-    fontWeight: 700,
-    fontFamily,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
+    fontSize: "0.875rem",
+    fontWeight: 600,
+    textTransform: "uppercase",
+    whiteSpace: "nowrap",
 };
 
-const outlineButton = {
-    border: `1px solid ${CRIMSON}`,
-    borderRadius: "8px",
-    backgroundColor: "#FFFFFF",
-    color: CRIMSON,
-    padding: "8px 14px",
-    fontSize: "13px",
-    fontWeight: 700,
-    fontFamily,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
+const tdStyle = {
+    padding: "12px 16px",
+    fontSize: "1rem",
+    color: "#3A3A3A",
+    verticalAlign: "middle",
+    borderBottom: "1px solid #F5F5F5",
 };
 
+const budgetLabelStyle = {
+    display: "block",
+    fontSize: "11px",
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.03em",
+    color: MUTED,
+    marginBottom: "4px",
+};
+
+const budgetValueStyle = {
+    fontWeight: 700,
+    margin: 0,
+    fontSize: "20px",
+    lineHeight: 1.2,
+    color: "#2B2B2B",
+};
+
+const budgetBoxStyle = {
+    border: "1px solid #F0F0F0",
+    borderRadius: "10px",
+    padding: "10px 14px",
+};
+
+const noticeStyle = (bg, color, border) => ({
+    backgroundColor: bg,
+    color,
+    border: `1px solid ${border}`,
+    borderRadius: "10px",
+    padding: "14px 18px",
+    fontSize: "1rem",
+    fontWeight: 500,
+    marginBottom: "20px",
+    fontFamily,
+});
+
+/* ---------- Status configs ---------- */
 const statusConfig = {
-    DRAFT: { label: "Draft", bg: "#F1F1F1", color: "#666666" },
-    SUBMITTED: { label: "Submitted", bg: "#FFF4DA", color: WARNING },
-    UNDER_REVIEW: { label: "Under Review", bg: "#E0F3F8", color: BLUE },
-    APPROVED: { label: "Approved", bg: "#E3F6E8", color: GREEN },
-    REJECTED: { label: "Rejected", bg: "#FCE6E6", color: RED },
+    DRAFT: { label: "Draft", bg: "#F1F1F1", color: "#6B6B6B" },
+    SUBMITTED: { label: "Submitted", bg: "#FFF4DA", color: "#B8860B" },
+    UNDER_REVIEW: { label: "Under Review", bg: "#E0F3F8", color: "#1E86A8" },
+    APPROVED: { label: "Approved", bg: "#E3F6E8", color: "#1E8E4C" },
+    REJECTED: { label: "Rejected", bg: "#FCE6E6", color: "#C0392B" },
 };
 
 const procurementStatusConfig = {
-    PENDING_MODE: {
-        label: "Waiting for Staff Recommendation",
-        bg: "#FFF4DA",
-        color: WARNING,
-    },
-    MODE_RECOMMENDED: {
-        label: "Method Awaiting Approval",
-        bg: "#E0F3F8",
-        color: BLUE,
-    },
-    MODE_APPROVED: {
-        label: "Method Approved",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    AWAITING_BAC: {
-        label: "Waiting for BAC",
-        bg: "#FFF4DA",
-        color: WARNING,
-    },
-    BAC_IN_PROGRESS: {
-        label: "BAC Processing",
-        bg: "#EFE8F8",
-        color: "#6B4BA1",
-    },
-    IN_PROGRESS: {
-        label: "Procurement In Progress",
-        bg: "#E8F2FF",
-        color: "#2867A8",
-    },
-    AWARD_RECOMMENDED: {
-        label: "Waiting for Award Approval",
-        bg: "#F4EAFB",
-        color: "#7B4A9E",
-    },
-    AWARDED: {
-        label: "Awarded",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    COMPLETED: {
-        label: "Completed",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    CANCELLED: {
-        label: "Cancelled",
-        bg: "#FCE6E6",
-        color: RED,
-    },
+    PENDING_MODE: { label: "Waiting for Staff Recommendation", bg: "#FFF4DA", color: "#B8860B" },
+    MODE_RECOMMENDED: { label: "Method Awaiting Approval", bg: "#E0F3F8", color: "#1E86A8" },
+    MODE_APPROVED: { label: "Method Approved", bg: "#E3F6E8", color: "#1E8E4C" },
+    AWAITING_BAC: { label: "Waiting for BAC", bg: "#FFF4DA", color: "#B8860B" },
+    BAC_IN_PROGRESS: { label: "BAC Processing", bg: "#EFE8F8", color: "#6B4BA1" },
+    IN_PROGRESS: { label: "Procurement In Progress", bg: "#E8F2FF", color: "#2867A8" },
+    AWARD_RECOMMENDED: { label: "Waiting for Award Approval", bg: "#F4EAFB", color: "#7B4A9E" },
+    AWARDED: { label: "Awarded", bg: "#E3F6E8", color: "#1E8E4C" },
+    COMPLETED: { label: "Completed", bg: "#E3F6E8", color: "#1E8E4C" },
+    CANCELLED: { label: "Cancelled", bg: "#FCE6E6", color: "#C0392B" },
 };
 
+/* ---------- Helpers ---------- */
 const formatCurrency = (amount) =>
     Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
@@ -183,33 +158,86 @@ const formatMethod = (method) => {
         .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
+// Pill sizing matches PurchaseRequestDetails (0.75rem, 600, px-3 py-2)
 const renderPill = (value, configMap) => {
     const config = configMap[value] || {
         label: String(value || "Unknown").replaceAll("_", " "),
         bg: "#F1F1F1",
-        color: "#666666",
+        color: "#6B6B6B",
     };
 
     return (
         <span
+            className="badge rounded-pill px-3 py-2"
             style={{
-                display: "inline-flex",
-                alignItems: "center",
-                padding: "5px 11px",
-                borderRadius: "20px",
                 backgroundColor: config.bg,
                 color: config.color,
-                fontSize: "11px",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.02em",
-                fontFamily,
+                fontWeight: 600,
+                fontSize: "0.75rem",
             }}
         >
             {config.label}
         </span>
     );
 };
+
+const PageTitleRow = ({ subtitle, onBack }) => (
+    <div
+        style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "20px",
+        }}
+    >
+        <button
+            type="button"
+            onClick={onBack}
+            title="Back"
+            style={{
+                background: "none",
+                border: "1px solid #D1D5DB",
+                borderRadius: "6px",
+                width: "34px",
+                height: "34px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+            }}
+        >
+            <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 2L2 8L8 14" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </button>
+
+        <div>
+            <h4
+                style={{
+                    margin: 0,
+                    fontWeight: 700,
+                    fontSize: "1.4rem",
+                    color: "#1F2329",
+                    fontFamily,
+                }}
+            >
+                Purchase Request Details
+            </h4>
+
+            <p
+                style={{
+                    margin: 0,
+                    color: "#6B6B6B",
+                    fontSize: "0.88rem",
+                    fontFamily,
+                }}
+            >
+                {subtitle}
+            </p>
+        </div>
+    </div>
+);
 
 const PRApprove = () => {
     const navigate = useNavigate();
@@ -224,6 +252,8 @@ const PRApprove = () => {
 
     const [approvingMethod, setApprovingMethod] = useState(false);
     const [methodMessage, setMethodMessage] = useState("");
+
+    const goBack = () => navigate("/head/pr");
 
     useEffect(() => {
         loadPurchaseRequest();
@@ -255,16 +285,12 @@ const PRApprove = () => {
         const activity = purchaseRequest?.procurement_activity;
 
         if (!activity) {
-            setError(
-                "The procurement method information is not available."
-            );
+            setError("The procurement method information is not available.");
             return;
         }
 
         if (activity.status !== "MODE_RECOMMENDED") {
-            setError(
-                "The procurement method is not currently awaiting approval."
-            );
+            setError("The procurement method is not currently awaiting approval.");
             return;
         }
 
@@ -303,168 +329,126 @@ const PRApprove = () => {
     const items = purchaseRequest?.items || [];
     const activity = purchaseRequest?.procurement_activity;
 
+    /* ---------- Loading ---------- */
     if (loading) {
         return (
             <ProcurementHeadLayout>
-                <div
-                    style={{
-                        minHeight: "55vh",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexDirection: "column",
-                        gap: "10px",
-                        color: MUTED,
-                        fontFamily,
-                    }}
-                >
-                    <Loader2
-                        size={26}
-                        color={CRIMSON}
-                        style={{ animation: "spin 1s linear infinite" }}
-                    />
-                    Loading Purchase Request...
-                </div>
+                <PageTitleRow subtitle="Loading..." onBack={goBack} />
 
-                <style>{`
-                    @keyframes spin {
-                        from { transform: rotate(0deg); }
-                        to { transform: rotate(360deg); }
-                    }
-                `}</style>
+                <div style={{ textAlign: "center", padding: "60px 0" }}>
+                    <div className="spinner-border" style={{ color: CRIMSON }} />
+                </div>
             </ProcurementHeadLayout>
         );
     }
 
+    /* ---------- Error ---------- */
     if (error && !purchaseRequest) {
         return (
             <ProcurementHeadLayout>
-                <button
-                    type="button"
-                    onClick={() => navigate("/head/pr")}
-                    style={outlineButton}
-                >
-                    <ArrowLeft size={14} />
-                    Back
-                </button>
+                <PageTitleRow subtitle="Details" onBack={goBack} />
 
                 <div
                     style={{
-                        ...cardStyle,
-                        padding: "24px",
-                        marginTop: "16px",
-                        textAlign: "center",
+                        backgroundColor: "#FCE6E6",
+                        color: CRIMSON,
+                        borderRadius: "10px",
+                        padding: "16px 20px",
+                        fontSize: "1rem",
+                        fontWeight: 500,
+                        fontFamily,
                     }}
                 >
-                    <AlertCircle size={34} color={RED} />
-                    <h5
-                        style={{
-                            margin: "12px 0 6px",
-                            color: INK,
-                            fontFamily,
-                        }}
-                    >
-                        Unable to Load
-                    </h5>
-                    <p
-                        style={{
-                            margin: 0,
-                            color: MUTED,
-                            fontSize: "13px",
-                            fontFamily,
-                        }}
-                    >
-                        {error}
-                    </p>
+                    {error}
                 </div>
             </ProcurementHeadLayout>
         );
+    }
+
+    const grandTotal = items.reduce(
+        (sum, item) => sum + Number(item.line_total || 0),
+        0
+    );
+
+    const canReviewPR = purchaseRequest?.status === "UNDER_REVIEW";
+    const canApproveMethod =
+        purchaseRequest?.status === "APPROVED" &&
+        activity?.status === "MODE_RECOMMENDED";
+    const hasActions = canReviewPR || canApproveMethod;
+
+    /* ---------- Timeline steps ---------- */
+    const timeline = [
+        {
+            title: "Created",
+            by: purchaseRequest?.created_by_name || "-",
+            when: formatDate(purchaseRequest?.created_at),
+            done: true,
+        },
+        {
+            title: "Purchase Request Approved",
+            by: purchaseRequest?.approved_at
+                ? purchaseRequest?.approved_by_name || "Procurement Head"
+                : null,
+            when: purchaseRequest?.approved_at
+                ? formatDate(purchaseRequest.approved_at)
+                : "Waiting for Approval",
+            done: Boolean(purchaseRequest?.approved_at),
+        },
+    ];
+
+    if (activity?.method_recommended_at) {
+        timeline.push({
+            title: "Procurement Method Recommended",
+            by: `${activity.method_recommended_by || "Procurement Staff"} • ${formatMethod(
+                activity.procurement_method
+            )}`,
+            when: formatDate(activity.method_recommended_at),
+            done: true,
+        });
+    }
+
+    if (activity?.method_approved_at) {
+        timeline.push({
+            title: "Procurement Method Approved",
+            by: activity.method_approved_by || "Procurement Head",
+            when: formatDate(activity.method_approved_at),
+            done: true,
+        });
     }
 
     return (
         <ProcurementHeadLayout>
-            {/* PAGE HEADER */}
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    marginBottom: "18px",
-                }}
-            >
-                <button
-                    type="button"
-                    onClick={() => navigate("/head/pr")}
-                    style={outlineButton}
-                >
-                    <ArrowLeft size={14} />
-                    Back
-                </button>
 
-                <div>
-                    <h4
-                        style={{
-                            margin: 0,
-                            fontWeight: 700,
-                            color: INK,
-                            fontFamily,
-                        }}
-                    >
-                        Purchase Request
-                    </h4>
-                    <div
-                        style={{
-                            marginTop: "2px",
-                            color: MUTED,
-                            fontSize: "12px",
-                            fontFamily,
-                        }}
-                    >
-                        Review the request and take the next required action.
-                    </div>
-                </div>
-            </div>
+            <PageTitleRow
+                subtitle="Review the request and take the next required action."
+                onBack={goBack}
+            />
 
             {error && (
-                <div
-                    className="alert d-flex align-items-start gap-2"
-                    style={{
-                        backgroundColor: "#FCE6E6",
-                        border: "1px solid #F1C8C8",
-                        color: "#A42B2B",
-                        fontFamily,
-                    }}
-                >
-                    <AlertCircle size={17} style={{ marginTop: "2px" }} />
-                    <span>{error}</span>
+                <div style={noticeStyle("#FCE6E6", CRIMSON, "#F1C8C8")}>
+                    {error}
                 </div>
             )}
 
             {methodMessage && (
-                <div
-                    className="alert d-flex align-items-start gap-2"
-                    style={{
-                        backgroundColor: "#E3F6E8",
-                        border: "1px solid #C8E6D1",
-                        color: "#1E6F3C",
-                        fontFamily,
-                    }}
-                >
-                    <CheckCircle2 size={17} style={{ marginTop: "2px" }} />
-                    <span>{methodMessage}</span>
+                <div style={noticeStyle("#E3F6E8", "#1E6F3C", "#C8E6D1")}>
+                    {methodMessage}
                 </div>
             )}
 
-            {/* HEADER */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
+            {/* ========================= */}
+            {/* Header */}
+            {/* ========================= */}
+
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+            <div style={{ padding: "18px 20px" }}>
                 <div
                     style={{
-                        padding: "18px",
                         display: "flex",
                         justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: "16px",
+                        alignItems: "center",
                         flexWrap: "wrap",
+                        gap: "16px",
                     }}
                 >
                     <div>
@@ -472,296 +456,286 @@ const PRApprove = () => {
                             style={{
                                 display: "flex",
                                 alignItems: "center",
-                                gap: "10px",
+                                gap: "12px",
                                 flexWrap: "wrap",
                             }}
                         >
                             <h3
                                 style={{
+                                    fontWeight: 700,
                                     margin: 0,
                                     color: INK,
-                                    fontSize: "22px",
-                                    fontWeight: 700,
+                                    fontSize: "1.4rem",
                                     fontFamily,
                                 }}
                             >
                                 {purchaseRequest?.pr_number}
                             </h3>
 
-                            {renderPill(
-                                purchaseRequest?.status,
-                                statusConfig
-                            )}
+                            {/* Any action showing: status sits beside the PR number */}
+                            {hasActions &&
+                                renderPill(purchaseRequest?.status, statusConfig)}
                         </div>
 
-                        <div
+                        <p
                             style={{
-                                marginTop: "5px",
-                                fontSize: "13px",
+                                margin: "4px 0 0",
                                 color: MUTED,
+                                fontSize: "0.88rem",
                                 fontFamily,
                             }}
                         >
                             Purchase Request
-                        </div>
+                        </p>
                     </div>
 
-                    <div
-                        style={{
-                            display: "flex",
-                            gap: "8px",
-                            flexWrap: "wrap",
-                        }}
-                    >
-                        {purchaseRequest?.status === "UNDER_REVIEW" && (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRejectModal(true)}
-                                    style={outlineButton}
-                                >
-                                    <XCircle size={14} />
-                                    Reject
-                                </button>
+                    {hasActions ? (
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "12px",
+                                flexWrap: "wrap",
+                            }}
+                        >
+                            {canReviewPR && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="btn"
+                                        onClick={() => setShowRejectModal(true)}
+                                        style={{
+                                            backgroundColor: "#FFFFFF",
+                                            color: CRIMSON,
+                                            border: `1px solid ${CRIMSON}`,
+                                            borderRadius: "8px",
+                                            padding: "10px 18px",
+                                            fontSize: "1rem",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        Reject
+                                    </button>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setShowApproveModal(true)}
-                                    style={primaryButton}
-                                >
-                                    <CheckCircle2 size={14} />
-                                    Approve PR
-                                </button>
-                            </>
-                        )}
+                                    <button
+                                        type="button"
+                                        className="btn"
+                                        onClick={() => setShowApproveModal(true)}
+                                        style={{
+                                            backgroundColor: CRIMSON,
+                                            color: "#FFFFFF",
+                                            border: `1px solid ${CRIMSON}`,
+                                            borderRadius: "8px",
+                                            padding: "10px 18px",
+                                            fontSize: "1rem",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        Approve Purchase Request
+                                    </button>
+                                </>
+                            )}
 
-                        {purchaseRequest?.status === "APPROVED" &&
-                            activity?.status === "MODE_RECOMMENDED" && (
+                            {canApproveMethod && (
                                 <button
                                     type="button"
+                                    className="btn"
                                     onClick={handleApproveMethod}
                                     disabled={approvingMethod}
                                     style={{
-                                        ...primaryButton,
+                                        backgroundColor: CRIMSON,
+                                        color: "#FFFFFF",
+                                        border: `1px solid ${CRIMSON}`,
+                                        borderRadius: "8px",
+                                        padding: "10px 18px",
+                                        fontSize: "1rem",
+                                        cursor: approvingMethod ? "not-allowed" : "pointer",
                                         opacity: approvingMethod ? 0.6 : 1,
-                                        cursor: approvingMethod
-                                            ? "not-allowed"
-                                            : "pointer",
                                     }}
                                 >
-                                    {approvingMethod ? (
-                                        <>
-                                            <Loader2
-                                                size={14}
-                                                style={{
-                                                    animation:
-                                                        "spin 1s linear infinite",
-                                                }}
-                                            />
-                                            Approving...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <CheckCircle2 size={14} />
-                                            Approve Method
-                                        </>
-                                    )}
+                                    {approvingMethod ? "Approving..." : "Approve Method"}
                                 </button>
                             )}
-                    </div>
+                        </div>
+                    ) : (
+                        /* No action needed: status on the right */
+                        renderPill(purchaseRequest?.status, statusConfig)
+                    )}
                 </div>
             </div>
+        </div>
 
-            {/* REQUEST + BUDGET */}
             <div
                 style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                        "minmax(0, 1.5fr) minmax(260px, 0.8fr)",
-                    gap: "16px",
-                    marginBottom: "16px",
+                    display: "flex",
+                    gap: "20px",
+                    flexWrap: "wrap",
+                    alignItems: "flex-start",
+                    marginBottom: "20px",
                 }}
             >
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontSize: "15px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
-                        >
-                            Request Details
-                        </h5>
-                    </div>
 
-                    <div style={{ padding: "18px" }}>
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "15px",
-                            }}
-                        >
-                            <div>
-                                <span style={labelStyle}>Department</span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.department_name || "-"}
-                                </div>
-                            </div>
+                {/* ===================================== */}
+                {/* Purchase Request Information */}
+                {/* ===================================== */}
 
-                            <div>
-                                <span style={labelStyle}>Fiscal Year</span>
-                                <div style={valueStyle}>
-                                    FY {purchaseRequest?.fiscal_year || "-"}
-                                </div>
-                            </div>
+                <div style={{ flex: "1 1 620px", minWidth: "320px" }}>
+                    <div style={cardStyle}>
 
-                            <div>
-                                <span style={labelStyle}>Created By</span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.created_by_name || "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>Date Created</span>
-                                <div style={valueStyle}>
-                                    {formatDate(purchaseRequest?.created_at)}
-                                </div>
-                            </div>
-
-                            <div style={{ gridColumn: "1 / -1" }}>
-                                <span style={labelStyle}>Purpose</span>
-                                <div
-                                    style={{
-                                        ...valueStyle,
-                                        fontWeight: 500,
-                                        lineHeight: 1.6,
-                                    }}
-                                >
-                                    {purchaseRequest?.purpose || "-"}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontSize: "15px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
-                        >
-                            Budget
-                        </h5>
-                    </div>
-
-                    <div
-                        style={{
-                            padding: "14px",
-                            display: "grid",
-                            gap: "9px",
-                        }}
-                    >
-                        <div
-                            style={{
-                                padding: "11px 12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
-                            }}
-                        >
-                            <span style={labelStyle}>APP Budget</span>
-                            <div style={valueStyle}>
-                                {formatCurrency(purchaseRequest?.app_budget)}
-                            </div>
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>
+                                Purchase Request Information
+                            </h5>
                         </div>
 
-                        <div
-                            style={{
-                                padding: "11px 12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
-                            }}
-                        >
-                            <span style={labelStyle}>Current PR</span>
+                        <div style={{ padding: "16px 18px" }}>
+
                             <div
                                 style={{
-                                    ...valueStyle,
-                                    fontSize: "16px",
-                                    color: CRIMSON,
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
                                 }}
                             >
-                                {formatCurrency(
-                                    purchaseRequest?.total_amount
-                                )}
+                                <div>
+                                    <span style={labelStyle}>Purchase Request No.</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.pr_number || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Fiscal Year</span>
+                                    <div style={valueStyle}>
+                                        FY {purchaseRequest?.fiscal_year || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Department</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.department_name || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Status</span>
+                                    <div>
+                                        {renderPill(purchaseRequest?.status, statusConfig)}
+                                    </div>
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>Purpose</span>
+                                    <div
+                                        style={{
+                                            fontSize: "1rem",
+                                            color: "#000000",
+                                            lineHeight: 1.6,
+                                        }}
+                                    >
+                                        {purchaseRequest?.purpose || "-"}
+                                    </div>
+                                </div>
                             </div>
+
+                            <hr
+                                style={{
+                                    border: "none",
+                                    borderTop: "1px solid #F0F0F0",
+                                    margin: "16px 0",
+                                }}
+                            />
+
+                            <div
+                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
+                                }}
+                            >
+                                <div>
+                                    <span style={labelStyle}>Created By</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.created_by_name || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Date Created</span>
+                                    <div style={valueStyle}>
+                                        {formatDate(purchaseRequest?.created_at)}
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                {/* ===================================== */}
+                {/* Budget Summary */}
+                {/* ===================================== */}
+
+                <div style={{ flex: "1 1 280px", minWidth: "260px" }}>
+                    <div style={cardStyle}>
+
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>APP Budget Summary</h5>
                         </div>
 
                         <div
                             style={{
-                                padding: "11px 12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
+                                padding: "14px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "8px",
                             }}
                         >
-                            <span style={labelStyle}>Remaining Budget</span>
-                            <div style={valueStyle}>
-                                {formatCurrency(
-                                    purchaseRequest?.remaining_budget
-                                )}
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Approved APP Budget</span>
+                                <h4 style={budgetValueStyle}>
+                                    {formatCurrency(purchaseRequest?.app_budget)}
+                                </h4>
+                            </div>
+
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Current Purchase Request</span>
+                                <h4 style={budgetValueStyle}>
+                                    {formatCurrency(purchaseRequest?.total_amount)}
+                                </h4>
+                            </div>
+
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Remaining Budget</span>
+                                <h4 style={{ ...budgetValueStyle, color: CRIMSON }}>
+                                    {formatCurrency(purchaseRequest?.remaining_budget)}
+                                </h4>
                             </div>
                         </div>
+
                     </div>
                 </div>
+
             </div>
 
-            {/* PROCUREMENT METHOD */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div style={sectionHeaderStyle}>
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                        }}
-                    >
-                        <FileText size={17} color={CRIMSON} />
+            {/* ===================================== */}
+            {/* Procurement Method */}
+            {/* ===================================== */}
 
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontSize: "15px",
-                                fontWeight: 700,
-                                fontFamily,
-                            }}
-                        >
-                            Procurement Method
-                        </h5>
-                    </div>
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
+                <div style={cardHeaderStyle}>
+                    <h5 style={cardTitleStyle}>Procurement Method</h5>
                 </div>
 
-                <div style={{ padding: "18px" }}>
+                <div style={{ padding: "16px 18px" }}>
+
                     {!activity ? (
                         <div
                             style={{
-                                padding: "13px",
-                                borderRadius: "9px",
-                                backgroundColor: "#FFF9F0",
-                                border: "1px solid #F0DFC0",
-                                color: WARNING,
-                                fontSize: "12.5px",
+                                color: MUTED,
+                                fontSize: "1rem",
                                 fontFamily,
                             }}
                         >
@@ -773,101 +747,58 @@ const PRApprove = () => {
                                 style={{
                                     display: "grid",
                                     gridTemplateColumns:
-                                        "repeat(3, minmax(0, 1fr))",
-                                    gap: "10px",
-                                    marginBottom: "14px",
+                                        "repeat(auto-fit, minmax(180px, 1fr))",
+                                    gap: "8px",
                                 }}
                             >
-                                <div
-                                    style={{
-                                        padding: "12px",
-                                        border: `1px solid ${BORDER}`,
-                                        borderRadius: "9px",
-                                        backgroundColor: SOFT,
-                                    }}
-                                >
-                                    <span style={labelStyle}>Method</span>
-                                    <div style={valueStyle}>
-                                        {formatMethod(
-                                            activity.procurement_method
-                                        )}
-                                    </div>
+                                <div style={budgetBoxStyle}>
+                                    <span style={budgetLabelStyle}>Method</span>
+                                    <h4 style={{ ...budgetValueStyle, fontSize: "1rem" }}>
+                                        {formatMethod(activity.procurement_method)}
+                                    </h4>
                                 </div>
 
-                                <div
-                                    style={{
-                                        padding: "12px",
-                                        border: `1px solid ${BORDER}`,
-                                        borderRadius: "9px",
-                                        backgroundColor: SOFT,
-                                    }}
-                                >
-                                    <span style={labelStyle}>BAC</span>
-                                    <div style={valueStyle}>
-                                        {activity.requires_bac
-                                            ? "Required"
-                                            : "Not Required"}
-                                    </div>
+                                <div style={budgetBoxStyle}>
+                                    <span style={budgetLabelStyle}>BAC</span>
+                                    <h4 style={{ ...budgetValueStyle, fontSize: "1rem" }}>
+                                        {activity.requires_bac ? "Required" : "Not Required"}
+                                    </h4>
                                 </div>
 
-                                <div
-                                    style={{
-                                        padding: "12px",
-                                        border: `1px solid ${BORDER}`,
-                                        borderRadius: "9px",
-                                        backgroundColor: SOFT,
-                                    }}
-                                >
-                                    <span style={labelStyle}>Status</span>
-                                    {renderPill(
-                                        activity.status,
-                                        procurementStatusConfig
-                                    )}
+                                <div style={budgetBoxStyle}>
+                                    <span style={budgetLabelStyle}>Status</span>
+                                    {renderPill(activity.status, procurementStatusConfig)}
                                 </div>
                             </div>
 
                             {activity.status === "MODE_RECOMMENDED" && (
                                 <div
                                     style={{
-                                        padding: "13px",
-                                        borderRadius: "9px",
-                                        backgroundColor: "#F2FAFD",
-                                        border: "1px solid #CFE9F0",
+                                        marginTop: "14px",
+                                        padding: "12px 14px",
+                                        borderRadius: "10px",
+                                        backgroundColor: "#E0F3F8",
+                                        color: "#1E86A8",
+                                        fontFamily,
                                     }}
                                 >
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "7px",
-                                            color: BLUE,
-                                            fontWeight: 700,
-                                            fontSize: "13px",
-                                            fontFamily,
-                                        }}
-                                    >
-                                        <Clock3 size={15} />
-                                        Procurement method is awaiting your
-                                        approval.
+                                    <div style={{ fontWeight: 700, fontSize: "1rem" }}>
+                                        Procurement method is awaiting your approval.
                                     </div>
 
                                     <div
                                         style={{
-                                            marginTop: "5px",
-                                            color: MUTED,
-                                            fontSize: "12px",
-                                            fontFamily,
+                                            marginTop: "2px",
+                                            fontSize: "0.88rem",
+                                            color: "#6B6B6B",
                                         }}
                                     >
                                         Recommended by{" "}
                                         <strong>
-                                            {activity.method_recommended_by ||
-                                                "Procurement Staff"}
+                                            {activity.method_recommended_by || "Procurement Staff"}
                                         </strong>
                                         {activity.method_recommended_at
-                                            ? ` on ${formatDate(
-                                                activity.method_recommended_at
-                                            )}`
+                                            ? ` on ${formatDate(activity.method_recommended_at)}`
                                             : ""}
                                     </div>
                                 </div>
@@ -876,39 +807,29 @@ const PRApprove = () => {
                             {activity.status === "PENDING_MODE" && (
                                 <div
                                     style={{
-                                        padding: "13px",
-                                        borderRadius: "9px",
-                                        backgroundColor: "#FFF9F0",
-                                        border: "1px solid #F0DFC0",
-                                        color: WARNING,
-                                        fontSize: "12.5px",
+                                        marginTop: "14px",
+                                        padding: "12px 14px",
+                                        borderRadius: "10px",
+                                        backgroundColor: "#FFF4DA",
+                                        color: "#B8860B",
+                                        fontSize: "1rem",
+                                        fontWeight: 500,
                                         fontFamily,
                                     }}
                                 >
-                                    The Procurement Staff has not yet
-                                    recommended a procurement method.
+                                    The Procurement Staff has not yet recommended a
+                                    procurement method.
                                 </div>
                             )}
 
                             {activity.procurement_rule?.description && (
-                                <div
-                                    style={{
-                                        marginTop: "14px",
-                                        padding: "12px",
-                                        border: `1px solid ${BORDER}`,
-                                        borderRadius: "9px",
-                                        backgroundColor: "#FFFFFF",
-                                    }}
-                                >
-                                    <span style={labelStyle}>
-                                        Method Basis
-                                    </span>
+                                <div style={{ marginTop: "14px" }}>
+                                    <span style={labelStyle}>Method Basis</span>
                                     <div
                                         style={{
-                                            color: "#4B4B4B",
-                                            fontSize: "12.5px",
-                                            lineHeight: 1.55,
-                                            fontFamily,
+                                            fontSize: "1rem",
+                                            color: "#000000",
+                                            lineHeight: 1.6,
                                         }}
                                     >
                                         {activity.procurement_rule.description}
@@ -917,368 +838,308 @@ const PRApprove = () => {
                             )}
                         </>
                     )}
+
                 </div>
+
             </div>
 
-            {/* ITEMS */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
+            {/* ===================================== */}
+            {/* Procurement Items */}
+            {/* ===================================== */}
+
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
                 <div
                     style={{
-                        ...sectionHeaderStyle,
+                        ...cardHeaderStyle,
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        gap: "10px",
                     }}
                 >
-                    <h5
-                        style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontSize: "15px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        Procurement Items
-                    </h5>
+                    <h5 style={cardTitleStyle}>Procurement Items</h5>
 
                     <span
+                        className="badge rounded-pill px-3 py-2"
                         style={{
-                            padding: "5px 10px",
-                            borderRadius: "20px",
-                            backgroundColor: SOFT,
-                            border: `1px solid ${BORDER}`,
-                            color: MUTED,
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            fontFamily,
+                            backgroundColor: CRIMSON,
+                            color: "#FFFFFF",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
                         }}
                     >
                         {items.length} {items.length === 1 ? "Item" : "Items"}
                     </span>
                 </div>
 
-                {items.length === 0 ? (
-                    <div
-                        style={{
-                            padding: "36px 18px",
-                            textAlign: "center",
-                            color: MUTED,
-                            fontSize: "13px",
-                            fontFamily,
-                        }}
-                    >
-                        No procurement items found.
-                    </div>
-                ) : (
-                    <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Item
-                                    </th>
-                                    <th
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Specification
-                                    </th>
-                                    <th
-                                        className="text-center"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Qty
-                                    </th>
-                                    <th
-                                        className="text-end"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Unit Cost
-                                    </th>
-                                    <th
-                                        className="text-end"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Total
-                                    </th>
-                                </tr>
-                            </thead>
+                <div>
+                    {items.length === 0 ? (
+                        <div
+                            style={{
+                                textAlign: "center",
+                                padding: "60px 0",
+                                color: "#9A9A9A",
+                                fontSize: "1rem",
+                            }}
+                        >
+                            No Procurement Items
 
-                            <tbody>
-                                {items.map((item) => (
-                                    <tr key={item.id}>
-                                        <td
+                            <div style={{ fontSize: "0.875rem", marginTop: "4px" }}>
+                                This Purchase Request does not contain any procurement items.
+                            </div>
+                        </div>
+                    ) : (
+                        <div style={{ overflowX: "auto" }}>
+                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+
+                                <thead>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "15%" }}>
+                                            Item
+                                        </th>
+                                        <th style={{ ...thStyle, width: "40%" }}>
+                                            Specification
+                                        </th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>
+                                            Qty
+                                        </th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>
+                                            Unit
+                                        </th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "14%" }}>
+                                            Unit Cost
+                                        </th>
+                                        <th
                                             style={{
-                                                padding: "12px 14px",
-                                                fontWeight: 600,
-                                                color: INK,
+                                                ...thStyle,
+                                                textAlign: "center",
+                                                paddingRight: "18px",
+                                                width: "15%",
                                             }}
                                         >
-                                            {item.item_name}
-                                        </td>
+                                            Total
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {items.map((item) => (
+                                        <tr key={item.id}>
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    paddingLeft: "18px",
+                                                    fontWeight: 600,
+                                                    color: "#2B2B2B",
+                                                }}
+                                            >
+                                                {item.item_name}
+                                            </td>
+
+                                            <td style={tdStyle}>{item.specification}</td>
+
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.quantity}
+                                            </td>
+
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.unit || "-"}
+                                            </td>
+
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    textAlign: "center",
+                                                    whiteSpace: "nowrap",
+                                                }}
+                                            >
+                                                {formatCurrency(item.unit_cost)}
+                                            </td>
+
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    textAlign: "center",
+                                                    paddingRight: "18px",
+                                                    fontWeight: 700,
+                                                    color: "#2B2B2B",
+                                                    whiteSpace: "nowrap",
+                                                }}
+                                            >
+                                                {formatCurrency(item.line_total)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+
+                                <tfoot>
+                                    <tr style={{ borderTop: "2px solid #F0F0F0" }}>
                                         <td
+                                            colSpan="5"
                                             style={{
-                                                padding: "12px 14px",
-                                                fontSize: "13px",
+                                                padding: "16px 18px",
+                                                textAlign: "right",
+                                                fontWeight: 700,
+                                                fontSize: "1rem",
+                                                color: "#2B2B2B",
                                             }}
                                         >
-                                            {item.specification}
+                                            Grand Total
                                         </td>
+
                                         <td
-                                            className="text-center"
-                                            style={{ padding: "12px 14px" }}
-                                        >
-                                            {item.quantity}
-                                        </td>
-                                        <td
-                                            className="text-end"
                                             style={{
-                                                padding: "12px 14px",
+                                                padding: "16px 18px",
+                                                textAlign: "center",
+                                                fontWeight: 700,
+                                                fontSize: "1.1rem",
+                                                color: CRIMSON,
                                                 whiteSpace: "nowrap",
                                             }}
                                         >
-                                            {formatCurrency(item.unit_cost)}
-                                        </td>
-                                        <td
-                                            className="text-end"
-                                            style={{
-                                                padding: "12px 14px",
-                                                whiteSpace: "nowrap",
-                                                fontWeight: 600,
-                                            }}
-                                        >
-                                            {formatCurrency(item.line_total)}
+                                            {formatCurrency(grandTotal)}
                                         </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                                </tfoot>
+
+                            </table>
+                        </div>
+                    )}
+                </div>
+
             </div>
 
-            {/* SIMPLE HISTORY */}
+            {/* ===================================== */}
+            {/* Activity Timeline */}
+            {/* ===================================== */}
+
             <div style={{ ...cardStyle, marginBottom: "20px" }}>
-                <div style={sectionHeaderStyle}>
-                    <h5
-                        style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontSize: "15px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        Request History
-                    </h5>
+
+                <div style={cardHeaderStyle}>
+                    <h5 style={cardTitleStyle}>Activity Timeline</h5>
                 </div>
 
-                <div style={{ padding: "18px", display: "grid", gap: "13px" }}>
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "flex-start",
-                            gap: "9px",
-                        }}
-                    >
-                        <CheckCircle2
-                            size={17}
-                            color={CRIMSON}
-                            style={{ marginTop: "2px" }}
-                        />
-                        <div>
-                            <div
-                                style={{
-                                    fontWeight: 700,
-                                    fontSize: "13px",
-                                    color: INK,
-                                    fontFamily,
-                                }}
-                            >
-                                Created
-                            </div>
-                            <div
-                                style={{
-                                    marginTop: "2px",
-                                    color: MUTED,
-                                    fontSize: "12px",
-                                    fontFamily,
-                                }}
-                            >
-                                {purchaseRequest?.created_by_name || "-"} •{" "}
-                                {formatDate(purchaseRequest?.created_at)}
-                            </div>
-                        </div>
-                    </div>
+                <div style={{ padding: "20px" }}>
+                    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
 
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "flex-start",
-                            gap: "9px",
-                        }}
-                    >
-                        {purchaseRequest?.approved_at ? (
-                            <CheckCircle2
-                                size={17}
-                                color={GREEN}
-                                style={{ marginTop: "2px" }}
-                            />
-                        ) : (
-                            <Clock3
-                                size={17}
-                                color={MUTED}
-                                style={{ marginTop: "2px" }}
-                            />
-                        )}
+                        {timeline.map((step, index) => {
+                            const isLast = index === timeline.length - 1;
 
-                        <div>
-                            <div
-                                style={{
-                                    fontWeight: 700,
-                                    fontSize: "13px",
-                                    color: INK,
-                                    fontFamily,
-                                }}
-                            >
-                                Purchase Request Approval
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "2px",
-                                    color: MUTED,
-                                    fontSize: "12px",
-                                    fontFamily,
-                                }}
-                            >
-                                {purchaseRequest?.approved_at
-                                    ? `${purchaseRequest?.approved_by_name ||
-                                    "Procurement Head"
-                                    } • ${formatDate(
-                                        purchaseRequest.approved_at
-                                    )}`
-                                    : "Waiting for approval"}
-                            </div>
-                        </div>
-                    </div>
-
-                    {activity?.method_recommended_at && (
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "flex-start",
-                                gap: "9px",
-                            }}
-                        >
-                            <CheckCircle2
-                                size={17}
-                                color={CRIMSON}
-                                style={{ marginTop: "2px" }}
-                            />
-
-                            <div>
-                                <div
-                                    style={{
-                                        fontWeight: 700,
-                                        fontSize: "13px",
-                                        color: INK,
-                                        fontFamily,
-                                    }}
+                            return (
+                                <li
+                                    key={step.title}
+                                    style={{ display: "flex", gap: "16px" }}
                                 >
-                                    Procurement Method Recommended
-                                </div>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            width: "12px",
+                                        }}
+                                    >
+                                        <span
+                                            style={{
+                                                width: "12px",
+                                                height: "12px",
+                                                borderRadius: "50%",
+                                                backgroundColor: step.done ? CRIMSON : "#FFFFFF",
+                                                border: step.done ? "none" : "2px solid #D9D9D9",
+                                                flexShrink: 0,
+                                                marginTop: "6px",
+                                                boxSizing: "border-box",
+                                            }}
+                                        />
 
-                                <div
-                                    style={{
-                                        marginTop: "2px",
-                                        color: MUTED,
-                                        fontSize: "12px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {activity.method_recommended_by ||
-                                        "Procurement Staff"}{" "}
-                                    •{" "}
-                                    {formatMethod(
-                                        activity.procurement_method
-                                    )}{" "}
-                                    •{" "}
-                                    {formatDate(
-                                        activity.method_recommended_at
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                                        {!isLast && (
+                                            <span
+                                                style={{
+                                                    flex: 1,
+                                                    width: "2px",
+                                                    backgroundColor: "#E8DADA",
+                                                    marginTop: "4px",
+                                                    marginBottom: "4px",
+                                                }}
+                                            />
+                                        )}
+                                    </div>
 
-                    {activity?.method_approved_at && (
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "flex-start",
-                                gap: "9px",
-                            }}
-                        >
-                            <CheckCircle2
-                                size={17}
-                                color={GREEN}
-                                style={{ marginTop: "2px" }}
-                            />
+                                    <div style={{ paddingBottom: isLast ? 0 : "24px" }}>
+                                        <div
+                                            style={{
+                                                fontWeight: 700,
+                                                color: "#000000",
+                                                fontSize: "1rem",
+                                            }}
+                                        >
+                                            {step.title}
+                                        </div>
 
-                            <div>
-                                <div
-                                    style={{
-                                        fontWeight: 700,
-                                        fontSize: "13px",
-                                        color: INK,
-                                        fontFamily,
-                                    }}
-                                >
-                                    Procurement Method Approved
-                                </div>
+                                        {step.by && (
+                                            <div
+                                                style={{
+                                                    color: "#6B6B6B",
+                                                    fontSize: "0.88rem",
+                                                    marginTop: "2px",
+                                                }}
+                                            >
+                                                {step.by}
+                                            </div>
+                                        )}
 
-                                <div
-                                    style={{
-                                        marginTop: "2px",
-                                        color: MUTED,
-                                        fontSize: "12px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {activity.method_approved_by ||
-                                        "Procurement Head"}{" "}
-                                    •{" "}
-                                    {formatDate(activity.method_approved_at)}
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                                        <div
+                                            style={{
+                                                color: MUTED,
+                                                fontSize: "0.88rem",
+                                                marginTop: "2px",
+                                            }}
+                                        >
+                                            {step.when}
+                                        </div>
+                                    </div>
+                                </li>
+                            );
+                        })}
+
+                    </ul>
                 </div>
+
             </div>
+
+            {/* ===================================== */}
+            {/* Actions (Approve Method only) */}
+            {/* ===================================== */}
+
+            {canApproveMethod && (
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "12px",
+                    }}
+                >
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={handleApproveMethod}
+                        disabled={approvingMethod}
+                        style={{
+                            backgroundColor: "#1E8E4C",
+                            color: "#FFFFFF",
+                            border: "1px solid #1E8E4C",
+                            borderRadius: "8px",
+                            padding: "10px 18px",
+                            fontSize: "1rem",
+                            cursor: approvingMethod ? "not-allowed" : "pointer",
+                            opacity: approvingMethod ? 0.6 : 1,
+                        }}
+                    >
+                        {approvingMethod ? "Approving..." : "Approve Method"}
+                    </button>
+                </div>
+            )}
 
             <ApprovePRModal
                 show={showApproveModal}
@@ -1298,18 +1159,6 @@ const PRApprove = () => {
                 purchaseRequestId={id}
             />
 
-            <style>{`
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-
-                @media (max-width: 900px) {
-                    .protrack-pr-head-grid {
-                        grid-template-columns: 1fr !important;
-                    }
-                }
-            `}</style>
         </ProcurementHeadLayout>
     );
 };

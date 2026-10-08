@@ -12,6 +12,86 @@ import {
 
 import { useAlert } from "../../../contexts/useAlert";
 
+/* ---------- Design tokens (same as BACPRDetails) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    /* Summary card */
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+};
+
+/* ---------- Helpers ---------- */
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </button>
+);
+
+const PageTitle = ({ title, subtitle, onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                {title}
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                {subtitle}
+            </p>
+        </div>
+    </div>
+);
+
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
 const PPMPDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -192,8 +272,6 @@ const PPMPDetails = () => {
      * ---------------------------------------------------------
      */
 
-    const totalItems = ppmp.items.length;
-
     const readyItems = ppmp.items.filter(
         (item) => item.status === "READY"
     ).length;
@@ -205,6 +283,14 @@ const PPMPDetails = () => {
     const rejectedItems = ppmp.items.filter(
         (item) => item.status === "REJECTED"
     ).length;
+
+    const isSupplemental = ppmp.ppmp_type === "SUPPLEMENTAL";
+
+    const remainingBudget = Math.max(
+        Number(ppmp.ppmp_budget || 0) -
+        Number(ppmp.total_budget || 0),
+        0
+    );
 
     /*
      * ---------------------------------------------------------
@@ -232,8 +318,8 @@ const PPMPDetails = () => {
 
     const iconButtonStyle = {
         border: "1px solid #8B0000",
-        color: "#8B0000",
-        backgroundColor: "#fff",
+        color: "#FFFFFF",
+        backgroundColor: "#8B0000",
         borderRadius: "6px",
         width: "30px",
         height: "30px",
@@ -251,62 +337,122 @@ const PPMPDetails = () => {
                 HEADER
             ================================================== */}
 
-            <div className="d-flex align-items-center justify-content-between mb-4">
+            <PageTitle
+                title="Project Procurement Management Plan Details"
+                subtitle="Manage your department procurement plans."
+                onBack={() => navigate(-1)}
+            />
 
-                <div className="d-flex align-items-center gap-3">
+            {/* =================================================
+                SUMMARY CARD (PPMP number, type, department, FY)
+            ================================================== */}
 
-                    <button
-                        type="button"
-                        onClick={() => navigate(-1)}
-                        style={{
-                            background: "none",
-                            border: "1px solid #D1D5DB",
-                            borderRadius: 6,
-                            width: 34,
-                            height: 34,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            cursor: "pointer",
-                            flexShrink: 0,
-                        }}
-                    >
-                        <svg
-                            width="10"
-                            height="16"
-                            viewBox="0 0 10 16"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                        >
-                            <path
-                                d="M8 2L2 8L8 14"
-                                stroke="#8B0000"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                    </button>
-
-                    <div>
-                        <h4
+            <div
+                style={{
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
+                    marginBottom: "16px",
+                }}
+            >
+                <div>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                        <h3
                             className="mb-0 fw-bold"
-                            style={{
-                                fontSize: "1.4rem",
-                                color: "#1F2329",
-                            }}
+                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
-                            Project Procurement Management Plan Details
-                        </h4>
+                            {ppmp.ppmp_number || "—"}
+                        </h3>
 
-                        <p
-                            className="mb-0 text-muted"
-                            style={{
-                                fontSize: "0.88rem",
-                            }}
-                        >
-                            Manage your department procurement plans.
-                        </p>
+                    </div>
+
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        {ppmp.department_name || "Department"} • FY {ppmp.fiscal_year} • {formatCurrency(ppmp.total_budget)}
+                    </p>
+                </div>
+
+                <span
+                    className="badge rounded-pill px-3 py-2"
+                    style={{
+                        backgroundColor: isSupplemental ? "#FFF3CD" : "#FBE7E7",
+                        color: isSupplemental ? "#8A6D00" : "#8B0000",
+                        fontWeight: 600,
+                        fontSize: "0.75rem",
+                    }}
+                >
+                    {isSupplemental ? "Supplemental" : "Regular"}
+                </span>
+            </div>
+
+            {/* =================================================
+                PPMP INFORMATION
+            ================================================== */}
+
+            <div className="border rounded mb-4">
+
+                <div
+                    className="d-flex align-items-center gap-2 px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold">PPMP Information</span>
+                </div>
+
+                <div className="px-4 pb-3 pt-2">
+
+                    <div className="row g-4">
+
+                        <InfoField label="PPMP Number" cols="col-md-3">
+                            {ppmp.ppmp_number || "—"}
+                        </InfoField>
+
+                        <InfoField label="Fiscal Year" cols="col-md-3">
+                            FY {ppmp.fiscal_year}
+                        </InfoField>
+
+                        <InfoField label="Department" cols="col-md-3">
+                            {ppmp.department_name || "—"}
+                        </InfoField>
+
+                        <InfoField label="PPMP Type" cols="col-md-3">
+                            <span
+                                className="badge"
+                                style={{
+                                    backgroundColor: isSupplemental ? "#FFF3CD" : "#FBE7E7",
+                                    color: isSupplemental ? "#8A6D00" : "#8B0000",
+                                    fontWeight: 600,
+                                }}
+                            >
+                                {isSupplemental ? "Supplemental" : "Regular"}
+                            </span>
+                        </InfoField>
+
+                        <InfoField label="Source of Funds" cols="col-md-3">
+                            {ppmp.source_of_funds || "—"}
+                        </InfoField>
+
+                        <InfoField label="PPMP Budget" cols="col-md-3">
+                            <span style={{ color: "#8B0000" }}>
+                                {formatCurrency(ppmp.total_budget)}
+                            </span>
+                        </InfoField>
+
+                        <InfoField label="PPMP Planned" cols="col-md-3">
+                            {formatCurrency(ppmp.total_budget)}
+                        </InfoField>
+
+                        <InfoField label="Remaining PPMP Budget" cols="col-md-3">
+                            <span style={{ color: "#1E7E34" }}>
+                                {formatCurrency(remainingBudget)}
+                            </span>
+                        </InfoField>
+
+                        <InfoField label="Project Description" cols="col-12" plain>
+                            {ppmp.project_description || "No project description provided."}
+                        </InfoField>
+
                     </div>
 
                 </div>
@@ -314,317 +460,71 @@ const PPMPDetails = () => {
             </div>
 
             {/* =================================================
-                GENERAL INFORMATION
+                ITEM STATUS
             ================================================== */}
 
             <div className="border rounded mb-4">
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{
-                        backgroundColor: "#ffffff",
-                        color: "#8B0000",
-                        borderRadius:
-                            "0.375rem 0.375rem 0 0",
-                    }}
+                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold">
-                        General Information
-                    </span>
+                    <span className="fw-bold">Item Status</span>
                 </div>
 
-                <div className="p-4">
-
-                    <div className="row g-4">
-
-                        {/* PPMP Number */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                PPMP Number
-                            </div>
-
-                            <div className="fw-bold">
-                                {ppmp.ppmp_number || "—"}
-                            </div>
-                        </div>
-
-                        {/* Fiscal Year */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                Fiscal Year
-                            </div>
-
-                            <div className="fw-semibold">
-                                FY {ppmp.fiscal_year}
-                            </div>
-                        </div>
-
-                        {/* Department */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                Department
-                            </div>
-
-                            <div className="fw-semibold">
-                                {ppmp.department_name || "—"}
-                            </div>
-                        </div>
-
-                        {/* PPMP Type */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                PPMP Type
-                            </div>
-
-                            <span
-                                className="badge"
-                                style={{
-                                    backgroundColor:
-                                        ppmp.ppmp_type ===
-                                            "SUPPLEMENTAL"
-                                            ? "#FFF3CD"
-                                            : "#FBE7E7",
-
-                                    color:
-                                        ppmp.ppmp_type ===
-                                            "SUPPLEMENTAL"
-                                            ? "#8A6D00"
-                                            : "#8B0000",
-
-                                    fontWeight: 600,
-                                }}
-                            >
-                                {ppmp.ppmp_type ===
-                                    "SUPPLEMENTAL"
-                                    ? "Supplemental"
-                                    : "Regular"}
-                            </span>
-                        </div>
-
-                        {/* Source of Funds */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                Source of Funds
-                            </div>
-
-                            <div className="fw-semibold">
-                                {ppmp.source_of_funds || "—"}
-                            </div>
-                        </div>
-
-                        {/* PPMP Budget */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                PPMP Budget
-                            </div>
-
-                            <div
-                                className="fw-bold"
-                                style={{
-                                    fontSize: "1.1rem",
-                                    color: "#8B0000",
-                                }}
-                            >
-                                ₱
-                                {Number(
-                                    ppmp.total_budget || 0
-                                ).toLocaleString()}
-                            </div>
-                        </div>
-
-                        {/* PPMP Planned */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                PPMP Planned
-                            </div>
-
-                            <div
-                                className="fw-bold"
-                                style={{
-                                    fontSize: "1.1rem",
-                                    color: "#1F2329",
-                                }}
-                            >
-                                ₱
-                                {Number(
-                                    ppmp.total_budget || 0
-                                ).toLocaleString()}
-                            </div>
-                        </div>
-
-                        {/* Remaining PPMP Budget */}
-                        <div className="col-md-3">
-                            <div
-                                className="text-uppercase small fw-bold mb-1"
-                                style={{
-                                    letterSpacing: "0.5px",
-                                    color: "#000000",
-                                }}
-                            >
-                                Remaining PPMP Budget
-                            </div>
-
-                            <div
-                                className="fw-bold"
-                                style={{
-                                    fontSize: "1.1rem",
-                                    color: "#1E7E34",
-                                }}
-                            >
-                                ₱
-                                {Math.max(
-                                    Number(
-                                        ppmp.ppmp_budget || 0
-                                    ) -
-                                    Number(
-                                        ppmp.total_budget || 0
-                                    ),
-                                    0
-                                ).toLocaleString()}
-                            </div>
-                        </div>
-
-                    </div>
-
-                    {/* Project Description */}
-                    <div
-                        className="mt-3"
-                        style={{
-                            borderTop: `1px solid #E5E1DC`,
-                            paddingTop: "1rem",
-                        }}
-                    >
-                        <div
-                            className="text-uppercase small mb-1"
-                            style={{
-                                color: "#6b7280",
-                                fontSize: "0.7rem",
-                                letterSpacing: "0.5px",
-                                fontWeight: 600,
-                            }}
-                        >
-                            Project Description
-                        </div>
-
-                        <div
-                            style={{
-                                color: "#1a1a1a",
-                                fontSize: "0.9rem",
-                                lineHeight: 1.6,
-                            }}
-                        >
-                            {ppmp.project_description || "No project description provided."}
-                        </div>
-                    </div>
-
-                    {/* =================================================
-                        ITEM STATUS SUMMARY
-                    ================================================== */}
+                <div className="px-3 pb-3 pt-1">
 
                     <div
-                        className="mt-4 pt-3"
                         style={{
-                            borderTop:
-                                "1px solid #E5E7EB",
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                            gap: "12px",
                         }}
                     >
-                        <div
-                            className="text-uppercase small fw-bold mb-2"
-                            style={{
-                                letterSpacing: "0.5px",
-                                color: "#000000",
-                            }}
-                        >
-                            Item Status
-                        </div>
+                        {[
+                            { key: "READY", label: "Ready", count: readyItems },
+                            { key: "FOR_REVIEW", label: "For Review", count: reviewItems },
+                            { key: "REJECTED", label: "Rejected", count: rejectedItems },
+                        ].map(({ key, label, count }) => {
+                            const tone = getStatusStyle(key);
 
-                        <div className="d-flex flex-wrap gap-2">
+                            return (
+                                <div
+                                    key={key}
+                                    style={{
+                                        borderRadius: "10px",
+                                        border: tone.border,
+                                        backgroundColor: "#FFFFFF",
+                                        padding: "10px 14px",
+                                    }}
+                                >
+                                    <div
+                                        className="text-uppercase fw-bold"
+                                        style={{
+                                            fontSize: "11px",
+                                            letterSpacing: "0.03em",
+                                            color: tone.color,
+                                            fontFamily,
+                                        }}
+                                    >
+                                        {label}
+                                    </div>
 
-                            <span
-                                className="badge"
-                                style={{
-                                    ...getStatusStyle(
-                                        "READY"
-                                    ),
-                                    padding:
-                                        "7px 10px",
-                                    fontWeight: 600,
-                                }}
-                            >
-                                Ready: {readyItems}
-                            </span>
-
-                            <span
-                                className="badge"
-                                style={{
-                                    ...getStatusStyle(
-                                        "FOR_REVIEW"
-                                    ),
-                                    padding:
-                                        "7px 10px",
-                                    fontWeight: 600,
-                                }}
-                            >
-                                For Review: {reviewItems}
-                            </span>
-
-                            <span
-                                className="badge"
-                                style={{
-                                    ...getStatusStyle(
-                                        "REJECTED"
-                                    ),
-                                    padding:
-                                        "7px 10px",
-                                    fontWeight: 600,
-                                }}
-                            >
-                                Rejected: {rejectedItems}
-                            </span>
-
-                        </div>
+                                    <div
+                                        className="fw-bold"
+                                        style={{
+                                            fontSize: "20px",
+                                            lineHeight: 1.2,
+                                            marginTop: "4px",
+                                            color: tone.color,
+                                            fontFamily,
+                                        }}
+                                    >
+                                        {count}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
 
                 </div>
@@ -659,8 +559,8 @@ const PPMPDetails = () => {
                                 className="btn d-flex align-items-center gap-2"
                                 onClick={handleAdd}
                                 style={{
-                                    backgroundColor: "#fff",
-                                    color: "#8B0000",
+                                    backgroundColor: "#8B0000",
+                                    color: "#FFFFFF",
                                     border:
                                         "1px solid #8B0000",
                                 }}

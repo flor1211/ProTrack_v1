@@ -1,5 +1,126 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+/* ---------- Design tokens (shared with PPMPDetails / PurchaseRequestDetails) ---------- */
+const CRIMSON = "#8B0000";
+const TEXT = "#000000";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const GREEN = "#1E7E34";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- Typography scale ----------
+   Card title      1rem / 700 / crimson
+   Hint text       0.88rem / muted
+   Field label     0.875rem / 700 / uppercase / muted
+   Small label     11px / 700 / uppercase / muted   (budget boxes)
+   Input value     1rem
+   Budget value    20px / 700
+------------------------------------------------ */
+
+const cardStyle = {
+    backgroundColor: "#FFFFFF",
+    borderRadius: "14px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: `1px solid ${BORDER}`,
+    overflow: "hidden",
+};
+
+const cardHeaderStyle = {
+    padding: "16px 20px",
+    borderBottom: `1px solid ${BORDER}`,
+    backgroundColor: "#FFFFFF",
+};
+
+const cardTitleStyle = {
+    margin: 0,
+    fontWeight: 700,
+    color: CRIMSON,
+    fontSize: "1rem",
+    fontFamily,
+};
+
+const fieldLabelStyle = {
+    display: "block",
+    marginBottom: "10px",
+    fontSize: "0.875rem",
+    fontWeight: 700,
+    letterSpacing: "0.5px",
+    textTransform: "uppercase",
+    color: MUTED,
+    fontFamily,
+};
+
+const inputStyle = {
+    width: "100%",
+    border: `1px solid ${BORDER}`,
+    borderRadius: "8px",
+    padding: "12px 16px",
+    fontSize: "1rem",
+    color: TEXT,
+    fontWeight: 600,
+    backgroundColor: "#FFFFFF",
+    outline: "none",
+    boxSizing: "border-box",
+    fontFamily,
+};
+
+const textareaStyle = {
+    width: "100%",
+    border: `1px solid ${BORDER}`,
+    borderRadius: "8px",
+    padding: "14px 16px",
+    fontSize: "1rem",
+    color: TEXT,
+    fontWeight: 400,
+    lineHeight: 1.6,
+    backgroundColor: "#FFFFFF",
+    outline: "none",
+    boxSizing: "border-box",
+    resize: "vertical",
+    minHeight: "230px",
+    fontFamily,
+};
+
+const hintStyle = {
+    fontSize: "0.88rem",
+    color: MUTED,
+    marginTop: "6px",
+    fontFamily,
+};
+
+const budgetLabelStyle = {
+    display: "block",
+    fontSize: "11px",
+    fontWeight: 700,
+    letterSpacing: "0.03em",
+    textTransform: "uppercase",
+    color: MUTED,
+    marginBottom: "4px",
+    fontFamily,
+};
+
+const budgetValueStyle = {
+    fontWeight: 700,
+    margin: 0,
+    fontSize: "20px",
+    lineHeight: 1.2,
+    color: TEXT,
+    fontFamily,
+};
+
+// Equal-height, centered boxes that split the card evenly.
+const budgetBoxStyle = {
+    border: `1px solid ${BORDER}`,
+    borderRadius: "10px",
+    padding: "10px 14px",
+    flex: 1,
+    minHeight: 0,
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+};
+
 const InformationStep = ({
     formData,
     setFormData,
@@ -56,89 +177,8 @@ const InformationStep = ({
         });
     };
 
-    // shared style tokens (matches Purchase Request Details page)
-    const maroon = "#7A1620";
-
-    const cardStyle = {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
-        overflow: "hidden",
-    };
-
-    const cardHeaderStyle = {
-        padding: "16px 20px",
-        borderBottom: "1px solid #F0F0F0",
-    };
-
-    const cardTitleStyle = {
-        margin: 0,
-        fontWeight: 700,
-        color: maroon,
-        fontSize: "16px",
-    };
-
-    const fieldLabelStyle = {
-        fontSize: "14px",
-        color: "#2B2B2B",
-        fontWeight: 600,
-        display: "block",
-        marginBottom: "10px",
-    };
-
-    const inputStyle = {
-        width: "100%",
-        border: "1px solid #E3E3E3",
-        borderRadius: "8px",
-        padding: "12px 16px",
-        fontSize: "15px",
-        color: "#2B2B2B",
-        fontWeight: 600,
-        backgroundColor: "#FAFAFA",
-        outline: "none",
-        boxSizing: "border-box",
-    };
-
-    const textareaStyle = {
-        width: "100%",
-        border: "1px solid #E3E3E3",
-        borderRadius: "8px",
-        padding: "14px 16px",
-        fontSize: "15px",
-        color: "#3A3A3A",
-        fontWeight: 400,
-        backgroundColor: "#FFFFFF",
-        outline: "none",
-        boxSizing: "border-box",
-        resize: "vertical",
-        minHeight: "230px",
-        fontFamily: "inherit",
-    };
-
-    const budgetLabelStyle = {
-        fontSize: "13px",
-        color: "#7A7A7A",
-        fontWeight: 500,
-        display: "block",
-        marginBottom: "5px",
-    };
-
-    // Matches PurchaseRequestDetails' APP Budget Summary box style exactly:
-    // equal-height, centered content, flex:1 so they split the card evenly.
-    const budgetBoxStyle = {
-        border: "1px solid #F0F0F0",
-        borderRadius: "10px",
-        padding: "8px 12px",
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-    };
-
     const remainingColor =
-        Number(budgetSummary.remaining) >= 0 ? "#1E8E4C" : "#7A1620";
+        Number(budgetSummary.remaining) >= 0 ? GREEN : CRIMSON;
 
     return (
 
@@ -148,6 +188,8 @@ const InformationStep = ({
                 gap: "20px",
                 flexWrap: "wrap",
                 alignItems: "flex-start",
+                color: TEXT,
+                fontFamily,
             }}
         >
 
@@ -174,9 +216,10 @@ const InformationStep = ({
 
                         <span
                             style={{
-                                fontSize: "12px",
-                                color: "#C0392B",
+                                fontSize: "0.88rem",
+                                color: CRIMSON,
                                 fontWeight: 600,
+                                fontFamily,
                             }}
                         >
                             * Required Fields
@@ -190,7 +233,7 @@ const InformationStep = ({
 
                             <label style={fieldLabelStyle}>
                                 Approved APP
-                                <span style={{ color: "#C0392B", marginLeft: "4px" }}>*</span>
+                                <span style={{ color: CRIMSON, marginLeft: "4px" }}>*</span>
                             </label>
 
                             <input
@@ -203,13 +246,7 @@ const InformationStep = ({
                                 readOnly
                             />
 
-                            <div
-                                style={{
-                                    fontSize: "12px",
-                                    color: "#9A9A9A",
-                                    marginTop: "6px",
-                                }}
-                            >
+                            <div style={hintStyle}>
                                 Only approved APPs are available for selection.
                             </div>
 
@@ -219,7 +256,7 @@ const InformationStep = ({
 
                             <label style={fieldLabelStyle}>
                                 Purpose
-                                <span style={{ color: "#C0392B", marginLeft: "4px" }}>*</span>
+                                <span style={{ color: CRIMSON, marginLeft: "4px" }}>*</span>
                             </label>
 
                             <textarea
@@ -266,18 +303,11 @@ const InformationStep = ({
 
                         <div style={budgetBoxStyle}>
 
-                            <span style={{ ...budgetLabelStyle, fontSize: "12px", marginBottom: "3px" }}>
+                            <span style={budgetLabelStyle}>
                                 Allocated Budget
                             </span>
 
-                            <h4
-                                style={{
-                                    fontWeight: 700,
-                                    margin: 0,
-                                    fontSize: "16px",   /* was 14px */
-                                    color: "#2B2B2B",
-                                }}
-                            >
+                            <h4 style={budgetValueStyle}>
                                 {formatCurrency(budgetSummary.allocated)}
                             </h4>
 
@@ -285,18 +315,11 @@ const InformationStep = ({
 
                         <div style={budgetBoxStyle}>
 
-                            <span style={{ ...budgetLabelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                            <span style={budgetLabelStyle}>
                                 Committed Budget
                             </span>
 
-                            <h4
-                                style={{
-                                    fontWeight: 700,
-                                    margin: 0,
-                                    fontSize: "14px",
-                                    color: "#2B2B2B",
-                                }}
-                            >
+                            <h4 style={budgetValueStyle}>
                                 {formatCurrency(budgetSummary.committed)}
                             </h4>
 
@@ -304,15 +327,13 @@ const InformationStep = ({
 
                         <div style={budgetBoxStyle}>
 
-                            <span style={{ ...budgetLabelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                            <span style={budgetLabelStyle}>
                                 Remaining Budget
                             </span>
 
                             <h4
                                 style={{
-                                    fontWeight: 700,
-                                    margin: 0,
-                                    fontSize: "14px",
+                                    ...budgetValueStyle,
                                     color: remainingColor,
                                 }}
                             >

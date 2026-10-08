@@ -1,5 +1,22 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+/* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
+const CRIMSON = "#8B0000";
+const BODY = "#212529"; // default body / table text
+const VALUE = "#000000"; // bold info values
+const NAME = "#1F2329"; // titles & item names
+const MUTED = "#8A8A8A"; // labels & subtitles
+const SECONDARY = "#6B7280"; // secondary / empty-state text
+const BORDER = "#E5E1DC";
+
+const FS_BASE = "1rem"; // values, body, table cells, section titles
+const FS_SUBTEXT = "0.88rem"; // subtitles & helper text
+const FS_LABEL = "0.875rem"; // uppercase field labels & table headers
+const FS_BADGE = "0.75rem"; // count badges
+
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
 const ReviewStep = ({
     formData,
     approvedApp,
@@ -56,64 +73,73 @@ const ReviewStep = ({
 
     const remainingBudget = allocatedBudget - purchaseRequestTotal;
 
-    // shared style tokens (matches Purchase Request Details page)
-    const maroon = "#7A1620";
-
     const cardStyle = {
         backgroundColor: "#FFFFFF",
         borderRadius: "14px",
         boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
+        border: `1px solid ${BORDER}`,
         overflow: "hidden",
     };
 
     const cardHeaderStyle = {
         padding: "16px 20px",
-        borderBottom: "1px solid #F0F0F0",
+        borderBottom: `1px solid ${BORDER}`,
     };
 
+    // Section title: bold, crimson, 1rem (same as "PPMP Information")
     const cardTitleStyle = {
         margin: 0,
         fontWeight: 700,
-        color: maroon,
-        fontSize: "16px",
+        color: CRIMSON,
+        fontSize: FS_BASE,
+        fontFamily,
     };
 
+    // Field label: 0.875rem uppercase bold, 0.5px spacing (same as InfoField)
     const labelStyle = {
-        fontSize: "13px",
-        color: "#7A7A7A",
-        fontWeight: 500,
+        fontSize: FS_LABEL,
+        color: MUTED,
+        fontWeight: 700,
         display: "block",
         marginBottom: "5px",
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        fontFamily,
     };
 
+    // Field value: 1rem bold black, 1.6 line height (same as InfoField)
     const valueStyle = {
-        fontSize: "15px",
-        fontWeight: 600,
-        color: "#2B2B2B",
+        fontSize: FS_BASE,
+        fontWeight: 700,
+        color: VALUE,
+        lineHeight: 1.6,
+        fontFamily,
     };
 
+    // Table header: 0.875rem uppercase semibold white (same as PPMP Items table)
     const thStyle = {
         padding: "14px 18px",
         textAlign: "left",
         color: "#FFFFFF",
-        fontSize: "12px",
-        fontWeight: 700,
-        letterSpacing: "0.5px",
+        fontSize: FS_LABEL,
+        fontWeight: 600,
         textTransform: "uppercase",
         whiteSpace: "nowrap",
+        fontFamily,
     };
 
+    // Table cell: 1rem body text (same as PPMP Items table)
     const tdStyle = {
         padding: "14px 18px",
-        fontSize: "14px",
-        color: "#3A3A3A",
+        fontSize: FS_BASE,
+        color: BODY,
         verticalAlign: "middle",
-        borderBottom: "1px solid #F5F5F5",
+        borderBottom: `1px solid ${BORDER}`,
+        fontFamily,
     };
 
     const budgetBoxStyle = {
-        border: "1px solid #F0F0F0",
+        border: `1px solid ${BORDER}`,
         borderRadius: "10px",
         padding: "10px 12px",
         display: "flex",
@@ -121,8 +147,17 @@ const ReviewStep = ({
         justifyContent: "center",
     };
 
+    // Budget amount: 1rem bold black (same as info values)
+    const budgetValueStyle = {
+        fontWeight: 700,
+        margin: 0,
+        fontSize: FS_BASE,
+        color: VALUE,
+        fontFamily,
+    };
+
     return (
-        <div>
+        <div style={{ color: BODY, fontFamily, fontSize: FS_BASE }}>
 
             <div
                 style={{
@@ -182,12 +217,15 @@ const ReviewStep = ({
 
                                 <div style={{ gridColumn: "1 / -1" }}>
                                     <span style={labelStyle}>Purpose</span>
+                                    {/* Plain (non-bold) value, same as "Project Description" */}
                                     <div
                                         style={{
-                                            fontSize: "14px",
-                                            color: "#3A3A3A",
+                                            fontSize: FS_BASE,
+                                            fontWeight: 400,
+                                            color: VALUE,
                                             lineHeight: 1.6,
                                             minHeight: "48px",
+                                            fontFamily,
                                         }}
                                     >
                                         {formData.purpose || "-"}
@@ -233,33 +271,31 @@ const ReviewStep = ({
                         >
 
                             <div style={budgetBoxStyle}>
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={{ ...labelStyle, marginBottom: "2px" }}>
                                     Allocated Budget
                                 </span>
-                                <h4 style={{ fontWeight: 700, margin: 0, fontSize: "14px", color: "#2B2B2B" }}>
+                                <h4 style={budgetValueStyle}>
                                     {formatCurrency(allocatedBudget)}
                                 </h4>
                             </div>
 
                             <div style={budgetBoxStyle}>
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={{ ...labelStyle, marginBottom: "2px" }}>
                                     Purchase Request Total
                                 </span>
-                                <h4 style={{ fontWeight: 700, margin: 0, fontSize: "14px", color: "#2B2B2B" }}>
+                                <h4 style={budgetValueStyle}>
                                     {formatCurrency(purchaseRequestTotal)}
                                 </h4>
                             </div>
 
                             <div style={budgetBoxStyle}>
-                                <span style={{ ...labelStyle, fontSize: "11px", marginBottom: "2px" }}>
+                                <span style={{ ...labelStyle, marginBottom: "2px" }}>
                                     Remaining Budget
                                 </span>
                                 <h4
                                     style={{
-                                        fontWeight: 700,
-                                        margin: 0,
-                                        fontSize: "14px",
-                                        color: remainingBudget >= 0 ? "#1E8E4C" : "#C0392B",
+                                        ...budgetValueStyle,
+                                        color: remainingBudget >= 0 ? "#1E7E34" : CRIMSON,
                                     }}
                                 >
                                     {formatCurrency(remainingBudget)}
@@ -291,17 +327,17 @@ const ReviewStep = ({
 
                     <h5 style={cardTitleStyle}>Procurement Items</h5>
 
+                    {/* Count badge: 0.75rem / 600 (same as PPMP type badge) */}
                     <span
                         style={{
                             display: "inline-block",
                             padding: "5px 14px",
                             borderRadius: "20px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.3px",
-                            backgroundColor: maroon,
+                            fontSize: FS_BADGE,
+                            fontWeight: 600,
+                            backgroundColor: CRIMSON,
                             color: "#FFFFFF",
+                            fontFamily,
                         }}
                     >
                         {selectedItems.length} Item{selectedItems.length !== 1 ? "s" : ""}
@@ -317,8 +353,9 @@ const ReviewStep = ({
                             style={{
                                 textAlign: "center",
                                 padding: "40px 0",
-                                color: "#9A9A9A",
-                                fontSize: "14px",
+                                color: SECONDARY,
+                                fontSize: FS_BASE,
+                                fontFamily,
                             }}
                         >
                             No procurement items have been selected for this Purchase Request.
@@ -331,13 +368,13 @@ const ReviewStep = ({
                             <table style={{ width: "100%", borderCollapse: "collapse" }}>
 
                                 <thead>
-                                    <tr style={{ backgroundColor: maroon }}>
-                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "14%" }}>PPMP</th>
-                                        <th style={{ ...thStyle, width: "16%" }}>Item</th>
-                                        <th style={{ ...thStyle, width: "34%" }}>Specification</th>
-                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Qty</th>
-                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit</th>
-                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit Cost</th>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "19%" }}>PPMP</th>
+                                        <th style={{ ...thStyle, width: "15%" }}>Item</th>
+                                        <th style={{ ...thStyle, width: "30%" }}>Specification</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "7%" }}>Qty</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "7%" }}>Unit</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "10%" }}>Unit Cost</th>
                                         <th style={{ ...thStyle, textAlign: "center", paddingRight: "18px", width: "12%" }}>Total</th>
                                     </tr>
                                 </thead>
@@ -345,13 +382,21 @@ const ReviewStep = ({
                                 <tbody>
                                     {selectedItems.map((item) => (
                                         <tr key={item.ppmp_item_id}>
-                                            <td style={{ ...tdStyle, paddingLeft: "18px", fontWeight: 700, color: maroon }}>
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    paddingLeft: "18px",
+                                                    fontWeight: 600,
+                                                    color: NAME,
+                                                    whiteSpace: "nowrap",
+                                                }}
+                                            >
                                                 {item.ppmp_number || selectedPpmp?.ppmp_number || "-"}
                                             </td>
-                                            <td style={{ ...tdStyle, fontWeight: 600, color: "#2B2B2B" }}>
+                                            <td style={{ ...tdStyle, fontWeight: 600, color: NAME }}>
                                                 {item.product_name}
                                             </td>
-                                            <td style={tdStyle}>
+                                            <td style={{ ...tdStyle, lineHeight: 1.4 }}>
                                                 {item.specification || "-"}
                                             </td>
                                             <td style={{ ...tdStyle, textAlign: "center" }}>
@@ -360,10 +405,10 @@ const ReviewStep = ({
                                             <td style={{ ...tdStyle, textAlign: "center" }}>
                                                 {item.unit}
                                             </td>
-                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                            <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>
                                                 {formatCurrency(item.unit_cost)}
                                             </td>
-                                            <td style={{ ...tdStyle, textAlign: "center", paddingRight: "18px", fontWeight: 700, color: "#2B2B2B" }}>
+                                            <td style={{ ...tdStyle, textAlign: "center", paddingRight: "18px", fontWeight: 700, whiteSpace: "nowrap" }}>
                                                 {formatCurrency(item.quantity * item.unit_cost)}
                                             </td>
                                         </tr>
@@ -378,8 +423,9 @@ const ReviewStep = ({
                                                 padding: "16px 18px",
                                                 textAlign: "right",
                                                 fontWeight: 700,
-                                                fontSize: "15px",
-                                                color: "#2B2B2B",
+                                                fontSize: FS_BASE,
+                                                color: VALUE,
+                                                fontFamily,
                                             }}
                                         >
                                             Grand Total
@@ -389,8 +435,10 @@ const ReviewStep = ({
                                                 padding: "16px 18px",
                                                 textAlign: "center",
                                                 fontWeight: 700,
-                                                fontSize: "18px",
-                                                color: maroon,
+                                                fontSize: FS_BASE,
+                                                color: CRIMSON,
+                                                whiteSpace: "nowrap",
+                                                fontFamily,
                                             }}
                                         >
                                             {formatCurrency(grandTotal)}
@@ -422,11 +470,12 @@ const ReviewStep = ({
 
                     <p
                         style={{
-                            color: "#6B6B6B",
-                            fontSize: "13px",
+                            color: MUTED,
+                            fontSize: FS_SUBTEXT,
                             lineHeight: 1.6,
                             margin: 0,
                             marginBottom: "16px",
+                            fontFamily,
                         }}
                     >
                         By checking the box below, you certify that all information provided in this
@@ -447,16 +496,16 @@ const ReviewStep = ({
                             checked={confirmed}
                             onChange={(e) => setConfirmed(e.target.checked)}
                             style={{
-                                marginTop: "2px",
+                                marginTop: "4px",
                                 width: "16px",
                                 height: "16px",
-                                accentColor: maroon,
+                                accentColor: CRIMSON,
                                 cursor: "pointer",
                                 flexShrink: 0,
                             }}
                         />
 
-                        <span style={{ fontSize: "14px", color: "#2B2B2B", fontWeight: 500 }}>
+                        <span style={{ fontSize: FS_BASE, color: BODY, fontWeight: 600, fontFamily }}>
                             I certify that the information provided is true and correct.
                         </span>
 

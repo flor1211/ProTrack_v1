@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import ProcurementLayout from '../../../layouts/ProcurementStaffLayout'
 import ProcurementPageHeader from '../../../components/procurement/ProcurementPageHeader'
 import { getSuppliers, inviteSupplier } from '../../../services/procurementSupplierService'
+import { useAlert } from '../../../contexts/useAlert'
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from '../../../utils/listExport'
 
 import InviteSupplierModal from '../../../components/procurement/modals/InviteSupplierModal'
 
@@ -85,12 +92,11 @@ const styles = {
         display: "flex",
         alignItems: "center",
         gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
+        flexWrap: "wrap",
     },
     searchInputWrap: {
         position: "relative",
-        flex: "0 1 260px",
+        flex: "1 1 260px",
         maxWidth: "340px",
     },
     searchIcon: {
@@ -145,8 +151,11 @@ const styles = {
         fontFamily,
         flexShrink: 0,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -160,6 +169,31 @@ const styles = {
         gap: "8px",
         cursor: "pointer",
         whiteSpace: "nowrap",
+        fontFamily,
+    },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
         fontFamily,
     },
 
@@ -232,6 +266,12 @@ const IconDownload = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 const badgeColors = {
     success: { bg: "#E3F6E8", color: "#1E8E4C" },
     danger: { bg: "#FCE6E6", color: "#C0392B" },
@@ -267,12 +307,16 @@ const ITEMS_PER_PAGE = 10;
 
 const Suppliers = () => {
 
+    const { showAlert } = useAlert();
     const [suppliers, setSuppliers] = useState([])
 
     const [search, setSearch] = useState("");
     const [complianceFilter, setComplianceFilter] = useState("ALL");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [currentPage, setCurrentPage] = useState(1);
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
 
     useEffect(() => {
 
@@ -283,6 +327,17 @@ const Suppliers = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [search, complianceFilter, statusFilter]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const loadSuppliers = async () => {
 
@@ -314,36 +369,125 @@ const Suppliers = () => {
 
     };
 
-    const handleExport = () => {
+    const buildExportRows = () =>
+        filteredSuppliers.map((supplier) => {
+            const compliance = supplier.verification_status || "-";
+            const supplierStatus =
+                supplier.is_active === true
+                    ? "ACTIVE"
+                    : supplier.is_active === false
+                        ? "INACTIVE"
+                        : "UNKNOWN";
+            const complianceVariant = getComplianceVariant(supplier.verification_status);
+            const statusVariant =
+                supplier.is_active === true
+                    ? "success"
+                    : supplier.is_active === false
+                        ? "danger"
+                        : "warning";
 
+            return {
+                company: supplier.company_name || "-",
+                contactPerson: supplier.contact_person || "-",
+                email: supplier.email || "-",
+                compliance,
+                profileCompletion: Number(supplier.profile_completion_percentage || 0),
+                documentCompletion: Number(supplier.document_completion_percentage || 0),
+                supplierStatus,
+                complianceStyle: complianceVariant === "success" ? XF.STATUS_GREEN : XF.STATUS_YELLOW,
+                supplierStatusStyle:
+                    statusVariant === "success"
+                        ? XF.STATUS_GREEN
+                        : statusVariant === "danger"
+                            ? XF.STATUS_RED
+                            : XF.STATUS_YELLOW,
+                complianceBadge: {
+                    label: compliance,
+                    ...(badgeColors[complianceVariant] || badgeColors.dark),
+                },
+                statusBadge: {
+                    label: supplierStatus,
+                    ...(badgeColors[statusVariant] || badgeColors.dark),
+                },
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "Suppliers",
+            columns: [
+                { header: "Company", width: 30 },
+                { header: "Contact Person", width: 26 },
+                { header: "Email", width: 32 },
+                { header: "Compliance", width: 18 },
+                { header: "Profile %", width: 14 },
+                { header: "Documents %", width: 16 },
+                { header: "Status", width: 16 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.company },
+                { type: "text", style: XF.TEXT, value: row.contactPerson },
+                { type: "text", style: XF.TEXT, value: row.email },
+                { type: "text", style: row.complianceStyle, value: row.compliance },
+                { type: "number", style: XF.TEXT, value: row.profileCompletion },
+                { type: "number", style: XF.TEXT, value: row.documentCompletion },
+                { type: "text", style: row.supplierStatusStyle, value: row.supplierStatus },
+            ]),
+        });
+
+        downloadBlob(blob, "suppliers.xlsx");
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "suppliers",
+            title: "Suppliers",
+            recordCount: `${rows.length} Supplier${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "Company", value: (row) => row.company, emphasis: true },
+                { header: "Contact Person", value: (row) => row.contactPerson },
+                { header: "Email", value: (row) => row.email },
+                { header: "Compliance", value: (row) => row.complianceBadge, align: "center" },
+                {
+                    header: "Profile %",
+                    value: (row) => `${row.profileCompletion}%`,
+                    align: "center",
+                },
+                {
+                    header: "Documents %",
+                    value: (row) => `${row.documentCompletion}%`,
+                    align: "center",
+                },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
         if (filteredSuppliers.length === 0) return;
 
-        const headers = ["Company", "Contact Person", "Email", "Compliance", "Profile %", "Documents %", "Status"];
-
-        const rows = filteredSuppliers.map((supplier) => [
-            supplier.company_name,
-            supplier.contact_person,
-            supplier.email,
-            supplier.verification_status,
-            supplier.profile_completion_percentage,
-            supplier.document_completion_percentage,
-            supplier.is_active === true ? "ACTIVE" : supplier.is_active === false ? "INACTIVE" : "UNKNOWN",
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell ?? ""}"`).join(","))
-            .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `suppliers-${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (error) {
+            console.error("Failed to export suppliers:", error);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
     };
 
     /* ---------- KPI stats ---------- */
@@ -495,14 +639,37 @@ const Suppliers = () => {
                     <option value="INACTIVE">Inactive</option>
                 </select>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={suppliers.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={styles.exportBtn}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredSuppliers.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 

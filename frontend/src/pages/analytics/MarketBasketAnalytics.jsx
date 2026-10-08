@@ -4,6 +4,169 @@ import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
 import { getMarketBasket } from "../../services/analyticsService";
 import { getFiscalYears, getDepartments } from "../../services/planningService";
 
+/* ---------- Design tokens (same as RFQDetails) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const SOFT = "#F7F5F2";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+        height: "100%",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        textTransform: "uppercase",
+        margin: "0 0 10px",
+        fontFamily,
+    },
+    statValue: {
+        fontSize: "24px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    primaryBtn: {
+        height: "42px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        width: "100%",
+        fontFamily,
+    },
+    label: {
+        fontSize: "0.8rem",
+        fontWeight: 700,
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        color: MUTED,
+        display: "block",
+        marginBottom: "6px",
+        fontFamily,
+    },
+    field: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "42px",
+        borderRadius: "6px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 14px",
+        fontSize: "14px",
+        color: INK,
+        outline: "none",
+        backgroundColor: "#ffffff",
+        cursor: "pointer",
+        fontFamily,
+    },
+    metricBox: {
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        padding: "14px 16px",
+        height: "100%",
+        fontFamily,
+    },
+    smallLabel: {
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        color: MUTED,
+        display: "block",
+        marginBottom: "4px",
+        fontFamily,
+    },
+    note: {
+        fontSize: "12.5px",
+        color: MUTED,
+        lineHeight: 1.5,
+        fontFamily,
+    },
+};
+
+/* ---------- Shared UI pieces ---------- */
+const Pill = ({ children, variant = "light" }) => {
+    const palette =
+        variant === "crimson"
+            ? { bg: CRIMSON, color: "#FFFFFF", border: "none" }
+            : { bg: "#F4F2EF", color: INK, border: `1px solid ${BORDER}` };
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: palette.bg,
+                color: palette.color,
+                border: palette.border,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+            }}
+        >
+            {children}
+        </span>
+    );
+};
+
+const Arrow = ({ size = "1.1rem" }) => (
+    <span style={{ color: CRIMSON, fontWeight: 700, fontSize: size }}>→</span>
+);
+
+const Th = ({ children }) => (
+    <th
+        className="text-uppercase small fw-semibold py-3 text-white"
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+    >
+        {children}
+    </th>
+);
+
+/* Bordered section with crimson title + muted subtitle */
+const Panel = ({ title, subtitle, children }) => (
+    <div className="border rounded mb-4" style={{ backgroundColor: "#ffffff" }}>
+        <div className="px-4 pt-3 pb-2">
+            <div className="fw-bold" style={{ color: CRIMSON, fontFamily }}>{title}</div>
+            {subtitle && (
+                <div className="text-muted" style={{ fontSize: "0.82rem", fontFamily }}>
+                    {subtitle}
+                </div>
+            )}
+        </div>
+
+        <div className="px-4 pb-3 pt-2">{children}</div>
+    </div>
+);
+
+const EmptyState = ({ title, text }) => (
+    <div className="text-center py-5">
+        <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>{title}</div>
+        <div className="text-muted" style={{ fontSize: "0.88rem", fontFamily }}>{text}</div>
+    </div>
+);
+
+const pct = (value) => `${(Number(value || 0) * 100).toFixed(0)}%`;
+
 const MarketBasketAnalytics = () => {
 
     const [data, setData] = useState(null);
@@ -54,9 +217,9 @@ const MarketBasketAnalytics = () => {
 
             setData(response.data);
         } catch (err) {
-            console.error("Market Basket analytics error: ", err);
+            console.error(" analytics error: ", err);
             setError(
-                err.response?.data?.message || "Failed to load Market Basket Analytics"
+                err.response?.data?.message || "Failed to load Analytics"
             )
         } finally {
             setLoading(false);
@@ -82,6 +245,18 @@ const MarketBasketAnalytics = () => {
         loadFilterData();
     }, []);
 
+    const PageHeading = () => (
+        <>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Market Basket Analysis
+            </h4>
+
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Analyze procurement items that are frequently purchased together.
+            </p>
+        </>
+    );
+
     if (loading && !data) {
         return (
             <ProcurementHeadLayout>
@@ -90,25 +265,18 @@ const MarketBasketAnalytics = () => {
 
                     {/* Header */}
                     <div className="mb-4">
-                        <h3 className="fw-bold mb-1">
-                            Market Basket Analytics
-                        </h3>
-
-                        <p className="text-muted mb-0">
-                            Analyze procurement items that are frequently
-                            purchased together.
-                        </p>
+                        <PageHeading />
                     </div>
-
 
                     <div className="text-center">
 
                         <div
-                            className="spinner-border text-danger mb-3"
+                            className="spinner-border mb-3"
+                            style={{ color: CRIMSON }}
                             role="status"
                         />
 
-                        <p className="text-muted mb-0">
+                        <p className="text-muted mb-0" style={{ fontFamily }}>
                             Analyzing procurement patterns...
                         </p>
 
@@ -158,17 +326,6 @@ const MarketBasketAnalytics = () => {
                 action: "Monitor procurement pattern"
             };
         }
-
-        // if (Math.abs(lift - 1) < 0.01) {
-        //     return {
-        //         type: "neutral",
-        //         title: "Limited Procurement Association",
-        //         description:
-        //             `${antecedent} and ${consequent} do not show a meaningful association beyond what would be expected by chance.`,
-        //         recommendation: "No specific coordinated procurement action is suggested based on this association.",
-        //         action: "No coordinated action recommended"
-        //     };
-        // }
 
         return {
             type: "weak",
@@ -245,23 +402,19 @@ const MarketBasketAnalytics = () => {
                 {/* Header */}
                 <div className="mb-4">
 
-                    <h3 className="fw-bold mb-1">
-                        Market Basket Analytics
-                    </h3>
+                    <PageHeading />
 
-                    <p className="text-muted mb-3">
-                        Analyze procurement items that are frequently
-                        purchased together.
-                    </p>
+                    <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
 
-                    <div className="d-flex flex-wrap align-items-center gap-2">
-
-                        <span className="text-muted small fw-semibold">
+                        <span
+                            className="text-uppercase small fw-bold"
+                            style={{ letterSpacing: "0.5px", color: MUTED }}
+                        >
                             Current Analysis:
                         </span>
 
                         {appliedFilters.fiscalYear ? (
-                            <span className="badge bg-light text-dark border">
+                            <Pill>
                                 Fiscal Year:{" "}
                                 {
                                     fiscalYears.find(
@@ -270,15 +423,13 @@ const MarketBasketAnalytics = () => {
                                             String(appliedFilters.fiscalYear)
                                     )?.year
                                 }
-                            </span>
+                            </Pill>
                         ) : (
-                            <span className="badge bg-light text-dark border">
-                                All Fiscal Years
-                            </span>
+                            <Pill>All Fiscal Years</Pill>
                         )}
 
                         {appliedFilters.departmentId ? (
-                            <span className="badge bg-light text-dark border">
+                            <Pill>
                                 Department:{" "}
                                 {
                                     departments.find(
@@ -287,29 +438,33 @@ const MarketBasketAnalytics = () => {
                                             appliedFilters.departmentId
                                     )?.name
                                 }
-                            </span>
+                            </Pill>
                         ) : (
-                            <span className="badge bg-light text-dark border">
-                                All Departments
-                            </span>
+                            <Pill>All Departments</Pill>
                         )}
 
-                        <span className="badge bg-light text-dark border">
-                            Support:{" "}
-                            {(appliedFilters.minSupport * 100).toFixed(0)}%
-                        </span>
+                        <Pill>
+                            Support: {pct(appliedFilters.minSupport)}
+                        </Pill>
 
-                        <span className="badge bg-light text-dark border">
-                            Confidence:{" "}
-                            {(appliedFilters.minConfidence * 100).toFixed(0)}%
-                        </span>
+                        <Pill>
+                            Confidence: {pct(appliedFilters.minConfidence)}
+                        </Pill>
 
                     </div>
 
                 </div>
 
                 {error && (
-                    <div className="alert alert-danger d-flex justify-content-between align-items-center mb-4">
+                    <div
+                        className="alert d-flex justify-content-between align-items-center mb-4"
+                        style={{
+                            backgroundColor: "#FCE6E6",
+                            border: "1px solid #F1C8C8",
+                            color: "#A42B2B",
+                            fontFamily,
+                        }}
+                    >
 
                         <div>
                             <strong>Unable to load analytics.</strong>
@@ -317,8 +472,15 @@ const MarketBasketAnalytics = () => {
                         </div>
 
                         <button
-                            className="btn btn-outline-danger btn-sm"
+                            type="button"
+                            className="btn btn-sm"
                             onClick={fetchMarketBasket}
+                            style={{
+                                border: "1px solid #A42B2B",
+                                color: "#A42B2B",
+                                borderRadius: "6px",
+                                fontWeight: 600,
+                            }}
                         >
                             Retry
                         </button>
@@ -327,155 +489,127 @@ const MarketBasketAnalytics = () => {
                 )}
 
                 {/* Filters */}
-                <div className="card border-0 shadow-sm mb-4">
-                    <div className="card-body">
+                <div className="border rounded mb-4 px-4 py-3" style={{ backgroundColor: "#ffffff" }}>
 
-                        <div className="row g-3 align-items-end">
+                    <div className="row g-3 align-items-end">
 
-                            {/* Fiscal Year */}
-                            <div className="col-lg-3 col-md-6">
-                                <label className="form-label fw-semibold">
-                                    Fiscal Year
-                                </label>
+                        {/* Fiscal Year */}
+                        <div className="col-lg-3 col-md-6">
+                            <label style={styles.label}>Fiscal Year</label>
 
-                                <select
-                                    className="form-select"
-                                    value={fiscalYear}
-                                    onChange={(e) =>
-                                        setFiscalYear(e.target.value)
-                                    }
-                                >
-                                    <option value="">
-                                        All Fiscal Years
+                            <select
+                                style={styles.field}
+                                value={fiscalYear}
+                                onChange={(e) => setFiscalYear(e.target.value)}
+                            >
+                                <option value="">All Fiscal Years</option>
+                                {fiscalYears.map((year) => (
+                                    <option key={year.year} value={year.year}>
+                                        {year.year}
                                     </option>
-                                    {fiscalYears.map((year) => (
-                                        <option
-                                            key={year.year}
-                                            value={year.year}
-                                        >
-                                            {year.year}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                                ))}
+                            </select>
+                        </div>
 
-                            {/* Department */}
-                            <div className="col-lg-3 col-md-6">
-                                <label className="form-label fw-semibold">
-                                    Department
-                                </label>
+                        {/* Department */}
+                        <div className="col-lg-3 col-md-6">
+                            <label style={styles.label}>Department</label>
 
-                                <select
-                                    className="form-select"
-                                    value={departmentId}
-                                    onChange={(e) =>
-                                        setDepartmentId(e.target.value)
-                                    }
-                                >
-                                    <option value="">
-                                        All Departments
+                            <select
+                                style={styles.field}
+                                value={departmentId}
+                                onChange={(e) => setDepartmentId(e.target.value)}
+                            >
+                                <option value="">All Departments</option>
+                                {departments.map((department) => (
+                                    <option key={department.id} value={department.id}>
+                                        {department.name}
                                     </option>
-                                    {departments.map((department) => (
-                                        <option
-                                            key={department.id}
-                                            value={department.id}
-                                        >
-                                            {department.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
+                                ))}
+                            </select>
+                        </div>
 
-                            {/* Minimum Support */}
-                            <div className="col-lg-2 col-md-6">
-                                <label className="form-label fw-semibold">
-                                    Min. Support
-                                </label>
+                        {/* Minimum Support */}
+                        <div className="col-lg-2 col-md-6">
+                            <label style={styles.label}>Min. Support</label>
 
-                                <select
-                                    className="form-select"
-                                    value={minSupport}
-                                    onChange={(e) =>
-                                        setMinSupport(Number(e.target.value))
-                                    }
-                                >
-                                    <option value={0.1}>10%</option>
-                                    <option value={0.2}>20%</option>
-                                    <option value={0.3}>30%</option>
-                                    <option value={0.4}>40%</option>
-                                    <option value={0.5}>50%</option>
-                                </select>
-                            </div>
+                            <select
+                                style={styles.field}
+                                value={minSupport}
+                                onChange={(e) => setMinSupport(Number(e.target.value))}
+                            >
+                                <option value={0.1}>10%</option>
+                                <option value={0.2}>20%</option>
+                                <option value={0.3}>30%</option>
+                                <option value={0.4}>40%</option>
+                                <option value={0.5}>50%</option>
+                            </select>
+                        </div>
 
-                            {/* Minimum Confidence */}
-                            <div className="col-lg-2 col-md-6">
-                                <label className="form-label fw-semibold">
-                                    Min. Confidence
-                                </label>
+                        {/* Minimum Confidence */}
+                        <div className="col-lg-2 col-md-6">
+                            <label style={styles.label}>Min. Confidence</label>
 
-                                <select
-                                    className="form-select"
-                                    value={minConfidence}
-                                    onChange={(e) =>
-                                        setMinConfidence(Number(e.target.value))
-                                    }
-                                >
-                                    <option value={0.3}>30%</option>
-                                    <option value={0.4}>40%</option>
-                                    <option value={0.5}>50%</option>
-                                    <option value={0.6}>60%</option>
-                                    <option value={0.7}>70%</option>
-                                    <option value={0.8}>80%</option>
-                                    <option value={0.9}>90%</option>
-                                </select>
-                            </div>
+                            <select
+                                style={styles.field}
+                                value={minConfidence}
+                                onChange={(e) => setMinConfidence(Number(e.target.value))}
+                            >
+                                <option value={0.3}>30%</option>
+                                <option value={0.4}>40%</option>
+                                <option value={0.5}>50%</option>
+                                <option value={0.6}>60%</option>
+                                <option value={0.7}>70%</option>
+                                <option value={0.8}>80%</option>
+                                <option value={0.9}>90%</option>
+                            </select>
+                        </div>
 
-                            {/* Analyze */}
-                            <div className="col-lg-2 col-md-12">
-                                <button
-                                    className="btn btn-danger w-100"
-                                    onClick={fetchMarketBasket}
-                                    disabled={loading}
-                                >
-                                    {loading ? (
-                                        <>
-                                            <span className="spinner-border spinner-border-sm me-2" />
-                                            Analyzing...
-                                        </>
-                                    ) : (
-                                        "Analyze"
-                                    )}
-                                </button>
-                            </div>
-
+                        {/* Analyze */}
+                        <div className="col-lg-2 col-md-12">
+                            <button
+                                type="button"
+                                style={{ ...styles.primaryBtn, opacity: loading ? 0.65 : 1 }}
+                                onClick={fetchMarketBasket}
+                                disabled={loading}
+                            >
+                                {loading ? (
+                                    <>
+                                        <span
+                                            className="spinner-border spinner-border-sm"
+                                            style={{ width: "14px", height: "14px" }}
+                                        />
+                                        Analyzing...
+                                    </>
+                                ) : (
+                                    "Analyze"
+                                )}
+                            </button>
                         </div>
 
                     </div>
+
                 </div>
 
                 {data && data.transaction_count === 0 && (
-                    <div className="alert alert-warning border-0 shadow-sm mb-4">
-
-                        <div className="d-flex align-items-start gap-3">
-
-                            <div className="fs-4">
-                                ⚠️
-                            </div>
-
-                            <div>
-                                <h6 className="fw-bold mb-1">
-                                    No Procurement Transactions Found
-                                </h6>
-
-                                <p className="mb-0 text-muted">
-                                    No Purchase Requests match the selected
-                                    Fiscal Year and Department filters.
-                                    Try selecting different filters.
-                                </p>
-                            </div>
-
+                    <div
+                        className="mb-4"
+                        style={{
+                            padding: "12px 16px",
+                            borderRadius: "10px",
+                            backgroundColor: "#FFF3CD",
+                            color: "#8A6D00",
+                            fontFamily,
+                        }}
+                    >
+                        <div className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                            No Procurement Transactions Found
                         </div>
 
+                        <div style={{ fontSize: "0.85rem", marginTop: "2px", lineHeight: 1.5 }}>
+                            No Purchase Requests match the selected Fiscal Year and
+                            Department filters. Try selecting different filters.
+                        </div>
                     </div>
                 )}
 
@@ -483,287 +617,231 @@ const MarketBasketAnalytics = () => {
                 <div className="row g-3 mb-4">
 
                     <div className="col-md-3">
-                        <div className="card border-0 shadow-sm h-100">
-                            <div className="card-body">
-                                <small className="text-muted">
-                                    Transactions
-                                </small>
-
-                                <h3 className="fw-bold mb-0">
-                                    {data?.transaction_count ?? 0}
-                                </h3>
-                            </div>
+                        <div style={styles.statCard}>
+                            <p style={styles.statLabel}>Transactions</p>
+                            <p style={styles.statValue}>
+                                {data?.transaction_count ?? 0}
+                            </p>
                         </div>
                     </div>
 
                     <div className="col-md-3">
-                        <div className="card border-0 shadow-sm h-100">
-                            <div className="card-body">
-                                <small className="text-muted">
-                                    Unique Items
-                                </small>
-
-                                <h3 className="fw-bold mb-0">
-                                    {data?.summary?.unique_items ?? 0}
-                                </h3>
-                            </div>
+                        <div style={styles.statCard}>
+                            <p style={styles.statLabel}>Unique Items</p>
+                            <p style={styles.statValue}>
+                                {data?.summary?.unique_items ?? 0}
+                            </p>
                         </div>
                     </div>
 
                     <div className="col-md-3">
-                        <div className="card border-0 shadow-sm h-100">
-                            <div className="card-body">
-                                <small className="text-muted">
-                                    Frequent Itemsets
-                                </small>
-
-                                <h3 className="fw-bold mb-0">
-                                    {data?.summary?.frequent_itemsets ?? 0}
-                                </h3>
-                            </div>
+                        <div style={styles.statCard}>
+                            <p style={styles.statLabel}>Frequent Itemsets</p>
+                            <p style={styles.statValue}>
+                                {data?.summary?.frequent_itemsets ?? 0}
+                            </p>
                         </div>
                     </div>
 
                     <div className="col-md-3">
-                        <div className="card border-0 shadow-sm h-100">
-                            <div className="card-body">
-                                <small className="text-muted">
-                                    Association Rules
-                                </small>
-
-                                <h3 className="fw-bold mb-0">
-                                    {data?.summary?.association_rules ?? 0}
-                                </h3>
-                            </div>
+                        <div style={styles.statCard}>
+                            <p style={styles.statLabel}>Association Rules</p>
+                            <p style={styles.statValue}>
+                                {data?.summary?.association_rules ?? 0}
+                            </p>
                         </div>
                     </div>
 
                 </div>
 
                 {/* Strongest Association */}
-                <div className="card border-0 shadow-sm mb-4">
+                <Panel
+                    title="Top Procurement Association"
+                    subtitle="Highest-ranked association based on lift, support, and confidence"
+                >
 
-                    <div className="card-body">
+                    <div className="py-3">
 
-                        <div className="mb-3">
-                            <h5 className="fw-bold mb-1">
-                                Top Procurement Association
-                            </h5>
+                        {data?.summary?.strongest_rule ? (
 
-                            <small className="text-muted">
-                                Highest-ranked association based on lift, support, and confidence
-                            </small>
-                        </div>
+                            <div className="text-center">
 
-                        <div className="py-4">
+                                {/* Association */}
+                                <div className="d-flex justify-content-center align-items-center gap-3 mb-4 flex-wrap">
 
-                            {data?.summary?.strongest_rule ? (
+                                    <Pill>
+                                        {data.summary.strongest_rule.antecedent.join(", ")}
+                                    </Pill>
 
-                                <div className="text-center">
+                                    <Arrow size="1.4rem" />
 
-                                    {/* Association */}
-                                    <div className="d-flex justify-content-center align-items-center gap-3 mb-4">
-
-                                        <span className="badge bg-light text-dark fs-6 px-3 py-2">
-                                            {data.summary.strongest_rule.antecedent.join(", ")}
-                                        </span>
-
-                                        <span className="fs-4 text-danger">
-                                            →
-                                        </span>
-
-                                        <span className="badge bg-danger fs-6 px-3 py-2">
-                                            {data.summary.strongest_rule.consequent.join(", ")}
-                                        </span>
-
-                                    </div>
-
-                                    {/* Metrics */}
-                                    <div className="row justify-content-center g-3">
-
-                                        {/* Support */}
-                                        <div className="col-md-3">
-                                            <div className="border rounded-3 p-3 h-100">
-
-                                                <small className="text-muted d-block mb-1">
-                                                    Support
-                                                </small>
-
-                                                <strong className="fs-4 d-block">
-                                                    {(
-                                                        data.summary.strongest_rule.support * 100
-                                                    ).toFixed(0)}%
-                                                </strong>
-
-                                                <small className="text-muted">
-                                                    Transactions containing both items
-                                                </small>
-
-                                            </div>
-                                        </div>
-
-                                        {/* Confidence */}
-                                        <div className="col-md-3">
-                                            <div className="border rounded-3 p-3 h-100">
-
-                                                <small className="text-muted d-block mb-1">
-                                                    Confidence
-                                                </small>
-
-                                                <strong className="fs-4 d-block">
-                                                    {(
-                                                        data.summary.strongest_rule.confidence * 100
-                                                    ).toFixed(0)}%
-                                                </strong>
-
-                                                <small className="text-muted">
-                                                    Likelihood of the consequent when the antecedent occurs
-                                                </small>
-
-                                            </div>
-                                        </div>
-
-                                        {/* Lift */}
-                                        <div className="col-md-3">
-                                            <div className="border rounded-3 p-3 h-100">
-
-                                                <small className="text-muted d-block mb-1">
-                                                    Lift
-                                                </small>
-
-                                                <strong className="fs-4 d-block">
-                                                    {data.summary.strongest_rule.lift.toFixed(2)}
-                                                </strong>
-
-                                                <small className="text-muted">
-                                                    Strength of association
-                                                </small>
-
-                                            </div>
-                                        </div>
-
-                                    </div>
-
-                                    <p className="text-muted mt-4 mb-0">
-                                        This is the highest-ranked association identified from the selected procurement transactions.
-                                    </p>
-
-                                    <small className="text-muted">
-                                        A higher lift indicates a stronger relationship between the
-                                        items, while support shows how frequently the combination occurs.
-                                        Confidence indicates how often the consequent appears when the
-                                        antecedent is present.
-                                    </small>
+                                    <Pill variant="crimson">
+                                        {data.summary.strongest_rule.consequent.join(", ")}
+                                    </Pill>
 
                                 </div>
 
-                            ) : (
+                                {/* Metrics */}
+                                <div className="row justify-content-center g-3">
 
-                                <div className="text-center py-4">
+                                    {/* Support */}
+                                    <div className="col-md-3">
+                                        <div style={styles.metricBox}>
 
-                                    <h4 className="fw-bold">
-                                        No analysis available
-                                    </h4>
+                                            <span style={styles.smallLabel}>Support</span>
 
-                                    <p className="text-muted mb-0">
-                                        Run the analysis to see procurement associations.
-                                    </p>
+                                            <div
+                                                className="fw-bold"
+                                                style={{ fontSize: "24px", color: INK, lineHeight: 1.2 }}
+                                            >
+                                                {pct(data.summary.strongest_rule.support)}
+                                            </div>
+
+                                            <small style={styles.note}>
+                                                Transactions containing both items
+                                            </small>
+
+                                        </div>
+                                    </div>
+
+                                    {/* Confidence */}
+                                    <div className="col-md-3">
+                                        <div style={styles.metricBox}>
+
+                                            <span style={styles.smallLabel}>Confidence</span>
+
+                                            <div
+                                                className="fw-bold"
+                                                style={{ fontSize: "24px", color: INK, lineHeight: 1.2 }}
+                                            >
+                                                {pct(data.summary.strongest_rule.confidence)}
+                                            </div>
+
+                                            <small style={styles.note}>
+                                                Likelihood of the consequent when the antecedent occurs
+                                            </small>
+
+                                        </div>
+                                    </div>
+
+                                    {/* Lift */}
+                                    <div className="col-md-3">
+                                        <div style={styles.metricBox}>
+
+                                            <span style={styles.smallLabel}>Lift</span>
+
+                                            <div
+                                                className="fw-bold"
+                                                style={{ fontSize: "24px", color: CRIMSON, lineHeight: 1.2 }}
+                                            >
+                                                {data.summary.strongest_rule.lift.toFixed(2)}
+                                            </div>
+
+                                            <small style={styles.note}>
+                                                Strength of association
+                                            </small>
+
+                                        </div>
+                                    </div>
 
                                 </div>
 
-                            )}
+                                <p
+                                    className="mt-4 mb-1"
+                                    style={{ fontSize: "0.88rem", color: "#374151", fontFamily }}
+                                >
+                                    This is the highest-ranked association identified from the selected procurement transactions.
+                                </p>
 
-                        </div>
+                                <small style={styles.note}>
+                                    A higher lift indicates a stronger relationship between the
+                                    items, while support shows how frequently the combination occurs.
+                                    Confidence indicates how often the consequent appears when the
+                                    antecedent is present.
+                                </small>
+
+                            </div>
+
+                        ) : (
+
+                            <EmptyState
+                                title="No analysis available"
+                                text="Run the analysis to see procurement associations."
+                            />
+
+                        )}
 
                     </div>
 
-                </div>
+                </Panel>
 
                 {/* Procurement Insights */}
                 {procurementInsight && (
-                    <div className="card border-0 shadow-sm mb-4">
+                    <Panel
+                        title="Procurement Insights"
+                        subtitle="Decision-support interpretation based on the strongest association rule."
+                    >
 
-                        <div className="card-body">
+                        <div className="d-flex align-items-start gap-3 py-2">
 
-                            <div className="mb-3">
-                                <h5 className="fw-bold mb-1">
-                                    Procurement Insights
-                                </h5>
-
-                                <small className="text-muted">
-                                    Decision-support interpretation based on the
-                                    strongest association rule.
-                                </small>
+                            <div
+                                className="rounded-circle d-flex align-items-center justify-content-center"
+                                style={{
+                                    width: "42px",
+                                    height: "42px",
+                                    flexShrink: 0,
+                                    backgroundColor: "#F8E9E9",
+                                    color: CRIMSON,
+                                }}
+                            >
+                                <i className="bi bi-lightbulb-fill"></i>
                             </div>
 
-                            <div className="border rounded-3 p-4">
+                            <div style={{ fontFamily }}>
 
-                                <div className="d-flex align-items-start gap-3">
+                                <div className="fw-bold mb-1" style={{ fontSize: "1rem", color: INK }}>
+                                    {procurementInsight.title}
+                                </div>
 
-                                    <div
-                                        className="rounded-circle bg-danger bg-opacity-10
-                                   text-danger d-flex align-items-center
-                                   justify-content-center"
-                                        style={{
-                                            width: "42px",
-                                            height: "42px",
-                                            flexShrink: 0
-                                        }}
-                                    >
-                                        <i className="bi bi-lightbulb-fill"></i>
-                                    </div>
+                                <p className="mb-3" style={{ fontSize: "0.88rem", color: "#374151", lineHeight: 1.6 }}>
+                                    {procurementInsight.description}
+                                </p>
 
-                                    <div>
+                                <div
+                                    style={{
+                                        backgroundColor: SOFT,
+                                        borderRadius: "10px",
+                                        padding: "12px 14px",
+                                    }}
+                                >
+                                    <span style={styles.smallLabel}>Recommendation</span>
 
-                                        <h6 className="fw-bold mb-2">
-                                            {procurementInsight.title}
-                                        </h6>
+                                    <span className="fw-bold" style={{ fontSize: "0.9rem", color: INK }}>
+                                        {procurementInsight.recommendation}
+                                    </span>
+                                </div>
 
-                                        <p className="text-muted mb-3">
-                                            {procurementInsight.description}
-                                        </p>
+                                <div className="mt-3">
+                                    <span style={styles.smallLabel}>Suggested Action</span>
 
-                                        <div className="bg-light rounded-3 p-3">
+                                    <Pill variant="crimson">
+                                        {procurementInsight.action}
+                                    </Pill>
+                                </div>
 
-                                            <small className="text-muted d-block mb-1">
-                                                Recommendation
-                                            </small>
+                                <div className="d-flex flex-wrap gap-2 mt-3">
 
-                                            <span className="fw-semibold">
-                                                {procurementInsight.recommendation}
-                                            </span>
+                                    <Pill>
+                                        Support: {pct(strongestRule.support)}
+                                    </Pill>
 
-                                        </div>
+                                    <Pill>
+                                        Confidence: {pct(strongestRule.confidence)}
+                                    </Pill>
 
-                                        <div className="mt-3">
-
-                                            <small className="text-muted d-block mb-1">
-                                                Suggested Action
-                                            </small>
-
-                                            <span className="badge bg-danger">
-                                                {procurementInsight.action}
-                                            </span>
-
-                                        </div>
-
-                                        <div className="d-flex flex-wrap gap-2 mt-3">
-
-                                            <span className="badge bg-light text-dark border">
-                                                Support: {(strongestRule.support * 100).toFixed(0)}%
-                                            </span>
-
-                                            <span className="badge bg-light text-dark border">
-                                                Confidence: {(strongestRule.confidence * 100).toFixed(0)}%
-                                            </span>
-
-                                            <span className="badge bg-danger">
-                                                Lift: {strongestRule.lift.toFixed(2)}
-                                            </span>
-
-                                        </div>
-
-                                    </div>
+                                    <Pill variant="crimson">
+                                        Lift: {strongestRule.lift.toFixed(2)}
+                                    </Pill>
 
                                 </div>
 
@@ -771,361 +849,258 @@ const MarketBasketAnalytics = () => {
 
                         </div>
 
-                    </div>
+                    </Panel>
                 )}
 
                 {/* Top Procurement Associations */}
                 {topRules.length > 0 && (
-                    <div className="card border-0 shadow-sm mb-4">
+                    <Panel
+                        title="Top Procurement Associations"
+                        subtitle="Highest-ranked item relationships identified from the selected procurement transactions."
+                    >
 
-                        <div className="card-body">
+                        <div className="row g-3 pb-2">
 
-                            <div className="mb-3">
-                                <h5 className="fw-bold mb-1">
-                                    Top Procurement Associations
-                                </h5>
+                            {topRules.map((rule, index) => {
 
-                                <small className="text-muted">
-                                    Highest-ranked item relationships identified
-                                    from the selected procurement transactions.
-                                </small>
-                            </div>
+                                const recommendation = getRuleRecommendation(rule);
+                                const explanation = getRuleExplanation(rule);
 
-                            <div className="row g-3">
+                                return (
+                                    <div
+                                        className="col-lg-4 col-md-6"
+                                        key={index}
+                                    >
 
-                                {topRules.map((rule, index) => {
+                                        <div style={styles.statCard}>
 
-                                    const recommendation = getRuleRecommendation(rule);
-                                    const explanation = getRuleExplanation(rule);
+                                            <div className="d-flex justify-content-between align-items-center mb-3">
+                                                <Pill>#{index + 1}</Pill>
 
-                                    return (
-                                        <div
-                                            className="col-lg-4 col-md-6"
-                                            key={index}
-                                        >
+                                                <Pill variant="crimson">
+                                                    Lift {rule.lift.toFixed(2)}
+                                                </Pill>
+                                            </div>
 
-                                            <div className="border rounded-3 p-3 h-100">
-                                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                                    <span className="badge bg-light text-dark border">
-                                                        #{index + 1}
-                                                    </span>
+                                            <div className="d-flex align-items-center flex-wrap gap-2 mb-3">
+                                                {rule.antecedent.map((item) => (
+                                                    <Pill key={item}>{item}</Pill>
+                                                ))}
 
-                                                    <span className="badge bg-danger">
-                                                        Lift {rule.lift.toFixed(2)}
-                                                    </span>
+                                                <Arrow />
+
+                                                {rule.consequent.map((item) => (
+                                                    <Pill key={item} variant="crimson">{item}</Pill>
+                                                ))}
+                                            </div>
+
+                                            <div className="row g-2">
+                                                <div className="col-6">
+                                                    <span style={styles.smallLabel}>Support</span>
+                                                    <strong>{pct(rule.support)}</strong>
                                                 </div>
 
-                                                <div className="d-flex align-items-center flex-wrap gap-2 mb-3">
-                                                    {rule.antecedent.map((item) => (
-                                                        <span
-                                                            key={item}
-                                                            className="badge bg-light text-dark border"
-                                                        >
-                                                            {item}
-                                                        </span>
-                                                    ))}
-
-                                                    <span className="text-danger fw-bold">
-                                                        →
-                                                    </span>
-
-                                                    {rule.consequent.map((item) => (
-                                                        <span
-                                                            key={item}
-                                                            className="badge bg-danger"
-                                                        >
-                                                            {item}
-                                                        </span>
-                                                    ))}
+                                                <div className="col-6">
+                                                    <span style={styles.smallLabel}>Confidence</span>
+                                                    <strong>{pct(rule.confidence)}</strong>
                                                 </div>
+                                            </div>
 
-                                                <div className="row g-2">
-                                                    <div className="col-6">
-                                                        <small className="text-muted d-block">
-                                                            Support
-                                                        </small>
+                                            <div
+                                                className="mt-3"
+                                                style={{
+                                                    backgroundColor: SOFT,
+                                                    borderRadius: "10px",
+                                                    padding: "12px 14px",
+                                                }}
+                                            >
+                                                <span style={styles.smallLabel}>
+                                                    Procurement Recommendation
+                                                </span>
 
-                                                        <strong>
-                                                            {(rule.support * 100).toFixed(0)}%
-                                                        </strong>
-                                                    </div>
+                                                <strong className="d-block mb-1" style={{ fontSize: "0.9rem" }}>
+                                                    {recommendation.label}
+                                                </strong>
 
-                                                    <div className="col-6">
-                                                        <small className="text-muted d-block">
-                                                            Confidence
-                                                        </small>
+                                                <small style={styles.note}>
+                                                    {recommendation.text}
+                                                </small>
+                                            </div>
 
-                                                        <strong>
-                                                            {(rule.confidence * 100).toFixed(0)}%
-                                                        </strong>
-                                                    </div>
-                                                </div>
+                                            <div className="mt-3">
+                                                <span style={styles.smallLabel}>Why This Matters</span>
 
-                                                <div className="bg-light rounded-3 p-3 mt-3">
-                                                    <small className="text-muted d-block mb-1">
-                                                        Procurement Recommendation
-                                                    </small>
-
-                                                    <strong className="d-block mb-1">
-                                                        {recommendation.label}
-                                                    </strong>
-
-                                                    <small className="text-muted">
-                                                        {recommendation.text}
-                                                    </small>
-                                                </div>
-
-                                                <div className="mt-3">
-                                                    <small className="text-muted d-block mb-1">
-                                                        Why This Matters
-                                                    </small>
-
-                                                    <small className="text-muted">
-                                                        {explanation}
-                                                    </small>
-                                                </div>
-
+                                                <small style={styles.note}>
+                                                    {explanation}
+                                                </small>
                                             </div>
 
                                         </div>
-                                    )
 
-                                })}
+                                    </div>
+                                )
 
-                            </div>
+                            })}
 
                         </div>
 
-                    </div>
+                    </Panel>
                 )}
 
                 {/* Association Rules */}
-                <div className="card border-0 shadow-sm mb-4">
+                <Panel
+                    title="Association Rules"
+                    subtitle="Directional relationships identified from procurement transactions"
+                >
 
-                    <div className="card-body">
+                    <div className="d-flex flex-wrap gap-2 mb-3">
 
-                        <div className="mb-3">
-                            <h5 className="fw-bold mb-1">
-                                Association Rules
-                            </h5>
+                        <Pill>Lift &gt; 1 = Positive Association</Pill>
 
-                            <small className="text-muted">
-                                Directional relationships identified from procurement transactions
-                            </small>
-                        </div>
+                        <Pill>Higher Lift = Stronger Association</Pill>
 
-                        <div className="d-flex flex-wrap gap-2 mb-3">
+                    </div>
 
-                            <span className="badge bg-light text-dark border">
-                                Lift &gt; 1 = Positive Association
-                            </span>
+                    <div className="table-responsive border rounded">
 
-                            <span className="badge bg-light text-dark border">
-                                Higher Lift = Stronger Association
-                            </span>
+                        <table className="table align-middle mb-0">
 
-                        </div>
+                            <thead>
+                                <tr style={{ backgroundColor: CRIMSON }}>
+                                    <Th>Antecedent</Th>
+                                    <Th>Consequent</Th>
+                                    <Th>Support</Th>
+                                    <Th>Confidence</Th>
+                                    <Th>Lift</Th>
+                                </tr>
+                            </thead>
 
-                        <div className="table-responsive">
+                            <tbody>
 
-                            <table className="table align-middle">
+                                {data?.association_rules?.length > 0 ? (
 
-                                <thead>
-                                    <tr>
-                                        <th>Antecedent</th>
-                                        <th>Consequent</th>
-                                        <th>Support</th>
-                                        <th>Confidence</th>
-                                        <th>Lift</th>
-                                    </tr>
-                                </thead>
+                                    data.association_rules.map((rule, index) => (
 
-                                <tbody>
+                                        <tr key={index}>
+                                            <td>
+                                                <div className="d-flex flex-wrap gap-1">
+                                                    {rule.antecedent.map((item) => (
+                                                        <Pill key={item}>{item}</Pill>
+                                                    ))}
+                                                </div>
+                                            </td>
 
-                                    {data?.association_rules?.length > 0 ? (
+                                            <td>
+                                                <div className="d-flex align-items-center gap-2">
 
-                                        data.association_rules.map((rule, index) => (
+                                                    <Arrow />
 
-                                            <tr key={index}>
-                                                <td>
                                                     <div className="d-flex flex-wrap gap-1">
-                                                        {rule.antecedent.map((item) => (
-                                                            <span
-                                                                key={item}
-                                                                className="badge bg-light text-dark border"
-                                                            >
-                                                                {item}
-                                                            </span>
+                                                        {rule.consequent.map((item) => (
+                                                            <Pill key={item} variant="crimson">{item}</Pill>
                                                         ))}
                                                     </div>
-                                                </td>
-
-                                                <td>
-                                                    <div className="d-flex align-items-center gap-2">
-
-                                                        <span className="text-danger fw-bold">
-                                                            →
-                                                        </span>
-
-                                                        <div className="d-flex flex-wrap gap-1">
-                                                            {rule.consequent.map((item) => (
-                                                                <span
-                                                                    key={item}
-                                                                    className="badge bg-danger"
-                                                                >
-                                                                    {item}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    <span className="fw-semibold">
-                                                        {(rule.support * 100).toFixed(0)}%
-                                                    </span>
-                                                </td>
-
-                                                <td>
-                                                    <span className="fw-semibold">
-                                                        {(rule.confidence * 100).toFixed(0)}%
-                                                    </span>
-                                                </td>
-
-                                                <td>
-                                                    <span className="badge bg-danger">
-                                                        {rule.lift.toFixed(2)}
-                                                    </span>
-                                                </td>
-                                            </tr>
-
-                                        ))
-
-                                    ) : (
-
-                                        <tr>
-                                            <td colSpan="5">
-                                                <div className="text-center py-5">
-
-                                                    <div className="mb-3">
-                                                        <span className="fs-1">
-                                                            📊
-                                                        </span>
-                                                    </div>
-
-                                                    <h6 className="fw-bold mb-2">
-                                                        No Association Rules Found
-                                                    </h6>
-
-                                                    <p className="text-muted mb-0">
-                                                        There are not enough procurement transactions
-                                                        matching the selected filters to generate
-                                                        association rules.
-                                                    </p>
 
                                                 </div>
                                             </td>
+
+                                            <td className="fw-semibold">
+                                                {pct(rule.support)}
+                                            </td>
+
+                                            <td className="fw-semibold">
+                                                {pct(rule.confidence)}
+                                            </td>
+
+                                            <td>
+                                                <Pill variant="crimson">
+                                                    {rule.lift.toFixed(2)}
+                                                </Pill>
+                                            </td>
                                         </tr>
 
-                                    )}
+                                    ))
 
-                                </tbody>
+                                ) : (
 
-                            </table>
+                                    <tr>
+                                        <td colSpan="5">
+                                            <EmptyState
+                                                title="No Association Rules Found"
+                                                text="There are not enough procurement transactions matching the selected filters to generate association rules."
+                                            />
+                                        </td>
+                                    </tr>
 
-                        </div>
+                                )}
+
+                            </tbody>
+
+                        </table>
 
                     </div>
 
-                </div>
+                </Panel>
 
                 {/* Frequent Itemsets */}
-                <div className="card border-0 shadow-sm">
+                <Panel
+                    title="Frequent Itemsets"
+                    subtitle="Items or item combinations frequently appearing in Purchase Requests"
+                >
 
-                    <div className="card-body">
+                    <div className="table-responsive border rounded">
 
-                        <div className="mb-3">
-                            <h5 className="fw-bold mb-1">
-                                Frequent Itemsets
-                            </h5>
+                        <table className="table align-middle mb-0">
 
-                            <small className="text-muted">
-                                Items or item combinations frequently
-                                appearing in Purchase Requests
-                            </small>
-                        </div>
+                            <thead>
+                                <tr style={{ backgroundColor: CRIMSON }}>
+                                    <Th>Items</Th>
+                                    <Th>Support</Th>
+                                </tr>
+                            </thead>
 
-                        <div className="table-responsive">
+                            <tbody>
 
-                            <table className="table align-middle">
+                                {data?.frequent_itemsets?.length > 0 ? (
 
-                                <thead>
-                                    <tr>
-                                        <th>Items</th>
-                                        <th>Support</th>
-                                    </tr>
-                                </thead>
+                                    data.frequent_itemsets.map((itemset, index) => (
 
-                                <tbody>
+                                        <tr key={index}>
 
-                                    {data?.frequent_itemsets?.length > 0 ? (
-
-                                        data.frequent_itemsets.map((itemset, index) => (
-
-                                            <tr key={index}>
-
-                                                <td>
-                                                    {itemset.items.join(", ")}
-                                                </td>
-
-                                                <td>
-                                                    {(itemset.support * 100).toFixed(0)}%
-                                                </td>
-
-                                            </tr>
-
-                                        ))
-
-                                    ) : (
-
-                                        <tr>
-                                            <td colSpan="2">
-                                                <div className="text-center py-5">
-
-                                                    <div className="mb-3">
-                                                        <span className="fs-1">
-                                                            📦
-                                                        </span>
-                                                    </div>
-
-                                                    <h6 className="fw-bold mb-2">
-                                                        No Frequent Itemsets Found
-                                                    </h6>
-
-                                                    <p className="text-muted mb-0">
-                                                        Try lowering the minimum support or
-                                                        changing the selected filters.
-                                                    </p>
-
-                                                </div>
+                                            <td className="fw-semibold">
+                                                {itemset.items.join(", ")}
                                             </td>
+
+                                            <td className="fw-semibold">
+                                                {pct(itemset.support)}
+                                            </td>
+
                                         </tr>
 
-                                    )}
+                                    ))
 
-                                </tbody>
+                                ) : (
 
-                            </table>
+                                    <tr>
+                                        <td colSpan="2">
+                                            <EmptyState
+                                                title="No Frequent Itemsets Found"
+                                                text="Try lowering the minimum support or changing the selected filters."
+                                            />
+                                        </td>
+                                    </tr>
 
-                        </div>
+                                )}
+
+                            </tbody>
+
+                        </table>
 
                     </div>
 
-                </div>
+                </Panel>
 
             </div>
-
 
         </ProcurementHeadLayout>
     );

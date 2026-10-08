@@ -1,32 +1,334 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Table, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import {
-    FaEye,
-    FaSearch,
-    FaSyncAlt,
-    FaClipboardCheck,
-    FaMoneyBillWave,
-    FaBuilding,
-} from "react-icons/fa";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
+import PageHeader from "../../../components/procurement/ProcurementPageHeader";
+
 import { getAwardRecommendations } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from "../../../utils/listExport";
+
+/* ---------- Design tokens ---------- */
 
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
-const MUTED = "#737373";
-const BORDER = "#E7E2DD";
-const SOFT = "#FAF8F6";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
 
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
+/* ---------- Styles ---------- */
+
+const styles = {
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+    },
+
+    statValue: {
+        fontSize: "22px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: "4px 0 0",
+        fontFamily,
+    },
+
+    searchBar: {
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+        border: "1px solid #F0F0F0",
+        padding: "16px 20px",
+        marginBottom: "16px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flexWrap: "wrap",
+    },
+
+    searchInputWrap: {
+        position: "relative",
+        flex: "1 1 260px",
+        maxWidth: "340px",
+    },
+
+    searchIcon: {
+        position: "absolute",
+        left: "14px",
+        top: "50%",
+        transform: "translateY(-50%)",
+        color: "#9A9A9A",
+        pointerEvents: "none",
+    },
+
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+
+    select: {
+        height: "40px",
+        minWidth: "180px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+        cursor: "pointer",
+    },
+
+    dateFieldWrap: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+    },
+
+    dateLabel: {
+        fontSize: "13px",
+        color: MUTED,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+
+    dateInput: {
+        height: "40px",
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+
+    exportWrap: {
+        marginLeft: "auto",
+        position: "relative",
+    },
+
+    exportBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
+        fontFamily,
+    },
+
+    viewButton: {
+        backgroundColor: CRIMSON,
+        color: "#FFFFFF",
+        border: "none",
+        borderRadius: "6px",
+        padding: "0.4rem 0.8rem",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        cursor: "pointer",
+        fontFamily,
+    },
+};
+
+/* ---------- Icons ---------- */
+
+const IconList = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+            d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+            stroke={CRIMSON}
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+        />
+        <path d="M14 3v5h5" stroke={CRIMSON} strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 13h6M9 17h6" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+);
+
+const IconClock = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconPeso = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
+        <path
+            d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14"
+            stroke={CRIMSON}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+        />
+    </svg>
+);
+
+const IconSuppliers = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+    </svg>
+);
+
+const IconSearch = () => (
+    <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+    >
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+);
+
+const IconDownload = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+/* ---------- Status ---------- */
+
+const statusStyles = {
+    RECOMMENDED: {
+        label: "Awaiting Approval",
+        bg: "#FDE9D7",
+        color: "#9A4B0E",
+    },
+
+    AWARDED: {
+        label: "Awarded",
+        bg: "#E6F4EA",
+        color: "#1E7E34",
+    },
+};
+
+const getStatusStyle = (status) =>
+    statusStyles[status] || {
+        label: status ? String(status).replaceAll("_", " ") : "Unknown",
+        bg: "#EAEAEA",
+        color: "#555555",
+    };
+
+/* ---------- Helpers ---------- */
+
 const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-PH", {
+    Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
         currency: "PHP",
-        minimumFractionDigits: 2,
-    }).format(Number(amount || 0));
+    });
 
 const formatDate = (date) => {
     if (!date) return "-";
@@ -37,97 +339,44 @@ const formatDate = (date) => {
 
     return parsed.toLocaleDateString("en-PH", {
         year: "numeric",
-        month: "short",
+        month: "long",
         day: "numeric",
     });
 };
 
-const statusBadge = (status) => {
-    switch (status) {
-        case "RECOMMENDED":
-            return {
-                label: "Awaiting Approval",
-                bg: "#E6F4EA",
-                color: "#1E7E34",
-            };
-
-        case "AWARDED":
-            return {
-                label: "Awarded",
-                bg: "#E3F0FF",
-                color: "#1560BD",
-            };
-
-        default:
-            return {
-                label: status
-                    ? String(status).replaceAll("_", " ")
-                    : "Unknown",
-                bg: "#EAEAEA",
-                color: "#555555",
-            };
-    }
-};
-
-const StatCard = ({ icon, label, value, valueColor = INK }) => (
-    <div className="col-md-4">
-        <div
-            className="h-100 p-3"
-            style={{
-                backgroundColor: "#fff",
-                border: `1px solid ${BORDER}`,
-                borderRadius: "12px",
-                boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02)",
-            }}
-        >
-            <div className="d-flex align-items-center gap-2 mb-2">
-                <span
-                    className="d-inline-flex align-items-center justify-content-center"
-                    style={{
-                        width: "30px",
-                        height: "30px",
-                        borderRadius: "8px",
-                        backgroundColor: "#F8ECEC",
-                        color: CRIMSON,
-                    }}
-                >
-                    {icon}
-                </span>
-
-                <span
-                    className="small text-muted"
-                    style={{ fontWeight: 600 }}
-                >
-                    {label}
-                </span>
-            </div>
-
-            <div
-                style={{
-                    fontSize: "1.65rem",
-                    lineHeight: 1.2,
-                    fontWeight: 800,
-                    color: valueColor,
-                    wordBreak: "break-word",
-                }}
-            >
-                {value}
-            </div>
-        </div>
-    </div>
+const Th = ({ children, className = "", ...rest }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        {...rest}
+    >
+        {children}
+    </th>
 );
+
+/* ---------- Component ---------- */
 
 const AwardRecommendationList = () => {
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [recommendations, setRecommendations] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
+
     const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
     const [currentPage, setCurrentPage] = useState(1);
 
     const pageSize = 10;
+
+    /* ---------- Load ---------- */
 
     useEffect(() => {
         loadRecommendations();
@@ -135,16 +384,22 @@ const AwardRecommendationList = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [search]);
+    }, [statusFilter, search, dateFrom, dateTo]);
 
-    const loadRecommendations = async (isRefresh = false) => {
-        try {
-            if (isRefresh) {
-                setRefreshing(true);
-            } else {
-                setLoading(true);
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
             }
+        };
 
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const loadRecommendations = async () => {
+        try {
+            setLoading(true);
             setError("");
 
             const response = await getAwardRecommendations();
@@ -165,18 +420,18 @@ const AwardRecommendationList = () => {
             );
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
     };
+
+    /* ---------- Filtering ---------- */
 
     const filteredRecommendations = useMemo(() => {
         const query = search.trim().toLowerCase();
 
-        if (!query) {
-            return recommendations;
-        }
-
         return recommendations.filter((item) => {
+            const matchesStatus =
+                statusFilter === "ALL" || item?.status === statusFilter;
+
             const searchableValues = [
                 item?.rfq_number,
                 item?.pr_number,
@@ -186,13 +441,64 @@ const AwardRecommendationList = () => {
                 String(item?.recommended_amount ?? ""),
             ];
 
-            return searchableValues
-                .filter(Boolean)
-                .some((value) =>
-                    String(value).toLowerCase().includes(query)
-                );
+            const matchesSearch =
+                query.length === 0 ||
+                searchableValues
+                    .filter(Boolean)
+                    .some((value) =>
+                        String(value).toLowerCase().includes(query)
+                    );
+
+            const recommendedAt = item?.recommended_at
+                ? new Date(item.recommended_at)
+                : null;
+
+            const matchesDateFrom =
+                !dateFrom ||
+                (recommendedAt &&
+                    recommendedAt >= new Date(`${dateFrom}T00:00:00`));
+
+            const matchesDateTo =
+                !dateTo ||
+                (recommendedAt &&
+                    recommendedAt <= new Date(`${dateTo}T23:59:59`));
+
+            return (
+                matchesStatus &&
+                matchesSearch &&
+                matchesDateFrom &&
+                matchesDateTo
+            );
         });
-    }, [recommendations, search]);
+    }, [recommendations, search, statusFilter, dateFrom, dateTo]);
+
+    /* ---------- KPI ---------- */
+
+    const kpis = useMemo(() => {
+        const awaiting = filteredRecommendations.filter(
+            (item) => item?.status === "RECOMMENDED"
+        ).length;
+
+        const totalValue = filteredRecommendations.reduce(
+            (total, item) => total + Number(item?.recommended_amount || 0),
+            0
+        );
+
+        const uniqueSuppliers = new Set(
+            filteredRecommendations
+                .map((item) => String(item?.recommended_supplier || "").trim())
+                .filter(Boolean)
+        ).size;
+
+        return {
+            total: filteredRecommendations.length,
+            awaiting,
+            totalValue,
+            uniqueSuppliers,
+        };
+    }, [filteredRecommendations]);
+
+    /* ---------- Pagination ---------- */
 
     const pageCount = Math.max(
         1,
@@ -206,30 +512,124 @@ const AwardRecommendationList = () => {
         safePage * pageSize
     );
 
-    const awaitingCount = recommendations.filter(
-        (item) => item?.status === "RECOMMENDED"
-    ).length;
+    /* ---------- Export ---------- */
 
-    const totalRecommendedValue = recommendations.reduce(
-        (total, item) => total + Number(item?.recommended_amount || 0),
-        0
-    );
+    const getExcelStatusStyle = (status) => {
+        if (status === "AWARDED") return XF.STATUS_GREEN;
+        if (status === "RECOMMENDED") return XF.STATUS_YELLOW;
+        return XF.STATUS_GREY;
+    };
 
-    const uniqueSuppliersCount = new Set(
-        recommendations
-            .map((item) => String(item?.recommended_supplier || "").trim())
-            .filter(Boolean)
-    ).size;
+    const buildExportRows = () =>
+        filteredRecommendations.map((item) => {
+            const recommendedAt = item?.recommended_at
+                ? new Date(item.recommended_at)
+                : null;
+            const validRecommendedAt =
+                recommendedAt && !Number.isNaN(recommendedAt.getTime())
+                    ? recommendedAt
+                    : null;
+            const badge = getStatusStyle(item?.status);
 
-    const firstVisibleRow =
-        filteredRecommendations.length === 0
-            ? 0
-            : (safePage - 1) * pageSize + 1;
+            return {
+                rfqNumber: item?.rfq_number || "-",
+                prNumber: item?.pr_number || "-",
+                department: item?.department || "-",
+                supplier: item?.recommended_supplier || "-",
+                amount: Number(item?.recommended_amount || 0),
+                recommendedAt: validRecommendedAt,
+                status: badge.label,
+                statusStyle: getExcelStatusStyle(item?.status),
+                statusBadge: {
+                    label: badge.label,
+                    bg: badge.bg,
+                    color: badge.color,
+                },
+            };
+        });
 
-    const lastVisibleRow = Math.min(
-        safePage * pageSize,
-        filteredRecommendations.length
-    );
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "Award Recommendations",
+            columns: [
+                { header: "RFQ Number", width: 22 },
+                { header: "PR Number", width: 22 },
+                { header: "Department", width: 28 },
+                { header: "Recommended Supplier", width: 32 },
+                { header: "Recommended Amount", width: 22 },
+                { header: "Recommended On", width: 24 },
+                { header: "Status", width: 20 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.rfqNumber },
+                { type: "text", style: XF.TEXT, value: row.prNumber },
+                { type: "text", style: XF.TEXT, value: row.department },
+                { type: "text", style: XF.TEXT, value: row.supplier },
+                { type: "number", style: XF.AMOUNT, value: row.amount },
+                { type: "date", style: XF.DATE, value: row.recommendedAt },
+                { type: "text", style: row.statusStyle, value: row.status },
+            ]),
+        });
+
+        downloadBlob(blob, `award-recommendations-${Date.now()}.xlsx`);
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "award-recommendations",
+            title: "Award Recommendations",
+            recordCount: `${rows.length} recommendation${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "RFQ Number", value: (row) => row.rfqNumber, emphasis: true },
+                { header: "PR Number", value: (row) => row.prNumber },
+                { header: "Department", value: (row) => row.department },
+                { header: "Recommended Supplier", value: (row) => row.supplier },
+                {
+                    header: "Recommended Amount",
+                    value: (row) => formatCurrency(row.amount),
+                    align: "right",
+                },
+                {
+                    header: "Recommended On",
+                    value: (row) =>
+                        row.recommendedAt?.toLocaleDateString("en-PH", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                        }) || "-",
+                    align: "center",
+                },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+        if (filteredRecommendations.length === 0) return;
+
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (err) {
+            console.error("Failed to export award recommendations:", err);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
+    };
 
     const handleReview = (rfqId) => {
         if (!rfqId) return;
@@ -237,110 +637,36 @@ const AwardRecommendationList = () => {
         navigate(`/head/recommendations/${rfqId}`);
     };
 
-    if (loading) {
-        return (
-            <ProcurementHeadLayout>
-                <div
-                    className="d-flex flex-column justify-content-center align-items-center"
-                    style={{ minHeight: "420px" }}
-                >
-                    <div
-                        className="spinner-border mb-3"
-                        style={{ color: CRIMSON }}
-                        role="status"
-                    />
-
-                    <div
-                        className="small text-muted"
-                        style={{ fontWeight: 500 }}
-                    >
-                        Loading award recommendations...
-                    </div>
-                </div>
-            </ProcurementHeadLayout>
-        );
-    }
+    /* ---------- Render ---------- */
 
     return (
         <ProcurementHeadLayout>
-            <div style={{ fontFamily }}>
-                {/* Header */}
-                <div
-                    className="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4"
-                >
-                    <div>
-                        <div className="d-flex align-items-center gap-2 mb-1">
-                            <div
-                                className="d-flex align-items-center justify-content-center"
-                                style={{
-                                    width: "34px",
-                                    height: "34px",
-                                    borderRadius: "9px",
-                                    backgroundColor: "#F8ECEC",
-                                    color: CRIMSON,
-                                }}
-                            >
-                                <FaClipboardCheck size={16} />
-                            </div>
+            <div
+                className="container-fluid p-0"
+                style={{ fontFamily }}
+            >
+                <PageHeader
+                    title="Award Recommendations"
+                    subtitle="Review BAC supplier recommendations before final approval and award."
+                />
 
-                            <h4
-                                className="mb-0 fw-bold"
-                                style={{
-                                    color: INK,
-                                    fontSize: "1.45rem",
-                                }}
-                            >
-                                Award Recommendations
-                            </h4>
-                        </div>
+                {/* ---------- Error ---------- */}
 
-                        <p
-                            className="mb-0 text-muted"
-                            style={{
-                                fontSize: "0.88rem",
-                                marginLeft: "46px",
-                            }}
-                        >
-                            Review BAC supplier recommendations before final
-                            approval and award.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        className="btn btn-sm d-inline-flex align-items-center"
-                        onClick={() => loadRecommendations(true)}
-                        disabled={refreshing}
-                        style={{
-                            border: `1px solid ${BORDER}`,
-                            backgroundColor: "#fff",
-                            color: CRIMSON,
-                            borderRadius: "8px",
-                            fontWeight: 600,
-                            padding: "8px 12px",
-                        }}
-                    >
-                        <FaSyncAlt
-                            className={`me-2 ${refreshing ? "fa-spin" : ""
-                                }`}
-                            size={12}
-                        />
-
-                        {refreshing ? "Refreshing..." : "Refresh"}
-                    </button>
-                </div>
-
-                {/* Error */}
                 {error && (
                     <div
-                        className="alert alert-danger d-flex justify-content-between align-items-center gap-3 mb-4"
-                        role="alert"
+                        className="alert d-flex justify-content-between align-items-center gap-3"
+                        style={{
+                            backgroundColor: "#FCE6E6",
+                            border: "1px solid #F1C8C8",
+                            color: "#A42B2B",
+                            fontFamily,
+                        }}
                     >
                         <span>{error}</span>
 
                         <button
                             type="button"
-                            className="btn btn-sm btn-danger flex-shrink-0"
+                            style={styles.viewButton}
                             onClick={() => loadRecommendations()}
                         >
                             Try Again
@@ -348,456 +674,447 @@ const AwardRecommendationList = () => {
                     </div>
                 )}
 
-                {/* Summary Cards */}
-                <div className="row g-3 mb-4">
-                    <StatCard
-                        icon={<FaClipboardCheck size={13} />}
-                        label="Awaiting Procurement Head Approval"
-                        value={awaitingCount}
-                        valueColor={CRIMSON}
-                    />
+                {/* ---------- KPI Cards ---------- */}
 
-                    <StatCard
-                        icon={<FaMoneyBillWave size={13} />}
-                        label="Total Recommended Value"
-                        value={formatCurrency(totalRecommendedValue)}
-                    />
+                <div style={styles.cardGrid} className="award-reco-kpi-grid">
+                    {/* Total Recommendations */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconList />
 
-                    <StatCard
-                        icon={<FaBuilding size={13} />}
-                        label="Recommended Suppliers"
-                        value={uniqueSuppliersCount}
-                    />
-                </div>
-
-                {/* Search / Queue Info */}
-                <div
-                    className="mb-3"
-                    style={{
-                        backgroundColor: "#fff",
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: "12px",
-                        padding: "12px 14px",
-                    }}
-                >
-                    <div className="row g-2 align-items-center">
-                        <div className="col-lg-8">
-                            <div className="input-group">
-                                <span className="input-group-text bg-white">
-                                    <FaSearch
-                                        size={13}
-                                        color={MUTED}
-                                    />
-                                </span>
-
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    placeholder="Search RFQ, PR, department, supplier, amount, or status..."
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                    aria-label="Search award recommendations"
-                                    style={{
-                                        borderLeft: 0,
-                                        boxShadow: "none",
-                                    }}
-                                />
-
-                                {search && (
-                                    <button
-                                        type="button"
-                                        className="btn btn-outline-secondary"
-                                        onClick={() => setSearch("")}
-                                        style={{
-                                            borderLeft: 0,
-                                        }}
-                                    >
-                                        Clear
-                                    </button>
-                                )}
-                            </div>
+                            <p style={styles.statLabel}>
+                                TOTAL RECOMMENDATIONS
+                            </p>
                         </div>
 
-                        <div className="col-lg-4">
-                            <div
-                                className="d-flex justify-content-lg-end align-items-center"
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {kpis.total}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            BAC recommendations in queue
+                        </p>
+                    </div>
+
+                    {/* Awaiting Approval */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconClock />
+
+                            <p style={styles.statLabel}>
+                                AWAITING APPROVAL
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p
                                 style={{
-                                    minHeight: "38px",
+                                    ...styles.statValue,
+                                    color: CRIMSON,
                                 }}
                             >
-                                <span
-                                    className="small text-muted"
-                                    style={{ fontWeight: 500 }}
-                                >
-                                    {search.trim()
-                                        ? `Filtered from ${recommendations.length} recommendation${recommendations.length === 1
-                                            ? ""
-                                            : "s"
-                                        }`
-                                        : `${recommendations.length} recommendation${recommendations.length === 1
-                                            ? ""
-                                            : "s"
-                                        } in queue`}
-                                </span>
-                            </div>
+                                {kpis.awaiting}
+                            </p>
                         </div>
+
+                        <p style={styles.statSubtext}>
+                            Requiring Procurement Head approval
+                        </p>
+                    </div>
+
+                    {/* Total Recommended Value */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconPeso />
+
+                            <p style={styles.statLabel}>
+                                RECOMMENDED VALUE
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {formatCurrency(kpis.totalValue)}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            Combined recommended amount
+                        </p>
+                    </div>
+
+                    {/* Recommended Suppliers */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconSuppliers />
+
+                            <p style={styles.statLabel}>
+                                RECOMMENDED SUPPLIERS
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {kpis.uniqueSuppliers}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            Unique suppliers recommended
+                        </p>
                     </div>
                 </div>
 
-                {/* Table */}
-                <div
-                    className="table-responsive"
-                    style={{
-                        backgroundColor: "#fff",
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: "12px",
-                        overflow: "hidden",
-                        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.02)",
-                    }}
-                >
-                    <table className="table align-middle mb-0">
-                        <thead>
-                            <tr style={{ backgroundColor: CRIMSON }}>
-                                <th
-                                    className="text-white ps-3 py-3"
-                                    style={{
-                                        fontSize: "0.78rem",
-                                        whiteSpace: "nowrap",
-                                    }}
-                                >
-                                    RFQ
-                                </th>
+                {/* ---------- Search / Filters ---------- */}
 
-                                <th
-                                    className="text-white py-3"
-                                    style={{ fontSize: "0.78rem" }}
-                                >
-                                    PR
-                                </th>
-
-                                <th
-                                    className="text-white py-3"
-                                    style={{ fontSize: "0.78rem" }}
-                                >
-                                    Department
-                                </th>
-
-                                <th
-                                    className="text-white py-3"
-                                    style={{ fontSize: "0.78rem", minWidth: "180px" }}
-                                >
-                                    Recommended Supplier
-                                </th>
-
-                                <th
-                                    className="text-white py-3 text-end"
-                                    style={{
-                                        fontSize: "0.78rem",
-                                        whiteSpace: "nowrap",
-                                    }}
-                                >
-                                    Recommended Amount
-                                </th>
-
-                                <th
-                                    className="text-white py-3 text-center"
-                                    style={{
-                                        fontSize: "0.78rem",
-                                        whiteSpace: "nowrap",
-                                    }}
-                                >
-                                    BAC Recommendation
-                                </th>
-
-                                <th
-                                    className="text-white py-3 text-center"
-                                    style={{
-                                        fontSize: "0.78rem",
-                                        whiteSpace: "nowrap",
-                                    }}
-                                >
-                                    Status
-                                </th>
-
-                                <th
-                                    className="text-white py-3 pe-3 text-center"
-                                    style={{ fontSize: "0.78rem" }}
-                                >
-                                    Action
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {visibleRecommendations.map((item) => {
-                                const badge = statusBadge(item?.status);
-
-                                return (
-                                    <tr
-                                        key={item.id}
-                                        style={{
-                                            borderTop: `1px solid ${BORDER}`,
-                                        }}
-                                    >
-                                        <td className="ps-3">
-                                            <div
-                                                className="fw-bold"
-                                                style={{ color: INK }}
-                                            >
-                                                {item?.rfq_number || "-"}
-                                            </div>
-
-                                            <div
-                                                className="small text-muted mt-1"
-                                                style={{
-                                                    fontSize: "0.72rem",
-                                                }}
-                                            >
-                                                Award recommendation
-                                            </div>
-                                        </td>
-
-                                        <td>
-                                            <span
-                                                className="fw-semibold"
-                                                style={{ color: INK }}
-                                            >
-                                                {item?.pr_number || "-"}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            <span
-                                                style={{
-                                                    color: "#444",
-                                                    fontSize: "0.88rem",
-                                                }}
-                                            >
-                                                {item?.department || "-"}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            <div
-                                                className="fw-semibold"
-                                                style={{
-                                                    color: INK,
-                                                    lineHeight: 1.35,
-                                                }}
-                                            >
-                                                {item?.recommended_supplier ||
-                                                    "-"}
-                                            </div>
-
-                                            <div
-                                                className="small text-muted mt-1"
-                                                style={{
-                                                    fontSize: "0.72rem",
-                                                }}
-                                            >
-                                                BAC recommended supplier
-                                            </div>
-                                        </td>
-
-                                        <td className="text-end">
-                                            <div
-                                                className="fw-bold"
-                                                style={{
-                                                    color: CRIMSON,
-                                                    whiteSpace: "nowrap",
-                                                }}
-                                            >
-                                                {formatCurrency(
-                                                    item?.recommended_amount
-                                                )}
-                                            </div>
-                                        </td>
-
-                                        <td className="text-center">
-                                            <span
-                                                className="small"
-                                                style={{
-                                                    color: MUTED,
-                                                    whiteSpace: "nowrap",
-                                                }}
-                                            >
-                                                {formatDate(
-                                                    item?.recommended_at
-                                                )}
-                                            </span>
-                                        </td>
-
-                                        <td className="text-center">
-                                            <span
-                                                className="badge rounded-pill px-3 py-2"
-                                                style={{
-                                                    backgroundColor: badge.bg,
-                                                    color: badge.color,
-                                                    fontWeight: 700,
-                                                    fontSize: "0.72rem",
-                                                }}
-                                            >
-                                                {badge.label}
-                                            </span>
-                                        </td>
-
-                                        <td className="text-center pe-3">
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm d-inline-flex align-items-center"
-                                                onClick={() =>
-                                                    handleReview(item?.id)
-                                                }
-                                                title={`Review ${item?.rfq_number || "award recommendation"}`}
-                                                style={{
-                                                    backgroundColor: CRIMSON,
-                                                    color: "#fff",
-                                                    border: "none",
-                                                    borderRadius: "7px",
-                                                    padding: "7px 12px",
-                                                    fontWeight: 600,
-                                                }}
-                                            >
-                                                <FaEye
-                                                    size={12}
-                                                    className="me-1"
-                                                />
-                                                Review
-                                            </button>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-
-                            {visibleRecommendations.length === 0 && (
-                                <tr>
-                                    <td
-                                        colSpan="8"
-                                        className="text-center"
-                                        style={{ padding: "56px 20px" }}
-                                    >
-                                        <div
-                                            className="mx-auto mb-3 d-flex align-items-center justify-content-center"
-                                            style={{
-                                                width: "50px",
-                                                height: "50px",
-                                                borderRadius: "12px",
-                                                backgroundColor: SOFT,
-                                                color: MUTED,
-                                            }}
-                                        >
-                                            <FaClipboardCheck size={20} />
-                                        </div>
-
-                                        <div
-                                            className="fw-semibold mb-1"
-                                            style={{ color: INK }}
-                                        >
-                                            {search.trim()
-                                                ? "No matching recommendations"
-                                                : "No award recommendations yet"}
-                                        </div>
-
-                                        <div
-                                            className="small text-muted"
-                                            style={{
-                                                maxWidth: "480px",
-                                                margin: "0 auto",
-                                                lineHeight: 1.6,
-                                            }}
-                                        >
-                                            {search.trim()
-                                                ? "Try a different search term or clear the search to view the complete queue."
-                                                : "BAC recommendations will appear here once a supplier has been recommended for Procurement Head approval."}
-                                        </div>
-
-                                        {search.trim() && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm mt-3"
-                                                onClick={() => setSearch("")}
-                                                style={{
-                                                    border: `1px solid ${BORDER}`,
-                                                    backgroundColor: "#fff",
-                                                    color: CRIMSON,
-                                                    borderRadius: "7px",
-                                                    fontWeight: 600,
-                                                }}
-                                            >
-                                                Clear Search
-                                            </button>
-                                        )}
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Pagination */}
-                <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3">
-                    <div
-                        className="text-muted small"
-                        style={{ fontWeight: 500 }}
-                    >
-                        {filteredRecommendations.length > 0
-                            ? `Showing ${firstVisibleRow}-${lastVisibleRow} of ${filteredRecommendations.length}`
-                            : "Showing 0 recommendations"}
-                    </div>
-
-                    <div className="d-flex gap-2 align-items-center">
-                        <button
-                            type="button"
-                            className="btn btn-sm"
-                            disabled={safePage <= 1}
-                            onClick={() =>
-                                setCurrentPage((page) =>
-                                    Math.max(1, page - 1)
-                                )
-                            }
-                            style={{
-                                border: `1px solid ${BORDER}`,
-                                backgroundColor: "#fff",
-                                color: safePage <= 1 ? "#AAA" : INK,
-                                borderRadius: "7px",
-                                fontWeight: 600,
-                            }}
-                        >
-                            Previous
-                        </button>
-
-                        <span
-                            className="small fw-semibold px-1"
-                            style={{ color: INK }}
-                        >
-                            Page {safePage} of {pageCount}
+                <div style={styles.searchBar}>
+                    <div style={styles.searchInputWrap}>
+                        <span style={styles.searchIcon}>
+                            <IconSearch />
                         </span>
 
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) =>
+                                setSearch(e.target.value)
+                            }
+                            placeholder="Search RFQ, PR, department, supplier..."
+                            aria-label="Search award recommendations"
+                            style={styles.searchInput}
+                        />
+                    </div>
+
+                    <select
+                        value={statusFilter}
+                        onChange={(e) =>
+                            setStatusFilter(e.target.value)
+                        }
+                        style={styles.select}
+                    >
+                        <option value="ALL">
+                            All Status
+                        </option>
+
+                        <option value="RECOMMENDED">
+                            Awaiting Approval
+                        </option>
+
+                        <option value="AWARDED">
+                            Awarded
+                        </option>
+                    </select>
+
+                    <div style={styles.dateFieldWrap}>
+                        <span style={styles.dateLabel}>
+                            From
+                        </span>
+
+                        <input
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) =>
+                                setDateFrom(e.target.value)
+                            }
+                            style={styles.dateInput}
+                        />
+                    </div>
+
+                    <div style={styles.dateFieldWrap}>
+                        <span style={styles.dateLabel}>
+                            To
+                        </span>
+
+                        <input
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) =>
+                                setDateTo(e.target.value)
+                            }
+                            style={styles.dateInput}
+                        />
+                    </div>
+
+                    <div ref={exportMenuRef} style={styles.exportWrap}>
                         <button
                             type="button"
-                            className="btn btn-sm"
-                            disabled={safePage >= pageCount}
-                            onClick={() =>
-                                setCurrentPage((page) =>
-                                    Math.min(pageCount, page + 1)
-                                )
-                            }
                             style={{
-                                border: `1px solid ${BORDER}`,
-                                backgroundColor: "#fff",
-                                color:
-                                    safePage >= pageCount ? "#AAA" : INK,
-                                borderRadius: "7px",
-                                fontWeight: 600,
+                                ...styles.exportBtn,
+                                opacity:
+                                    filteredRecommendations.length === 0 || exporting
+                                        ? 0.65
+                                        : 1,
                             }}
+                            onClick={() => setExportOpen((open) => !open)}
+                            disabled={filteredRecommendations.length === 0 || exporting}
                         >
-                            Next
+                            <IconDownload />
+                            {exporting ? "Exporting..." : "Export List"}
+                            <IconChevron />
                         </button>
+
+                        {exportOpen && (
+                            <div style={styles.exportMenu}>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("excel")}
+                                >
+                                    Export as Excel (.xlsx)
+                                </button>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("pdf")}
+                                >
+                                    Export as PDF (.pdf)
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
+
+                {/* ---------- Table ---------- */}
+
+                <div className="border rounded">
+                    <div
+                        className="d-flex align-items-center gap-2 px-3 py-3"
+                        style={{
+                            backgroundColor: "#ffffff",
+                            color: CRIMSON,
+                            borderRadius: "0.375rem 0.375rem 0 0",
+                        }}
+                    >
+                        <span
+                            className="fw-bold"
+                            style={{ fontFamily }}
+                        >
+                            All Award Recommendations
+                        </span>
+                    </div>
+
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <Spinner
+                                animation="border"
+                                style={{
+                                    color: CRIMSON,
+                                }}
+                            />
+                        </div>
+                    ) : (
+                        <Table
+                            responsive
+                            className="align-middle mb-0"
+                            style={{ fontFamily }}
+                        >
+                            <thead>
+                                <tr style={{ backgroundColor: CRIMSON }}>
+                                    <Th className="ps-3">RFQ No.</Th>
+                                    <Th>PR No.</Th>
+                                    <Th>Department</Th>
+                                    <Th>Recommended Supplier</Th>
+                                    <Th className="text-center">Amount</Th>
+                                    <Th className="text-center">Recommended On</Th>
+                                    <Th className="text-center">Status</Th>
+                                    <Th
+                                        width="120"
+                                        className="text-center pe-3"
+                                    >
+                                        Action
+                                    </Th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {visibleRecommendations.length > 0 ? (
+                                    visibleRecommendations.map((item) => {
+                                        const badge = getStatusStyle(item?.status);
+
+                                        return (
+                                            <tr key={item.id}>
+                                                <td className="ps-3 fw-bold">
+                                                    {item?.rfq_number || "-"}
+                                                </td>
+
+                                                <td>
+                                                    {item?.pr_number || "-"}
+                                                </td>
+
+                                                <td>
+                                                    {item?.department || "-"}
+                                                </td>
+
+                                                <td style={{ minWidth: "180px" }}>
+                                                    {item?.recommended_supplier || "-"}
+                                                </td>
+
+                                                <td
+                                                    className="fw-bold text-center text-nowrap"
+                                                    style={{ color: CRIMSON }}
+                                                >
+                                                    {formatCurrency(
+                                                        item?.recommended_amount
+                                                    )}
+                                                </td>
+
+                                                <td className="text-center text-nowrap">
+                                                    {formatDate(
+                                                        item?.recommended_at
+                                                    )}
+                                                </td>
+
+                                                <td className="text-center">
+                                                    <span
+                                                        className="badge rounded-pill px-3 py-2"
+                                                        style={{
+                                                            backgroundColor: badge.bg,
+                                                            color: badge.color,
+                                                            fontWeight: 600,
+                                                            fontSize: "0.75rem",
+                                                            whiteSpace: "nowrap",
+                                                        }}
+                                                    >
+                                                        {badge.label}
+                                                    </span>
+                                                </td>
+
+                                                <td className="text-center pe-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleReview(item?.id)
+                                                        }
+                                                        title={`Review ${item?.rfq_number || "award recommendation"}`}
+                                                        style={styles.viewButton}
+                                                    >
+                                                        REVIEW
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={8}
+                                            className="text-center py-4 text-muted"
+                                        >
+                                            No award recommendations found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </Table>
+                    )}
+                </div>
+
+                {/* ---------- Pagination ---------- */}
+
+                <div className="d-flex justify-content-between align-items-center mt-3">
+                    <span
+                        className="small text-muted"
+                        style={{ fontFamily }}
+                    >
+                        Showing{" "}
+                        {filteredRecommendations.length === 0
+                            ? 0
+                            : (safePage - 1) * pageSize + 1}
+                        -
+                        {Math.min(
+                            safePage * pageSize,
+                            filteredRecommendations.length
+                        )}{" "}
+                        of {filteredRecommendations.length} recommendations
+                    </span>
+
+                    <nav>
+                        <ul className="pagination pagination-sm mb-0">
+                            <li
+                                className={`page-item ${safePage === 1
+                                    ? "disabled"
+                                    : ""
+                                    }`}
+                            >
+                                <button
+                                    className="page-link"
+                                    onClick={() =>
+                                        setCurrentPage((prev) =>
+                                            Math.max(prev - 1, 1)
+                                        )
+                                    }
+                                >
+                                    ‹
+                                </button>
+                            </li>
+
+                            {Array.from(
+                                { length: pageCount },
+                                (_, index) => (
+                                    <li
+                                        className={`page-item ${safePage === index + 1
+                                            ? "active"
+                                            : ""
+                                            }`}
+                                        key={index + 1}
+                                    >
+                                        <button
+                                            className="page-link"
+                                            style={
+                                                safePage === index + 1
+                                                    ? {
+                                                        backgroundColor: CRIMSON,
+                                                        borderColor: CRIMSON,
+                                                    }
+                                                    : {}
+                                            }
+                                            onClick={() =>
+                                                setCurrentPage(index + 1)
+                                            }
+                                        >
+                                            {index + 1}
+                                        </button>
+                                    </li>
+                                )
+                            )}
+
+                            <li
+                                className={`page-item ${safePage === pageCount
+                                    ? "disabled"
+                                    : ""
+                                    }`}
+                            >
+                                <button
+                                    className="page-link"
+                                    onClick={() =>
+                                        setCurrentPage((prev) =>
+                                            Math.min(prev + 1, pageCount)
+                                        )
+                                    }
+                                >
+                                    ›
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
             </div>
+
+            <style>{`
+                @media (max-width: 1100px) {
+                    .award-reco-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .award-reco-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </ProcurementHeadLayout>
     );
 };

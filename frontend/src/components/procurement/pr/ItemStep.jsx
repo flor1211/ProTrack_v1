@@ -1,5 +1,24 @@
 import { useMemo, useState } from "react";
 
+/* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
+const CRIMSON = "#8B0000";
+const BODY = "#212529"; // default body / table text
+const VALUE = "#000000"; // bold info values
+const NAME = "#1F2329"; // titles & item names
+const MUTED = "#8A8A8A"; // labels & subtitles
+const SECONDARY = "#6B7280"; // secondary / empty-state text
+const BORDER = "#E5E1DC";
+
+const FS_BASE = "1rem"; // values, body, table cells, section titles
+const FS_SUBTEXT = "0.88rem"; // subtitles & helper text
+const FS_LABEL = "0.875rem"; // uppercase field labels
+const FS_BADGE = "0.75rem"; // count badges
+const FS_TINY = "11px"; // compact stat labels & chips (same as Item Status tiles)
+const FS_META = "12px"; // small detail text
+
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
 const ItemsStep = ({
     availableItems = [],
     selectedItems = [],
@@ -64,6 +83,7 @@ const ItemsStep = ({
 
         return activeGroup.items.filter((item) =>
             [
+                item.product_name,
                 item.item_name,
                 item.specification,
                 item.ppmp_number,
@@ -99,11 +119,23 @@ const ItemsStep = ({
             setSelectedItems([]);
         }
 
+        setSearch("");
+
         setSelectedPpmp({
             ppmp_key: group.ppmp_key,
             ppmp_id: group.ppmp_id,
             ppmp_number: group.ppmp_number,
         });
+    };
+
+    const handlePpmpDropdownChange = (e) => {
+        const group = ppmpGroups.find(
+            (g) => g.ppmp_key === e.target.value
+        );
+
+        if (group) {
+            handleSelectPpmp(group);
+        }
     };
 
     const handleToggleItem = (item) => {
@@ -125,11 +157,11 @@ const ItemsStep = ({
         }
 
         setSelectedItems([
-            ...selectedItems,
             {
                 ppmp_item_id: item.id,
                 ppmp_id: item.ppmp_id,
                 ppmp_number: item.ppmp_number,
+                product_name: item.product_name,
                 item_name: item.item_name,
                 specification: item.specification,
                 unit: item.unit,
@@ -137,6 +169,7 @@ const ItemsStep = ({
                 quantity: 1,
                 unit_cost: item.unit_cost,
             },
+            ...selectedItems,
         ]);
     };
 
@@ -193,56 +226,99 @@ const ItemsStep = ({
             currency: "PHP",
         });
 
-    const maroon = "#7A1620";
-
     const cardStyle = {
         backgroundColor: "#FFFFFF",
         borderRadius: "14px",
         boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
+        border: `1px solid ${BORDER}`,
         overflow: "hidden",
     };
 
     const cardHeaderStyle = {
         padding: "16px 22px",
-        borderBottom: "1px solid #F0F0F0",
+        borderBottom: `1px solid ${BORDER}`,
+        backgroundColor: "#FFFFFF",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         gap: "12px",
     };
 
+    // Section title: bold, crimson, 1rem (same as "PPMP Information")
     const cardTitleStyle = {
         margin: 0,
         fontWeight: 700,
-        color: maroon,
-        fontSize: "16px",
+        color: CRIMSON,
+        fontSize: FS_BASE,
+        fontFamily,
     };
 
+    // Subtitle: 0.88rem muted (same as PPMPDetails page subtitle)
+    const cardSubtitleStyle = {
+        marginTop: "4px",
+        color: MUTED,
+        fontSize: FS_SUBTEXT,
+        fontFamily,
+    };
+
+    // Count badge: 0.75rem / 600 (same as PPMP type badge)
+    const countBadgeStyle = {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: "28px",
+        height: "28px",
+        padding: "0 8px",
+        borderRadius: "8px",
+        backgroundColor: CRIMSON,
+        color: "#FFFFFF",
+        fontWeight: 600,
+        fontSize: FS_BADGE,
+        fontFamily,
+    };
+
+    // Compact stat label: 11px uppercase bold (same as Item Status tiles)
     const statLabelStyle = {
-        fontSize: "12px",
-        color: "#7A7A7A",
-        fontWeight: 500,
+        fontSize: FS_TINY,
+        color: MUTED,
+        fontWeight: 700,
         marginBottom: "5px",
+        letterSpacing: "0.03em",
+        textTransform: "uppercase",
+        fontFamily,
     };
 
+    // Stat value: 1rem bold black (same as PPMPDetails info values)
     const statValueStyle = {
-        fontSize: "17px",
+        fontSize: FS_BASE,
         fontWeight: 700,
-        color: "#2B2B2B",
+        color: VALUE,
+        fontFamily,
+    };
+
+    // Chip: 11px / 600 (same as PPMPDetails status badges)
+    const chipStyle = {
+        fontSize: FS_TINY,
+        padding: "5px 8px",
+        borderRadius: "999px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        color: MUTED,
+        fontWeight: 600,
+        fontFamily,
     };
 
     const scrollPanelStyle = {
-        maxHeight: "700px",
+        maxHeight: "640px",
         overflowY: "auto",
         paddingRight: "4px",
     };
 
     const itemCardStyle = (selected, unavailable = false) => ({
         border: selected
-            ? `1.5px solid ${maroon}`
+            ? `1.5px solid ${CRIMSON}`
             : "1px solid #EDEDED",
-        backgroundColor: selected ? "#FCF7F7" : "#FFFFFF",
+        backgroundColor: "#FFFFFF",
         borderRadius: "12px",
         padding: "18px",
         marginBottom: "14px",
@@ -250,65 +326,85 @@ const ItemsStep = ({
         transition: "all 0.15s ease",
     });
 
+    // Field label: 0.875rem uppercase bold, 0.5px spacing (same as InfoField)
+    const filterLabelStyle = {
+        display: "block",
+        margin: 0,
+        fontWeight: 700,
+        fontSize: FS_LABEL,
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        color: MUTED,
+        whiteSpace: "nowrap",
+        fontFamily,
+    };
+
+    const selectStyle = {
+        height: "40px",
+        minWidth: "260px",
+        maxWidth: "100%",
+        borderRadius: "10px",
+        border: `1px solid ${BORDER}`,
+        padding: "0 14px",
+        color: BODY,
+        fontSize: FS_BASE,
+        fontWeight: 600,
+        backgroundColor: "#FFFFFF",
+        outline: "none",
+        fontFamily,
+    };
+
+    // Empty state: 1rem secondary (same as "No items added.")
+    const emptyBlockStyle = {
+        textAlign: "center",
+        color: SECONDARY,
+        padding: "50px 10px",
+        fontSize: FS_BASE,
+        fontFamily,
+    };
+
     return (
-        <div>
+        <div style={{ backgroundColor: "#FFFFFF", color: BODY, fontFamily, fontSize: FS_BASE }}>
             <style>{`
                 .no-scrollbar::-webkit-scrollbar { display: none; }
                 .no-scrollbar {
                     -ms-overflow-style: none;
                     scrollbar-width: none;
                 }
-                .ppmp-select-card:hover {
-                    border-color: #B98B90 !important;
-                    transform: translateY(-1px);
-                }
             `}</style>
 
             {/* ===================================== */}
-            {/* Step introduction */}
+            {/* Select the Procurement Project */}
             {/* ===================================== */}
 
             <div
                 style={{
                     ...cardStyle,
                     marginBottom: "20px",
-                    padding: "18px 20px",
-                    backgroundColor: "#FCFAFA",
-                    borderColor: "#EFE1E3",
+                    padding: "18px 22px",
+                    border: `1px solid ${BORDER}`,
                 }}
             >
                 <div
                     style={{
                         display: "flex",
-                        gap: "12px",
+                        justifyContent: "space-between",
                         alignItems: "flex-start",
+                        gap: "16px",
+                        flexWrap: "wrap",
                     }}
                 >
-                    <div
-                        style={{
-                            width: "34px",
-                            height: "34px",
-                            borderRadius: "9px",
-                            backgroundColor: "#F4E9EA",
-                            color: maroon,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            fontWeight: 800,
-                            fontSize: "14px",
-                        }}
-                    >
-                        1
-                    </div>
-
-                    <div>
+                    <div style={{ flex: 1, minWidth: "240px" }}>
                         <div
                             style={{
+                                display: "flex",
+                                alignItems: "center",
+                                height: "40px",
                                 fontWeight: 700,
-                                color: "#2B2B2B",
-                                fontSize: "14px",
-                                marginBottom: "4px",
+                                color: CRIMSON,
+                                fontSize: FS_BASE,
+                                marginBottom: "2px",
+                                fontFamily,
                             }}
                         >
                             Select the Procurement Project
@@ -316,9 +412,10 @@ const ItemsStep = ({
 
                         <div
                             style={{
-                                color: "#6F6F6F",
-                                fontSize: "13px",
+                                color: MUTED,
+                                fontSize: FS_SUBTEXT,
                                 lineHeight: 1.5,
+                                fontFamily,
                             }}
                         >
                             A Purchase Request is created for one PPMP /
@@ -326,370 +423,86 @@ const ItemsStep = ({
                             items belonging to that project will be available.
                         </div>
                     </div>
+
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            flexWrap: "wrap",
+                        }}
+                    >
+                        <label
+                            htmlFor="ppmp-select"
+                            style={filterLabelStyle}
+                        >
+                            Procurement Project
+                        </label>
+
+                        <select
+                            id="ppmp-select"
+                            value={selectedPpmp?.ppmp_key || ""}
+                            onChange={handlePpmpDropdownChange}
+                            disabled={ppmpGroups.length === 0}
+                            style={selectStyle}
+                        >
+                            <option value="" disabled>
+                                {ppmpGroups.length === 0
+                                    ? "No procurement projects available"
+                                    : "Select a PPMP"}
+                            </option>
+
+                            {ppmpGroups.map((group) => (
+                                <option
+                                    key={group.ppmp_key}
+                                    value={group.ppmp_key}
+                                    style={{ fontWeight: 600, color: BODY, fontFamily }}
+                                >
+                                    {group.ppmp_number} (
+                                    {group.items.length} item
+                                    {group.items.length !== 1 ? "s" : ""})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
             </div>
+
+            {/* ===================================== */}
+            {/* Procurement Items | Selected Items */}
+            {/* ===================================== */}
 
             <div
                 style={{
                     display: "flex",
                     gap: "20px",
                     flexWrap: "wrap",
-                    alignItems: "stretch",
+                    alignItems: "flex-start",
                 }}
             >
-                {/* ===================================== */}
-                {/* PPMP Selection */}
-                {/* ===================================== */}
+                {/* ----- Procurement Items (left, 50%) ----- */}
 
                 <div
                     style={{
-                        flex: "0 0 330px",
-                        minWidth: "300px",
-                        display: "flex",
+                        flex: "1 1 0",
+                        minWidth: "340px",
                     }}
                 >
-                    <div
-                        style={{
-                            ...cardStyle,
-                            width: "100%",
-                            display: "flex",
-                            flexDirection: "column",
-                        }}
-                    >
-                        <div style={cardHeaderStyle}>
-                            <div>
-                                <h5 style={cardTitleStyle}>
-                                    Procurement Projects
-                                </h5>
-                                <div
-                                    style={{
-                                        marginTop: "4px",
-                                        color: "#8A8A8A",
-                                        fontSize: "12px",
-                                    }}
-                                >
-                                    Approved APP PPMPs
-                                </div>
-                            </div>
-
-                            <span
-                                style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    minWidth: "28px",
-                                    height: "28px",
-                                    padding: "0 8px",
-                                    borderRadius: "8px",
-                                    backgroundColor: maroon,
-                                    color: "#FFFFFF",
-                                    fontWeight: 700,
-                                    fontSize: "12px",
-                                }}
-                            >
-                                {ppmpGroups.length}
-                            </span>
-                        </div>
-
-                        <div
-                            className="no-scrollbar"
-                            style={{
-                                padding: "16px",
-                                maxHeight: "700px",
-                                overflowY: "auto",
-                            }}
-                        >
-                            {ppmpGroups.length === 0 ? (
-                                <div
-                                    style={{
-                                        textAlign: "center",
-                                        color: "#9A9A9A",
-                                        padding: "50px 10px",
-                                        fontSize: "14px",
-                                    }}
-                                >
-                                    No procurement projects are available in
-                                    the approved APP.
-                                </div>
-                            ) : (
-                                ppmpGroups.map((group) => {
-                                    const isActive =
-                                        selectedPpmp &&
-                                        selectedPpmp.ppmp_key ===
-                                        group.ppmp_key;
-
-                                    const selectedForGroup =
-                                        selectedItems.filter(
-                                            (item) =>
-                                                String(item.ppmp_id) ===
-                                                String(group.ppmp_id)
-                                        ).length;
-
-                                    const availableForGroup =
-                                        group.items.filter(
-                                            (item) =>
-                                                Number(
-                                                    item.available_quantity || 0
-                                                ) > 0
-                                        ).length;
-
-                                    return (
-                                        <button
-                                            key={
-                                                group.ppmp_id ||
-                                                group.ppmp_number
-                                            }
-                                            type="button"
-                                            className="ppmp-select-card"
-                                            onClick={() =>
-                                                handleSelectPpmp(group)
-                                            }
-                                            style={{
-                                                width: "100%",
-                                                textAlign: "left",
-                                                borderRadius: "12px",
-                                                border: isActive
-                                                    ? `1.5px solid ${maroon}`
-                                                    : "1px solid #E8E1E2",
-                                                backgroundColor: isActive
-                                                    ? "#FCF7F7"
-                                                    : "#FFFFFF",
-                                                padding: "15px",
-                                                marginBottom: "10px",
-                                                cursor: "pointer",
-                                                boxShadow: isActive
-                                                    ? "0 3px 10px rgba(122,22,32,0.08)"
-                                                    : "none",
-                                                transition: "all 0.15s ease",
-                                            }}
-                                        >
-                                            <div
-                                                style={{
-                                                    display: "flex",
-                                                    alignItems: "flex-start",
-                                                    gap: "10px",
-                                                }}
-                                            >
-                                                <div
-                                                    style={{
-                                                        width: "30px",
-                                                        height: "30px",
-                                                        borderRadius: "8px",
-                                                        backgroundColor: isActive
-                                                            ? maroon
-                                                            : "#F4F4F4",
-                                                        color: isActive
-                                                            ? "#FFFFFF"
-                                                            : "#777777",
-                                                        display: "flex",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                        fontWeight: 800,
-                                                        fontSize: "12px",
-                                                        flexShrink: 0,
-                                                    }}
-                                                >
-                                                    P
-                                                </div>
-
-                                                <div style={{ minWidth: 0, flex: 1 }}>
-                                                    <div
-                                                        style={{
-                                                            fontSize: "10px",
-                                                            fontWeight: 700,
-                                                            color: "#8A8A8A",
-                                                            textTransform:
-                                                                "uppercase",
-                                                            letterSpacing:
-                                                                "0.5px",
-                                                        }}
-                                                    >
-                                                        PPMP / Procurement
-                                                        Project
-                                                    </div>
-
-                                                    <div
-                                                        style={{
-                                                            marginTop: "3px",
-                                                            fontSize: "14px",
-                                                            fontWeight: 800,
-                                                            color: isActive
-                                                                ? maroon
-                                                                : "#2B2B2B",
-                                                            wordBreak:
-                                                                "break-word",
-                                                        }}
-                                                    >
-                                                        {group.ppmp_number}
-                                                    </div>
-
-                                                    <div
-                                                        style={{
-                                                            marginTop: "6px",
-                                                            display: "flex",
-                                                            flexWrap: "wrap",
-                                                            gap: "6px",
-                                                        }}
-                                                    >
-                                                        <span
-                                                            style={{
-                                                                fontSize: "10px",
-                                                                padding:
-                                                                    "4px 7px",
-                                                                borderRadius:
-                                                                    "999px",
-                                                                backgroundColor:
-                                                                    "#F6F6F6",
-                                                                color: "#6F6F6F",
-                                                                fontWeight: 700,
-                                                            }}
-                                                        >
-                                                            {group.items.length}{" "}
-                                                            item
-                                                            {group.items.length !==
-                                                                1
-                                                                ? "s"
-                                                                : ""}
-                                                        </span>
-
-                                                        <span
-                                                            style={{
-                                                                fontSize: "10px",
-                                                                padding:
-                                                                    "4px 7px",
-                                                                borderRadius:
-                                                                    "999px",
-                                                                backgroundColor:
-                                                                    "#F6F6F6",
-                                                                color: "#6F6F6F",
-                                                                fontWeight: 700,
-                                                            }}
-                                                        >
-                                                            {
-                                                                availableForGroup
-                                                            }{" "}
-                                                            available
-                                                        </span>
-
-                                                        {selectedForGroup >
-                                                            0 && (
-                                                                <span
-                                                                    style={{
-                                                                        fontSize:
-                                                                            "10px",
-                                                                        padding:
-                                                                            "4px 7px",
-                                                                        borderRadius:
-                                                                            "999px",
-                                                                        backgroundColor:
-                                                                            "#F4E9EA",
-                                                                        color: maroon,
-                                                                        fontWeight: 800,
-                                                                    }}
-                                                                >
-                                                                    {
-                                                                        selectedForGroup
-                                                                    }{" "}
-                                                                    selected
-                                                                </span>
-                                                            )}
-                                                    </div>
-                                                </div>
-
-                                                {isActive && (
-                                                    <div
-                                                        style={{
-                                                            width: "20px",
-                                                            height: "20px",
-                                                            borderRadius: "50%",
-                                                            backgroundColor:
-                                                                maroon,
-                                                            color: "#FFFFFF",
-                                                            display: "flex",
-                                                            alignItems: "center",
-                                                            justifyContent:
-                                                                "center",
-                                                            flexShrink: 0,
-                                                        }}
-                                                    >
-                                                        <svg
-                                                            width="11"
-                                                            height="11"
-                                                            viewBox="0 0 12 12"
-                                                            fill="none"
-                                                        >
-                                                            <path
-                                                                d="M2.5 6.2L4.7 8.5L9.5 3.2"
-                                                                stroke="#FFFFFF"
-                                                                strokeWidth="1.6"
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                            />
-                                                        </svg>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* ===================================== */}
-                {/* Items in selected PPMP */}
-                {/* ===================================== */}
-
-                <div
-                    style={{
-                        flex: "1 1 560px",
-                        minWidth: "320px",
-                        display: "flex",
-                    }}
-                >
-                    <div
-                        style={{
-                            ...cardStyle,
-                            display: "flex",
-                            flexDirection: "column",
-                            width: "100%",
-                        }}
-                    >
+                    <div style={cardStyle}>
                         <div style={cardHeaderStyle}>
                             <div>
                                 <h5 style={cardTitleStyle}>
                                     Procurement Items
                                 </h5>
 
-                                <div
-                                    style={{
-                                        marginTop: "4px",
-                                        color: "#8A8A8A",
-                                        fontSize: "12px",
-                                    }}
-                                >
+                                <div style={cardSubtitleStyle}>
                                     {activeGroup
                                         ? `Items under ${activeGroup.ppmp_number}`
                                         : "Select a PPMP to view its procurement items"}
                                 </div>
                             </div>
 
-                            <span
-                                style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    minWidth: "28px",
-                                    height: "28px",
-                                    padding: "0 8px",
-                                    borderRadius: "8px",
-                                    backgroundColor: maroon,
-                                    color: "#FFFFFF",
-                                    fontWeight: 700,
-                                    fontSize: "12px",
-                                }}
-                            >
+                            <span style={countBadgeStyle}>
                                 {activeGroup ? activeGroup.items.length : 0}
                             </span>
                         </div>
@@ -697,8 +510,7 @@ const ItemsStep = ({
                         {!activeGroup ? (
                             <div
                                 style={{
-                                    flex: 1,
-                                    minHeight: "420px",
+                                    minHeight: "320px",
                                     display: "flex",
                                     flexDirection: "column",
                                     justifyContent: "center",
@@ -709,28 +521,11 @@ const ItemsStep = ({
                             >
                                 <div
                                     style={{
-                                        width: "54px",
-                                        height: "54px",
-                                        borderRadius: "14px",
-                                        backgroundColor: "#F5F5F5",
-                                        color: "#9A9A9A",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        fontWeight: 800,
-                                        fontSize: "20px",
-                                        marginBottom: "14px",
-                                    }}
-                                >
-                                    P
-                                </div>
-
-                                <div
-                                    style={{
                                         fontWeight: 700,
-                                        color: "#4A4A4A",
-                                        fontSize: "15px",
+                                        color: NAME,
+                                        fontSize: FS_BASE,
                                         marginBottom: "6px",
+                                        fontFamily,
                                     }}
                                 >
                                     No PPMP Selected
@@ -738,15 +533,16 @@ const ItemsStep = ({
 
                                 <div
                                     style={{
-                                        fontSize: "13px",
-                                        color: "#9A9A9A",
-                                        maxWidth: "390px",
+                                        fontSize: FS_BASE,
+                                        color: SECONDARY,
+                                        maxWidth: "340px",
                                         lineHeight: 1.5,
+                                        fontFamily,
                                     }}
                                 >
-                                    Select a procurement project on the left.
-                                    Only items belonging to the selected PPMP
-                                    can be included in this Purchase Request.
+                                    Choose a procurement project above. Only
+                                    items belonging to the selected PPMP can be
+                                    included in this Purchase Request.
                                 </div>
                             </div>
                         ) : (
@@ -762,18 +558,19 @@ const ItemsStep = ({
                                         marginBottom: "16px",
                                         padding: "13px 15px",
                                         borderRadius: "10px",
-                                        backgroundColor: "#FCFAFA",
-                                        border: "1px solid #EFE1E3",
+                                        backgroundColor: "#FFFFFF",
+                                        border: `1px solid ${BORDER}`,
                                     }}
                                 >
                                     <div>
                                         <div
                                             style={{
-                                                fontSize: "10px",
+                                                fontSize: FS_LABEL,
                                                 fontWeight: 700,
-                                                color: "#8A8A8A",
+                                                color: MUTED,
                                                 textTransform: "uppercase",
-                                                letterSpacing: "0.45px",
+                                                letterSpacing: "0.5px",
+                                                fontFamily,
                                             }}
                                         >
                                             Selected Procurement Project
@@ -782,9 +579,11 @@ const ItemsStep = ({
                                         <div
                                             style={{
                                                 marginTop: "3px",
-                                                fontSize: "15px",
-                                                fontWeight: 800,
-                                                color: maroon,
+                                                fontSize: FS_BASE,
+                                                fontWeight: 700,
+                                                color: VALUE,
+                                                lineHeight: 1.6,
+                                                fontFamily,
                                             }}
                                         >
                                             {activeGroup.ppmp_number}
@@ -800,32 +599,21 @@ const ItemsStep = ({
                                     >
                                         <span
                                             style={{
-                                                fontSize: "10px",
-                                                padding: "5px 8px",
-                                                borderRadius: "999px",
-                                                backgroundColor: "#F4E9EA",
-                                                color: maroon,
-                                                fontWeight: 800,
+                                                ...chipStyle,
+                                                color: CRIMSON,
+                                                borderColor: CRIMSON,
                                             }}
                                         >
                                             {selectedCount} selected
                                         </span>
 
-                                        <span
-                                            style={{
-                                                fontSize: "10px",
-                                                padding: "5px 8px",
-                                                borderRadius: "999px",
-                                                backgroundColor: "#F5F5F5",
-                                                color: "#6F6F6F",
-                                                fontWeight: 700,
-                                            }}
-                                        >
+                                        <span style={chipStyle}>
                                             {activeAvailableCount} available
                                         </span>
                                     </div>
                                 </div>
 
+                                {/* Search */}
                                 <div
                                     style={{
                                         position: "relative",
@@ -866,9 +654,11 @@ const ItemsStep = ({
                                             border: "1px solid #E3E3E3",
                                             borderRadius: "8px",
                                             padding: "8px 14px 8px 34px",
-                                            fontSize: "13px",
+                                            fontSize: FS_BASE,
+                                            color: BODY,
                                             outline: "none",
                                             backgroundColor: "#FFFFFF",
+                                            fontFamily,
                                         }}
                                         placeholder="Search item..."
                                         value={search}
@@ -883,14 +673,7 @@ const ItemsStep = ({
                                     style={scrollPanelStyle}
                                 >
                                     {filteredItems.length === 0 ? (
-                                        <div
-                                            style={{
-                                                textAlign: "center",
-                                                color: "#9A9A9A",
-                                                padding: "50px 10px",
-                                                fontSize: "14px",
-                                            }}
-                                        >
+                                        <div style={emptyBlockStyle}>
                                             No procurement items found for
                                             this PPMP.
                                         </div>
@@ -936,12 +719,13 @@ const ItemsStep = ({
                                                         <div>
                                                             <div
                                                                 style={{
-                                                                    fontWeight: 700,
+                                                                    fontWeight: 600,
                                                                     fontSize:
-                                                                        "15px",
-                                                                    color: "#2B2B2B",
+                                                                        FS_BASE,
+                                                                    color: NAME,
                                                                     marginBottom:
                                                                         "4px",
+                                                                    fontFamily,
                                                                 }}
                                                             >
                                                                 {item.product_name}
@@ -950,9 +734,10 @@ const ItemsStep = ({
                                                             <div
                                                                 style={{
                                                                     fontSize:
-                                                                        "13px",
-                                                                    color: "#8A8A8A",
-                                                                    lineHeight: 1.5,
+                                                                        FS_BASE,
+                                                                    color: BODY,
+                                                                    lineHeight: 1.4,
+                                                                    fontFamily,
                                                                 }}
                                                             >
                                                                 {item.specification ||
@@ -970,7 +755,7 @@ const ItemsStep = ({
                                                                     : "1.5px solid #C9C9C9",
                                                                 backgroundColor:
                                                                     selected
-                                                                        ? maroon
+                                                                        ? CRIMSON
                                                                         : "#FFFFFF",
                                                                 flexShrink: 0,
                                                                 display: "flex",
@@ -1012,128 +797,61 @@ const ItemsStep = ({
                                                         style={{
                                                             display: "grid",
                                                             gridTemplateColumns:
-                                                                "1fr 1fr 1fr 1fr 1fr",
+                                                                "1fr 1fr 1fr 1fr 1.5fr",
                                                             textAlign: "center",
                                                         }}
                                                     >
                                                         <div>
-                                                            <div
-                                                                style={
-                                                                    statLabelStyle
-                                                                }
-                                                            >
+                                                            <div style={statLabelStyle}>
                                                                 PPMP Qty
                                                             </div>
-                                                            <div
-                                                                style={
-                                                                    statValueStyle
-                                                                }
-                                                            >
-                                                                {
-                                                                    item.ppmp_quantity
-                                                                }
+                                                            <div style={statValueStyle}>
+                                                                {item.ppmp_quantity}
                                                             </div>
                                                         </div>
 
-                                                        <div
-                                                            style={{
-                                                                borderLeft:
-                                                                    "1px solid #D8D8D8",
-                                                            }}
-                                                        >
-                                                            <div
-                                                                style={
-                                                                    statLabelStyle
-                                                                }
-                                                            >
+                                                        <div style={{ borderLeft: "1px solid #D8D8D8" }}>
+                                                            <div style={statLabelStyle}>
                                                                 Reserved
                                                             </div>
-                                                            <div
-                                                                style={
-                                                                    statValueStyle
-                                                                }
-                                                            >
-                                                                {
-                                                                    item.reserved_quantity
-                                                                }
+                                                            <div style={statValueStyle}>
+                                                                {item.reserved_quantity}
                                                             </div>
                                                         </div>
 
-                                                        <div
-                                                            style={{
-                                                                borderLeft:
-                                                                    "1px solid #D8D8D8",
-                                                            }}
-                                                        >
-                                                            <div
-                                                                style={
-                                                                    statLabelStyle
-                                                                }
-                                                            >
+                                                        <div style={{ borderLeft: "1px solid #D8D8D8" }}>
+                                                            <div style={statLabelStyle}>
                                                                 Available
                                                             </div>
                                                             <div
                                                                 style={{
                                                                     ...statValueStyle,
                                                                     color: unavailable
-                                                                        ? "#C0392B"
-                                                                        : "#2B2B2B",
+                                                                        ? CRIMSON
+                                                                        : VALUE,
                                                                 }}
                                                             >
-                                                                {
-                                                                    item.available_quantity
-                                                                }
+                                                                {item.available_quantity}
                                                             </div>
                                                         </div>
 
-                                                        <div
-                                                            style={{
-                                                                borderLeft:
-                                                                    "1px solid #D8D8D8",
-                                                            }}
-                                                        >
-                                                            <div
-                                                                style={{
-                                                                    ...statLabelStyle,
-                                                                    marginBottom:
-                                                                        "6px",
-                                                                }}
-                                                            >
+                                                        <div style={{ borderLeft: "1px solid #D8D8D8" }}>
+                                                            <div style={statLabelStyle}>
                                                                 Unit
                                                             </div>
-                                                            <div
-                                                                style={{
-                                                                    fontWeight: 700,
-                                                                    fontSize:
-                                                                        "16px",
-                                                                    color: "#2B2B2B",
-                                                                }}
-                                                            >
+                                                            <div style={statValueStyle}>
                                                                 {item.unit}
                                                             </div>
                                                         </div>
 
-                                                        <div
-                                                            style={{
-                                                                borderLeft:
-                                                                    "1px solid #D8D8D8",
-                                                            }}
-                                                        >
-                                                            <div
-                                                                style={{
-                                                                    ...statLabelStyle,
-                                                                    marginBottom:
-                                                                        "6px",
-                                                                }}
-                                                            >
+                                                        <div style={{ borderLeft: "1px solid #D8D8D8" }}>
+                                                            <div style={statLabelStyle}>
                                                                 Unit Cost
                                                             </div>
                                                             <div
                                                                 style={{
-                                                                    fontWeight: 700,
-                                                                    fontSize:
-                                                                        "16px",
-                                                                    color: maroon,
+                                                                    ...statValueStyle,
+                                                                    color: CRIMSON,
                                                                 }}
                                                             >
                                                                 {formatCurrency(
@@ -1147,9 +865,10 @@ const ItemsStep = ({
                                                         <div
                                                             style={{
                                                                 marginTop: "12px",
-                                                                fontSize: "11px",
-                                                                fontWeight: 700,
-                                                                color: "#C0392B",
+                                                                fontSize: FS_META,
+                                                                fontWeight: 600,
+                                                                color: CRIMSON,
+                                                                fontFamily,
                                                             }}
                                                         >
                                                             No available
@@ -1167,55 +886,26 @@ const ItemsStep = ({
                     </div>
                 </div>
 
-                {/* ===================================== */}
-                {/* Selected Items */}
-                {/* ===================================== */}
+                {/* ----- Selected Items (right, 50%) ----- */}
 
                 <div
                     style={{
-                        flex: "1 1 100%",
-                        display: "flex",
+                        flex: "1 1 0",
+                        minWidth: "340px",
                     }}
                 >
-                    <div
-                        style={{
-                            ...cardStyle,
-                            display: "flex",
-                            flexDirection: "column",
-                            width: "100%",
-                        }}
-                    >
+                    <div style={cardStyle}>
                         <div style={cardHeaderStyle}>
                             <div>
                                 <h5 style={cardTitleStyle}>Selected Items</h5>
-                                <div
-                                    style={{
-                                        marginTop: "4px",
-                                        color: "#8A8A8A",
-                                        fontSize: "12px",
-                                    }}
-                                >
+                                <div style={cardSubtitleStyle}>
                                     {selectedPpmp
                                         ? `Items selected from ${selectedPpmp.ppmp_number}`
                                         : "Select a PPMP first"}
                                 </div>
                             </div>
 
-                            <span
-                                style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    minWidth: "28px",
-                                    height: "28px",
-                                    padding: "0 8px",
-                                    borderRadius: "8px",
-                                    backgroundColor: maroon,
-                                    color: "#FFFFFF",
-                                    fontWeight: 700,
-                                    fontSize: "12px",
-                                }}
-                            >
+                            <span style={countBadgeStyle}>
                                 {selectedCount}
                             </span>
                         </div>
@@ -1224,10 +914,8 @@ const ItemsStep = ({
                             {!selectedPpmp || selectedItems.length === 0 ? (
                                 <div
                                     style={{
-                                        textAlign: "center",
-                                        padding: "35px 10px",
-                                        color: "#9A9A9A",
-                                        fontSize: "14px",
+                                        ...emptyBlockStyle,
+                                        padding: "80px 10px",
                                     }}
                                 >
                                     No selected items.
@@ -1235,25 +923,8 @@ const ItemsStep = ({
                             ) : (
                                 <>
                                     <div
-                                        style={{
-                                            padding: "11px 13px",
-                                            marginBottom: "14px",
-                                            borderRadius: "9px",
-                                            backgroundColor: "#F8F1F2",
-                                            color: maroon,
-                                            fontSize: "12px",
-                                            fontWeight: 700,
-                                        }}
-                                    >
-                                        PPMP: {selectedPpmp.ppmp_number}
-                                    </div>
-
-                                    <div
                                         className="no-scrollbar"
-                                        style={{
-                                            ...scrollPanelStyle,
-                                            maxHeight: "430px",
-                                        }}
+                                        style={scrollPanelStyle}
                                     >
                                         {selectedItems.map((item) => (
                                             <div
@@ -1266,7 +937,6 @@ const ItemsStep = ({
                                                     marginBottom: "12px",
                                                 }}
                                             >
-                                                {item['product_name']}
                                                 <div
                                                     style={{
                                                         display: "flex",
@@ -1279,21 +949,25 @@ const ItemsStep = ({
                                                     <div>
                                                         <div
                                                             style={{
-                                                                fontWeight: 700,
-                                                                fontSize: "15px",
-                                                                color: "#2B2B2B",
+                                                                fontWeight: 600,
+                                                                fontSize: FS_BASE,
+                                                                color: NAME,
                                                                 marginBottom:
                                                                     "4px",
+                                                                fontFamily,
                                                             }}
                                                         >
-                                                            {item.product_name || "-"}
+                                                            {item.product_name ||
+                                                                item.item_name ||
+                                                                "-"}
                                                         </div>
 
                                                         <div
                                                             style={{
-                                                                fontSize: "13px",
-                                                                color: "#8A8A8A",
-                                                                lineHeight: 1.5,
+                                                                fontSize: FS_BASE,
+                                                                color: BODY,
+                                                                lineHeight: 1.4,
+                                                                fontFamily,
                                                             }}
                                                         >
                                                             {item.specification ||
@@ -1315,7 +989,7 @@ const ItemsStep = ({
                                                             borderRadius: "7px",
                                                             border: "none",
                                                             backgroundColor:
-                                                                maroon,
+                                                                CRIMSON,
                                                             display: "flex",
                                                             alignItems:
                                                                 "center",
@@ -1326,17 +1000,16 @@ const ItemsStep = ({
                                                         }}
                                                     >
                                                         <svg
-                                                            width="14"
-                                                            height="14"
+                                                            width="12"
+                                                            height="12"
                                                             viewBox="0 0 12 12"
                                                             fill="none"
                                                         >
                                                             <path
-                                                                d="M2.5 6.2L4.7 8.5L9.5 3.2"
+                                                                d="M3 3L9 9M9 3L3 9"
                                                                 stroke="#FFFFFF"
                                                                 strokeWidth="1.8"
                                                                 strokeLinecap="round"
-                                                                strokeLinejoin="round"
                                                             />
                                                         </svg>
                                                     </button>
@@ -1353,11 +1026,7 @@ const ItemsStep = ({
                                                     }}
                                                 >
                                                     <div>
-                                                        <div
-                                                            style={
-                                                                statLabelStyle
-                                                            }
-                                                        >
+                                                        <div style={statLabelStyle}>
                                                             Quantity
                                                         </div>
 
@@ -1370,7 +1039,7 @@ const ItemsStep = ({
                                                                 borderRadius: "7px",
                                                                 overflow:
                                                                     "hidden",
-                                                                width: "94px",
+                                                                width: "104px",
                                                                 backgroundColor:
                                                                     "#FFFFFF",
                                                             }}
@@ -1393,12 +1062,13 @@ const ItemsStep = ({
                                                                     height:
                                                                         "30px",
                                                                     fontSize:
-                                                                        "14px",
+                                                                        FS_BASE,
                                                                     fontWeight:
                                                                         700,
-                                                                    color: "#5A5A5A",
+                                                                    color: VALUE,
                                                                     cursor:
                                                                         "pointer",
+                                                                    fontFamily,
                                                                 }}
                                                             >
                                                                 −
@@ -1412,8 +1082,8 @@ const ItemsStep = ({
                                                                     fontWeight:
                                                                         700,
                                                                     fontSize:
-                                                                        "13px",
-                                                                    color: "#2B2B2B",
+                                                                        FS_BASE,
+                                                                    color: VALUE,
                                                                     borderLeft:
                                                                         "1px solid #E3E3E3",
                                                                     borderRight:
@@ -1426,6 +1096,7 @@ const ItemsStep = ({
                                                                         "center",
                                                                     justifyContent:
                                                                         "center",
+                                                                    fontFamily,
                                                                 }}
                                                             >
                                                                 {item.quantity}
@@ -1449,12 +1120,13 @@ const ItemsStep = ({
                                                                     height:
                                                                         "30px",
                                                                     fontSize:
-                                                                        "14px",
+                                                                        FS_BASE,
                                                                     fontWeight:
                                                                         700,
-                                                                    color: "#5A5A5A",
+                                                                    color: VALUE,
                                                                     cursor:
                                                                         "pointer",
+                                                                    fontFamily,
                                                                 }}
                                                             >
                                                                 +
@@ -1463,20 +1135,10 @@ const ItemsStep = ({
                                                     </div>
 
                                                     <div>
-                                                        <div
-                                                            style={
-                                                                statLabelStyle
-                                                            }
-                                                        >
+                                                        <div style={statLabelStyle}>
                                                             Unit Cost
                                                         </div>
-                                                        <div
-                                                            style={{
-                                                                fontWeight: 700,
-                                                                fontSize: "15px",
-                                                                color: "#2B2B2B",
-                                                            }}
-                                                        >
+                                                        <div style={statValueStyle}>
                                                             {formatCurrency(
                                                                 item.unit_cost
                                                             )}
@@ -1488,20 +1150,10 @@ const ItemsStep = ({
                                                             textAlign: "right",
                                                         }}
                                                     >
-                                                        <div
-                                                            style={
-                                                                statLabelStyle
-                                                            }
-                                                        >
+                                                        <div style={statLabelStyle}>
                                                             Line Total
                                                         </div>
-                                                        <div
-                                                            style={{
-                                                                fontWeight: 700,
-                                                                fontSize: "16px",
-                                                                color: "#2B2B2B",
-                                                            }}
-                                                        >
+                                                        <div style={statValueStyle}>
                                                             {formatCurrency(
                                                                 Number(
                                                                     item.quantity ||
@@ -1538,8 +1190,9 @@ const ItemsStep = ({
                                         <div
                                             style={{
                                                 fontWeight: 700,
-                                                fontSize: "16px",
-                                                color: "#2B2B2B",
+                                                fontSize: FS_BASE,
+                                                color: VALUE,
+                                                fontFamily,
                                             }}
                                         >
                                             Grand Total
@@ -1548,8 +1201,9 @@ const ItemsStep = ({
                                         <div
                                             style={{
                                                 fontWeight: 700,
-                                                fontSize: "20px",
-                                                color: maroon,
+                                                fontSize: FS_BASE,
+                                                color: CRIMSON,
+                                                fontFamily,
                                             }}
                                         >
                                             {formatCurrency(grandTotal)}

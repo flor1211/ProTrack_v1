@@ -9,127 +9,129 @@ import {
     issuePurchaseOrder,
 } from "../../../services/purchaseOrderService";
 
-/* -------------------------------------------------------------------------- */
-/* Design tokens                                                              */
-/* -------------------------------------------------------------------------- */
+/* Route of the Head PO list page. Change here if your route differs. */
+const PO_LIST_ROUTE = "/head/po";
+
+/* ---------- Design tokens (same as RFQDetails) ---------- */
 const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6F0000";
 const INK = "#1A1A1A";
-const MUTED = "#7A7A7A";
+const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-const SOFT_BG = "#FAF9F7";
-const GREEN = "#1E7E34";
-const BLUE = "#1560BD";
-const RED = "#B00020";
+const TIMELINE_LINE = "#EBD3D6";
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const styles = {
-    pageTitle: {
-        fontSize: "1.4rem",
-        fontWeight: 800,
-        color: "#1F2329",
-        fontFamily,
-        margin: 0,
-    },
-    pageSubtitle: {
-        fontSize: "0.88rem",
-        color: MUTED,
-        fontFamily,
-        margin: 0,
-    },
-    headerCard: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: `1px solid ${BORDER}`,
-        padding: "22px",
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
         marginBottom: "16px",
-        boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
     },
-    sectionCard: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
+    statCard: {
+        borderRadius: "12px",
         border: `1px solid ${BORDER}`,
-        marginBottom: "16px",
-        overflow: "hidden",
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
     },
-    sectionHeader: {
-        padding: "14px 20px",
-        borderBottom: `1px solid ${BORDER}`,
-        fontWeight: 800,
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
         color: CRIMSON,
+        margin: 0,
         fontFamily,
-        fontSize: "15px",
     },
-    sectionBody: {
-        padding: "20px",
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
     },
-    infoLabel: {
-        fontSize: "10.5px",
+    statValue: {
+        fontSize: "24px",
         fontWeight: 800,
-        letterSpacing: "0.055em",
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
         color: MUTED,
-        textTransform: "uppercase",
-        margin: "0 0 5px 0",
-        fontFamily,
-    },
-    infoValue: {
-        fontSize: "14px",
-        fontWeight: 700,
-        color: INK,
         margin: 0,
         fontFamily,
-        wordBreak: "break-word",
     },
-    infoValueSoft: {
-        fontSize: "14px",
-        fontWeight: 500,
-        color: INK,
-        margin: 0,
-        fontFamily,
-        wordBreak: "break-word",
-    },
-    actionBtn: {
+    primaryBtn: {
+        height: "40px",
+        borderRadius: "6px",
         border: "none",
-        borderRadius: "7px",
-        padding: "0.55rem 1rem",
-        fontSize: "0.82rem",
-        fontWeight: 700,
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
         color: "#FFFFFF",
         backgroundColor: CRIMSON,
-        whiteSpace: "nowrap",
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
         cursor: "pointer",
-        fontFamily,
-        transition: "all 0.15s ease",
-    },
-    actionBtnDisabled: {
-        border: `1px solid ${BORDER}`,
-        borderRadius: "7px",
-        padding: "0.55rem 1rem",
-        fontSize: "0.82rem",
-        fontWeight: 700,
-        color: "#8A8A8A",
-        backgroundColor: "#F2F2F2",
         whiteSpace: "nowrap",
-        cursor: "not-allowed",
         fontFamily,
+    },
+    smallBtn: {
+        backgroundColor: CRIMSON,
+        color: "#fff",
+        border: "none",
+        borderRadius: "6px",
+        padding: "0.35rem 1.0rem",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        textDecoration: "none",
     },
 };
 
-/* -------------------------------------------------------------------------- */
-/* Small reusable UI helpers                                                  */
-/* -------------------------------------------------------------------------- */
+/* ---------- Status palettes (same colors as RFQDetails) ---------- */
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555", label: "Draft" },
+    ISSUED: { bg: "#E0F3F8", color: "#1E6F86", label: "Issued" },
+    ACCEPTED: { bg: "#E6F4EA", color: "#1E7E34", label: "Accepted" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B", label: "Rejected" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B", label: "Cancelled" },
+};
+
+const getPillConfig = (map, status) =>
+    map[status] || {
+        bg: "#EAEAEA",
+        color: "#555555",
+        label: String(status || "Unknown")
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    };
+
+/* ---------- Icons (inline SVG, same style as RFQDetails) ---------- */
 const BackButton = ({ onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        aria-label="Go back"
+        title="Back"
         style={{
-            background: "#FFFFFF",
+            background: "none",
             border: "1px solid #D1D5DB",
-            borderRadius: 7,
-            width: 36,
-            height: 36,
+            borderRadius: 6,
+            width: 34,
+            height: 34,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -137,94 +139,60 @@ const BackButton = ({ onClick }) => (
             flexShrink: 0,
         }}
     >
-        <svg
-            width="10"
-            height="16"
-            viewBox="0 0 10 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-        >
-            <path
-                d="M8 2L2 8L8 14"
-                stroke={CRIMSON}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
-const StatusBadge = ({ status, compact = false }) => {
-    const config = useMemo(() => {
-        switch (status) {
-            case "DRAFT":
-                return { label: "Draft", bg: "#ECECEC", color: "#555555", icon: "bi-file-earmark" };
-            case "ISSUED":
-                return { label: "Issued", bg: "#E3F0FF", color: BLUE, icon: "bi-send" };
-            case "ACCEPTED":
-                return { label: "Accepted", bg: "#E7F6EC", color: GREEN, icon: "bi-check-circle" };
-            case "REJECTED":
-                return { label: "Rejected", bg: "#FDEAEA", color: RED, icon: "bi-x-circle" };
-            case "CANCELLED":
-                return { label: "Cancelled", bg: "#FDEAEA", color: RED, icon: "bi-slash-circle" };
-            default:
-                return {
-                    label: status ? String(status).replaceAll("_", " ") : "-",
-                    bg: "#ECECEC",
-                    color: "#555555",
-                    icon: "bi-circle",
-                };
-        }
-    }, [status]);
-
-    return (
-        <span
-            className="badge rounded-pill d-inline-flex align-items-center gap-1"
-            style={{
-                backgroundColor: config.bg,
-                color: config.color,
-                fontWeight: 700,
-                fontSize: compact ? "0.68rem" : "0.74rem",
-                padding: compact ? "0.38rem 0.68rem" : "0.45rem 0.75rem",
-                fontFamily,
-            }}
-        >
-            <i className={`bi ${config.icon}`} />
-            {config.label}
-        </span>
-    );
-};
-
-const InfoField = ({ label, value, muted = false, children }) => (
-    <div>
-        <p style={styles.infoLabel}>{label}</p>
-        {children || (
-            <p style={muted ? styles.infoValueSoft : styles.infoValue}>
-                {value || "-"}
-            </p>
-        )}
-    </div>
+const IconPeso = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
 );
 
-const formatCurrency = (value) =>
-    `₱${Number(value || 0).toLocaleString("en-PH", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`;
+const IconClipboard = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+);
 
-const formatDateTime = (value) => {
-    if (!value) return "Pending";
+const IconCheckCircle = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "-";
+const IconFile = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
 
-    return date.toLocaleString("en-PH", {
+/* ---------- Helpers ---------- */
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+/* Letter month, same as the other pages */
+const formatDate = (date, includeTime = false, emptyLabel = "-") => {
+    if (!date) return emptyLabel;
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleString("en-US", {
         year: "numeric",
-        month: "short",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
+        month: "long",
+        day: "numeric",
+        ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
 };
 
@@ -265,44 +233,113 @@ const getTimelineSteps = (purchaseOrder) => [
         key: "generated",
         label: "Purchase Order Generated",
         date: purchaseOrder?.created_at,
-        tone: "neutral",
     },
     {
         key: "issued",
         label: "Purchase Order Issued",
         date: purchaseOrder?.issued_at,
-        tone: "issued",
     },
     {
         key: "accepted",
         label: "Supplier Accepted",
         date: purchaseOrder?.accepted_at,
-        tone: "accepted",
     },
     {
         key: "rejected",
         label: "Supplier Rejected",
         date: purchaseOrder?.rejected_at,
-        tone: "rejected",
     },
 ];
 
-const getTimelineTone = (step) => {
-    if (step.tone === "accepted") {
-        return { bg: "#E7F6EC", border: "#B9E2C2", icon: "#1E7E34", line: "#CBE7D0" };
-    }
-    if (step.tone === "rejected") {
-        return { bg: "#FDEAEA", border: "#F1B4B8", icon: "#B00020", line: "#F0CED1" };
-    }
-    if (step.tone === "issued") {
-        return { bg: "#E3F0FF", border: "#BED8FA", icon: BLUE, line: "#D6E6FB" };
-    }
-    return { bg: "#F2F2F2", border: "#D8D8D8", icon: "#777777", line: BORDER };
-};
+/* ---------- Shared UI pieces ---------- */
+const StatusBadge = ({ config }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: config.bg,
+            color: config.color,
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {config.label}
+    </span>
+);
 
-/* -------------------------------------------------------------------------- */
-/* Page                                                                       */
-/* -------------------------------------------------------------------------- */
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{
+                color: "#000000",
+                lineHeight: 1.6,
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+            }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const Th = ({ children, className = "" }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+    >
+        {children}
+    </th>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Purchase Order Details
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Manage and track the Purchase Order through supplier response.
+            </p>
+        </div>
+    </div>
+);
+
+const SectionHeader = ({ title, right }) => (
+    <div
+        className="d-flex justify-content-between align-items-center px-3 py-3"
+        style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+    >
+        <span className="fw-bold">{title}</span>
+        {right}
+    </div>
+);
+
+const InfoCard = ({ title, right, children }) => (
+    <div className="border rounded mb-4" style={{ fontFamily }}>
+        <SectionHeader title={title} right={right} />
+        <div className="px-4 pb-3 pt-2">
+            <div className="row g-4">{children}</div>
+        </div>
+    </div>
+);
+
+const TableCard = ({ title, right, children }) => (
+    <div className="border rounded mb-4" style={{ fontFamily }}>
+        <SectionHeader title={title} right={right} />
+        <div className="table-responsive">{children}</div>
+    </div>
+);
+
+/* ---------- Page ---------- */
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -313,6 +350,8 @@ const PurchaseOrderDetails = () => {
     const [activeTab, setActiveTab] = useState("overview");
     const [showIssueModal, setShowIssueModal] = useState(false);
     const [issuing, setIssuing] = useState(false);
+
+    const goBack = () => navigate(PO_LIST_ROUTE);
 
     useEffect(() => {
         fetchPurchaseOrder();
@@ -355,32 +394,20 @@ const PurchaseOrderDetails = () => {
         }
     };
 
+    const timelineSteps = useMemo(
+        () => getTimelineSteps(purchaseOrder),
+        [purchaseOrder]
+    );
+
+    /* ---------- Loading / not found ---------- */
     if (loading) {
         return (
             <ProcurementHeadLayout>
-                <div className="d-flex align-items-center gap-3 mb-4">
-                    <BackButton onClick={() => navigate("/head/po")} />
-                    <div>
-                        <h4 style={styles.pageTitle}>Purchase Order</h4>
-                        <p style={styles.pageSubtitle}>
-                            Manage and track the PO through supplier response.
-                        </p>
-                    </div>
-                </div>
+                <PageTitle onBack={goBack} />
 
-                <div style={styles.sectionCard}>
+                <div className="border rounded">
                     <div className="text-center py-5">
-                        <div
-                            className="spinner-border"
-                            role="status"
-                            style={{ color: CRIMSON }}
-                        />
-                        <p
-                            className="mt-3 mb-0"
-                            style={{ color: MUTED, fontFamily }}
-                        >
-                            Loading Purchase Order...
-                        </p>
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
                     </div>
                 </div>
             </ProcurementHeadLayout>
@@ -390,799 +417,604 @@ const PurchaseOrderDetails = () => {
     if (!purchaseOrder) {
         return (
             <ProcurementHeadLayout>
-                <div className="d-flex align-items-center gap-3 mb-4">
-                    <BackButton onClick={() => navigate("/head/po")} />
-                    <div>
-                        <h4 style={styles.pageTitle}>Purchase Order</h4>
-                        <p style={styles.pageSubtitle}>
-                            Manage and track the PO through supplier response.
-                        </p>
-                    </div>
-                </div>
+                <PageTitle onBack={goBack} />
 
-                <div style={styles.sectionCard}>
-                    <div className="text-center py-5 px-3">
-                        <div
-                            className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                            style={{
-                                width: 50,
-                                height: 50,
-                                backgroundColor: "#FDEAEA",
-                                color: RED,
-                            }}
-                        >
-                            <i className="bi bi-file-earmark-x fs-4" />
-                        </div>
-                        <h6
-                            className="fw-bold mb-2"
-                            style={{ color: INK, fontFamily }}
-                        >
-                            Purchase Order not found
-                        </h6>
-                        <p
-                            className="mb-3"
-                            style={{ color: MUTED, fontFamily, fontSize: 13 }}
-                        >
-                            {errorMessage ||
-                                "The requested Purchase Order could not be loaded."}
-                        </p>
-                        <button
-                            type="button"
-                            style={styles.actionBtn}
-                            onClick={fetchPurchaseOrder}
-                        >
-                            <i className="bi bi-arrow-clockwise me-2" />
-                            Retry
-                        </button>
-                    </div>
+                <div
+                    className="alert d-flex justify-content-between align-items-center gap-3"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    <span>
+                        {errorMessage || "Purchase Order not found."}
+                    </span>
+
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        style={styles.smallBtn}
+                        onClick={fetchPurchaseOrder}
+                    >
+                        Retry
+                    </button>
                 </div>
             </ProcurementHeadLayout>
         );
     }
 
+    /* ---------- Derived data ---------- */
     const items = purchaseOrder.items || [];
     const documents = purchaseOrder.documents || [];
     const timeline = purchaseOrder.timeline || {};
     const status = purchaseOrder.status;
-    const timelineSteps = getTimelineSteps(purchaseOrder);
+
+    const currentStatus = getPillConfig(statusColors, status);
+
+    const isDraft = status === "DRAFT";
 
     const hasSupplierResponse = Boolean(
         purchaseOrder.accepted_at || purchaseOrder.rejected_at
     );
 
-    const nextActionText = {
-        DRAFT: "Review the Purchase Order details, then issue it to the awarded supplier.",
-        ISSUED: "The Purchase Order has been issued and is waiting for the supplier to accept or reject it.",
-        ACCEPTED: "The supplier accepted the Purchase Order. The procurement activity is complete.",
-        REJECTED: "The supplier rejected the Purchase Order. The procurement activity has been cancelled.",
-        CANCELLED: "The Purchase Order has been cancelled.",
-    }[status] || "Review the current Purchase Order status and available actions.";
+    const supplierResponse = hasSupplierResponse
+        ? purchaseOrder.accepted_at
+            ? "Accepted"
+            : "Rejected"
+        : status === "ISSUED"
+            ? "Awaiting"
+            : "Not issued";
+
+    const supplierResponseConfig = hasSupplierResponse
+        ? getPillConfig(statusColors, purchaseOrder.accepted_at ? "ACCEPTED" : "REJECTED")
+        : status === "ISSUED"
+            ? { bg: "#E0F3F8", color: "#1E6F86", label: "Awaiting Response" }
+            : { bg: "#EAEAEA", color: "#555555", label: "Not Yet Issued" };
+
+    /* One guidance message for the current stage (no notice once ACCEPTED) */
+    const showNotice = status !== "ACCEPTED";
+
+    const nextAction = {
+        DRAFT: {
+            title: "Ready for issuance",
+            description:
+                "Review the Purchase Order details, then issue it to the awarded supplier.",
+            tone: "ready",
+        },
+        ISSUED: {
+            title: "Awaiting supplier response",
+            description:
+                "The Purchase Order has been issued. The supplier can now accept or reject it.",
+            tone: "active",
+        },
+        REJECTED: {
+            title: "Supplier rejected the Purchase Order",
+            description:
+                "The supplier rejected the Purchase Order. The procurement activity has been cancelled.",
+            tone: "danger",
+        },
+        CANCELLED: {
+            title: "Purchase Order cancelled",
+            description:
+                "No further action is available for this Purchase Order.",
+            tone: "danger",
+        },
+    }[status] || {
+        title: "Review the Purchase Order",
+        description:
+            "Review the current Purchase Order status and available actions.",
+        tone: "waiting",
+    };
+
+    const noticeColors = {
+        ready: { bg: "#E6F4EA", color: "#1E7E34" },
+        active: { bg: "#E0F3F8", color: "#1E6F86" },
+        waiting: { bg: "#FFF3CD", color: "#8A6D00" },
+        danger: { bg: "#FCE6E6", color: "#A42B2B" },
+    }[nextAction.tone];
+
+    const tabs = [
+        ["overview", "Overview"],
+        ["items", "PO Items"],
+        ["documents", "Documents"],
+        ["timeline", "Timeline"],
+    ];
 
     return (
         <ProcurementHeadLayout>
-            {/* Page heading */}
-            <div className="d-flex align-items-center justify-content-between gap-3 mb-4 flex-wrap">
-                <div className="d-flex align-items-center gap-3">
-                    <BackButton onClick={() => navigate("/head/po")} />
-                    <div>
-                        <h4 style={styles.pageTitle}>Purchase Order</h4>
-                        <p style={styles.pageSubtitle}>
-                            Manage and track the PO through supplier response.
-                        </p>
-                    </div>
+
+            <PageTitle onBack={goBack} />
+
+            {/* Summary card (PO number + source on the left, status + actions on the right) */}
+            <div
+                style={{
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
+                    marginBottom: "16px",
+                }}
+            >
+                <div>
+                    <h3
+                        className="mb-0 fw-bold"
+                        style={{ fontSize: "1.4rem", color: INK, fontFamily }}
+                    >
+                        {purchaseOrder.po_number || "Purchase Order"}
+                    </h3>
+
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        Generated from {purchaseOrder.rfq_number || "-"} for {purchaseOrder.pr_number || "-"}
+                    </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={fetchPurchaseOrder}
-                    disabled={loading}
-                    style={loading ? styles.actionBtnDisabled : {
-                        ...styles.actionBtnDisabled,
-                        color: INK,
-                        backgroundColor: "#FFFFFF",
-                        cursor: "pointer",
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                    {isDraft && (
+                        <button
+                            type="button"
+                            style={{
+                                ...styles.primaryBtn,
+                                opacity: issuing ? 0.65 : 1,
+                            }}
+                            onClick={() => setShowIssueModal(true)}
+                            disabled={issuing}
+                        >
+                            {issuing ? "Issuing..." : "Issue Purchase Order"}
+                        </button>
+                    )}
+
+                    <StatusBadge config={currentStatus} />
+                </div>
+            </div>
+
+            {/* Stage guidance */}
+            {showNotice && (
+                <div
+                    style={{
+                        padding: "12px 16px",
+                        borderRadius: "10px",
+                        backgroundColor: noticeColors.bg,
+                        color: noticeColors.color,
+                        marginBottom: "16px",
+                        fontFamily,
                     }}
                 >
-                    <i className="bi bi-arrow-clockwise me-2" />
-                    Refresh
-                </button>
-            </div>
-
-            {/* ---------------------------------------------------------------- */}
-            {/* Header / summary                                                  */}
-            {/* ---------------------------------------------------------------- */}
-            <div style={styles.headerCard}>
-                <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
-                    <div>
-                        <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
-                            <h4
-                                className="mb-0"
-                                style={{
-                                    fontWeight: 850,
-                                    color: INK,
-                                    fontFamily,
-                                    fontSize: "1.25rem",
-                                }}
-                            >
-                                {purchaseOrder.po_number || "Purchase Order"}
-                            </h4>
-                            <StatusBadge status={status} />
-                        </div>
-                        <p
-                            className="mb-0"
-                            style={{
-                                color: MUTED,
-                                fontFamily,
-                                fontSize: 13,
-                            }}
-                        >
-                            Generated from {purchaseOrder.rfq_number || "-"} for {purchaseOrder.pr_number || "-"}
-                        </p>
+                    <div className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                        {nextAction.title}
                     </div>
+                    <div style={{ fontSize: "0.85rem", marginTop: "2px", lineHeight: 1.5 }}>
+                        {nextAction.description}
+                    </div>
+                </div>
+            )}
 
-                    <div className="text-lg-end">
-                        <p style={styles.infoLabel}>PO Amount</p>
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="head-po-kpi-grid">
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconPeso />
+                        <p style={styles.statLabel}>PO AMOUNT</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{formatCurrency(purchaseOrder.amount)}</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClipboard />
+                        <p style={styles.statLabel}>PO ITEMS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{items.length}</p>
+                        <p style={styles.statSubtext}>Line items</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconCheckCircle />
+                        <p style={styles.statLabel}>SUPPLIER RESPONSE</p>
+                    </div>
+                    <div style={styles.statValueRow}>
                         <p
-                            className="mb-0"
                             style={{
-                                ...styles.infoValue,
-                                fontSize: "1.35rem",
-                                color: CRIMSON,
+                                ...styles.statValue,
+                                color: hasSupplierResponse
+                                    ? supplierResponseConfig.color
+                                    : INK,
                             }}
                         >
-                            {formatCurrency(purchaseOrder.amount)}
+                            {supplierResponse}
                         </p>
                     </div>
                 </div>
 
-                <div
-                    className="row g-3 mt-2 pt-3"
-                    style={{ borderTop: `1px solid ${BORDER}` }}
-                >
-                    <div className="col-md-3 col-sm-6">
-                        <InfoField label="RFQ Number" value={purchaseOrder.rfq_number} />
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconFile />
+                        <p style={styles.statLabel}>DOCUMENTS</p>
                     </div>
-                    <div className="col-md-3 col-sm-6">
-                        <InfoField label="Purchase Request" value={purchaseOrder.pr_number} />
-                    </div>
-                    <div className="col-md-3 col-sm-6">
-                        <InfoField label="Department" value={purchaseOrder.department} muted />
-                    </div>
-                    <div className="col-md-3 col-sm-6">
-                        <InfoField label="Created" value={formatDateTime(purchaseOrder.created_at)} muted />
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{documents.length}</p>
+                        <p style={styles.statSubtext}>Attached</p>
                     </div>
                 </div>
+
             </div>
 
-            {/* ---------------------------------------------------------------- */}
-            {/* Tabs                                                              */}
-            {/* ---------------------------------------------------------------- */}
+            {/* Tabs */}
             <div
-                className="d-flex"
                 style={{
-                    gap: 4,
-                    borderBottom: `2px solid ${BORDER}`,
-                    marginBottom: 16,
+                    display: "flex",
+                    gap: "4px",
+                    borderBottom: `1px solid ${BORDER}`,
+                    marginBottom: "16px",
                     flexWrap: "wrap",
                 }}
             >
-                {[
-                    ["overview", "Overview", "bi-layout-text-window"],
-                    ["items", "PO Items", "bi-basket3"],
-                    ["documents", "Documents", "bi-folder2-open"],
-                    ["timeline", "Timeline", "bi-clock-history"],
-                ].map(([key, label, icon]) => (
+                {tabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
                         onClick={() => setActiveTab(key)}
                         style={{
-                            border: "none",
                             background: "none",
-                            padding: "10px 15px",
-                            fontSize: 13.5,
-                            fontWeight: activeTab === key ? 700 : 600,
-                            fontFamily,
-                            color: activeTab === key ? CRIMSON : MUTED,
+                            border: "none",
                             borderBottom:
                                 activeTab === key
                                     ? `2px solid ${CRIMSON}`
                                     : "2px solid transparent",
-                            marginBottom: -2,
+                            padding: "10px 16px",
+                            fontSize: "14px",
+                            fontWeight: 600,
+                            color: activeTab === key ? CRIMSON : "#6B6B6B",
                             cursor: "pointer",
+                            fontFamily,
+                            marginBottom: "-1px",
                         }}
                     >
-                        <i className={`bi ${icon} me-2`} />
                         {label}
                     </button>
                 ))}
             </div>
 
-            {/* ---------------------------------------------------------------- */}
-            {/* Overview                                                          */}
-            {/* ---------------------------------------------------------------- */}
+            {/* Overview */}
             {activeTab === "overview" && (
                 <>
-                    <div style={styles.sectionCard}>
-                        <div style={styles.sectionHeader}>
-                            <i className="bi bi-file-earmark-text me-2" />
-                            Purchase Order Information
-                        </div>
-                        <div style={styles.sectionBody}>
-                            <div className="row g-4">
-                                <div className="col-md-6">
-                                    <InfoField label="PO Number" value={purchaseOrder.po_number} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="PO Status">
-                                        <StatusBadge status={status} compact />
-                                    </InfoField>
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="RFQ Number" value={purchaseOrder.rfq_number} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Purchase Request" value={purchaseOrder.pr_number} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Department" value={purchaseOrder.department} muted />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Amount" value={formatCurrency(purchaseOrder.amount)} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Generated At" value={formatDateTime(purchaseOrder.created_at)} muted />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Issued At" value={formatDateTime(purchaseOrder.issued_at)} muted />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <InfoCard title="Purchase Order Information">
+                        <InfoField label="PO Number">
+                            {purchaseOrder.po_number || "-"}
+                        </InfoField>
 
-                    <div style={styles.sectionCard}>
-                        <div style={styles.sectionHeader}>
-                            <i className="bi bi-building me-2" />
-                            Awarded Supplier
-                        </div>
-                        <div style={styles.sectionBody}>
-                            <div className="row g-4">
-                                <div className="col-md-6">
-                                    <InfoField label="Supplier" value={purchaseOrder.supplier} />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Contact Person" value={purchaseOrder.supplier_contact} muted />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Supplier Email" value={purchaseOrder.supplier_email} muted />
-                                </div>
-                                <div className="col-md-6">
-                                    <InfoField label="Supplier Response">
-                                        {hasSupplierResponse ? (
-                                            <StatusBadge
-                                                status={purchaseOrder.accepted_at ? "ACCEPTED" : "REJECTED"}
-                                                compact
-                                            />
-                                        ) : (
-                                            <span
-                                                className="badge rounded-pill"
-                                                style={{
-                                                    backgroundColor: status === "ISSUED" ? "#E3F0FF" : "#ECECEC",
-                                                    color: status === "ISSUED" ? BLUE : "#666666",
-                                                    fontWeight: 700,
-                                                    fontSize: "0.68rem",
-                                                    padding: "0.38rem 0.68rem",
-                                                }}
-                                            >
-                                                {status === "ISSUED" ? "Awaiting Response" : "Not Yet Issued"}
-                                            </span>
-                                        )}
-                                    </InfoField>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        <InfoField label="Status">
+                            <StatusBadge config={currentStatus} />
+                        </InfoField>
+
+                        <InfoField label="RFQ Number">
+                            {purchaseOrder.rfq_number || "-"}
+                        </InfoField>
+
+                        <InfoField label="Purchase Request">
+                            {purchaseOrder.pr_number || "-"}
+                        </InfoField>
+
+                        <InfoField label="Department" cols="col-md-6">
+                            {purchaseOrder.department || "-"}
+                        </InfoField>
+
+                        <InfoField label="PO Amount" cols="col-md-6">
+                            <span style={{ color: CRIMSON }}>
+                                {formatCurrency(purchaseOrder.amount)}
+                            </span>
+                        </InfoField>
+
+                        <InfoField label="Generated" cols="col-md-6">
+                            {formatDate(purchaseOrder.created_at, true)}
+                        </InfoField>
+
+                        <InfoField label="Issued" cols="col-md-6">
+                            {formatDate(purchaseOrder.issued_at, true, "Pending")}
+                        </InfoField>
+                    </InfoCard>
+
+                    <InfoCard title="Awarded Supplier">
+                        <InfoField label="Supplier" cols="col-md-6">
+                            {purchaseOrder.supplier || "-"}
+                        </InfoField>
+
+                        <InfoField label="Contact Person" cols="col-md-6">
+                            {purchaseOrder.supplier_contact || "-"}
+                        </InfoField>
+
+                        <InfoField label="Supplier Email" cols="col-md-6">
+                            {purchaseOrder.supplier_email || "-"}
+                        </InfoField>
+
+                        <InfoField label="Supplier Response" cols="col-md-6">
+                            <StatusBadge config={supplierResponseConfig} />
+                        </InfoField>
+                    </InfoCard>
 
                     {status === "REJECTED" && purchaseOrder.rejection_remarks && (
-                        <div style={styles.sectionCard}>
-                            <div style={{
-                                ...styles.sectionHeader,
-                                color: RED,
-                            }}>
-                                <i className="bi bi-exclamation-circle me-2" />
-                                Supplier Rejection
-                            </div>
-                            <div style={styles.sectionBody}>
-                                <div
-                                    style={{
-                                        backgroundColor: "#FFF5F5",
-                                        border: "1px solid #F1D0D3",
-                                        borderRadius: 10,
-                                        padding: 14,
-                                    }}
-                                >
-                                    <p style={styles.infoLabel}>Rejection Remarks</p>
-                                    <p
-                                        className="mb-0"
-                                        style={{
-                                            ...styles.infoValueSoft,
-                                            lineHeight: 1.65,
-                                        }}
-                                    >
-                                        {purchaseOrder.rejection_remarks}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+                        <InfoCard
+                            title="Supplier Rejection"
+                            right={<StatusBadge config={getPillConfig(statusColors, "REJECTED")} />}
+                        >
+                            <InfoField label="Rejection Remarks" cols="col-12" plain>
+                                {purchaseOrder.rejection_remarks}
+                            </InfoField>
+                        </InfoCard>
                     )}
-
-                    <div style={styles.sectionCard}>
-                        <div style={styles.sectionHeader}>
-                            <i className="bi bi-signpost-2 me-2" />
-                            Current Supplier Response
-                        </div>
-                        <div style={styles.sectionBody}>
-                            {status === "DRAFT" && (
-                                <div className="d-flex align-items-start gap-3">
-                                    <div
-                                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                        style={{ width: 42, height: 42, backgroundColor: "#F2F2F2", color: "#666" }}
-                                    >
-                                        <i className="bi bi-pencil-square" />
-                                    </div>
-                                    <div>
-                                        <p style={{ ...styles.infoValue, marginBottom: 4 }}>
-                                            PO is ready for issuance
-                                        </p>
-                                        <p style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
-                                            The awarded supplier has not received this PO yet. Issue the Purchase Order after reviewing the details.
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {status === "ISSUED" && (
-                                <div className="d-flex align-items-start gap-3">
-                                    <div
-                                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                        style={{ width: 42, height: 42, backgroundColor: "#E3F0FF", color: BLUE }}
-                                    >
-                                        <i className="bi bi-hourglass-split" />
-                                    </div>
-                                    <div>
-                                        <p style={{ ...styles.infoValue, marginBottom: 4 }}>
-                                            Waiting for supplier response
-                                        </p>
-                                        <p style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
-                                            The supplier can now review the issued Purchase Order and choose to accept or reject it.
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {status === "ACCEPTED" && (
-                                <div className="d-flex align-items-start gap-3">
-                                    <div
-                                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                        style={{ width: 42, height: 42, backgroundColor: "#E7F6EC", color: GREEN }}
-                                    >
-                                        <i className="bi bi-check-lg" />
-                                    </div>
-                                    <div>
-                                        <p style={{ ...styles.infoValue, marginBottom: 4, color: GREEN }}>
-                                            Supplier accepted the Purchase Order
-                                        </p>
-                                        <p style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
-                                            Accepted on {formatDateTime(purchaseOrder.accepted_at)}. The procurement activity is now complete.
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {status === "REJECTED" && (
-                                <div className="d-flex align-items-start gap-3">
-                                    <div
-                                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                        style={{ width: 42, height: 42, backgroundColor: "#FDEAEA", color: RED }}
-                                    >
-                                        <i className="bi bi-x-lg" />
-                                    </div>
-                                    <div>
-                                        <p style={{ ...styles.infoValue, marginBottom: 4, color: RED }}>
-                                            Supplier rejected the Purchase Order
-                                        </p>
-                                        <p style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
-                                            Rejected on {formatDateTime(purchaseOrder.rejected_at)}. The procurement activity has been cancelled.
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            {status === "CANCELLED" && (
-                                <div className="d-flex align-items-start gap-3">
-                                    <div
-                                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                        style={{ width: 42, height: 42, backgroundColor: "#FDEAEA", color: RED }}
-                                    >
-                                        <i className="bi bi-slash-circle" />
-                                    </div>
-                                    <div>
-                                        <p style={{ ...styles.infoValue, marginBottom: 4, color: RED }}>
-                                            Purchase Order cancelled
-                                        </p>
-                                        <p style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
-                                            No further action is available for this Purchase Order.
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
                 </>
             )}
 
-            {/* ---------------------------------------------------------------- */}
-            {/* Items                                                             */}
-            {/* ---------------------------------------------------------------- */}
+            {/* Items */}
             {activeTab === "items" && (
-                <div style={styles.sectionCard}>
-                    <div style={styles.sectionHeader}>
-                        <i className="bi bi-basket3 me-2" />
-                        Purchase Order Items
-                    </div>
-                    <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                            <thead>
+                <TableCard
+                    title="Purchase Order Items"
+                    right={
+                        <span className="small text-muted fw-normal">
+                            {items.length} Item{items.length !== 1 ? "s" : ""}
+                        </span>
+                    }
+                >
+                    <table className="table align-middle mb-0">
+
+                        <thead>
+
+                            <tr style={{ backgroundColor: CRIMSON }}>
+
+                                <Th className="ps-3">Product</Th>
+                                <Th>Specification</Th>
+                                <Th className="text-center">Qty</Th>
+                                <Th className="text-center">Unit</Th>
+                                <Th className="text-end">Unit Price</Th>
+                                <Th className="text-end pe-3">Line Total</Th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {items.length === 0 ? (
                                 <tr>
-                                    <th
-                                        className="py-3 ps-3 text-white"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        PRODUCT
-                                    </th>
-                                    <th
-                                        className="py-3 text-white"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        SPECIFICATION
-                                    </th>
-                                    <th
-                                        className="py-3 text-white text-center"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        QTY
-                                    </th>
-                                    <th
-                                        className="py-3 text-white text-center"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        UNIT
-                                    </th>
-                                    <th
-                                        className="py-3 text-white text-end"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        UNIT PRICE
-                                    </th>
-                                    <th
-                                        className="py-3 pe-3 text-white text-end"
-                                        style={{ backgroundColor: CRIMSON, fontSize: 12, fontWeight: 700 }}
-                                    >
-                                        LINE TOTAL
-                                    </th>
+                                    <td colSpan="6" className="text-center py-4 text-muted">
+                                        No PO items available.
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {items.length > 0 ? (
-                                    items.map((item, index) => {
-                                        const requestedSpecification = getItemRequestedSpecification(item);
-                                        const specification = getItemSpecification(item);
+                            ) : (
+                                items.map((item, index) => {
+                                    const requestedSpecification = getItemRequestedSpecification(item);
+                                    const specification = getItemSpecification(item);
 
-                                        return (
-                                            <tr key={item.id || index}>
-                                                <td className="ps-3" style={{ minWidth: 210 }}>
-                                                    <p className="mb-1" style={{ ...styles.infoValue, fontSize: 13.5 }}>
-                                                        {getItemName(item)}
-                                                    </p>
-                                                    {item?.product_code && (
-                                                        <span style={{ color: MUTED, fontSize: 11, fontFamily }}>
-                                                            {item.product_code}
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td style={{ minWidth: 280 }}>
-                                                    <p
-                                                        className="mb-1"
-                                                        style={{
-                                                            ...styles.infoValueSoft,
-                                                            fontSize: 13,
-                                                            lineHeight: 1.5,
-                                                        }}
-                                                    >
-                                                        {specification}
-                                                    </p>
-                                                    {requestedSpecification &&
-                                                        requestedSpecification !== specification && (
-                                                            <div
-                                                                style={{
-                                                                    marginTop: 7,
-                                                                    padding: "7px 9px",
-                                                                    backgroundColor: SOFT_BG,
-                                                                    borderRadius: 7,
-                                                                    border: `1px solid ${BORDER}`,
-                                                                }}
-                                                            >
-                                                                <p
-                                                                    style={{
-                                                                        ...styles.infoLabel,
-                                                                        marginBottom: 2,
-                                                                        fontSize: 9,
-                                                                    }}
-                                                                >
-                                                                    Requested Specification
-                                                                </p>
-                                                                <p
-                                                                    className="mb-0"
-                                                                    style={{
-                                                                        color: MUTED,
-                                                                        fontSize: 11.5,
-                                                                        fontFamily,
-                                                                    }}
-                                                                >
-                                                                    {requestedSpecification}
-                                                                </p>
-                                                            </div>
-                                                        )}
-                                                </td>
-                                                <td className="text-center" style={{ fontFamily, fontSize: 13.5 }}>
-                                                    {item.quantity ?? "-"}
-                                                </td>
-                                                <td className="text-center" style={{ fontFamily, fontSize: 13.5 }}>
-                                                    {item.unit || "-"}
-                                                </td>
-                                                <td className="text-end" style={{ fontFamily, fontSize: 13.5 }}>
-                                                    {formatCurrency(getItemUnitPrice(item))}
-                                                </td>
-                                                <td
-                                                    className="text-end pe-3"
-                                                    style={{ fontFamily, fontSize: 13.5, fontWeight: 750 }}
-                                                >
-                                                    {formatCurrency(getItemLineTotal(item))}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                ) : (
-                                    <tr>
-                                        <td colSpan="6" className="text-center py-5">
-                                            <div className="text-muted" style={{ fontFamily, fontSize: 13 }}>
-                                                No PO items available.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                            {items.length > 0 && (
-                                <tfoot>
-                                    <tr>
-                                        <td colSpan="5" className="text-end py-3" style={{ fontFamily, fontWeight: 700 }}>
-                                            PO Total
-                                        </td>
-                                        <td className="text-end pe-3 py-3" style={{ fontFamily, fontWeight: 800, color: CRIMSON }}>
-                                            {formatCurrency(purchaseOrder.amount)}
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            )}
-                        </table>
-                    </div>
-                </div>
-            )}
+                                    return (
+                                        <tr key={item.id ?? index}>
 
-            {/* ---------------------------------------------------------------- */}
-            {/* Documents                                                         */}
-            {/* ---------------------------------------------------------------- */}
-            {activeTab === "documents" && (
-                <div style={styles.sectionCard}>
-                    <div style={styles.sectionHeader}>
-                        <i className="bi bi-folder2-open me-2" />
-                        Purchase Order Documents
-                    </div>
-                    <div style={styles.sectionBody}>
-                        {documents.length > 0 ? (
-                            <div className="row g-3">
-                                {documents.map((document) => (
-                                    <div className="col-lg-6" key={document.id || document.file_url}>
-                                        <div
-                                            className="h-100"
-                                            style={{
-                                                border: `1px solid ${BORDER}`,
-                                                borderRadius: 10,
-                                                padding: 15,
-                                                backgroundColor: "#FFFFFF",
-                                            }}
-                                        >
-                                            <div className="d-flex align-items-start justify-content-between gap-3">
-                                                <div className="d-flex align-items-start gap-3">
-                                                    <div
-                                                        className="rounded-3 d-flex align-items-center justify-content-center"
-                                                        style={{
-                                                            width: 40,
-                                                            height: 40,
-                                                            backgroundColor: "#F7EEEE",
-                                                            color: CRIMSON,
-                                                            flexShrink: 0,
-                                                        }}
-                                                    >
-                                                        <i className="bi bi-file-earmark-text" />
-                                                    </div>
-                                                    <div>
-                                                        <p style={{ ...styles.infoValue, fontSize: 13.5, marginBottom: 3 }}>
-                                                            {document.document_type
-                                                                ? String(document.document_type).replaceAll("_", " ")
-                                                                : "Document"}
-                                                        </p>
-                                                        <p style={{ color: MUTED, fontFamily, fontSize: 11.5, margin: 0 }}>
-                                                            Uploaded {formatDateTime(document.uploaded_at)}
-                                                        </p>
-                                                    </div>
+                                            <td className="ps-3" style={{ minWidth: "210px" }}>
+                                                <div className="fw-semibold">
+                                                    {getItemName(item)}
                                                 </div>
 
-                                                {document.file_url && (
-                                                    <a
-                                                        href={document.file_url}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        style={{
-                                                            color: CRIMSON,
-                                                            textDecoration: "none",
-                                                            fontWeight: 700,
-                                                            fontFamily,
-                                                            fontSize: 12,
-                                                            whiteSpace: "nowrap",
-                                                        }}
-                                                    >
-                                                        View <i className="bi bi-box-arrow-up-right ms-1" />
-                                                    </a>
+                                                {item?.product_code && (
+                                                    <div className="small text-muted mt-1">
+                                                        {item.product_code}
+                                                    </div>
                                                 )}
-                                            </div>
+                                            </td>
 
-                                            {document.remarks && (
-                                                <div
-                                                    className="mt-3"
-                                                    style={{
-                                                        backgroundColor: SOFT_BG,
-                                                        borderRadius: 7,
-                                                        padding: "8px 10px",
-                                                    }}
-                                                >
-                                                    <p style={{ ...styles.infoLabel, fontSize: 9, marginBottom: 2 }}>
-                                                        Remarks
-                                                    </p>
-                                                    <p className="mb-0" style={{ color: INK, fontFamily, fontSize: 11.5, lineHeight: 1.5 }}>
-                                                        {document.remarks}
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div
-                                className="text-center py-5"
-                                style={{
-                                    border: `1px dashed ${BORDER}`,
-                                    borderRadius: 10,
-                                    backgroundColor: SOFT_BG,
-                                }}
-                            >
-                                <div
-                                    className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                                    style={{ width: 48, height: 48, backgroundColor: "#FFFFFF", color: MUTED }}
-                                >
-                                    <i className="bi bi-folder2-open fs-5" />
-                                </div>
-                                <p style={{ ...styles.infoValue, marginBottom: 4 }}>No documents uploaded</p>
-                                <p style={{ ...styles.infoValueSoft, fontSize: 12.5 }}>
-                                    Documents attached to this Purchase Order will appear here.
-                                </p>
-                            </div>
+                                            <td style={{ minWidth: "280px", lineHeight: 1.5 }}>
+                                                <div>{specification}</div>
+
+                                                {requestedSpecification &&
+                                                    requestedSpecification !== specification && (
+                                                        <div className="small text-muted mt-1">
+                                                            <strong>Requested:</strong>{" "}
+                                                            {requestedSpecification}
+                                                        </div>
+                                                    )}
+                                            </td>
+
+                                            <td className="text-center">{item.quantity ?? "-"}</td>
+
+                                            <td className="text-center">{item.unit || "-"}</td>
+
+                                            <td className="text-end text-nowrap">
+                                                {formatCurrency(getItemUnitPrice(item))}
+                                            </td>
+
+                                            <td className="text-end text-nowrap fw-bold pe-3">
+                                                {formatCurrency(getItemLineTotal(item))}
+                                            </td>
+
+                                        </tr>
+                                    );
+                                })
+                            )}
+
+                        </tbody>
+
+                        {items.length > 0 && (
+                            <tfoot>
+                                <tr>
+                                    <td colSpan="5" className="text-end fw-bold py-3" style={{ color: CRIMSON }}>
+                                        PO Total
+                                    </td>
+                                    <td className="text-end fw-bold py-3 pe-3 text-nowrap" style={{ color: CRIMSON }}>
+                                        {formatCurrency(purchaseOrder.amount)}
+                                    </td>
+                                </tr>
+                            </tfoot>
                         )}
-                    </div>
-                </div>
+
+                    </table>
+                </TableCard>
             )}
 
-            {/* ---------------------------------------------------------------- */}
-            {/* Timeline                                                          */}
-            {/* ---------------------------------------------------------------- */}
+            {/* Documents */}
+            {activeTab === "documents" && (
+                <TableCard
+                    title="Purchase Order Documents"
+                    right={
+                        <span className="small text-muted fw-normal">
+                            {documents.length} Document{documents.length !== 1 ? "s" : ""}
+                        </span>
+                    }
+                >
+                    <table className="table align-middle mb-0">
+
+                        <thead>
+
+                            <tr style={{ backgroundColor: CRIMSON }}>
+
+                                <Th className="ps-3">Document</Th>
+                                <Th>Uploaded</Th>
+                                <Th>Remarks</Th>
+                                <Th className="text-center pe-3">Action</Th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {documents.length === 0 ? (
+                                <tr>
+                                    <td colSpan="4" className="text-center py-4 text-muted">
+                                        No documents uploaded. Documents attached to this Purchase Order will appear here.
+                                    </td>
+                                </tr>
+                            ) : (
+                                documents.map((document, index) => (
+                                    <tr key={document.id ?? document.file_url ?? index}>
+
+                                        <td className="ps-3 fw-semibold">
+                                            {document.document_type
+                                                ? String(document.document_type)
+                                                    .replaceAll("_", " ")
+                                                    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+                                                : "Document"}
+                                        </td>
+
+                                        <td className="text-nowrap">
+                                            {formatDate(document.uploaded_at, true)}
+                                        </td>
+
+                                        <td style={{ minWidth: "220px", lineHeight: 1.5 }}>
+                                            {document.remarks || "-"}
+                                        </td>
+
+                                        <td className="text-center pe-3">
+                                            {document.file_url ? (
+                                                <a
+                                                    href={document.file_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="btn btn-sm"
+                                                    style={styles.smallBtn}
+                                                >
+                                                    VIEW
+                                                </a>
+                                            ) : (
+                                                <span className="small text-muted">-</span>
+                                            )}
+                                        </td>
+
+                                    </tr>
+                                ))
+                            )}
+
+                        </tbody>
+
+                    </table>
+                </TableCard>
+            )}
+
+            {/* Timeline */}
             {activeTab === "timeline" && (
-                <div style={styles.sectionCard}>
-                    <div style={styles.sectionHeader}>
-                        <i className="bi bi-clock-history me-2" />
-                        Purchase Order Timeline
-                    </div>
-                    <div style={styles.sectionBody}>
+                <div className="border rounded mb-4" style={{ fontFamily }}>
+
+                    <SectionHeader title="Activity Timeline" />
+
+                    <div
+                        style={{
+                            borderTop: `1px solid ${BORDER}`,
+                            padding: "24px 24px 20px",
+                        }}
+                    >
+
                         {timelineSteps.map((step, index) => {
-                            const tone = getTimelineTone(step);
                             const isCompleted = Boolean(step.date);
                             const isLast = index === timelineSteps.length - 1;
 
                             return (
                                 <div
                                     key={step.key}
-                                    className="d-flex align-items-start"
-                                    style={{ paddingBottom: isLast ? 0 : 22 }}
+                                    style={{ display: "flex", gap: "16px" }}
                                 >
+                                    {/* Dot + connector line */}
                                     <div
-                                        className="d-flex flex-column align-items-center me-3"
-                                        style={{ minWidth: 38 }}
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            width: "14px",
+                                            flexShrink: 0,
+                                            paddingTop: "5px",
+                                        }}
                                     >
-                                        <div
-                                            className="rounded-circle d-flex align-items-center justify-content-center"
+                                        <span
                                             style={{
-                                                width: 38,
-                                                height: 38,
-                                                backgroundColor: isCompleted ? tone.bg : "#F4F4F4",
-                                                border: `1px solid ${isCompleted ? tone.border : "#D8D8D8"}`,
-                                                color: isCompleted ? tone.icon : "#A2A2A2",
+                                                width: "14px",
+                                                height: "14px",
+                                                borderRadius: "50%",
+                                                backgroundColor: isCompleted ? CRIMSON : "#D1D5DB",
+                                                flexShrink: 0,
                                             }}
-                                        >
-                                            <i
-                                                className={
-                                                    isCompleted
-                                                        ? step.tone === "rejected"
-                                                            ? "bi bi-x-lg"
-                                                            : "bi bi-check-lg"
-                                                        : "bi bi-dot"
-                                                }
-                                            />
-                                        </div>
+                                        />
+
                                         {!isLast && (
-                                            <div
+                                            <span
                                                 style={{
-                                                    width: 2,
-                                                    minHeight: 44,
-                                                    backgroundColor: isCompleted ? tone.line : BORDER,
-                                                    marginTop: 3,
+                                                    width: "2px",
+                                                    flexGrow: 1,
+                                                    backgroundColor: TIMELINE_LINE,
+                                                    marginTop: "4px",
                                                 }}
                                             />
                                         )}
                                     </div>
 
-                                    <div className="pt-1">
-                                        <p
+                                    {/* Event */}
+                                    <div style={{ paddingBottom: isLast ? 0 : "26px" }}>
+                                        <div
+                                            className="fw-bold"
                                             style={{
-                                                ...styles.infoValue,
-                                                marginBottom: 4,
-                                                color: isCompleted
-                                                    ? step.tone === "rejected"
-                                                        ? RED
-                                                        : INK
-                                                    : "#8C8C8C",
+                                                fontSize: "1.05rem",
+                                                lineHeight: 1.3,
+                                                color: isCompleted ? "#000000" : MUTED,
                                             }}
                                         >
                                             {step.label}
-                                        </p>
-                                        <p
-                                            className="mb-0"
+                                        </div>
+
+                                        <div
                                             style={{
-                                                color: isCompleted
-                                                    ? step.tone === "rejected"
-                                                        ? RED
-                                                        : step.tone === "issued"
-                                                            ? BLUE
-                                                            : step.tone === "accepted"
-                                                                ? GREEN
-                                                                : MUTED
-                                                    : MUTED,
-                                                fontSize: 12,
-                                                fontWeight: isCompleted ? 650 : 500,
-                                                fontFamily,
+                                                fontSize: "0.95rem",
+                                                color: MUTED,
+                                                marginTop: "6px",
                                             }}
                                         >
-                                            {isCompleted ? formatDateTime(step.date) : "Pending"}
-                                        </p>
+                                            {isCompleted
+                                                ? formatDate(step.date, true)
+                                                : "Pending"}
+                                        </div>
                                     </div>
                                 </div>
                             );
@@ -1192,137 +1024,25 @@ const PurchaseOrderDetails = () => {
                             <div
                                 className="mt-4"
                                 style={{
-                                    backgroundColor: "#FFF5F5",
-                                    border: "1px solid #F1D0D3",
-                                    borderRadius: 10,
-                                    padding: 13,
+                                    padding: "12px 16px",
+                                    borderRadius: "10px",
+                                    backgroundColor: "#FCE6E6",
+                                    color: "#A42B2B",
                                 }}
                             >
-                                <p style={{ ...styles.infoLabel, color: RED }}>Supplier Rejection Remarks</p>
-                                <p className="mb-0" style={{ ...styles.infoValueSoft, lineHeight: 1.6 }}>
+                                <div className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                                    Supplier Rejection Remarks
+                                </div>
+                                <div style={{ fontSize: "0.85rem", marginTop: "2px", lineHeight: 1.5 }}>
                                     {purchaseOrder.rejection_remarks}
-                                </p>
+                                </div>
                             </div>
                         )}
+
                     </div>
+
                 </div>
             )}
-
-            {/* ---------------------------------------------------------------- */}
-            {/* Next Action                                                       */}
-            {/* ---------------------------------------------------------------- */}
-            <div style={styles.sectionCard}>
-                <div style={styles.sectionHeader}>
-                    <i className="bi bi-arrow-right-circle me-2" />
-                    Next Action
-                </div>
-                <div style={styles.sectionBody}>
-                    <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3">
-                        <div className="d-flex align-items-start gap-3">
-                            <div
-                                className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                style={{
-                                    width: 40,
-                                    height: 40,
-                                    backgroundColor:
-                                        status === "REJECTED" || status === "CANCELLED"
-                                            ? "#FDEAEA"
-                                            : status === "ACCEPTED"
-                                                ? "#E7F6EC"
-                                                : status === "ISSUED"
-                                                    ? "#E3F0FF"
-                                                    : "#F7EEEE",
-                                    color:
-                                        status === "REJECTED" || status === "CANCELLED"
-                                            ? RED
-                                            : status === "ACCEPTED"
-                                                ? GREEN
-                                                : status === "ISSUED"
-                                                    ? BLUE
-                                                    : CRIMSON,
-                                }}
-                            >
-                                <i
-                                    className={
-                                        status === "ACCEPTED"
-                                            ? "bi bi-check-circle"
-                                            : status === "REJECTED" || status === "CANCELLED"
-                                                ? "bi bi-x-circle"
-                                                : status === "ISSUED"
-                                                    ? "bi bi-hourglass-split"
-                                                    : "bi bi-send"
-                                    }
-                                />
-                            </div>
-                            <div>
-                                <p style={{ ...styles.infoValue, marginBottom: 4 }}>
-                                    {status === "DRAFT"
-                                        ? "Issue the Purchase Order"
-                                        : status === "ISSUED"
-                                            ? "Awaiting supplier response"
-                                            : status === "ACCEPTED"
-                                                ? "Procurement process complete"
-                                                : status === "REJECTED"
-                                                    ? "Purchase Order rejected"
-                                                    : "Purchase Order cancelled"}
-                                </p>
-                                <p
-                                    className="mb-0"
-                                    style={{
-                                        ...styles.infoValueSoft,
-                                        maxWidth: 740,
-                                        lineHeight: 1.6,
-                                    }}
-                                >
-                                    {nextActionText}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex-shrink-0">
-                            {status === "DRAFT" && (
-                                <button
-                                    type="button"
-                                    style={styles.actionBtn}
-                                    onClick={() => setShowIssueModal(true)}
-                                    disabled={issuing}
-                                >
-                                    <i className="bi bi-send me-2" />
-                                    {issuing ? "Issuing..." : "Issue Purchase Order"}
-                                </button>
-                            )}
-
-                            {status === "ISSUED" && (
-                                <button type="button" style={styles.actionBtnDisabled} disabled>
-                                    <i className="bi bi-hourglass-split me-2" />
-                                    Waiting for Supplier Response
-                                </button>
-                            )}
-
-                            {status === "ACCEPTED" && (
-                                <button type="button" style={{ ...styles.actionBtnDisabled, color: GREEN }} disabled>
-                                    <i className="bi bi-check-circle me-2" />
-                                    Procurement Complete
-                                </button>
-                            )}
-
-                            {status === "REJECTED" && (
-                                <button type="button" style={{ ...styles.actionBtnDisabled, color: RED }} disabled>
-                                    <i className="bi bi-x-circle me-2" />
-                                    Supplier Rejected
-                                </button>
-                            )}
-
-                            {status === "CANCELLED" && (
-                                <button type="button" style={{ ...styles.actionBtnDisabled, color: RED }} disabled>
-                                    <i className="bi bi-slash-circle me-2" />
-                                    Purchase Order Cancelled
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
 
             <IssuePurchaseOrderModal
                 show={showIssueModal}
@@ -1330,6 +1050,21 @@ const PurchaseOrderDetails = () => {
                 onClose={() => setShowIssueModal(false)}
                 onConfirm={handleIssuePurchaseOrder}
             />
+
+            <style>{`
+                @media (max-width: 1100px) {
+                    .head-po-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .head-po-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
+
         </ProcurementHeadLayout>
     );
 };
