@@ -71,11 +71,61 @@ def is_direct_contracting(method):
     normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
     return normalized == "DIRECT_CONTRACTING"
 
+def is_competitive_bidding(method):
+    """Return True for canonical and display-form Competitive Bidding values."""
+    normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
+    return normalized == "COMPETITIVE_BIDDING"
+
+def is_limited_source_bidding(method):
+    """Return True for canonical and display-form Limited Source Bidding values."""
+    normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
+    return normalized == "LIMITED_SOURCE_BIDDING"
+
+def is_competitive_dialogue(method):
+    """Return True for canonical and display-form Competitive Dialogue values."""
+    normalized = "_".join(str(method or "").strip().upper().replace("-", " ").split())
+    return normalized == "COMPETITIVE_DIALOGUE"
+
 
 def is_rfq_based_method(method):
-    """Return True for methods using the shared RFQ/quotation flow."""
-    return is_small_value_procurement(method) or is_direct_contracting(method)
+    """Return True for methods using the shared supplier invitation flow."""
+    return (
+        is_small_value_procurement(method)
+        or is_direct_contracting(method)
+        or is_competitive_bidding(method)
+    )
 
+def get_rfq_eligible_purchase_requests(tenant):
+    """Return approved PRs whose BAC-in-progress activity uses the RFQ flow."""
+    activities = (
+        ProcurementActivity.objects
+        .filter(
+            tenant=tenant,
+            purchase_request__tenant=tenant,
+            purchase_request__status="APPROVED",
+            status="BAC_IN_PROGRESS",
+            requires_bac=True,
+        )
+        .select_related("purchase_request")
+    )
+
+    eligible_pr_ids = [
+        activity.purchase_request_id
+        for activity in activities
+        if is_rfq_based_method(activity.procurement_method)
+    ]
+
+    return (
+        PurchaseRequest.objects
+        .filter(
+            id__in=eligible_pr_ids,
+            tenant=tenant,
+            status="APPROVED",
+        )
+        .filter(rfq__isnull=True)
+        .select_related("department")
+        .prefetch_related("items")
+    )
 
 
 @api_view(["GET"])
@@ -83,19 +133,18 @@ def is_rfq_based_method(method):
 def rfq_preview(request, pr_id):
 
     try:
-        pr = PurchaseRequest.objects.get(
-            id=pr_id,
-            tenant=request.user.tenant,
-            status="BAC_RECOMMENDED",
-        )
+        pr = get_rfq_eligible_purchase_requests(request.user.tenant).get(id=pr_id)
 
     except PurchaseRequest.DoesNotExist:
         return Response(
             {
                 "success": False,
-                "message": "Purchase Request not found."
-            },
-            status=404,
+                "message": (
+                    "Purchase Request not found or not eligible for RFQ creation. "
+                    "It must be approved, have BAC processing in progress, and use "
+                    "Small Value Procurement, Direct Contracting, Competitive Bidding, Limited Source Bidding, or Competitive Dialogue"
+                )
+            }, status=404,
         )
 
     if RFQ.objects.filter(purchase_request=pr).exists():
@@ -103,8 +152,7 @@ def rfq_preview(request, pr_id):
             {
                 "success": False,
                 "message": "RFQ already exists for this Purchase Request."
-            },
-            status=400,
+            }, status=400,
         )
 
     sequence = (
@@ -120,10 +168,7 @@ def rfq_preview(request, pr_id):
             "rfq_number": f"RFQ-{timezone.now().year}-{sequence:05d}",
             "title": pr.purpose,
             "description": pr.purpose,
-            "suggested_closing_date": (
-                timezone.now() + timedelta(days=7)
-            ).date(),
-
+            "suggested_closing_date": (timezone.now() + timedelta(days=7)).date(),
             "pr_number": pr.pr_number,
             "department_name": pr.department.name,
             "purpose": pr.purpose,
@@ -196,13 +241,17 @@ def create_rfq(request, pr_id):
         activity.procurement_method
     )
 
-    if not (is_svp or is_direct):
+    is_bidding = is_competitive_bidding(activity.procurement_method)
+    is_limited_bidding = is_limited_source_bidding(activity.procurement_method)
+    is_competitive_dialogue_method = is_competitive_dialogue(activity.procurement_method)
+
+    if not (is_svp or is_direct or is_bidding or is_limited_bidding or is_competitive_dialogue_method):
         return Response(
             {
                 "success": False,
                 "message": (
                     "RFQ creation is currently available only "
-                    "for Small Value Procurement or Direct Contracting."
+                    "for Small Value Procurement, Direct Contracting, Competitive Bidding, Limited Source Bidding, or Competitive Dialogue."
                 ),
                 "procurement_method": activity.procurement_method,
             },
@@ -296,14 +345,7 @@ def create_rfq(request, pr_id):
 def available_prs(request):
 
     purchase_requests = (
-        PurchaseRequest.objects
-        .filter(
-            tenant=request.user.tenant,
-            status="BAC_RECOMMENDED",
-        )
-        .filter(rfq__isnull=True)
-        .select_related("department")
-        .prefetch_related("items")
+        get_rfq_eligible_purchase_requests(request.user.tenant)
         .order_by("-created_at")
     )
 
@@ -389,11 +431,15 @@ def publish_rfq(request, rfq_id):
         activity.procurement_method
     )
 
-    if not (is_svp or is_direct):
+    is_bidding = is_competitive_bidding(activity.procurement_method)
+    is_limited_bidding = is_limited_source_bidding(activity.procurement_method)
+    is_competitive_dialogue_method = is_competitive_dialogue(activity.procurement_method)
+
+    if not (is_svp or is_direct or is_bidding or is_limited_bidding or is_competitive_dialogue_method):
         return Response(
             {
                 "success": False,
-                "message": "This RFQ is only available for Small Value Procurement or Direct Contracting.",
+                "message": "This supplier invitation flow is available for Small Value Procurement, Direct Contracting, Competitive Bidding, Limited Source Bidding, or Competitive Dialogue.",
                 "procurement_method": activity.procurement_method,
             }, status=400
         )
@@ -423,7 +469,7 @@ def publish_rfq(request, rfq_id):
             }, status=400
         )
 
-    if is_svp and supplier_count == 0:
+    if (is_svp or is_bidding or is_limited_bidding) and supplier_count == 0:
         return Response(
             {
                 "success": False,
@@ -727,6 +773,31 @@ def verified_suppliers(request, rfq_id):
         "data": data,
     })
 
+# Direct Acquisition
+@api_view(["GET"])
+@permission_classes([CanManageRFQ])
+def direct_acquisition_suppliers(request):
+    suppliers = SupplierProfile.objects.filter(
+        tenant=request.user.tenant,
+        verification_status="VERIFIED",
+    ).select_related("user").order_by("company_name")
+
+    data = [
+        {
+            "id": str(supplier.id),
+            "company_name": supplier.company_name,
+            "contact_person": supplier.contact_person,
+            "email": supplier.email,
+        }
+        for supplier in suppliers
+    ]
+
+    return Response({
+        "success": True,
+        "count": len(data),
+        "data": data,
+    })
+
 @api_view(['POST'])
 @permission_classes([IsProcurementStaff])
 def invite_suppliers(request, rfq_id):
@@ -798,11 +869,15 @@ def invite_suppliers(request, rfq_id):
         activity.procurement_method
     )
 
-    if not (is_svp or is_direct):
+    is_bidding = is_competitive_bidding(activity.procurement_method)
+    is_limited_bidding = is_limited_source_bidding(activity.procurement_method)
+    is_competitive_dialogue_method = is_competitive_dialogue(activity.procurement_method)
+
+    if not (is_svp or is_direct or is_bidding or is_limited_bidding or is_competitive_dialogue_method):
         return Response(
             {
                 "success": False,
-                "message": "Supplier invitation is currently available only for Small Value Procurement or Direct Contracting.",
+                "message": "Supplier invitation is currently available for Small Value Procurement, Direct Contracting, Competitive Bidding, Limited Source Bidding, or Competitive Dialogue.",
             }, status=400,
         )
     
@@ -2328,7 +2403,7 @@ def awarded_rfq_details(request, rfq_id):
                 "evaluation__approved_by",
                 "awarded_supplier",
                 "awarded_quotation",
-                "purchaseorder",
+                "purchase_order",
             )
             .prefetch_related(
                 "purchase_request__items",

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
-// Page title row (back button + title + subtitle), mirrors PRApprove
+
 import InviteSuppliersModal from "../../../components/department/modals/InviteSupplierModal";
 
 import ViewQuotationModal from "../../../components/bac/modals/ViewQuotationModal";

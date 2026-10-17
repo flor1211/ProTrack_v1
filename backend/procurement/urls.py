@@ -47,6 +47,16 @@ from .views import (
     reject_pr,
     resubmit_pr,
 
+    record_negotiated_procurement_justification,
+    record_negotiated_procurement_offer,
+    approve_negotiated_procurement_award,
+    record_repeat_order,
+    approve_repeat_order,
+    record_unsolicited_original_offer,
+    record_unsolicited_competing_offer,
+    record_unsolicited_matching_outcome,
+    approve_unsolicited_offer_award,
+
 )
 
 urlpatterns = [
@@ -90,5 +100,16 @@ urlpatterns = [
     path('<uuid:pr_id>/reject/', reject_pr),
     path('<uuid:pr_id>/resubmit/', resubmit_pr),
 
+    path('<uuid:pr_id>/procurement-activity/negotiated-justification/', record_negotiated_procurement_justification),
+    path('<uuid:pr_id>/procurement-activity/negotiated-offer/', record_negotiated_procurement_offer),
+    path('<uuid:pr_id>/procurement-activity/negotiated-award/approve/', approve_negotiated_procurement_award),
+    
+    path('<uuid:pr_id>/procurement-activity/repeat-order/', record_repeat_order),
+    path('<uuid:pr_id>/procurement-activity/repeat-order/approve/', approve_repeat_order),
+
+    path('<uuid:pr_id>/procurement-activity/unsolicited-offer/original/', record_unsolicited_original_offer),
+    path('<uuid:pr_id>/procurement-activity/unsolicited-offer/competing/', record_unsolicited_competing_offer),
+    path('<uuid:pr_id>/procurement-activity/unsolicited-offer/matching/', record_unsolicited_matching_outcome),
+    path('<uuid:pr_id>/procurement-activity/unsolicited-offer/award/approve/', approve_unsolicited_offer_award),
 
 ]

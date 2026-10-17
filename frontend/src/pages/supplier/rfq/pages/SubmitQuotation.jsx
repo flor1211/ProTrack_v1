@@ -189,7 +189,7 @@ export default function SubmitQuotation() {
     };
 
     const normalizedProcurementMethod = String(
-        rfq?.procurement_method || ""
+        rfq?.procurement_method || rfq?.procurement_activity?.procurement_method || ""
     )
         .trim()
         .toUpperCase()
@@ -201,13 +201,17 @@ export default function SubmitQuotation() {
 
     const isSVP =
         normalizedProcurementMethod === "SMALL_VALUE_PROCUREMENT";
+    const isLimitedSourceBidding =
+        normalizedProcurementMethod === "COMPETITIVE_DIALOGUE";
 
     const procurementMethodLabel = isDirectContracting
         ? "Direct Contracting"
         : isSVP
             ? "Small Value Procurement"
-            : String(rfq?.procurement_method || "Procurement Method")
-                .replaceAll("_", " ");
+            : isLimitedSourceBidding
+                ? "Competitive Dialogue"
+                : String(rfq?.procurement_method || "Procurement Method")
+                    .replaceAll("_", " ");
 
     const daysLeft = useMemo(
         () => getDaysLeft(rfq?.closing_date),

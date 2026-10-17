@@ -1,4 +1,5 @@
 from django.db import transaction
+from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 from django.db.models import Prefetch
 
@@ -12,6 +13,7 @@ from rest_framework.decorators import (
 from rest_framework.response import Response
 
 from users.models import User
+from suppliers.models import SupplierProfile
 from notifications.services import notify_user
 
 from .models import (
@@ -21,7 +23,10 @@ from .models import (
     Product,
     ProductCategorization,
     ProcurementActivity,
+    UnsolicitedCompetingOffer,
 )
+
+from rfq.models import RFQ
 
 from compliance.models import (
     ItemCategory,
@@ -1408,17 +1413,42 @@ def get_purchase_request_details(request, pr_id):
             {
                 "success": False,
                 "message": "Purchase Request not found."
-            },
-            status=404
+            }, status=404
         )
 
     serializer = PurchaseRequestDetailsSerializer(
         purchase_request
     )
 
+    # Find an existing RFQ for this Purchase Request.
+    existing_rfq = (
+        RFQ.objects
+        .filter(
+            purchase_request=purchase_request,
+            tenant=request.user.tenant,
+        )
+        .first()
+    )
+
+    rfq_data = None
+
+    if existing_rfq:
+        rfq_data = {
+            "id": str(existing_rfq.id),
+            "rfq_number": getattr(existing_rfq, "rfq_number", None),
+            "status": existing_rfq.status,
+            "closing_date": (
+                existing_rfq.closing_date.isoformat()
+                if existing_rfq.closing_date
+                else None
+            ),
+        }
+
+
     return Response({
         "success": True,
         "data": serializer.data,
+        "existing_rfq": rfq_data,
     })
 
 
@@ -2013,6 +2043,7 @@ def recommend_procurement_activity_method(request, pr_id):
 
 @api_view(["POST"])
 @permission_classes([IsProcurementHead])
+@transaction.atomic
 def approve_procurement_activity_method(request, pr_id):
 
     try:
@@ -2061,11 +2092,8 @@ def approve_procurement_activity_method(request, pr_id):
     # DETERMINE NEXT STAGE
     if activity.requires_bac:
         activity.status = "AWAITING_BAC"
-        next_stage = "AWAITING_BAC"
-
     else:
         activity.status = "IN_PROGRESS"
-        next_stage = "IN_PROGRESS"
 
     activity.save(
         update_fields=[
@@ -2088,25 +2116,11 @@ def approve_procurement_activity_method(request, pr_id):
         ),
     )
 
-
     procurement_staff = User.objects.filter(
         tenant=request.user.tenant,
         role="PROCUREMENT_STAFF",
         is_active=True,
     )
-
-    for staff in procurement_staff:
-        notify_user(
-            user=staff,
-            title="Procurement Method Approved",
-            message=(
-                f"The procurement method for "
-                f"{activity.purchase_request.pr_number} "
-                f"has been approved."
-            ),
-            notification_type="PROCUREMENT_METHOD_APPROVED",
-            reference_id=activity.id,
-        )
 
     if activity.requires_bac:
         bac_members = User.objects.filter(
@@ -2114,6 +2128,23 @@ def approve_procurement_activity_method(request, pr_id):
             role="BAC_MEMBER",
             is_active=True,
         )
+    else:
+        bac_members = User.objects.none()
+
+    def send_notifications():
+        for staff in procurement_staff:
+            notify_user(
+                user=staff,
+                title="Procurement Method Approved",
+                message=(
+                    f"The procurement method for "
+                    f"{activity.purchase_request.pr_number} "
+                    f"has been approved."
+                ),
+                notification_type="PROCUREMENT_METHOD_APPROVED",
+                reference_id=activity.id,
+            )
+
         for bac_member in bac_members:
             notify_user(
                 user=bac_member,
@@ -2127,6 +2158,8 @@ def approve_procurement_activity_method(request, pr_id):
                 reference_id=activity.id,
             )
 
+    transaction.on_commit(send_notifications)
+
     return Response({
         "success": True,
         "message": "Procurement method approved successfully.",
@@ -2134,7 +2167,7 @@ def approve_procurement_activity_method(request, pr_id):
         "procurement_method": activity.procurement_method,
         "requires_bac": activity.requires_bac,
         "status": activity.status,
-        "next_stage": next_stage,
+        "next_stage": activity.status,
     })
 
 @api_view(['PATCH'])
@@ -2320,11 +2353,13 @@ def resubmit_pr(request, pr_id):
 
 @api_view(["POST"])
 @permission_classes([IsBACMember])
+@transaction.atomic
 def start_bac_procurement_activity(request, pr_id):
 
     try:
         activity = (
             ProcurementActivity.objects
+            .select_for_update(of=("self",))
             .select_related(
                 "purchase_request",
                 "procurement_rule",
@@ -2566,3 +2601,509 @@ def get_procurement_activity_workflow(request, pr_id):
             },
         }
     )
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_negotiated_procurement_justification(request, pr_id):
+    """Save the case-specific justification and supporting document URL for Negotiated Procurement."""
+    try:
+        activity = ProcurementActivity.objects.select_related(
+            "purchase_request"
+        ).get(
+            purchase_request_id=pr_id,
+            tenant=request.user.tenant,
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Procurement activity not found."},
+            status=404,
+        )
+
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_")
+    if method != "NEGOTIATED_PROCUREMENT":
+        return Response(
+            {"success": False, "message": "This action is only available for Negotiated Procurement."},
+            status=400,
+        )
+
+    if activity.purchase_request.status != "APPROVED":
+        return Response(
+            {"success": False, "message": "Only an approved Purchase Request can proceed."},
+            status=400,
+        )
+
+    if activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "The procurement activity must be in progress or in BAC processing "
+                    "before recording this justification."
+                ),
+                "activity_status": activity.status,
+            },
+            status=400,
+        )
+
+    case = str(request.data.get("negotiated_procurement_case", "")).strip()
+    justification = str(request.data.get("negotiated_procurement_justification", "")).strip()
+    document_url = str(request.data.get("negotiated_procurement_document_url", "")).strip()
+    document_name = str(request.data.get("negotiated_procurement_document_name", "")).strip()
+
+    if not case or len(case) > 100:
+        return Response(
+            {"success": False, "message": "Enter the applicable Negotiated Procurement case (maximum 100 characters)."},
+            status=400,
+        )
+    if len(justification) < 10:
+        return Response(
+            {"success": False, "message": "Please provide a clear justification (at least 10 characters)."},
+            status=400,
+        )
+    if document_url and not document_url.startswith(("https://", "http://")):
+        return Response(
+            {"success": False, "message": "Supporting document URL must be a valid HTTP or HTTPS link."},
+            status=400,
+        )
+
+    activity.negotiated_procurement_case = case
+    activity.negotiated_procurement_justification = justification
+    activity.negotiated_procurement_document_url = document_url or None
+    activity.negotiated_procurement_document_name = document_name or None
+    activity.negotiated_procurement_recorded_by = request.user
+    activity.negotiated_procurement_recorded_at = timezone.now()
+    activity.save(update_fields=[
+        "negotiated_procurement_case",
+        "negotiated_procurement_justification",
+        "negotiated_procurement_document_url",
+        "negotiated_procurement_document_name",
+        "negotiated_procurement_recorded_by",
+        "negotiated_procurement_recorded_at",
+        "updated_at",
+    ])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PROCUREMENT_ACTIVITY",
+        action="NEGOTIATED_PROCUREMENT_JUSTIFICATION_RECORDED",
+        record_id=activity.id,
+        description=(
+            f"Negotiated Procurement justification recorded for PR "
+            f"{activity.purchase_request.pr_number} (case: {case})."
+        ),
+    )
+
+    return Response({
+        "success": True,
+        "message": "Negotiated Procurement justification saved successfully.",
+        "data": {
+            "procurement_activity_id": str(activity.id),
+            "negotiated_procurement_case": activity.negotiated_procurement_case,
+            "negotiated_procurement_justification": activity.negotiated_procurement_justification,
+            "negotiated_procurement_document_url": activity.negotiated_procurement_document_url,
+            "negotiated_procurement_document_name": activity.negotiated_procurement_document_name,
+            "negotiated_procurement_recorded_at": activity.negotiated_procurement_recorded_at,
+        },
+    })
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_negotiated_procurement_offer(request, pr_id):
+    """Record the chosen supplier and negotiated offer, then recommend the award."""
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request").get(
+            purchase_request_id=pr_id,
+            tenant=request.user.tenant,
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_")
+    if method != "NEGOTIATED_PROCUREMENT":
+        return Response({"success": False, "message": "This action is only available for Negotiated Procurement."}, status=400)
+    if activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response({
+            "success": False,
+            "message": "The activity must be in progress or in BAC processing before recording the negotiated offer.",
+            "activity_status": activity.status,
+        }, status=400)
+    if not activity.negotiated_procurement_case or not activity.negotiated_procurement_justification:
+        return Response({"success": False, "message": "Record the applicable case and justification first."}, status=400)
+
+    supplier_id = request.data.get("supplier_id")
+    basis = str(request.data.get("supplier_selection_basis", "")).strip()
+    try:
+        amount = Decimal(str(request.data.get("agreed_amount", "")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"success": False, "message": "Enter a valid negotiated offer amount."}, status=400)
+
+    if amount <= 0:
+        return Response({"success": False, "message": "The negotiated offer amount must be greater than zero."}, status=400)
+    if amount > Decimal(str(activity.purchase_request.total_amount or 0)):
+        return Response({"success": False, "message": "The negotiated offer must not exceed the Purchase Request amount."}, status=400)
+    if len(basis) < 10:
+        return Response({"success": False, "message": "Provide a clear basis for selecting this supplier (at least 10 characters)."}, status=400)
+
+    try:
+        supplier = SupplierProfile.objects.get(
+            id=supplier_id,
+            tenant=request.user.tenant,
+            verification_status="VERIFIED",
+        )
+    except (SupplierProfile.DoesNotExist, ValueError, TypeError):
+        return Response({"success": False, "message": "Select a verified supplier belonging to this institution."}, status=400)
+
+    activity.negotiated_procurement_supplier = supplier
+    activity.negotiated_procurement_offer_amount = amount
+    activity.negotiated_procurement_supplier_basis = basis
+    activity.negotiated_procurement_offer_recorded_by = request.user
+    activity.negotiated_procurement_offer_recorded_at = timezone.now()
+    activity.status = "AWARD_RECOMMENDED"
+    activity.save(update_fields=[
+        "negotiated_procurement_supplier", "negotiated_procurement_offer_amount",
+        "negotiated_procurement_supplier_basis", "negotiated_procurement_offer_recorded_by",
+        "negotiated_procurement_offer_recorded_at", "status", "updated_at",
+    ])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PROCUREMENT_ACTIVITY",
+        action="NEGOTIATED_PROCUREMENT_AWARD_RECOMMENDED",
+        record_id=activity.id,
+        description=f"Negotiated Procurement award recommended for PR {activity.purchase_request.pr_number} to supplier {supplier.company_name}.",
+    )
+
+    return Response({
+        "success": True,
+        "message": "Negotiated offer saved and award recommendation submitted to the Procurement Head.",
+        "data": {
+            "procurement_activity_id": str(activity.id),
+            "supplier_id": str(supplier.id),
+            "supplier_name": supplier.company_name,
+            "agreed_amount": str(amount),
+            "supplier_selection_basis": basis,
+            "status": activity.status,
+        },
+    })
+
+@api_view(["POST"])
+@permission_classes([IsProcurementHead])
+def approve_negotiated_procurement_award(request, pr_id):
+    """Approve a negotiated procurement award recommendation."""
+    try:
+        activity = ProcurementActivity.objects.select_related(
+            "purchase_request",
+            "negotiated_procurement_supplier",
+        ).get(
+            purchase_request_id=pr_id,
+            tenant=request.user.tenant,
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response(
+            {"success": False, "message": "Procurement activity not found."},
+            status=404,
+        )
+
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_")
+    if method != "NEGOTIATED_PROCUREMENT":
+        return Response(
+            {"success": False, "message": "This action is only available for Negotiated Procurement."},
+            status=400,
+        )
+    if activity.status != "AWARD_RECOMMENDED":
+        return Response(
+            {"success": False, "message": "There is no pending Negotiated Procurement award recommendation to approve."},
+            status=400,
+        )
+    if not activity.negotiated_procurement_supplier_id or not activity.negotiated_procurement_offer_amount:
+        return Response(
+            {"success": False, "message": "The supplier and negotiated offer must be recorded before approval."},
+            status=400,
+        )
+    if not activity.negotiated_procurement_case or not activity.negotiated_procurement_justification:
+        return Response(
+            {"success": False, "message": "The case and justification must be recorded before approval."},
+            status=400,
+        )
+
+    activity.status = "AWARDED"
+    activity.save(update_fields=["status", "updated_at"])
+
+    supplier_name = activity.negotiated_procurement_supplier.company_name
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="PROCUREMENT_ACTIVITY",
+        action="NEGOTIATED_PROCUREMENT_AWARD_APPROVED",
+        record_id=activity.id,
+        description=(
+            f"Negotiated Procurement award approved for PR "
+            f"{activity.purchase_request.pr_number} to supplier {supplier_name}."
+        ),
+    )
+
+    return Response({
+        "success": True,
+        "message": "Negotiated Procurement award approved. The Purchase Order can now be prepared.",
+        "data": {
+            "procurement_activity_id": str(activity.id),
+            "status": activity.status,
+            "supplier_id": str(activity.negotiated_procurement_supplier_id),
+            "supplier_name": supplier_name,
+            "agreed_amount": str(activity.negotiated_procurement_offer_amount),
+        },
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_repeat_order(request, pr_id):
+    """Record Repeat Order reference, justification, supplier and amount for Head review."""
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request").get(
+            purchase_request_id=pr_id, tenant=request.user.tenant
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_")
+    if method != "REPEAT_ORDER":
+        return Response({"success": False, "message": "This action is only available for Repeat Order."}, status=400)
+    if activity.purchase_request.status != "APPROVED":
+        return Response({"success": False, "message": "Only an approved Purchase Request can proceed."}, status=400)
+    if activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response({"success": False, "message": "The activity must be in progress before recording a Repeat Order."}, status=400)
+
+    previous_po = str(request.data.get("repeat_order_previous_po_number", "")).strip()
+    justification = str(request.data.get("repeat_order_justification", "")).strip()
+    document_url = str(request.data.get("repeat_order_document_url", "")).strip()
+    document_name = str(request.data.get("repeat_order_document_name", "")).strip()
+    supplier_id = request.data.get("supplier_id")
+    basis = str(request.data.get("supplier_selection_basis", "")).strip()
+    try:
+        amount = Decimal(str(request.data.get("agreed_amount", "")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"success": False, "message": "Enter a valid Repeat Order amount."}, status=400)
+    if not previous_po:
+        return Response({"success": False, "message": "Previous Purchase Order/contract reference is required."}, status=400)
+    if len(justification) < 10:
+        return Response({"success": False, "message": "Provide a clear Repeat Order justification (at least 10 characters)."}, status=400)
+    if document_url and not document_url.startswith(("https://", "http://")):
+        return Response({"success": False, "message": "Supporting document URL must be an HTTP or HTTPS link."}, status=400)
+    if amount <= 0 or amount > Decimal(str(activity.purchase_request.total_amount or 0)):
+        return Response({"success": False, "message": "The Repeat Order amount must be positive and must not exceed the PR amount."}, status=400)
+    if len(basis) < 10:
+        return Response({"success": False, "message": "Document the supplier/price basis (at least 10 characters)."}, status=400)
+    try:
+        supplier = SupplierProfile.objects.get(id=supplier_id, tenant=request.user.tenant, verification_status="VERIFIED")
+    except (SupplierProfile.DoesNotExist, ValueError, TypeError):
+        return Response({"success": False, "message": "Choose a verified supplier from this institution."}, status=400)
+
+    activity.repeat_order_previous_po_number = previous_po
+    activity.repeat_order_justification = justification
+    activity.repeat_order_document_url = document_url or None
+    activity.repeat_order_document_name = document_name or None
+    activity.repeat_order_supplier = supplier
+    activity.repeat_order_amount = amount
+    activity.repeat_order_supplier_basis = basis
+    activity.repeat_order_recorded_by = request.user
+    activity.repeat_order_recorded_at = timezone.now()
+    activity.status = "AWARD_RECOMMENDED"
+    activity.save(update_fields=[
+        "repeat_order_previous_po_number", "repeat_order_justification", "repeat_order_document_url",
+        "repeat_order_document_name", "repeat_order_supplier", "repeat_order_amount",
+        "repeat_order_supplier_basis", "repeat_order_recorded_by", "repeat_order_recorded_at", "status", "updated_at"
+    ])
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY",
+        action="REPEAT_ORDER_RECOMMENDED", record_id=activity.id,
+        description=f"Repeat Order recommendation recorded for PR {activity.purchase_request.pr_number}, reference {previous_po}.")
+    return Response({"success": True, "message": "Repeat Order recommendation submitted for Procurement Head review.", "data": {
+        "status": activity.status, "repeat_order_previous_po_number": previous_po,
+        "repeat_order_justification": justification, "repeat_order_document_url": document_url or None,
+        "repeat_order_document_name": document_name or None, "repeat_order_supplier_id": str(supplier.id),
+        "repeat_order_supplier_name": supplier.company_name, "repeat_order_amount": str(amount),
+        "repeat_order_supplier_basis": basis, "repeat_order_recorded_at": activity.repeat_order_recorded_at
+    }})
+
+@api_view(["POST"])
+@permission_classes([IsProcurementHead])
+def approve_repeat_order(request, pr_id):
+    """Approve the documented Repeat Order recommendation."""
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request", "repeat_order_supplier").get(
+            purchase_request_id=pr_id, tenant=request.user.tenant
+        )
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_")
+    if method != "REPEAT_ORDER":
+        return Response({"success": False, "message": "This action is only available for Repeat Order."}, status=400)
+    if activity.status != "AWARD_RECOMMENDED":
+        return Response({"success": False, "message": "There is no pending Repeat Order recommendation to approve."}, status=400)
+    if not all([activity.repeat_order_previous_po_number, activity.repeat_order_justification, activity.repeat_order_supplier_id, activity.repeat_order_amount, activity.repeat_order_supplier_basis]):
+        return Response({"success": False, "message": "The Repeat Order reference, justification, supplier, amount and basis are required."}, status=400)
+    if activity.purchase_request.status != "APPROVED":
+        return Response({"success": False, "message": "The associated Purchase Request must remain approved."}, status=400)
+    activity.status = "AWARDED"
+    activity.save(update_fields=["status", "updated_at"])
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY",
+        action="REPEAT_ORDER_APPROVED", record_id=activity.id,
+        description=f"Repeat Order approved for PR {activity.purchase_request.pr_number}, reference {activity.repeat_order_previous_po_number}.")
+    return Response({"success": True, "message": "Repeat Order approved. A draft Purchase Order can now be generated.", "data": {"status": activity.status}})
+
+# UNSOLICITED OFFER WITH BID MATCHING
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_unsolicited_original_offer(request, pr_id):
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request").get(purchase_request_id=pr_id, tenant=request.user.tenant)
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_").replace("-", "_")
+    if method not in {"UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"}:
+        return Response({"success": False, "message": "This action is only available for Unsolicited Offer with Bid Matching."}, status=400)
+    if activity.purchase_request.status != "APPROVED" or activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response({"success": False, "message": "The approved Purchase Request must be in progress before recording the original offer."}, status=400)
+    supplier_id = request.data.get("supplier_id")
+    description = str(request.data.get("offer_description", "")).strip()
+    justification = str(request.data.get("justification", "")).strip()
+    document_url = str(request.data.get("document_url", "")).strip()
+    document_name = str(request.data.get("document_name", "")).strip()
+    try:
+        amount = Decimal(str(request.data.get("offer_amount", "")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"success": False, "message": "Enter a valid original offer amount."}, status=400)
+    if not description or len(justification) < 10:
+        return Response({"success": False, "message": "Offer details are required and justification must be at least 10 characters."}, status=400)
+    if amount <= 0 or amount > Decimal(str(activity.purchase_request.total_amount or 0)):
+        return Response({"success": False, "message": "Original offer amount must be positive and not exceed the PR amount."}, status=400)
+    if document_url and not document_url.startswith(("https://", "http://")):
+        return Response({"success": False, "message": "Supporting document URL must be HTTP or HTTPS."}, status=400)
+    try:
+        supplier = SupplierProfile.objects.get(id=supplier_id, tenant=request.user.tenant, verification_status="VERIFIED")
+    except (SupplierProfile.DoesNotExist, ValueError, TypeError):
+        return Response({"success": False, "message": "Choose a verified original offeror from this institution."}, status=400)
+    activity.unsolicited_original_supplier = supplier
+    activity.unsolicited_original_offer_amount = amount
+    activity.unsolicited_original_offer_description = description
+    activity.unsolicited_justification = justification
+    activity.unsolicited_document_url = document_url or None
+    activity.unsolicited_document_name = document_name or None
+    activity.unsolicited_offer_recorded_by = request.user
+    activity.unsolicited_offer_recorded_at = timezone.now()
+    activity.save(update_fields=["unsolicited_original_supplier", "unsolicited_original_offer_amount", "unsolicited_original_offer_description", "unsolicited_justification", "unsolicited_document_url", "unsolicited_document_name", "unsolicited_offer_recorded_by", "unsolicited_offer_recorded_at", "updated_at"])
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY", action="UNSOLICITED_ORIGINAL_OFFER_RECORDED", record_id=activity.id, description=f"Original unsolicited offer recorded for PR {activity.purchase_request.pr_number}.")
+    return Response({"success": True, "message": "Original unsolicited offer recorded.", "data": {"status": activity.status, "unsolicited_original_supplier_id": str(supplier.id), "unsolicited_original_supplier_name": supplier.company_name, "unsolicited_original_offer_amount": str(amount), "unsolicited_original_offer_description": description, "unsolicited_justification": justification, "unsolicited_document_url": document_url or None, "unsolicited_document_name": document_name or None, "unsolicited_offer_recorded_at": activity.unsolicited_offer_recorded_at}})
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_unsolicited_competing_offer(request, pr_id):
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request", "unsolicited_original_supplier").get(purchase_request_id=pr_id, tenant=request.user.tenant)
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_").replace("-", "_")
+    if method not in {"UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"}:
+        return Response({"success": False, "message": "This action is only available for Unsolicited Offer with Bid Matching."}, status=400)
+    if not activity.unsolicited_original_supplier_id or activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response({"success": False, "message": "Record the original offer first and ensure the activity is in progress."}, status=400)
+    supplier_id = request.data.get("supplier_id")
+    basis = str(request.data.get("offer_basis", "")).strip()
+    document_url = str(request.data.get("document_url", "")).strip()
+    document_name = str(request.data.get("document_name", "")).strip()
+    try:
+        amount = Decimal(str(request.data.get("offer_amount", "")))
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({"success": False, "message": "Enter a valid competing offer amount."}, status=400)
+    if amount <= 0 or amount > Decimal(str(activity.purchase_request.total_amount or 0)) or len(basis) < 10:
+        return Response({"success": False, "message": "Competing offer must be positive, within the PR amount, and include an offer basis of at least 10 characters."}, status=400)
+    if document_url and not document_url.startswith(("https://", "http://")):
+        return Response({"success": False, "message": "Supporting document URL must be HTTP or HTTPS."}, status=400)
+    try:
+        supplier = SupplierProfile.objects.get(id=supplier_id, tenant=request.user.tenant, verification_status="VERIFIED")
+    except (SupplierProfile.DoesNotExist, ValueError, TypeError):
+        return Response({"success": False, "message": "Choose a verified competing supplier from this institution."}, status=400)
+    if supplier.id == activity.unsolicited_original_supplier_id:
+        return Response({"success": False, "message": "The original offeror cannot also be recorded as a competing supplier."}, status=400)
+    offer, created = UnsolicitedCompetingOffer.objects.update_or_create(activity=activity, supplier=supplier, defaults={"offer_amount": amount, "offer_basis": basis, "document_url": document_url or None, "document_name": document_name or None, "recorded_by": request.user})
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY", action="UNSOLICITED_COMPETING_OFFER_RECORDED", record_id=activity.id, description=f"Competing offer {'recorded' if created else 'updated'} for PR {activity.purchase_request.pr_number} from {supplier.company_name}.")
+    return Response({"success": True, "message": "Competing offer recorded.", "data": {"id": str(offer.id), "supplier_id": str(supplier.id), "supplier_name": supplier.company_name, "offer_amount": str(amount), "offer_basis": basis, "document_url": document_url or None, "document_name": document_name or None, "recorded_at": offer.recorded_at}}, status=201 if created else 200)
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def record_unsolicited_matching_outcome(request, pr_id):
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request", "unsolicited_original_supplier").get(purchase_request_id=pr_id, tenant=request.user.tenant)
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_").replace("-", "_")
+    if method not in {"UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"}:
+        return Response({"success": False, "message": "This action is only available for Unsolicited Offer with Bid Matching."}, status=400)
+    if not activity.unsolicited_original_supplier_id or not activity.unsolicited_competing_offers.exists():
+        return Response({"success": False, "message": "Record the original offer and at least one competing offer before recording the matching outcome."}, status=400)
+    if activity.status not in {"IN_PROGRESS", "BAC_IN_PROGRESS"}:
+        return Response({"success": False, "message": "Matching outcome can only be recorded while procurement is in progress."}, status=400)
+    decision = str(request.data.get("matching_decision", "")).strip().upper()
+    notes = str(request.data.get("matching_notes", "")).strip()
+    basis = str(request.data.get("award_basis", "")).strip()
+    if decision not in {"MATCHED", "DECLINED"}:
+        return Response({"success": False, "message": "Choose whether the original offeror MATCHED or DECLINED the competing offer."}, status=400)
+    if len(notes) < 10 or len(basis) < 10:
+        return Response({"success": False, "message": "Provide matching notes and an award basis (at least 10 characters each)."}, status=400)
+    offers = list(activity.unsolicited_competing_offers.select_related("supplier").order_by("offer_amount", "recorded_at"))
+    if decision == "MATCHED":
+        try:
+            matching_amount = Decimal(str(request.data.get("matching_amount", "")))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response({"success": False, "message": "Enter the original offeror's matching amount."}, status=400)
+        lowest_competing = offers[0]
+        if matching_amount <= 0 or matching_amount > lowest_competing.offer_amount or matching_amount > Decimal(str(activity.purchase_request.total_amount or 0)):
+            return Response({"success": False, "message": "Matching amount must be positive and no higher than the lowest recorded competing offer or PR amount."}, status=400)
+        award_supplier = activity.unsolicited_original_supplier
+        award_amount = matching_amount
+    else:
+        competing_id = request.data.get("selected_competing_offer_id")
+        try:
+            selected = next(o for o in offers if str(o.id) == str(competing_id))
+        except StopIteration:
+            return Response({"success": False, "message": "Select a recorded competing offer for award consideration."}, status=400)
+        matching_amount = None
+        award_supplier = selected.supplier
+        award_amount = selected.offer_amount
+    activity.unsolicited_matching_decision = decision
+    activity.unsolicited_matching_amount = matching_amount
+    activity.unsolicited_matching_notes = notes
+    activity.unsolicited_award_supplier = award_supplier
+    activity.unsolicited_award_amount = award_amount
+    activity.unsolicited_award_basis = basis
+    activity.unsolicited_matching_recorded_by = request.user
+    activity.unsolicited_matching_recorded_at = timezone.now()
+    activity.status = "AWARD_RECOMMENDED"
+    activity.save(update_fields=["unsolicited_matching_decision", "unsolicited_matching_amount", "unsolicited_matching_notes", "unsolicited_award_supplier", "unsolicited_award_amount", "unsolicited_award_basis", "unsolicited_matching_recorded_by", "unsolicited_matching_recorded_at", "status", "updated_at"])
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY", action="UNSOLICITED_MATCHING_OUTCOME_RECORDED", record_id=activity.id, description=f"Unsolicited offer matching outcome {decision} recorded for PR {activity.purchase_request.pr_number}; award recommended to {award_supplier.company_name}.")
+    return Response({"success": True, "message": "Matching outcome and award recommendation submitted for Procurement Head review.", "data": {"status": activity.status, "unsolicited_matching_decision": decision, "unsolicited_matching_amount": str(matching_amount) if matching_amount is not None else None, "unsolicited_matching_notes": notes, "unsolicited_award_supplier_id": str(award_supplier.id), "unsolicited_award_supplier_name": award_supplier.company_name, "unsolicited_award_amount": str(award_amount), "unsolicited_award_basis": basis, "unsolicited_matching_recorded_at": activity.unsolicited_matching_recorded_at}})
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementHead])
+def approve_unsolicited_offer_award(request, pr_id):
+    try:
+        activity = ProcurementActivity.objects.select_related("purchase_request", "unsolicited_award_supplier").get(purchase_request_id=pr_id, tenant=request.user.tenant)
+    except ProcurementActivity.DoesNotExist:
+        return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+    method = (activity.procurement_method or "").strip().upper().replace(" ", "_").replace("-", "_")
+    if method not in {"UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"}:
+        return Response({"success": False, "message": "This action is only available for Unsolicited Offer with Bid Matching."}, status=400)
+    if activity.status != "AWARD_RECOMMENDED" or not activity.unsolicited_award_supplier_id or not activity.unsolicited_award_amount or activity.unsolicited_matching_decision not in {"MATCHED", "DECLINED"}:
+        return Response({"success": False, "message": "A complete matching outcome and award recommendation are required."}, status=400)
+    if activity.purchase_request.status != "APPROVED":
+        return Response({"success": False, "message": "The associated Purchase Request must remain approved."}, status=400)
+    activity.status = "AWARDED"
+    activity.save(update_fields=["status", "updated_at"])
+    create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY", action="UNSOLICITED_OFFER_AWARD_APPROVED", record_id=activity.id, description=f"Unsolicited offer award approved for PR {activity.purchase_request.pr_number} to {activity.unsolicited_award_supplier.company_name}.")
+    return Response({"success": True, "message": "Unsolicited Offer award approved. A draft Purchase Order can now be generated.", "data": {"status": activity.status, "supplier_id": str(activity.unsolicited_award_supplier_id), "supplier_name": activity.unsolicited_award_supplier.company_name, "agreed_amount": str(activity.unsolicited_award_amount)}})

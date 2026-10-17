@@ -27,7 +27,7 @@ const Sidebar = ({ user, isOpen = true }) => {
             title: "PLANNING",
             items: [
                 { name: "PPMP", path: "/department/ppmps", icon: <ClipboardList size={18} /> },
-                { name: "Product List", path: "/department/products", icon: <PackagePlus size={18} /> },
+                // { name: "Product List", path: "/department/products", icon: <PackagePlus size={18} /> },
             ],
         },
         {

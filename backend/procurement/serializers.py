@@ -231,6 +231,68 @@ class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
             "procurement_method": activity.procurement_method,
             "requires_bac": activity.requires_bac,
             "status": activity.status,
+            # Negotiated Procurement details (empty for other methods).
+            "negotiated_procurement_case": activity.negotiated_procurement_case,
+            "negotiated_procurement_justification": activity.negotiated_procurement_justification,
+            "negotiated_procurement_document_url": activity.negotiated_procurement_document_url,
+            "negotiated_procurement_document_name": activity.negotiated_procurement_document_name,
+            "negotiated_procurement_recorded_at": activity.negotiated_procurement_recorded_at,
+            "negotiated_procurement_supplier_id": (
+                str(activity.negotiated_procurement_supplier_id)
+                if activity.negotiated_procurement_supplier_id else None
+            ),
+            "negotiated_procurement_supplier_name": (
+                activity.negotiated_procurement_supplier.company_name
+                if activity.negotiated_procurement_supplier else None
+            ),
+            "negotiated_procurement_supplier": (
+                {
+                    "id": str(activity.negotiated_procurement_supplier.id),
+                    "company_name": activity.negotiated_procurement_supplier.company_name,
+                }
+                if activity.negotiated_procurement_supplier else None
+            ),
+            "negotiated_procurement_offer_amount": activity.negotiated_procurement_offer_amount,
+            "negotiated_procurement_supplier_basis": activity.negotiated_procurement_supplier_basis,
+            "negotiated_procurement_offer_recorded_at": activity.negotiated_procurement_offer_recorded_at,
+            # Repeat Order details (empty for other methods).
+            "repeat_order_previous_po_number": activity.repeat_order_previous_po_number,
+            "repeat_order_justification": activity.repeat_order_justification,
+            "repeat_order_document_url": activity.repeat_order_document_url,
+            "repeat_order_document_name": activity.repeat_order_document_name,
+            "repeat_order_supplier_id": str(activity.repeat_order_supplier_id) if activity.repeat_order_supplier_id else None,
+            "repeat_order_supplier_name": activity.repeat_order_supplier.company_name if activity.repeat_order_supplier else None,
+            "repeat_order_amount": activity.repeat_order_amount,
+            "repeat_order_supplier_basis": activity.repeat_order_supplier_basis,
+            "repeat_order_recorded_at": activity.repeat_order_recorded_at,
+            # Unsolicited Offer with Bid Matching details.
+            "unsolicited_original_supplier_id": str(activity.unsolicited_original_supplier_id) if activity.unsolicited_original_supplier_id else None,
+            "unsolicited_original_supplier_name": activity.unsolicited_original_supplier.company_name if activity.unsolicited_original_supplier else None,
+            "unsolicited_original_offer_amount": activity.unsolicited_original_offer_amount,
+            "unsolicited_original_offer_description": activity.unsolicited_original_offer_description,
+            "unsolicited_justification": activity.unsolicited_justification,
+            "unsolicited_document_url": activity.unsolicited_document_url,
+            "unsolicited_document_name": activity.unsolicited_document_name,
+            "unsolicited_offer_recorded_at": activity.unsolicited_offer_recorded_at,
+            "unsolicited_competing_offers": [
+                {"id": str(offer.id), "supplier_id": str(offer.supplier_id), "supplier_name": offer.supplier.company_name,
+                 "offer_amount": offer.offer_amount, "offer_basis": offer.offer_basis,
+                 "document_url": offer.document_url, "document_name": offer.document_name, "recorded_at": offer.recorded_at}
+                for offer in activity.unsolicited_competing_offers.select_related("supplier").all()
+            ],
+            "unsolicited_matching_decision": activity.unsolicited_matching_decision,
+            "unsolicited_matching_amount": activity.unsolicited_matching_amount,
+            "unsolicited_matching_notes": activity.unsolicited_matching_notes,
+            "unsolicited_award_supplier_id": str(activity.unsolicited_award_supplier_id) if activity.unsolicited_award_supplier_id else None,
+            "unsolicited_award_supplier_name": activity.unsolicited_award_supplier.company_name if activity.unsolicited_award_supplier else None,
+            "unsolicited_award_amount": activity.unsolicited_award_amount,
+            "unsolicited_award_basis": activity.unsolicited_award_basis,
+            "unsolicited_matching_recorded_at": activity.unsolicited_matching_recorded_at,
+            # "has_purchase_order": hasattr(activity, "purchase_order"),
+            "purchase_order_id": (
+                str(activity.purchase_order.id)
+                if hasattr(activity, "purchase_order") else None
+            ),
             "procurement_rule": (
                 {
                     "id": str(activity.procurement_rule.id),
