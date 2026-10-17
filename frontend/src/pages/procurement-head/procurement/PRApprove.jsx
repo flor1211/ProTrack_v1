@@ -6,9 +6,20 @@ import {
     CheckCircle2,
     Clock3,
     FileText,
+    Users,
     Loader2,
     XCircle,
 } from "lucide-react";
+
+import { getDirectAcquisitionSuppliers } from "../../../services/rfqService";
+import {
+    generateDirectAcquisitionPurchaseOrder,
+    generateDirectSalesPurchaseOrder,
+    generateDirectProcurementSTIPurchaseOrder,
+    generateNegotiatedProcurementPurchaseOrder,
+    generateRepeatOrderPurchaseOrder,
+    generateUnsolicitedOfferPurchaseOrder
+} from "../../../services/purchaseOrderService";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
@@ -18,6 +29,9 @@ import RejectPRModal from "../../../components/procurement/modals/RejectPRModal"
 import {
     getPRDetails,
     approveProcurementMethod,
+    approveNegotiatedProcurementAward,
+    approveRepeatOrder,
+    approveUnsolicitedOfferAward,
 } from "../../../services/procurementService";
 
 const CRIMSON = "#7A1620";
@@ -224,6 +238,81 @@ const PRApprove = () => {
 
     const [approvingMethod, setApprovingMethod] = useState(false);
     const [methodMessage, setMethodMessage] = useState("");
+    const [showDirectAcquisitionForm, setShowDirectAcquisitionForm] = useState(false);
+    const [directAcquisitionSuppliers, setDirectAcquisitionSuppliers] = useState([]);
+    const [loadingDirectAcquisitionSuppliers, setLoadingDirectAcquisitionSuppliers] = useState(false);
+    const [directAcquisitionError, setDirectAcquisitionError] = useState("");
+    const [selectedDirectSupplierId, setSelectedDirectSupplierId] = useState("");
+    const [agreedAmount, setAgreedAmount] = useState("");
+    const [supplierSelectionBasis, setSupplierSelectionBasis] = useState("");
+    const [generatingDirectPO, setGeneratingDirectPO] = useState(false);
+    const [generatedPO, setGeneratedPO] = useState(null);
+
+    // Direct Sales uses the same supplier-selection form pattern but a dedicated API endpoint.
+    const [showDirectSalesForm, setShowDirectSalesForm] = useState(false);
+    const [directSalesError, setDirectSalesError] = useState("");
+    const [selectedDirectSalesSupplierId, setSelectedDirectSalesSupplierId] = useState("");
+    const [directSalesAgreedAmount, setDirectSalesAgreedAmount] = useState("");
+    const [directSalesSelectionBasis, setDirectSalesSelectionBasis] = useState("");
+    const [generatingDirectSalesPO, setGeneratingDirectSalesPO] = useState(false);
+    const [generatedDirectSalesPO, setGeneratedDirectSalesPO] = useState(null);
+
+    // Direct Procurement for Science, Technology and Innovation (STI).
+    const [showSTIForm, setShowSTIForm] = useState(false);
+    const [stiError, setSTIError] = useState("");
+    const [selectedSTISupplierId, setSelectedSTISupplierId] = useState("");
+    const [stiAgreedAmount, setSTIAgreedAmount] = useState("");
+    const [stiSelectionBasis, setSTISelectionBasis] = useState("");
+    const [stiSupportingDocumentUrl, setSTISupportingDocumentUrl] = useState("");
+    const [generatingSTIPO, setGeneratingSTIPO] = useState(false);
+
+    const [approvingNegotiatedAward, setApprovingNegotiatedAward] = useState(false);
+    const [negotiatedAwardMessage, setNegotiatedAwardMessage] = useState("");
+    const [negotiatedAwardError, setNegotiatedAwardError] = useState("");
+
+    const [generatingNegotiatedPO, setGeneratingNegotiatedPO] = useState(false);
+    const [repeatOrderError, setRepeatOrderError] = useState("");
+    const [repeatOrderMessage, setRepeatOrderMessage] = useState("");
+    const [approvingRepeatOrder, setApprovingRepeatOrder] = useState(false);
+    const [generatingRepeatOrderPO, setGeneratingRepeatOrderPO] = useState(false);
+    const [unsolicitedAwardError, setUnsolicitedAwardError] = useState("");
+    const [unsolicitedAwardMessage, setUnsolicitedAwardMessage] = useState("");
+    const [approvingUnsolicitedAward, setApprovingUnsolicitedAward] = useState(false);
+    const [generatingUnsolicitedPO, setGeneratingUnsolicitedPO] = useState(false);
+
+
+    const [generatedSTIPO, setGeneratedSTIPO] = useState(null);
+
+
+    const handleGenerateUnsolicitedPO = async () => {
+        const activity = purchaseRequest?.procurement_activity;
+        if (!activity?.id || generatingUnsolicitedPO) return;
+        try { setGeneratingUnsolicitedPO(true); setUnsolicitedAwardError(""); const response = await generateUnsolicitedOfferPurchaseOrder(activity.id); setUnsolicitedAwardMessage(response.data?.message || "Draft Purchase Order generated."); await loadPurchaseRequest(); }
+        catch (err) { setUnsolicitedAwardError(err.response?.data?.message ?? "Unable to generate the Unsolicited Offer Purchase Order."); }
+        finally { setGeneratingUnsolicitedPO(false); }
+    };
+
+    const handleApproveUnsolicitedAward = async () => {
+        if (!id || approvingUnsolicitedAward) return;
+        try { setApprovingUnsolicitedAward(true); setUnsolicitedAwardError(""); const response = await approveUnsolicitedOfferAward(id); setUnsolicitedAwardMessage(response.data?.message || "Unsolicited Offer award approved."); await loadPurchaseRequest(); }
+        catch (err) { setUnsolicitedAwardError(err.response?.data?.message ?? "Unable to approve the Unsolicited Offer award."); }
+        finally { setApprovingUnsolicitedAward(false); }
+    };
+
+    const handleApproveRepeatOrder = async () => {
+        if (!id || approvingRepeatOrder) return;
+        try { setApprovingRepeatOrder(true); setRepeatOrderError(""); const response = await approveRepeatOrder(id); setRepeatOrderMessage(response.data?.message || "Repeat Order approved."); await loadPurchaseRequest(); }
+        catch (err) { setRepeatOrderError(err.response?.data?.message ?? "Unable to approve Repeat Order."); }
+        finally { setApprovingRepeatOrder(false); }
+    };
+
+    const handleGenerateRepeatOrderPO = async () => {
+        const activity = purchaseRequest?.procurement_activity;
+        if (!activity?.id || generatingRepeatOrderPO) return;
+        try { setGeneratingRepeatOrderPO(true); setRepeatOrderError(""); const response = await generateRepeatOrderPurchaseOrder(activity.id); setRepeatOrderMessage(response.data?.message || "Draft Purchase Order generated."); await loadPurchaseRequest(); }
+        catch (err) { setRepeatOrderError(err.response?.data?.message ?? "Unable to generate the Repeat Order Purchase Order."); }
+        finally { setGeneratingRepeatOrderPO(false); }
+    };
 
     useEffect(() => {
         loadPurchaseRequest();
@@ -300,8 +389,239 @@ const PRApprove = () => {
         }
     };
 
+    const handleOpenDirectAcquisitionForm = async () => {
+        setShowDirectAcquisitionForm(true);
+        setDirectAcquisitionError("");
+        try {
+            setLoadingDirectAcquisitionSuppliers(true);
+            const response = await getDirectAcquisitionSuppliers();
+            const list = response?.data?.data ?? response?.data ?? [];
+            setDirectAcquisitionSuppliers(Array.isArray(list) ? list : []);
+        } catch (err) {
+            setDirectAcquisitionError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to load verified suppliers.");
+        } finally {
+            setLoadingDirectAcquisitionSuppliers(false);
+        }
+    };
+
+    const handleGenerateDirectAcquisitionPO = async (event) => {
+        event.preventDefault();
+        const activityId = purchaseRequest?.procurement_activity?.id;
+        if (!activityId || !selectedDirectSupplierId || generatingDirectPO || generatedPO) return;
+        const amount = Number(agreedAmount);
+        const limit = Number(purchaseRequest?.total_amount || 0);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > limit) {
+            setDirectAcquisitionError(`Enter an amount greater than zero and no more than ${formatCurrency(limit)}.`);
+            return;
+        }
+        if (!supplierSelectionBasis.trim()) {
+            setDirectAcquisitionError("Please enter the supplier selection basis.");
+            return;
+        }
+        if (!window.confirm("Generate a Draft Purchase Order for this supplier?")) return;
+        try {
+            setGeneratingDirectPO(true);
+            setDirectAcquisitionError("");
+            const response = await generateDirectAcquisitionPurchaseOrder(activityId, {
+                supplier_id: selectedDirectSupplierId,
+                agreed_amount: amount.toFixed(2),
+                supplier_selection_basis: supplierSelectionBasis.trim(),
+            });
+            setGeneratedPO(response?.data?.data ?? response?.data ?? response);
+            setShowDirectAcquisitionForm(false);
+            setMethodMessage("Draft Purchase Order generated successfully. Open Purchase Orders to review and issue it.");
+        } catch (err) {
+            setDirectAcquisitionError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to generate Draft Purchase Order.");
+        } finally {
+            setGeneratingDirectPO(false);
+        }
+    };
+
+    const handleGenerateDirectSalesPO = async (event) => {
+        event.preventDefault();
+        const activityId = purchaseRequest?.procurement_activity?.id;
+        if (!activityId || !selectedDirectSalesSupplierId || generatingDirectSalesPO || generatedDirectSalesPO) return;
+
+        const amount = Number(directSalesAgreedAmount);
+        const limit = Number(purchaseRequest?.total_amount || 0);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > limit) {
+            setDirectSalesError(`Enter an amount greater than zero and no more than ${formatCurrency(limit)}.`);
+            return;
+        }
+        if (!directSalesSelectionBasis.trim()) {
+            setDirectSalesError("Please enter the supplier selection basis.");
+            return;
+        }
+        if (!window.confirm("Generate a Draft Purchase Order for this Direct Sales supplier?")) return;
+
+        try {
+            setGeneratingDirectSalesPO(true);
+            setDirectSalesError("");
+            const response = await generateDirectSalesPurchaseOrder(activityId, {
+                supplier_id: selectedDirectSalesSupplierId,
+                agreed_amount: amount.toFixed(2),
+                supplier_selection_basis: directSalesSelectionBasis.trim(),
+            });
+            setGeneratedDirectSalesPO(response?.data?.data ?? response?.data ?? response);
+            setShowDirectSalesForm(false);
+            setMethodMessage("Direct Sales Draft Purchase Order generated successfully. Open Purchase Orders to review and issue it.");
+            await loadPurchaseRequest();
+        } catch (err) {
+            setDirectSalesError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to generate Direct Sales Draft Purchase Order.");
+        } finally {
+            setGeneratingDirectSalesPO(false);
+        }
+    };
+
+    const handleOpenSTIForm = async () => {
+        setShowSTIForm(true);
+        setSTIError("");
+        try {
+            setLoadingDirectAcquisitionSuppliers(true);
+            const response = await getDirectAcquisitionSuppliers();
+            const list = response?.data?.data ?? response?.data ?? [];
+            setDirectAcquisitionSuppliers(Array.isArray(list) ? list : []);
+        } catch (err) {
+            setSTIError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to load verified suppliers.");
+        } finally {
+            setLoadingDirectAcquisitionSuppliers(false);
+        }
+    };
+
+    const handleGenerateSTIPO = async (event) => {
+        event.preventDefault();
+        const activityId = purchaseRequest?.procurement_activity?.id;
+        if (!activityId || !selectedSTISupplierId || generatingSTIPO || generatedSTIPO) return;
+        const amount = Number(stiAgreedAmount);
+        const limit = Number(purchaseRequest?.total_amount || 0);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > limit) {
+            setSTIError(`Enter an amount greater than zero and no more than ${formatCurrency(limit)}.`);
+            return;
+        }
+        if (!stiSelectionBasis.trim()) {
+            setSTIError("Please document the basis for selecting this supplier.");
+            return;
+        }
+        if (!stiSupportingDocumentUrl.trim()) {
+            setSTIError("Please provide the Supabase URL for the supporting offer/document.");
+            return;
+        }
+        if (!window.confirm("Generate a Draft Purchase Order for Direct Procurement for STI?")) return;
+        try {
+            setGeneratingSTIPO(true);
+            setSTIError("");
+            const response = await generateDirectProcurementSTIPurchaseOrder(activityId, {
+                supplier_id: selectedSTISupplierId,
+                agreed_amount: amount.toFixed(2),
+                supplier_selection_basis: stiSelectionBasis.trim(),
+                supporting_document_url: stiSupportingDocumentUrl.trim(),
+            });
+            setGeneratedSTIPO(response?.data?.data ?? response?.data ?? response);
+            setShowSTIForm(false);
+            setMethodMessage("Direct Procurement for STI Draft Purchase Order generated. Open Purchase Orders to review and issue it.");
+            await loadPurchaseRequest();
+        } catch (err) {
+            setSTIError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to generate the STI Draft Purchase Order.");
+        } finally {
+            setGeneratingSTIPO(false);
+        }
+    };
+
+    const handleOpenDirectSalesForm = async () => {
+        setShowDirectSalesForm(true);
+        setDirectSalesError("");
+        try {
+            setLoadingDirectAcquisitionSuppliers(true);
+            const response = await getDirectAcquisitionSuppliers();
+            const list = response?.data?.data ?? response?.data ?? [];
+            setDirectAcquisitionSuppliers(Array.isArray(list) ? list : []);
+        } catch (err) {
+            setDirectSalesError(err.response?.data?.message ?? err.response?.data?.error ?? "Unable to load verified suppliers.");
+        } finally {
+            setLoadingDirectAcquisitionSuppliers(false);
+        }
+    };
+
+
+
+    const handleGenerateNegotiatedProcurementPO = async () => {
+        if (!activity?.id || generatingNegotiatedPO) return;
+        const confirmed = window.confirm("Generate a draft Purchase Order using the approved negotiated supplier and amount?");
+        if (!confirmed) return;
+        try {
+            setGeneratingNegotiatedPO(true);
+            setNegotiatedAwardError("");
+            setNegotiatedAwardMessage("");
+            const response = await generateNegotiatedProcurementPurchaseOrder(activity.id);
+            const payload = response?.data?.data ?? response?.data ?? response;
+            setNegotiatedAwardMessage(response?.data?.message ?? payload?.message ?? "Draft Purchase Order generated successfully.");
+            await loadPurchaseRequest();
+        } catch (err) {
+            setNegotiatedAwardError(
+                err.response?.data?.message ??
+                err.response?.data?.error ??
+                "Unable to generate the Negotiated Procurement Purchase Order."
+            );
+        } finally {
+            setGeneratingNegotiatedPO(false);
+        }
+    };
+
+    const handleApproveNegotiatedAward = async () => {
+        if (!id || approvingNegotiatedAward) return;
+        const confirmed = window.confirm(
+            "Approve the Negotiated Procurement award recommendation for this Purchase Request?"
+        );
+        if (!confirmed) return;
+
+        try {
+            setApprovingNegotiatedAward(true);
+            setNegotiatedAwardError("");
+            setNegotiatedAwardMessage("");
+            const response = await approveNegotiatedProcurementAward(id);
+            const payload = response?.data?.data ?? response?.data ?? response;
+            setNegotiatedAwardMessage(
+                response?.data?.message ??
+                payload?.message ??
+                "Negotiated Procurement award approved."
+            );
+            await loadPurchaseRequest();
+        } catch (err) {
+            setNegotiatedAwardError(
+                err.response?.data?.message ??
+                err.response?.data?.error ??
+                "Unable to approve the Negotiated Procurement award."
+            );
+        } finally {
+            setApprovingNegotiatedAward(false);
+        }
+    };
+
     const items = purchaseRequest?.items || [];
     const activity = purchaseRequest?.procurement_activity;
+    // The API may expose the activity-linked PO under either of these fields.
+    // A PO generated in the current session is also treated as existing.
+    const existingDirectAcquisitionPO =
+        generatedPO ||
+        activity?.purchase_order ||
+        activity?.purchase_order_details ||
+        (activity?.purchase_order_id ? { id: activity.purchase_order_id } : null) ||
+        purchaseRequest?.purchase_order ||
+        null;
+    const existingDirectSalesPO =
+        generatedDirectSalesPO ||
+        activity?.purchase_order ||
+        activity?.purchase_order_details ||
+        (activity?.purchase_order_id ? { id: activity.purchase_order_id } : null) ||
+        purchaseRequest?.purchase_order ||
+        null;
+    const existingSTIPO =
+        generatedSTIPO ||
+        activity?.purchase_order ||
+        activity?.purchase_order_details ||
+        (activity?.purchase_order_id ? { id: activity.purchase_order_id } : null) ||
+        purchaseRequest?.purchase_order ||
+        null;
 
     if (loading) {
         return (
@@ -919,6 +1239,319 @@ const PRApprove = () => {
                     )}
                 </div>
             </div>
+
+            {/* DIRECT ACQUISITION — PROCUREMENT HEAD */}
+            {purchaseRequest?.status === "APPROVED" &&
+                String(activity?.procurement_method || "").trim().toUpperCase().replace(/\s+/g, "_") === "DIRECT_ACQUISITION" &&
+                activity?.status === "IN_PROGRESS" && (
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                        <div style={sectionHeaderStyle}>
+                            <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
+                                <Users size={17} /> Direct Acquisition — Supplier Selection
+                            </h5>
+                        </div>
+                        <div style={{ padding: "18px" }}>
+                            <p style={{ color: MUTED, fontSize: 13, marginTop: 0, fontFamily }}>
+                                Select one verified supplier, record the agreed amount and selection basis, then generate a Draft Purchase Order.
+                                Maximum amount: {formatCurrency(purchaseRequest?.total_amount)}.
+                            </p>
+                            {existingDirectAcquisitionPO || activity?.has_purchase_order ? (
+                                <div style={{ padding: 13, borderRadius: 9, background: "#E3F6E8", color: GREEN, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                                    <div>
+                                        <CheckCircle2 size={16} style={{ marginRight: 7, verticalAlign: "text-bottom" }} />
+                                        {generatedPO ? "Draft PO created successfully" : "A Purchase Order already exists for this Procurement Activity"}
+                                        {(existingDirectAcquisitionPO?.po_number || existingDirectAcquisitionPO?.number) ? ` (${existingDirectAcquisitionPO.po_number || existingDirectAcquisitionPO.number})` : ""}.
+                                    </div>
+                                    <button
+                                        type="button"
+                                        style={primaryButton}
+                                        onClick={() => {
+                                            const poId = existingDirectAcquisitionPO?.id || existingDirectAcquisitionPO?.uuid;
+                                            navigate(poId ? `/head/po/${poId}` : "/head/po");
+                                        }}
+                                        title={(existingDirectAcquisitionPO?.id || existingDirectAcquisitionPO?.uuid) ? "Open the existing Purchase Order" : "Open the Purchase Orders list"}
+                                    >
+                                        <FileText size={14} /> View Purchase Order
+                                    </button>
+                                </div>
+                            ) : !showDirectAcquisitionForm ? (
+                                <button type="button" style={primaryButton} onClick={handleOpenDirectAcquisitionForm}>Select Supplier &amp; Generate PO</button>
+                            ) : (
+                                <form onSubmit={handleGenerateDirectAcquisitionPO} style={{ display: "grid", gap: 13 }}>
+                                    {directAcquisitionError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{directAcquisitionError}</div>}
+                                    <div>
+                                        <label style={labelStyle}>Verified Supplier *</label>
+                                        {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
+                                            <select required value={selectedDirectSupplierId} onChange={e => setSelectedDirectSupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
+                                                <option value="">Choose a verified supplier</option>
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                            </select>
+                                        )}
+                                        {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Agreed Amount (PHP) *</label>
+                                        <input type="number" required min="0.01" max={Number(purchaseRequest?.total_amount || 0)} step="0.01" value={agreedAmount} onChange={e => setAgreedAmount(e.target.value)} placeholder="Enter agreed amount" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box" }} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Supplier Selection Basis *</label>
+                                        <textarea required rows={3} value={supplierSelectionBasis} onChange={e => setSupplierSelectionBasis(e.target.value)} placeholder="Explain why this supplier was selected" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box", resize: "vertical" }} />
+                                    </div>
+                                    <div style={{ display: "flex", gap: 9 }}>
+                                        <button type="submit" disabled={generatingDirectPO || loadingDirectAcquisitionSuppliers || directAcquisitionSuppliers.length === 0} style={{ ...primaryButton, opacity: generatingDirectPO ? 0.6 : 1 }}>{generatingDirectPO ? "Generating..." : "Generate Draft PO"}</button>
+                                        <button type="button" style={outlineButton} onClick={() => { setShowDirectAcquisitionForm(false); setDirectAcquisitionError(""); }}>Cancel</button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+            {/* DIRECT SALES — PROCUREMENT HEAD */}
+            {purchaseRequest?.status === "APPROVED" &&
+                String(activity?.procurement_method || "").trim().toUpperCase().replace(/\s+/g, "_") === "DIRECT_SALES" &&
+                activity?.status === "IN_PROGRESS" && (
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                        <div style={sectionHeaderStyle}>
+                            <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
+                                <Users size={17} /> Direct Sales — Supplier Selection
+                            </h5>
+                        </div>
+                        <div style={{ padding: "18px" }}>
+                            <p style={{ color: MUTED, fontSize: 13, marginTop: 0, fontFamily }}>
+                                Select a verified supplier, record the agreed amount and document the selection basis, then generate a Draft Purchase Order.
+                                Maximum amount: {formatCurrency(purchaseRequest?.total_amount)}.
+                            </p>
+                            {existingDirectSalesPO || activity?.has_purchase_order ? (
+                                <div style={{ padding: 13, borderRadius: 9, background: "#E3F6E8", color: GREEN, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                                    <div>
+                                        <CheckCircle2 size={16} style={{ marginRight: 7, verticalAlign: "text-bottom" }} />
+                                        {generatedDirectSalesPO ? "Draft PO created successfully" : "A Purchase Order already exists for this Procurement Activity"}
+                                        {(existingDirectSalesPO?.po_number || existingDirectSalesPO?.number) ? ` (${existingDirectSalesPO.po_number || existingDirectSalesPO.number})` : ""}.
+                                    </div>
+                                    <button type="button" style={primaryButton}
+                                        onClick={() => {
+                                            const poId = existingDirectSalesPO?.id || existingDirectSalesPO?.uuid;
+                                            navigate(poId ? `/head/po/${poId}` : "/head/po");
+                                        }}>
+                                        <FileText size={14} /> View Purchase Order
+                                    </button>
+                                </div>
+                            ) : !showDirectSalesForm ? (
+                                <button type="button" style={primaryButton} onClick={handleOpenDirectSalesForm}>
+                                    Select Supplier &amp; Generate PO
+                                </button>
+                            ) : (
+                                <form onSubmit={handleGenerateDirectSalesPO} style={{ display: "grid", gap: 13 }}>
+                                    {directSalesError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{directSalesError}</div>}
+                                    <div>
+                                        <label style={labelStyle}>Verified Supplier *</label>
+                                        {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
+                                            <select required value={selectedDirectSalesSupplierId} onChange={e => setSelectedDirectSalesSupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
+                                                <option value="">Choose a verified supplier</option>
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                            </select>
+                                        )}
+                                        {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Agreed Amount (PHP) *</label>
+                                        <input type="number" required min="0.01" max={Number(purchaseRequest?.total_amount || 0)} step="0.01" value={directSalesAgreedAmount} onChange={e => setDirectSalesAgreedAmount(e.target.value)} placeholder="Enter agreed amount" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box" }} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Supplier Selection Basis *</label>
+                                        <textarea required rows={3} value={directSalesSelectionBasis} onChange={e => setDirectSalesSelectionBasis(e.target.value)} placeholder="Document why this supplier and offer were selected" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box", resize: "vertical" }} />
+                                    </div>
+                                    <div style={{ display: "flex", gap: 9 }}>
+                                        <button type="submit" disabled={generatingDirectSalesPO || loadingDirectAcquisitionSuppliers || directAcquisitionSuppliers.length === 0} style={{ ...primaryButton, opacity: generatingDirectSalesPO ? 0.6 : 1 }}>
+                                            {generatingDirectSalesPO ? "Generating..." : "Generate Draft PO"}
+                                        </button>
+                                        <button type="button" style={outlineButton} onClick={() => { setShowDirectSalesForm(false); setDirectSalesError(""); }}>Cancel</button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+            {/* NEGOTIATED PROCUREMENT — AWARD APPROVAL */}
+            {purchaseRequest?.status === "APPROVED" &&
+                String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "NEGOTIATED_PROCUREMENT" &&
+                ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                        <div style={sectionHeaderStyle}>
+                            <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
+                                <CheckCircle2 size={17} /> Negotiated Procurement — Award Review
+                            </h5>
+                        </div>
+                        <div style={{ padding: "18px", display: "grid", gap: 13 }}>
+                            {negotiatedAwardError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{negotiatedAwardError}</div>}
+                            {negotiatedAwardMessage && <div role="status" style={{ padding: 11, background: "#E3F6E8", borderRadius: 8, color: GREEN, fontSize: 13 }}>{negotiatedAwardMessage}</div>}
+                            <div style={{ padding: 13, border: `1px solid ${BORDER}`, borderRadius: 9, background: SOFT }}>
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 13 }}>
+                                    <div>
+                                        <span style={labelStyle}>Applicable Case</span>
+                                        <div style={valueStyle}>{String(activity?.negotiated_procurement_case || "-").replaceAll("_", " ")}</div>
+                                    </div>
+                                    <div>
+                                        <span style={labelStyle}>Recommended Supplier</span>
+                                        <div style={valueStyle}>{activity?.negotiated_procurement_supplier_name || activity?.negotiated_procurement_supplier?.company_name || activity?.supplier_name || "-"}</div>
+                                    </div>
+                                    <div>
+                                        <span style={labelStyle}>Negotiated Amount</span>
+                                        <div style={{ ...valueStyle, color: CRIMSON, fontSize: 16 }}>{formatCurrency(activity?.negotiated_procurement_offer_amount)}</div>
+                                    </div>
+                                    <div>
+                                        <span style={labelStyle}>Supplier Selection Basis</span>
+                                        <div style={{ ...valueStyle, fontWeight: 500, lineHeight: 1.5 }}>{activity?.negotiated_procurement_supplier_basis || "-"}</div>
+                                    </div>
+                                </div>
+                                <div style={{ marginTop: 12 }}>
+                                    <span style={labelStyle}>Justification</span>
+                                    <div style={{ color: INK, fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{activity?.negotiated_procurement_justification || "-"}</div>
+                                </div>
+                                {activity?.negotiated_procurement_document_url && (
+                                    <a href={activity.negotiated_procurement_document_url} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 9, color: CRIMSON, fontSize: 13 }}>
+                                        Open Supporting Document{activity?.negotiated_procurement_document_name ? `: ${activity.negotiated_procurement_document_name}` : ""}
+                                    </a>
+                                )}
+                            </div>
+                            {activity?.status === "AWARD_RECOMMENDED" ? (
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                    <div style={{ color: MUTED, fontSize: 12.5 }}>Review the recorded justification, supplier, and negotiated amount before approving the award.</div>
+                                    <button type="button" onClick={handleApproveNegotiatedAward} disabled={approvingNegotiatedAward} style={{ ...primaryButton, opacity: approvingNegotiatedAward ? 0.65 : 1 }}>
+                                        {approvingNegotiatedAward ? <><Loader2 size={14} /> Approving...</> : <><CheckCircle2 size={14} /> Approve Award</>}
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div style={{ padding: 12, borderRadius: 8, background: "#E3F6E8", color: GREEN, fontSize: 13, fontWeight: 700 }}>
+                                        Award approved. Generate the draft Purchase Order using the approved supplier and negotiated amount.
+                                    </div>
+                                    {activity?.purchase_order_id || activity?.purchase_order ? (
+                                        <div style={{ padding: 11, borderRadius: 8, background: SOFT, border: `1px solid ${BORDER}`, color: INK, fontSize: 13 }}>
+                                            A Purchase Order is already associated with this activity.
+                                        </div>
+                                    ) : (
+                                        <button type="button" onClick={handleGenerateNegotiatedProcurementPO} disabled={generatingNegotiatedPO} style={{ ...primaryButton, alignSelf: "flex-start", opacity: generatingNegotiatedPO ? 0.65 : 1 }}>
+                                            {generatingNegotiatedPO ? <><Loader2 size={14} /> Generating...</> : "Generate Draft Purchase Order"}
+                                        </button>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+            {/* REPEAT ORDER — Procurement Head review and PO generation */}
+            {purchaseRequest?.status === "APPROVED" &&
+                String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "REPEAT_ORDER" &&
+                ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
+                    <div style={{ ...cardStyle, marginBottom: 16 }}>
+                        <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Repeat Order — Review</h5></div>
+                        <div style={{ padding: 18, display: "grid", gap: 12 }}>
+                            {repeatOrderError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{repeatOrderError}</div>}
+                            {repeatOrderMessage && <div role="status" style={{ padding: 11, background: "#E3F6E8", borderRadius: 8, color: GREEN, fontSize: 13 }}>{repeatOrderMessage}</div>}
+                            <div style={{ padding: 13, border: `1px solid ${BORDER}`, borderRadius: 9, background: SOFT, display: "grid", gap: 9 }}>
+                                <div><span style={labelStyle}>Previous PO / Contract Reference</span><div style={valueStyle}>{activity?.repeat_order_previous_po_number || "-"}</div></div>
+                                <div><span style={labelStyle}>Recommended Supplier</span><div style={valueStyle}>{activity?.repeat_order_supplier_name || "-"}</div></div>
+                                <div><span style={labelStyle}>Proposed Amount</span><div style={{ ...valueStyle, color: CRIMSON }}>{formatCurrency(activity?.repeat_order_amount)}</div></div>
+                                <div><span style={labelStyle}>Justification</span><div style={{ color: INK, fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{activity?.repeat_order_justification || "-"}</div></div>
+                                <div><span style={labelStyle}>Supplier / Price Basis</span><div style={{ color: INK, fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{activity?.repeat_order_supplier_basis || "-"}</div></div>
+                                {activity?.repeat_order_document_url && <a href={activity.repeat_order_document_url} target="_blank" rel="noreferrer" style={{ color: CRIMSON }}>Open supporting document{activity.repeat_order_document_name ? `: ${activity.repeat_order_document_name}` : ""}</a>}
+                            </div>
+                            {activity?.status === "AWARD_RECOMMENDED" ? <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                                <div style={{ color: MUTED, fontSize: 12.5 }}>Verify the prior reference and all applicable Repeat Order conditions before approving.</div>
+                                <button type="button" onClick={handleApproveRepeatOrder} disabled={approvingRepeatOrder} style={{ ...primaryButton, opacity: approvingRepeatOrder ? 0.65 : 1 }}>{approvingRepeatOrder ? "Approving…" : "Approve Repeat Order"}</button>
+                            </div> : <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                                <div style={{ padding: 10, borderRadius: 8, background: "#E3F6E8", color: GREEN, fontSize: 13, fontWeight: 700 }}>Repeat Order approved.</div>
+                                {activity?.purchase_order_id || activity?.purchase_order ? <span style={{ color: MUTED, fontSize: 13 }}>A Purchase Order is already associated with this activity.</span> : <button type="button" onClick={handleGenerateRepeatOrderPO} disabled={generatingRepeatOrderPO} style={primaryButton}>{generatingRepeatOrderPO ? "Generating…" : "Generate Draft Purchase Order"}</button>}
+                            </div>}
+                        </div>
+                    </div>
+                )}
+
+            {/* UNSOLICITED OFFER WITH BID MATCHING — PROCUREMENT HEAD */}
+            {purchaseRequest?.status === "APPROVED" && ["UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"].includes(String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_")) && ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
+                <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                    <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Unsolicited Offer with Bid Matching — Award Review</h5></div>
+                    <div style={{ padding: 18, display: "grid", gap: 12 }}>
+                        {unsolicitedAwardError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{unsolicitedAwardError}</div>}
+                        {unsolicitedAwardMessage && <div role="status" style={{ padding: 11, background: "#E3F6E8", borderRadius: 8, color: GREEN, fontSize: 13 }}>{unsolicitedAwardMessage}</div>}
+                        <div><span style={labelStyle}>Original offeror</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_original_supplier_name || "-"} — {formatCurrency(activity?.unsolicited_original_offer_amount)}</div><div style={{ color: MUTED, fontSize: 12.5, marginTop: 4 }}>{activity?.unsolicited_original_offer_description}</div></div>
+                        <div><span style={labelStyle}>Competing offers</span>{(activity?.unsolicited_competing_offers || []).map(o => <div key={o.id} style={{ padding: 9, marginTop: 6, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 13 }}><strong>{o.supplier_name}</strong> — {formatCurrency(o.offer_amount)}<div style={{ color: MUTED, whiteSpace: "pre-wrap" }}>{o.offer_basis}</div></div>)}</div>
+                        <div><span style={labelStyle}>Matching outcome</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_matching_decision || "-"}{activity?.unsolicited_matching_amount ? ` — ${formatCurrency(activity.unsolicited_matching_amount)}` : ""}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_matching_notes}</div></div>
+                        <div><span style={labelStyle}>Recommended award</span><div style={{ color: INK, fontSize: 13, fontWeight: 700 }}>{activity?.unsolicited_award_supplier_name || "-"} — {formatCurrency(activity?.unsolicited_award_amount)}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_award_basis}</div></div>
+                        {activity?.status === "AWARD_RECOMMENDED" ? <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div style={{ color: MUTED, fontSize: 12.5 }}>Verify the competing offer comparison and documented matching outcome before approval.</div><button type="button" onClick={handleApproveUnsolicitedAward} disabled={approvingUnsolicitedAward} style={{ ...primaryButton, opacity: approvingUnsolicitedAward ? 0.65 : 1 }}>{approvingUnsolicitedAward ? "Approving…" : "Approve Award"}</button></div> : <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><div style={{ padding: 10, borderRadius: 8, background: "#E3F6E8", color: GREEN, fontSize: 13, fontWeight: 700 }}>Award approved.</div>{activity?.purchase_order_id || activity?.purchase_order ? <span style={{ color: MUTED, fontSize: 13 }}>A Purchase Order is already associated with this activity.</span> : <button type="button" onClick={handleGenerateUnsolicitedPO} disabled={generatingUnsolicitedPO} style={primaryButton}>{generatingUnsolicitedPO ? "Generating…" : "Generate Draft Purchase Order"}</button>}</div>}
+                    </div>
+                </div>
+            )}
+
+            {/* DIRECT PROCUREMENT FOR STI — PROCUREMENT HEAD */}
+            {purchaseRequest?.status === "APPROVED" &&
+                ["DIRECT_PROCUREMENT_STI", "DIRECT_PROCUREMENT_FOR_SCIENCE_TECHNOLOGY_AND_INNOVATION"].includes(String(activity?.procurement_method || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")) &&
+                ["IN_PROGRESS", "BAC_IN_PROGRESS"].includes(activity?.status) && (
+                    <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                        <div style={sectionHeaderStyle}>
+                            <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
+                                <Users size={17} /> Direct Procurement for STI — Supplier & Offer
+                            </h5>
+                        </div>
+                        <div style={{ padding: "18px" }}>
+                            <p style={{ color: MUTED, fontSize: 13, marginTop: 0, fontFamily }}>
+                                Record the selected supplier, agreed amount, selection basis, and supporting document URL before generating a Draft Purchase Order. Use the applicable STI procurement requirements when documenting the selection. Maximum amount: {formatCurrency(purchaseRequest?.total_amount)}.
+                            </p>
+                            {existingSTIPO || activity?.has_purchase_order ? (
+                                <div style={{ padding: 13, borderRadius: 9, background: "#E3F6E8", color: GREEN, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                                    <div>
+                                        <CheckCircle2 size={16} style={{ marginRight: 7, verticalAlign: "text-bottom" }} />
+                                        {generatedSTIPO ? "STI Draft PO created successfully" : "A Purchase Order already exists for this Procurement Activity"}
+                                        {(existingSTIPO?.po_number || existingSTIPO?.number) ? ` (${existingSTIPO.po_number || existingSTIPO.number})` : ""}.
+                                    </div>
+                                    <button type="button" style={primaryButton} onClick={() => {
+                                        const poId = existingSTIPO?.id || existingSTIPO?.uuid;
+                                        navigate(poId ? `/head/po/${poId}` : "/head/po");
+                                    }}>
+                                        <FileText size={14} /> View Purchase Order
+                                    </button>
+                                </div>
+                            ) : !showSTIForm ? (
+                                <button type="button" style={primaryButton} onClick={handleOpenSTIForm}>Record Supplier &amp; Generate PO</button>
+                            ) : (
+                                <form onSubmit={handleGenerateSTIPO} style={{ display: "grid", gap: 13 }}>
+                                    {stiError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{stiError}</div>}
+                                    <div>
+                                        <label style={labelStyle}>Verified Supplier *</label>
+                                        {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
+                                            <select required value={selectedSTISupplierId} onChange={e => setSelectedSTISupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
+                                                <option value="">Choose a verified supplier</option>
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                            </select>
+                                        )}
+                                        {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Agreed Amount (PHP) *</label>
+                                        <input type="number" required min="0.01" max={Number(purchaseRequest?.total_amount || 0)} step="0.01" value={stiAgreedAmount} onChange={e => setSTIAgreedAmount(e.target.value)} placeholder="Enter agreed amount" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box" }} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Supplier Selection Basis *</label>
+                                        <textarea required rows={3} value={stiSelectionBasis} onChange={e => setSTISelectionBasis(e.target.value)} placeholder="Document the justification and applicable STI procurement basis" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box", resize: "vertical" }} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}>Supporting Offer / Document URL *</label>
+                                        <input type="url" required value={stiSupportingDocumentUrl} onChange={e => setSTISupportingDocumentUrl(e.target.value)} placeholder="https://... Supabase Storage file URL" style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8, boxSizing: "border-box" }} />
+                                        <small style={{ color: MUTED }}>Upload the file to Supabase Storage first, then paste its URL here.</small>
+                                    </div>
+                                    <div style={{ display: "flex", gap: 9 }}>
+                                        <button type="submit" disabled={generatingSTIPO || loadingDirectAcquisitionSuppliers || directAcquisitionSuppliers.length === 0} style={{ ...primaryButton, opacity: generatingSTIPO ? 0.6 : 1 }}>{generatingSTIPO ? "Generating..." : "Generate Draft PO"}</button>
+                                        <button type="button" style={outlineButton} onClick={() => { setShowSTIForm(false); setSTIError(""); }}>Cancel</button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+                    </div>
+                )}
 
             {/* ITEMS */}
             <div style={{ ...cardStyle, marginBottom: "16px" }}>

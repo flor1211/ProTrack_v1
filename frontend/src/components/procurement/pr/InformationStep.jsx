@@ -189,7 +189,7 @@ const InformationStep = ({
                         <div style={{ marginBottom: "22px" }}>
 
                             <label style={fieldLabelStyle}>
-                                Approved APP
+                                Fiscal Year
                                 <span style={{ color: "#C0392B", marginLeft: "4px" }}>*</span>
                             </label>
 
@@ -210,7 +210,7 @@ const InformationStep = ({
                                     marginTop: "6px",
                                 }}
                             >
-                                Only approved APPs are available for selection.
+                                Only active Fiscal Year are available for selection.
                             </div>
 
                         </div>

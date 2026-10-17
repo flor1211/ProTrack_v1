@@ -773,9 +773,6 @@ class ApprovedAPPItemSerializer(serializers.ModelSerializer):
                     "SUBMITTED",
                     "UNDER_REVIEW",
                     "APPROVED",
-                    "BAC_REVIEW",
-                    "BAC_RECOMMENDED",
-                    "BAC_RETURNED",
                 ]
             )
             .aggregate(

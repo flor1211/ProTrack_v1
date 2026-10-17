@@ -81,6 +81,53 @@ export const getProcurementActivityWorkflow = (prId) => {
 };
 
 
+
+export const recordNegotiatedProcurementJustification = async (prId, data) => {
+    const response = await api.post(
+        `/procurement/${prId}/procurement-activity/negotiated-justification/`,
+        data
+    );
+    return response;
+};
+
+export const recordNegotiatedProcurementOffer = (prId, data) =>
+    api.post(
+        `/procurement/${prId}/procurement-activity/negotiated-offer/`,
+        data
+    );
+
+export const approveNegotiatedProcurementAward = (prId) =>
+    api.post(
+        `/procurement/${prId}/procurement-activity/negotiated-award/approve/`
+    );
+
+// REPEAT ORDER
+export const recordRepeatOrder = (prId, data) =>
+    api.post(
+        `/procurement/${prId}/procurement-activity/repeat-order/`,
+        data
+    );
+
+export const approveRepeatOrder = (prId) =>
+    api.post(
+        `/procurement/${prId}/procurement-activity/repeat-order/approve/`
+    );
+
+// UNSOLICITED OFFER WITH BID MATCHING
+export const recordUnsolicitedOriginalOffer = (prId, data) =>
+    api.post(`/procurement/${prId}/procurement-activity/unsolicited-offer/original/`, data);
+
+export const recordUnsolicitedCompetingOffer = (prId, data) =>
+    api.post(`/procurement/${prId}/procurement-activity/unsolicited-offer/competing/`, data);
+
+export const recordUnsolicitedMatchingOutcome = (prId, data) =>
+    api.post(`/procurement/${prId}/procurement-activity/unsolicited-offer/matching/`, data);
+
+export const approveUnsolicitedOfferAward = (prId) =>
+    api.post(`/procurement/${prId}/procurement-activity/unsolicited-offer/award/approve/`);
+
+
+
 // BAC MEMBER
 export const startBACProcurementActivity = (prId) => {
     return api.post(`/procurement/${prId}/procurement-activity/bac/start/`);

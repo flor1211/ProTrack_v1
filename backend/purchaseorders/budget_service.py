@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from planning.models import DepartmentBudget
 from procurement.models import PurchaseRequestItem
@@ -12,18 +12,43 @@ from .models import PurchaseOrder
 ACTIVE_PO_STATUSES = ("ISSUED", "ACCEPTED")
 
 
+def get_purchase_request_for_po(po):
+    """
+    Resolve the Purchase Request associated with a Purchase Order.
+
+    RFQ-based PO:
+        PO -> RFQ -> Purchase Request
+
+    Direct Acquisition PO:
+        PO -> Procurement Activity -> Purchase Request
+    """
+
+    if po.rfq_id:
+        return po.rfq.purchase_request
+
+    if po.procurement_activity_id:
+        return po.procurement_activity.purchase_request
+
+    return None
+
+
 def get_department_budget_for_po(po, *, lock=False):
     """
     Resolve the DepartmentBudget associated with a Purchase Order.
 
-    A PR is expected to contain items from one PPMP / procurement project,
-    and those PPMP items point to the DepartmentBudget used for planning.
+    The Purchase Request's items are expected to reference the PPMP items
+    associated with the department budget.
     """
+
+    purchase_request = get_purchase_request_for_po(po)
+
+    if purchase_request is None:
+        return None
 
     budget_ids = list(
         PurchaseRequestItem.objects
         .filter(
-            purchase_request=po.rfq.purchase_request,
+            purchase_request=purchase_request,
             ppmp_item__ppmp__department_budget__isnull=False,
         )
         .values_list(
@@ -51,7 +76,7 @@ def get_department_budget_for_po(po, *, lock=False):
     return queryset.get(
         id=budget_ids[0],
         tenant=po.tenant,
-        department=po.rfq.purchase_request.department,
+        department=purchase_request.department,
     )
 
 
@@ -80,7 +105,7 @@ def release_purchase_order_budget(po):
     """
     Release this PO amount from the budget's active PO commitments.
 
-    Call only when an active PO transitions to REJECTED/CANCELLED.
+    Call when an active PO transitions to REJECTED or CANCELLED.
     """
 
     with transaction.atomic():
@@ -102,17 +127,24 @@ def release_purchase_order_budget(po):
 
 def calculate_active_po_commitment(budget):
     """
-    Recalculate the active PO commitment for a DepartmentBudget.
-    Useful for data repair/backfill and audit reconciliation.
+    Recalculate active PO commitments for a DepartmentBudget.
+
+    Includes both RFQ-based POs and Direct Acquisition POs.
     """
+
+    budget_item_filter = Q(
+        rfq__purchase_request__items__ppmp_item__ppmp__department_budget=budget
+    ) | Q(
+        procurement_activity__purchase_request__items__ppmp_item__ppmp__department_budget=budget
+    )
 
     po_ids = (
         PurchaseOrder.objects
         .filter(
             tenant=budget.tenant,
             status__in=ACTIVE_PO_STATUSES,
-            rfq__purchase_request__items__ppmp_item__ppmp__department_budget=budget,
         )
+        .filter(budget_item_filter)
         .values_list("id", flat=True)
         .distinct()
     )

@@ -302,15 +302,30 @@ const BACRFQDetails = () => {
     const isSVP =
         normalizedProcurementMethod === "SMALL_VALUE_PROCUREMENT";
 
+    const isCompetitiveBidding = [
+        "COMPETITIVE_BIDDING",
+        "BIDDING",
+    ].includes(normalizedProcurementMethod);
+    const isLimitedSourceBidding =
+        normalizedProcurementMethod === "LIMITED_SOURCE_BIDDING";
+    const isCompetitiveDialogue =
+        normalizedProcurementMethod === "COMPETITIVE_DIALOGUE";
+
     const procurementMethodLabel = isDirectContracting
         ? "Direct Contracting"
         : isSVP
             ? "Small Value Procurement"
-            : String(
-                rfq?.procurement_method ||
-                rfq?.procurement_activity?.procurement_method ||
-                "-"
-            ).replaceAll("_", " ");
+            : isCompetitiveBidding
+                ? "Competitive Bidding"
+                : isLimitedSourceBidding
+                    ? "Limited Source Bidding"
+                    : isCompetitiveDialogue
+                        ? "Competitive Dialogue"
+                        : String(
+                            rfq?.procurement_method ||
+                            rfq?.procurement_activity?.procurement_method ||
+                            "-"
+                        ).replaceAll("_", " ");
 
     const grandTotal = useMemo(
         () => items.reduce((total, item) => total + getItemTotal(item), 0),
@@ -341,7 +356,11 @@ const BACRFQDetails = () => {
                 alert(
                     "Direct Contracting requires exactly one selected supplier before the RFQ can be published."
                 );
-            } else if (isSVP && suppliers.length === 0) {
+            } else if ((isSVP || isCompetitiveBidding || isLimitedSourceBidding || isCompetitiveDialogue) && suppliers.length === 0) {
+                alert(
+                    "At least one supplier must be selected before this draft can proceed to publication."
+                );
+            } else if (suppliers.length === 0) {
                 alert(
                     "At least one supplier must be invited before the RFQ can be published."
                 );
@@ -418,8 +437,10 @@ const BACRFQDetails = () => {
         return (
             <BACLayout>
                 <BACPageHeader
-                    title="RFQ Details"
-                    subtitle="Review, publish, and manage the BAC stage of the Request for Quotation."
+                    title={isCompetitiveBidding ? "Competitive Bidding Details" : "RFQ Details"}
+                    subtitle={isCompetitiveBidding
+                        ? "Review the bidding draft, supplier preparation, and BAC publication stage."
+                        : "Review, publish, and manage the BAC stage of the Request for Quotation."}
                 />
 
                 <div
@@ -514,14 +535,20 @@ const BACRFQDetails = () => {
                 : suppliers.length > 0
                     ? {
                         title: "Ready for BAC publication",
-                        description:
-                            "Supplier invitations are in place. Review the RFQ, then publish it to open the quotation period.",
+                        description: isCompetitiveBidding
+                            ? "Supplier invitations are in place. BAC should verify the bidding documents and ensure applicable public-notice and posting requirements are satisfied before publication."
+                            : isLimitedSourceBidding
+                                ? "Selected supplier invitations are in place. BAC should verify supplier eligibility and applicable limited-source requirements before publication."
+                                : "Supplier invitations are in place. Review the RFQ, then publish it to open the quotation period.",
                         tone: "ready",
                     }
                     : {
                         title: "Waiting for supplier preparation",
-                        description:
-                            "The RFQ is still a draft. Procurement Staff must invite at least one supplier before BAC can publish it.",
+                        description: isCompetitiveBidding
+                            ? "The draft is waiting for supplier preparation. Procurement Staff must select suppliers; required public notice and bidding procedures must also be handled as applicable."
+                            : isLimitedSourceBidding
+                                ? "The draft is waiting for selected eligible supplier invitations. Procurement Staff must invite at least one supplier before BAC can publish it."
+                                : "The RFQ is still a draft. Procurement Staff must invite at least one supplier before BAC can publish it.",
                         tone: "waiting",
                     }
             : rfq.status === "PUBLISHED"
@@ -555,8 +582,10 @@ const BACRFQDetails = () => {
     return (
         <BACLayout>
             <BACPageHeader
-                title="RFQ Details"
-                subtitle="Review, publish, and manage the BAC stage of the Request for Quotation."
+                title={isCompetitiveBidding ? "Competitive Bidding Details" : "RFQ Details"}
+                subtitle={isCompetitiveBidding
+                    ? "Review the bidding draft, supplier preparation, and BAC publication stage."
+                    : "Review, publish, and manage the BAC stage of the Request for Quotation."}
             />
 
             <div
@@ -646,7 +675,7 @@ const BACRFQDetails = () => {
                                         fontFamily,
                                     }}
                                 >
-                                    BAC · Request for Quotation
+                                    {isCompetitiveBidding ? "BAC · Competitive Bidding" : isLimitedSourceBidding ? "BAC · Limited Source Bidding" : isCompetitiveDialogue ? "BAC · Competitive Dialogue" : "BAC · Request for Quotation"}
                                 </span>
 
                                 {renderPill(currentStatus, "lg")}
@@ -781,7 +810,9 @@ const BACRFQDetails = () => {
                                 {rfq.status === "DRAFT"
                                     ? isDirectContracting
                                         ? "Confirm exactly one selected supplier before publication."
-                                        : "Check supplier invitations before publication."
+                                        : isCompetitiveBidding
+                                            ? "Review the bidding documents and supplier preparation; complete required public notice/posting separately as applicable."
+                                            : "Check supplier invitations before publication."
                                     : `Closing date: ${formatDate(rfq.closing_date, true)}`}
                             </div>
 
@@ -809,7 +840,7 @@ const BACRFQDetails = () => {
                                         disabled={publishing}
                                     >
                                         <Send size={14} />
-                                        Publish RFQ
+                                        {isCompetitiveBidding ? "Proceed to Publication" : "Publish RFQ"}
                                     </button>
                                 )}
 
@@ -847,7 +878,13 @@ const BACRFQDetails = () => {
                             >
                                 {isDirectContracting
                                     ? "Direct Contracting BAC Workflow"
-                                    : "SVP BAC Workflow"}
+                                    : isCompetitiveBidding
+                                        ? "Competitive Bidding BAC Workflow"
+                                        : isLimitedSourceBidding
+                                            ? "Limited Source Bidding BAC Workflow"
+                                            : isCompetitiveDialogue
+                                                ? "Competitive Dialogue BAC Workflow"
+                                                : "SVP BAC Workflow"}
                             </div>
                             <div
                                 style={{
@@ -860,7 +897,11 @@ const BACRFQDetails = () => {
                             >
                                 {isDirectContracting
                                     ? "Staff prepares the RFQ with one selected supplier. BAC reviews and publishes it, then proceeds to quotation evaluation."
-                                    : "Staff prepares the RFQ. BAC publishes and closes it, then moves the closed RFQ into quotation evaluation."}
+                                    : isCompetitiveBidding
+                                        ? "Staff prepares the shared RFQ/invitation record. BAC verifies bidding documents and applicable publication requirements, then manages the submission period and evaluation."
+                                        : isLimitedSourceBidding
+                                            ? "Staff invites the selected eligible suppliers through the shared RFQ workflow. BAC reviews the invitation list and applicable limited-source requirements before opening the submission period."
+                                            : "Staff prepares the RFQ. BAC publishes and closes it, then moves the closed RFQ into quotation evaluation."}
                             </div>
                         </div>
 
@@ -1303,7 +1344,11 @@ const BACRFQDetails = () => {
                                 >
                                     {isDirectContracting
                                         ? "BAC owns the publication and closing stages of this Direct Contracting RFQ and takes the closed RFQ into quotation evaluation."
-                                        : "BAC owns the publication and closing stages of this RFQ and takes the closed RFQ into quotation evaluation."}
+                                        : isCompetitiveBidding
+                                            ? "BAC reviews the bidding documents and oversees the applicable publication and submission stages before proceeding to evaluation. The shared supplier-invitation screen does not replace any required public notice or formal bidding steps."
+                                            : isLimitedSourceBidding
+                                                ? "BAC reviews the selected supplier list and applicable limited-source requirements, then manages the submission period and evaluation using the shared RFQ workflow."
+                                                : "BAC owns the publication and closing stages of this RFQ and takes the closed RFQ into quotation evaluation."}
                                 </div>
 
                                 <div className="mt-3">
@@ -1566,7 +1611,11 @@ const BACRFQDetails = () => {
                             >
                                 {isDirectContracting
                                     ? "Single supplier selected for Direct Contracting."
-                                    : "Supplier invitation status prepared by Procurement Staff."}
+                                    : isCompetitiveBidding
+                                        ? "Supplier invitation status prepared by Procurement Staff; verify applicable bidding notice requirements separately."
+                                        : isLimitedSourceBidding
+                                            ? "Selected supplier invitations prepared by Procurement Staff; verify applicable limited-source eligibility requirements."
+                                            : "Supplier invitation status prepared by Procurement Staff."}
                             </div>
                         </div>
 
@@ -1638,7 +1687,11 @@ const BACRFQDetails = () => {
                             >
                                 {isDirectContracting
                                     ? "Procurement Staff must select exactly one supplier before BAC can publish this RFQ."
-                                    : "Procurement Staff must invite suppliers before BAC can publish this RFQ."}
+                                    : isCompetitiveBidding
+                                        ? "Procurement Staff must select suppliers. BAC must also ensure applicable bidding publication and notice requirements are fulfilled before proceeding."
+                                        : isLimitedSourceBidding
+                                            ? "Procurement Staff must invite the selected eligible suppliers. BAC should verify applicable limited-source requirements before publication."
+                                            : "Procurement Staff must invite suppliers before BAC can publish this RFQ."}
                             </p>
                         </div>
                     ) : (

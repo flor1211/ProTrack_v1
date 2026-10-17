@@ -13,6 +13,7 @@ from .views import (
     rfq_details_procurement,
     invite_suppliers,
     verified_suppliers,
+    direct_acquisition_suppliers,
     
     rfq_suppliers,
 
@@ -56,6 +57,7 @@ urlpatterns = [
 
     # Supplier Invitation
     path('<uuid:rfq_id>/verified-suppliers/', verified_suppliers),
+    path('direct-acquisition/suppliers/', direct_acquisition_suppliers),
     path('<uuid:rfq_id>/invite-suppliers/', invite_suppliers),
 
     # RFQ Supplier Management

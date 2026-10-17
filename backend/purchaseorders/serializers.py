@@ -1,28 +1,17 @@
 from rest_framework import serializers
 from .models import PurchaseOrder, PurchaseOrderDocument
+from procurement.models import ProcurementActivity
 
 class PurchaseOrderSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = PurchaseOrder
         fields = '__all__'
 
 class PurchaseOrderListSerializer(serializers.ModelSerializer):
 
-    rfq_number = serializers.CharField(
-        source="rfq.rfq_number",
-        read_only=True
-    )
-
-    pr_number = serializers.CharField(
-        source="rfq.purchase_request.pr_number",
-        read_only=True
-    )
-
-    department = serializers.CharField(
-        source="rfq.purchase_request.department.name",
-        read_only=True
-    )
+    rfq_number = serializers.SerializerMethodField()
+    pr_number = serializers.SerializerMethodField()
+    department = serializers.SerializerMethodField()
 
     supplier = serializers.CharField(
         source="supplier.company_name",
@@ -47,22 +36,36 @@ class PurchaseOrderListSerializer(serializers.ModelSerializer):
             "rejected_at",
         ]
 
+    def get_rfq_number(self, obj):
+        if not obj.rfq_id:
+            return None
+        return obj.rfq.rfq_number
+
+    def get_pr(self, obj):
+        if obj.rfq_id:
+            return obj.rfq.purchase_request
+
+        if obj.procurement_activity_id:
+            return obj.procurement_activity.purchase_request
+
+        return None
+
+    def get_pr_number(self, obj):
+        pr = self.get_pr(obj)
+        return pr.pr_number if pr else None
+
+    def get_department(self, obj):
+        pr = self.get_pr(obj)
+        if not pr or not pr.department:
+            return None
+        return pr.department.name
+
+
 class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
 
-    rfq_number = serializers.CharField(
-        source="rfq.rfq_number",
-        read_only=True
-    )
-
-    pr_number = serializers.CharField(
-        source="rfq.purchase_request.pr_number",
-        read_only=True
-    )
-
-    department = serializers.CharField(
-        source="rfq.purchase_request.department.name",
-        read_only=True
-    )
+    rfq_number = serializers.SerializerMethodField()
+    pr_number = serializers.SerializerMethodField()
+    department = serializers.SerializerMethodField()
 
     supplier = serializers.CharField(
         source="supplier.company_name",
@@ -87,6 +90,8 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
     items = serializers.SerializerMethodField()
     timeline = serializers.SerializerMethodField()
 
+    procurement_method = serializers.SerializerMethodField()
+
     class Meta:
         model = PurchaseOrder
         fields = [
@@ -96,12 +101,15 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "pr_number",
             "department",
 
+            "procurement_method",
+
             "supplier",
             "supplier_email",
             "supplier_contact",
 
             "amount",
             "status",
+            "supplier_selection_basis",
 
             "quotation_number",
             "quotation_remarks",
@@ -118,8 +126,52 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "timeline",
         ]
 
+    def get_rfq_number(self, obj):
+        if not obj.rfq_id:
+            return None
+        return obj.rfq.rfq_number
+
+    def get_pr(self, obj):
+        if obj.rfq_id:
+            return obj.rfq.purchase_request
+
+        if obj.procurement_activity_id:
+            return obj.procurement_activity.purchase_request
+
+        return None
+
+    def get_pr_number(self, obj):
+        pr = self.get_pr(obj)
+        return pr.pr_number if pr else None
+
+    def get_department(self, obj):
+        pr = self.get_pr(obj)
+        if not pr or not pr.department:
+            return None
+        return pr.department.name
+
+    
+    def get_procurement_method(self, obj):
+        if obj.procurement_activity_id:
+            return obj.procurement_activity.procurement_method
+
+        if obj.rfq_id:
+            activity = ProcurementActivity.objects.filter(
+                purchase_request=obj.rfq.purchase_request,
+                tenant=obj.tenant,
+            ).first()
+            return activity.procurement_method if activity else None
+
+        return None
+
     def get_quotation(self, obj):
-        return getattr(obj.rfq, "awarded_quotation", None)
+        if not obj.rfq_id:
+            return None
+
+        try:
+            return obj.rfq.awarded_quotation
+        except Exception:
+            return None
 
     def get_quotation_number(self, obj):
         quotation = self.get_quotation(obj)
@@ -136,51 +188,77 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
     def get_documents(self, obj):
         return PurchaseOrderDocumentSerializer(
             obj.documents.all(),
-            many=True
+            many=True,
         ).data
-    
+
     def get_items(self, obj):
+        # Existing RFQ-based workflow:
+        # use the awarded supplier quotation items.
         quotation = self.get_quotation(obj)
 
         if quotation:
             items = []
 
-            for quotation_item in quotation.items.select_related("pr_item").all():
+            for quotation_item in quotation.items.select_related(
+                "pr_item"
+            ).all():
                 pr_item = quotation_item.pr_item
 
                 items.append({
                     "id": str(quotation_item.id),
-                    "pr_item_id": str(pr_item.id) if pr_item else None,
-
-                    # Original PR request
+                    "pr_item_id": (
+                        str(pr_item.id) if pr_item else None
+                    ),
                     "requested_item": (
-                        pr_item.item_name
-                        if pr_item else None
+                        pr_item.item_name if pr_item else None
                     ),
                     "requested_specification": (
-                        pr_item.specification
-                        if pr_item else None
+                        pr_item.specification if pr_item else None
                     ),
-
-                    # Actual awarded supplier quotation
                     "item_name": quotation_item.item_name,
                     "specifications": quotation_item.specifications,
                     "quantity": quotation_item.quantity,
                     "unit": quotation_item.unit,
                     "unit_price": quotation_item.unit_price,
                     "line_total": quotation_item.line_total,
-
                     "pricing_source": "AWARDED_QUOTATION",
                 })
 
             return items
-        
+
+        # Direct Acquisition workflow:
+        # no RFQ or quotation exists, so use the approved PR items.
+        pr = self.get_pr(obj)
+
+        if not pr:
+            return []
+
+        items = []
+
+        for pr_item in pr.items.all():
+            items.append({
+                "id": str(pr_item.id),
+                "pr_item_id": str(pr_item.id),
+                "requested_item": pr_item.item_name,
+                "requested_specification": pr_item.specification,
+                "item_name": pr_item.item_name,
+                "specifications": pr_item.specification,
+                "quantity": pr_item.quantity,
+                "unit": pr_item.unit,
+                "unit_price": pr_item.unit_cost,
+                "line_total": pr_item.line_total,
+                "pricing_source": "DIRECT_ACQUISITION_PR",
+            })
+
+        return items
+
     def get_timeline(self, obj):
         return {
             "generated_at": obj.created_at,
             "issued_at": obj.issued_at,
             "accepted_at": obj.accepted_at,
         }
+
 
 class PurchaseOrderDocumentSerializer(serializers.ModelSerializer):
 

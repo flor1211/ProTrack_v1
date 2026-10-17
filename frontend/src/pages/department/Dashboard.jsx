@@ -713,12 +713,12 @@ const Dashboard = () => {
             subtext: "This fiscal year",
             icon: Wallet,
         },
-        {
-            label: "PPMP COMMITTED",
-            value: formatCurrency(budget.committed),
-            subtext: "Approved PPMP planning",
-            icon: ClipboardList,
-        },
+        // {
+        //     label: "PPMP COMMITTED",
+        //     value: formatCurrency(budget.committed),
+        //     subtext: "Approved PPMP planning",
+        //     icon: ClipboardList,
+        // },
         {
             label: "PO COMMITTED",
             value: formatCurrency(budget.po_committed),
@@ -731,12 +731,12 @@ const Dashboard = () => {
             subtext: "Available for PPMP planning",
             icon: PiggyBank,
         },
-        {
-            label: "BUDGET UTILIZATION",
-            value: `${budget.utilization_percentage}%`,
-            subtext: "Of total allocation",
-            icon: Percent,
-        },
+        // {
+        //     label: "BUDGET UTILIZATION",
+        //     value: `${budget.utilization_percentage}%`,
+        //     subtext: "Of total allocation",
+        //     icon: Percent,
+        // },
         {
             label: "TOTAL PPMP",
             value: ppmp.total,

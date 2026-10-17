@@ -66,7 +66,7 @@ const Sidebar = ({ user, isOpen = true }) => {
                 : [
                     { label: "Purchase Requests", path: "/staff/pr", icon: FaFileAlt },
                     { label: "RFQs", path: "/staff/rfq", icon: FaFileInvoice, },
-                    { label: "Purchase Orders", path: "/staff/purchase-orders", icon: FaBoxOpen, },
+                    // { label: "Purchase Orders", path: "/staff/purchase-orders", icon: FaBoxOpen, },
                 ],
         },
 

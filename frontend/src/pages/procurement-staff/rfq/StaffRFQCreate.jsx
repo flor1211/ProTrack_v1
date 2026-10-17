@@ -108,12 +108,27 @@ const CreateStaffRFQ = () => {
             setCreatedRFQ(null);
 
             const response = await getPRDetails(prId);
-            const data = response?.data?.data ?? response?.data;
+
+            // The API returns { success, data: <PR serializer>, existing_rfq }.
+            // Keep the top-level payload so the existing RFQ is not lost
+            // when extracting the serialized Purchase Request.
+            const payload = response?.data ?? {};
+            const data = payload?.data ?? payload;
+            const existingRFQ =
+                payload?.existing_rfq ??
+                data?.existing_rfq ??
+                data?.rfq ??
+                null;
 
             setPurchaseRequest(data);
 
-            if (data?.existing_rfq?.id) {
-                setCreatedRFQ(data.existing_rfq);
+            if (existingRFQ?.id) {
+                setCreatedRFQ(existingRFQ);
+
+                // Keep the existing deadline visible when reopening a draft.
+                if (existingRFQ.closing_date) {
+                    setClosingDate(toDateTimeLocal(existingRFQ.closing_date));
+                }
             }
         } catch (err) {
             console.error(err);
@@ -133,9 +148,21 @@ const CreateStaffRFQ = () => {
     const normalizedMethod = normalizeText(activity?.procurement_method);
     const normalizedStatus = normalizeText(activity?.status);
 
+    // Competitive Bidding reuses the existing RFQ draft and supplier-invitation
+    // workflow, while keeping method-specific wording in this screen.
+    const isCompetitiveBidding = ["COMPETITIVE_BIDDING", "BIDDING"].includes(
+        normalizedMethod
+    );
+    const isLimitedSourceBidding = normalizedMethod === "LIMITED_SOURCE_BIDDING";
+    const isCompetitiveDialogue = normalizedMethod === "COMPETITIVE_DIALOGUE";
+
     const canCreateRFQMethod = [
         "SMALL_VALUE_PROCUREMENT",
         "DIRECT_CONTRACTING",
+        "COMPETITIVE_BIDDING",
+        "BIDDING",
+        "LIMITED_SOURCE_BIDDING",
+        "COMPETITIVE_DIALOGUE",
     ].includes(normalizedMethod);
 
     const canCreate =
@@ -202,8 +229,8 @@ const CreateStaffRFQ = () => {
         }
 
         const confirmed = window.confirm(
-            `Create the RFQ for ${purchaseRequest?.pr_number || "this Purchase Request"
-            }?\n\nThe RFQ will be created as a DRAFT. You can then continue to supplier invitations.`
+            `${isCompetitiveBidding ? "Create the bidding draft" : "Create the RFQ"} for ${purchaseRequest?.pr_number || "this Purchase Request"
+            }?\n\nThe draft will be created in DRAFT status. You can then continue to supplier invitations.`
         );
 
         if (!confirmed) return;
@@ -246,8 +273,8 @@ const CreateStaffRFQ = () => {
         return (
             <ProcurementStaffLayout>
                 <ProcurementPageHeader
-                    title="Create RFQ"
-                    subtitle="Preparing the Request for Quotation."
+                    title={isCompetitiveBidding ? "Create Bidding Draft" : isLimitedSourceBidding ? "Create Limited Source Bidding Draft" : isCompetitiveDialogue ? "Create Competitive Dialogue Draft" : "Create RFQ"}
+                    subtitle={isCompetitiveBidding ? "Prepare the Competitive Bidding draft." : isLimitedSourceBidding ? "Prepare the Limited Source Bidding draft before inviting selected suppliers." : isCompetitiveDialogue ? "Prepare the Competitive Dialogue draft before inviting suppliers." : "Preparing the Request for Quotation."}
                 />
 
                 <div
@@ -301,8 +328,8 @@ const CreateStaffRFQ = () => {
         return (
             <ProcurementStaffLayout>
                 <ProcurementPageHeader
-                    title="Create RFQ"
-                    subtitle="Request for Quotation"
+                    title={isCompetitiveBidding ? "Create Bidding Draft" : isLimitedSourceBidding ? "Create Limited Source Bidding Draft" : isCompetitiveDialogue ? "Create Competitive Dialogue Draft" : "Create RFQ"}
+                    subtitle={isCompetitiveBidding ? "Competitive Bidding" : isLimitedSourceBidding ? "Limited Source Bidding" : isCompetitiveDialogue ? "Competitive Dialogue" : "Request for Quotation"}
                 />
 
                 <div
@@ -340,8 +367,8 @@ const CreateStaffRFQ = () => {
     return (
         <ProcurementStaffLayout>
             <ProcurementPageHeader
-                title="Create Request for Quotation"
-                subtitle="Prepare the RFQ draft before supplier invitations."
+                title={isCompetitiveBidding ? "Create Bidding Draft" : isLimitedSourceBidding ? "Create Limited Source Bidding Draft" : isCompetitiveDialogue ? "Create Competitive Dialogue Draft" : "Create Request for Quotation"}
+                subtitle={isCompetitiveBidding ? "Prepare the bidding draft before supplier invitations." : isLimitedSourceBidding ? "Prepare the draft before inviting selected suppliers." : isCompetitiveDialogue ? "Prepare the draft before supplier invitations." : "Prepare the RFQ draft before supplier invitations."}
             />
 
             <div
@@ -728,7 +755,7 @@ const CreateStaffRFQ = () => {
                                         fontFamily,
                                     }}
                                 >
-                                    RFQ Configuration
+                                    {isCompetitiveBidding ? "Bidding Draft Configuration" : isLimitedSourceBidding ? "Limited Source Bidding Configuration" : isCompetitiveDialogue ? "Competitive Dialogue Configuration" : "RFQ Configuration"}
                                 </h5>
                             </div>
                         </div>
@@ -1186,7 +1213,7 @@ const CreateStaffRFQ = () => {
                                     }}
                                 >
                                     <CheckCircle2 size={17} />
-                                    RFQ draft created
+                                    {isCompetitiveBidding ? "Bidding draft available" : isLimitedSourceBidding ? "Limited Source Bidding draft available" : isCompetitiveDialogue ? "Competitive Dialogue draft available" : "RFQ draft available"}
                                     {createdRFQ?.rfq_number
                                         ? ` · ${createdRFQ.rfq_number}`
                                         : ""}
@@ -1199,7 +1226,11 @@ const CreateStaffRFQ = () => {
                                         fontFamily,
                                     }}
                                 >
-                                    Continue to supplier invitations.
+                                    {isCompetitiveBidding
+                                        ? "Continue to supplier invitations for this existing bidding draft."
+                                        : isLimitedSourceBidding
+                                            ? "Continue to invite the selected eligible suppliers for this draft."
+                                            : "Continue to supplier invitations for this existing RFQ draft."}
                                 </div>
                             </>
                         ) : (
