@@ -538,7 +538,7 @@ const PurchaseOrderList = () => {
         return purchaseOrders.filter((po) => {
             const matchesSearch =
                 normalizedSearch.length === 0 ||
-                [po.po_number, po.rfq_number, po.status]
+                [po.po_number, po.rfq_number, po.pr_number, po.status, po.rfq_number ? "RFQ" : "Direct Acquisition"]
                     .join(" ")
                     .toLowerCase()
                     .includes(normalizedSearch);
@@ -580,7 +580,8 @@ const PurchaseOrderList = () => {
     const handleExport = () => {
         const rows = filteredOrders.map((po) => ({
             "PO Number": po.po_number,
-            "RFQ Reference": po.rfq_number,
+            "RFQ Reference": po.rfq_number || (po.pr_number ? "Direct Acquisition" : "-"),
+            "PR Number": po.pr_number,
             "Issued Date": po.issued_at ? new Date(po.issued_at).toLocaleDateString() : "-",
             "Amount": po.amount,
             "Status": po.status,
@@ -717,7 +718,7 @@ const PurchaseOrderList = () => {
                                 type="text"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search PO Number or RFQ Reference..."
+                                placeholder="Search PO Number, RFQ, or PR Reference..."
                                 style={styles.searchInput}
                             />
                         </div>
@@ -831,7 +832,7 @@ const PurchaseOrderList = () => {
                                             <div className="fw-bold">{po.po_number}</div>
                                         </td>
                                         <td>
-                                            <div className="fw-semibold">{po.rfq_number}</div>
+                                            <div className="fw-semibold">{po.rfq_number || "Direct Acquisition"}</div>                                           {po.pr_number && <div className="small text-muted">PR {po.pr_number}</div>}
                                         </td>
                                         <td>{po.issued_at
                                             ? new Date(po.issued_at).toLocaleDateString("en-PH")

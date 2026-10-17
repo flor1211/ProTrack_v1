@@ -12,6 +12,48 @@ export const generatePurchaseOrder = async (rfqId) => {
     return response.data;
 };
 
+
+export const generateDirectAcquisitionPurchaseOrder = async (activityId, payload) => {
+    const response = await api.post(
+        `/purchase-orders/generate-direct-acquisition/${activityId}/`,
+        payload
+    );
+
+    return response.data;
+};
+
+export const generateDirectProcurementSTIPurchaseOrder = async (activityId, data) => {
+    const response = await api.post(
+        `/purchase-orders/generate-direct-procurement-sti/${activityId}/`,
+        data
+    );
+
+    return response.data;
+};
+
+export const generateDirectSalesPurchaseOrder = async (activityId, payload) => {
+    const response = await api.post(
+        `/purchase-orders/generate-direct-sales/${activityId}/`,
+        payload
+    );
+
+    return response.data;
+};
+
+export const generateNegotiatedProcurementPurchaseOrder = (activityId) =>
+    api.post(
+        `/purchase-orders/generate-negotiated-procurement/${activityId}/`
+    );
+
+export const generateRepeatOrderPurchaseOrder = (activityId) =>
+    api.post(
+        `/purchase-orders/generate-repeat-order/${activityId}/`
+    );
+
+export const generateUnsolicitedOfferPurchaseOrder = (activityId) =>
+    api.post(`/purchase-orders/generate-unsolicited-offer/${activityId}/`);
+
+
 export const getPurchaseOrderDetails = async (poId) => {
     const response = await api.get(
         `/purchase-orders/${poId}/`

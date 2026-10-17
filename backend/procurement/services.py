@@ -408,8 +408,6 @@ def create_and_submit_pr(user, app_id, purpose, items):
 
 
 
-
-
 def create_procurement_activity(pr, user=None):
     """Create the procurement-stage record after PR approval."""
 

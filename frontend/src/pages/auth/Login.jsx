@@ -415,6 +415,7 @@ const Login = () => {
                                     letterSpacing: "0.02em",
                                     boxShadow: `0 4px 14px color-mix(in srgb, ${primaryColor} 35%, transparent)`, opacity: loading ? 0.8 : 1,
                                     transition: "opacity 0.2s",
+                                    marginBottom: "20px"
                                 }}
                                 onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.9"; }}
                                 onMouseLeave={e => { if (!loading) e.currentTarget.style.opacity = "1"; }}
@@ -424,16 +425,16 @@ const Login = () => {
                         </form>
 
                         {/* Divider */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
+                        {/* <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
                             <div style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
                             <span style={{ fontSize: "10px", color: "#9ca3af", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}>
                                 Or login with
                             </span>
                             <div style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
-                        </div>
+                        </div> */}
 
                         {/* Google Login */}
-                        <button
+                        {/* <button
                             type="button"
                             onClick={handleGoogleLogin}
                             style={{
@@ -453,7 +454,7 @@ const Login = () => {
                                 <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.62l4 3.11C6.22 6.88 8.87 4.77 12 4.77z" />
                             </svg>
                             Continue with Google
-                        </button>
+                        </button> */}
 
                         {/* Supplier Login */}
                         <div style={{ textAlign: "center" }}>

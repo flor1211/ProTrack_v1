@@ -107,7 +107,6 @@ const ActivateAccount = () => {
 
     };
 
-
     return (
 
         <>

@@ -25,12 +25,28 @@ class PurchaseOrder(models.Model):
 
     rfq = models.OneToOneField(
         'rfq.RFQ',
-        on_delete = models.CASCADE
+        on_delete = models.SET_NULL,
+        null = True,
+        blank = True,
+        related_name="purchase_order",
+    )
+
+    procurement_activity = models.OneToOneField(
+        "procurement.ProcurementActivity",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="purchase_order",
     )
 
     supplier = models.ForeignKey(
         'suppliers.SupplierProfile',
         on_delete = models.CASCADE
+    )
+
+    supplier_selection_basis = models.TextField(
+        null=True,
+        blank=True,
     )
 
     po_number = models.CharField(

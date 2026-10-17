@@ -519,11 +519,129 @@ class ProcurementActivity(models.Model):
         blank=True
     )
 
+    # Negotiated Procurement documentation. These fields remain empty
+    # for all other procurement methods.
+    negotiated_procurement_case = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True,
+    )
+
+    negotiated_procurement_justification = models.TextField(
+        blank=True,
+        null=True,
+    )
+
+    negotiated_procurement_document_url = models.TextField(
+        blank=True,
+        null=True,
+    )
+
+    negotiated_procurement_document_name = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+    )
+
+    negotiated_procurement_recorded_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_negotiated_procurements",
+    )
+
+    negotiated_procurement_recorded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    negotiated_procurement_supplier = models.ForeignKey(
+        "suppliers.SupplierProfile",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="negotiated_procurement_activities",
+    )
+
+    negotiated_procurement_offer_amount = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    negotiated_procurement_supplier_basis = models.TextField(
+        blank=True,
+        null=True,
+    )
+
+    negotiated_procurement_offer_recorded_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_negotiated_procurement_offers",
+    )
+
+    negotiated_procurement_offer_recorded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    # Repeat Order records. Empty for other procurement methods.
+    repeat_order_previous_po_number = models.CharField(max_length=100, blank=True, null=True)
+    repeat_order_justification = models.TextField(blank=True, null=True)
+    repeat_order_document_url = models.TextField(blank=True, null=True)
+    repeat_order_document_name = models.CharField(max_length=255, blank=True, null=True)
+    repeat_order_supplier = models.ForeignKey(
+        "suppliers.SupplierProfile", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="repeat_order_activities"
+    )
+    repeat_order_amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    repeat_order_supplier_basis = models.TextField(blank=True, null=True)
+    repeat_order_recorded_by = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="recorded_repeat_orders"
+    )
+    repeat_order_recorded_at = models.DateTimeField(null=True, blank=True)
+
+    # Unsolicited Offer with Bid Matching — original offer and matching outcome.
+    unsolicited_original_supplier = models.ForeignKey(
+        "suppliers.SupplierProfile", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="unsolicited_original_offer_activities"
+    )
+    unsolicited_original_offer_amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    unsolicited_original_offer_description = models.TextField(blank=True, null=True)
+    unsolicited_justification = models.TextField(blank=True, null=True)
+    unsolicited_document_url = models.TextField(blank=True, null=True)
+    unsolicited_document_name = models.CharField(max_length=255, blank=True, null=True)
+    unsolicited_offer_recorded_by = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="recorded_unsolicited_offers"
+    )
+    unsolicited_offer_recorded_at = models.DateTimeField(null=True, blank=True)
+    unsolicited_matching_decision = models.CharField(max_length=20, blank=True, null=True)
+    unsolicited_matching_amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    unsolicited_matching_notes = models.TextField(blank=True, null=True)
+    unsolicited_award_supplier = models.ForeignKey(
+        "suppliers.SupplierProfile", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="unsolicited_award_activities"
+    )
+    unsolicited_award_amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True)
+    unsolicited_award_basis = models.TextField(blank=True, null=True)
+    unsolicited_matching_recorded_by = models.ForeignKey(
+        "users.User", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="recorded_unsolicited_matching_outcomes"
+    )
+    unsolicited_matching_recorded_at = models.DateTimeField(null=True, blank=True)
+
     remarks = models.TextField(
         blank=True,
         null=True
     )
 
+    ###
     status = models.CharField(
         max_length=30,
         choices=STATUS_CHOICES,
@@ -540,3 +658,25 @@ class ProcurementActivity(models.Model):
 
     def __str__(self):
         return f"{self.purchase_request.pr_number} - "f"Procurement Activity"
+
+
+class UnsolicitedCompetingOffer(models.Model):
+    """Competing offer recorded against an Unsolicited Offer with Bid Matching activity."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    activity = models.ForeignKey(ProcurementActivity, on_delete=models.CASCADE, related_name="unsolicited_competing_offers")
+    supplier = models.ForeignKey("suppliers.SupplierProfile", on_delete=models.PROTECT, related_name="unsolicited_competing_offers")
+    offer_amount = models.DecimalField(max_digits=15, decimal_places=2)
+    offer_basis = models.TextField()
+    document_url = models.TextField(blank=True, null=True)
+    document_name = models.CharField(max_length=255, blank=True, null=True)
+    recorded_by = models.ForeignKey("users.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="recorded_unsolicited_competing_offers")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["offer_amount", "recorded_at"]
+        constraints = [models.UniqueConstraint(fields=["activity", "supplier"], name="unique_unsolicited_competing_supplier_per_activity")]
+
+    def __str__(self):
+        return f"{self.activity.purchase_request.pr_number} - {self.supplier.company_name}"
+
+

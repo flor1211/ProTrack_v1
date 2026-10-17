@@ -298,6 +298,7 @@ const PurchaseOrderDetails = () => {
     const quotationNumber = purchaseOrder.quotation_number;
     const quotationRemarks = purchaseOrder.quotation_remarks;
     const quotationFileUrl = purchaseOrder.quotation_file_url;
+    const isDirectAcquisition = !purchaseOrder.rfq_number;
 
     return (
         <SupplierLayout>
@@ -330,7 +331,7 @@ const PurchaseOrderDetails = () => {
                         className="mb-0 text-muted"
                         style={{ fontSize: "0.88rem", fontFamily }}
                     >
-                        Review your awarded Purchase Order and submit your response.
+                        Review your issued Purchase Order and submit your response.
                     </p>
                 </div>
             </div>
@@ -385,7 +386,7 @@ const PurchaseOrderDetails = () => {
                             className="mb-1"
                             style={{ color: MUTED, fontSize: "0.86rem", fontFamily }}
                         >
-                            RFQ {purchaseOrder.rfq_number || "-"} · PR {purchaseOrder.pr_number || "-"}
+                            {isDirectAcquisition ? "Direct Acquisition" : `RFQ ${purchaseOrder.rfq_number}`} · PR {purchaseOrder.pr_number || "-"}
                         </p>
 
                         <p
@@ -427,7 +428,7 @@ const PurchaseOrderDetails = () => {
                             <div className="row g-2">
                                 <div className="col-md-6">
                                     <InfoRow label="PO Number" value={purchaseOrder.po_number} />
-                                    <InfoRow label="RFQ Number" value={purchaseOrder.rfq_number} />
+                                    <InfoRow label={isDirectAcquisition ? "Procurement Method" : "RFQ Number"} value={isDirectAcquisition ? "Direct Acquisition" : purchaseOrder.rfq_number} />
                                     <InfoRow label="Purchase Request" value={purchaseOrder.pr_number} />
                                 </div>
                                 <div className="col-md-6">
@@ -448,8 +449,8 @@ const PurchaseOrderDetails = () => {
                         </div>
                     </SectionCard>
 
-                    {/* Awarded Quotation */}
-                    <SectionCard title="Awarded Quotation">
+                    {/* RFQ quotation details apply only to RFQ-based Purchase Orders */}
+                    {!isDirectAcquisition && <SectionCard title="Awarded Quotation">
                         <div className="p-4">
                             <div className="row g-2">
                                 <div className="col-md-6">
@@ -514,7 +515,7 @@ const PurchaseOrderDetails = () => {
                                 </div>
                             )}
                         </div>
-                    </SectionCard>
+                    </SectionCard>}
 
                     {/* Order Items */}
                     <SectionCard title="Order Items">
@@ -523,13 +524,13 @@ const PurchaseOrderDetails = () => {
                                 <thead>
                                     <tr>
                                         <th className="text-white" style={{ background: CRIMSON, minWidth: 180 }}>
-                                            Awarded Product
+                                            {isDirectAcquisition ? "Requested Item" : "Awarded Product"}
                                         </th>
                                         <th className="text-white" style={{ background: CRIMSON, minWidth: 260 }}>
-                                            Awarded Specifications
+                                            {isDirectAcquisition ? "Requested Specifications" : "Awarded Specifications"}
                                         </th>
                                         <th className="text-white" style={{ background: CRIMSON, minWidth: 200 }}>
-                                            Requested Specification
+                                            {isDirectAcquisition ? "Unit" : "Requested Specification"}
                                         </th>
                                         <th className="text-white text-center" style={{ background: CRIMSON, minWidth: 90 }}>
                                             Qty
@@ -548,7 +549,7 @@ const PurchaseOrderDetails = () => {
                                             <tr key={item.id}>
                                                 <td>
                                                     <div className="fw-semibold" style={{ fontFamily, color: INK }}>
-                                                        {item.item_name || "-"}
+                                                        {(isDirectAcquisition ? (item.requested_item || item.item_name) : item.item_name) || "-"}
                                                     </div>
                                                     {item.requested_item && item.requested_item !== item.item_name && (
                                                         <div className="small text-muted mt-1" style={{ fontFamily }}>
@@ -579,7 +580,9 @@ const PurchaseOrderDetails = () => {
                                                             lineHeight: 1.5,
                                                         }}
                                                     >
-                                                        {item.requested_specification || "-"}
+                                                        {isDirectAcquisition
+                                                            ? (item.unit || "-")
+                                                            : (item.requested_specification || "-")}
                                                     </div>
                                                 </td>
                                                 <td className="text-center" style={{ fontFamily }}>
@@ -599,7 +602,7 @@ const PurchaseOrderDetails = () => {
                                     ) : (
                                         <tr>
                                             <td colSpan="6" className="text-center py-4 text-muted" style={{ fontFamily }}>
-                                                No awarded quotation items available.
+                                                {isDirectAcquisition ? "No Purchase Request items available." : "No awarded quotation items available."}
                                             </td>
                                         </tr>
                                     )}

@@ -61,9 +61,6 @@ def get_reserved_ppmp_item_quantity(ppmp_item):
                 "SUBMITTED",
                 "UNDER_REVIEW",
                 "APPROVED",
-                "BAC_REVIEW",
-                "BAC_RECOMMENDED",
-                "BAC_RETURNED",
             ]
         )
         .aggregate(total=Sum("quantity"))["total"] or 0
