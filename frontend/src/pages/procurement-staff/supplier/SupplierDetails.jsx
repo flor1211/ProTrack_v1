@@ -10,6 +10,201 @@ import {
     getSupplierDocuments
 } from "../../../services/procurementSupplierService";
 
+/* ---------- Design tokens (same as the RFQ pages) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+/* Explicit font stack — matches Bootstrap's default so cards, tables,
+   and buttons all render the SAME typeface as the other pages. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- Card + typography styles (layout unchanged, fonts match RFQ pages) ---------- */
+const cardStyle = {
+    backgroundColor: "#FFFFFF",
+    borderRadius: "14px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: "1px solid #F0F0F0",
+    overflow: "hidden",
+};
+
+const cardHeaderStyle = {
+    padding: "14px 18px",
+    borderBottom: "1px solid #F0F0F0",
+};
+
+/* Same as the RFQ section titles: bold crimson, default size */
+const cardTitleStyle = {
+    margin: 0,
+    fontWeight: 700,
+    color: CRIMSON,
+    fontSize: "1rem",
+    fontFamily,
+};
+
+/* Same as the RFQ InfoField label: small, uppercase, bold, muted */
+const labelStyle = {
+    display: "block",
+    marginBottom: "4px",
+    fontSize: "0.875em",
+    fontWeight: 700,
+    letterSpacing: "0.5px",
+    textTransform: "uppercase",
+    color: MUTED,
+    fontFamily,
+};
+
+/* Same as the RFQ InfoField value: bold black, default size */
+const valueStyle = {
+    fontSize: "1rem",
+    fontWeight: 700,
+    lineHeight: 1.6,
+    color: "#000000",
+    wordBreak: "break-word",
+    fontFamily,
+};
+
+/* ---------- Pills (same bootstrap pill as the RFQ pages) ---------- */
+const badgeColors = {
+    secondary: { bg: "#EAEAEA", color: "#555555" },
+    warning: { bg: "#FFF3CD", color: "#8A6D00" },
+    info: { bg: "#E0F3F8", color: "#1E6F86" },
+    success: { bg: "#E6F4EA", color: "#1E7E34" },
+    danger: { bg: "#FCE6E6", color: "#C0392B" },
+};
+
+const titleCase = (value) =>
+    String(value || "-")
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const renderPill = (label, variant) => {
+
+    const colors = badgeColors[variant] || badgeColors.secondary;
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+                fontFamily,
+            }}
+        >
+            {label}
+        </span>
+    );
+
+};
+
+const getComplianceVariant = (status) => {
+    if (status === "Verified" || status === "VERIFIED") return "success";
+    return "warning";
+};
+
+const getDocStatusVariant = (status) => {
+    if (status === "APPROVED") return "success";
+    if (status === "REJECTED") return "danger";
+    return "warning";
+};
+
+const getAccountLabel = (isActive) =>
+    isActive === true ? "Active" : isActive === false ? "Inactive" : "Unknown";
+
+const getAccountVariant = (isActive) =>
+    isActive === true ? "success" : isActive === false ? "danger" : "warning";
+
+/* Letter month, same as the RFQ pages */
+const formatDate = (date) => {
+
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleDateString(
+        "en-US",
+        {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        }
+    );
+
+};
+
+/* Progress block used in the Completion card */
+const ProgressRow = ({ label, percent, caption }) => (
+
+    <div>
+
+        <div
+            style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                marginBottom: "6px",
+            }}
+        >
+
+            <span style={{ ...labelStyle, display: "inline", marginBottom: 0 }}>
+                {label}
+            </span>
+
+            <span
+                style={{
+                    fontSize: "0.9rem",
+                    fontWeight: 700,
+                    color: "#000000",
+                    fontFamily,
+                }}
+            >
+                {percent}%
+            </span>
+
+        </div>
+
+        <div
+            style={{
+                height: "8px",
+                borderRadius: "20px",
+                backgroundColor: "#F1F1F1",
+                overflow: "hidden",
+            }}
+        >
+
+            <div
+                style={{
+                    height: "100%",
+                    width: `${percent}%`,
+                    backgroundColor: CRIMSON,
+                    borderRadius: "20px",
+                }}
+            />
+
+        </div>
+
+        {caption && (
+            <div
+                style={{
+                    marginTop: "6px",
+                    fontSize: "0.8rem",
+                    color: MUTED,
+                    fontFamily,
+                }}
+            >
+                {caption}
+            </div>
+        )}
+
+    </div>
+
+);
+
 const SupplierDetails = () => {
 
     const navigate = useNavigate();
@@ -54,121 +249,6 @@ const SupplierDetails = () => {
         setSelectedDocumentId(null);
     }
 
-    const formatDate = (date) => {
-
-        if (!date) return "-";
-
-        return new Date(date).toLocaleString(
-            "en-PH",
-            {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-            }
-        );
-
-    };
-
-    // ---------- shared style tokens (mirrors PRApprove) ----------
-    const CRIMSON = "#7A1620";
-
-    const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
-
-    const cardStyle = {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
-        border: "1px solid #F0F0F0",
-        overflow: "hidden",
-    };
-
-    const cardHeaderStyle = {
-        padding: "12px 18px",
-        borderBottom: "1px solid #F0F0F0",
-    };
-
-    const cardTitleStyle = {
-        margin: 0,
-        fontWeight: 700,
-        color: CRIMSON,
-        fontSize: "15px",
-    };
-
-    const labelStyle = {
-        fontSize: "12px",
-        color: "#7A7A7A",
-        fontWeight: 500,
-        display: "block",
-        marginBottom: "4px",
-    };
-
-    const valueStyle = {
-        fontSize: "14px",
-        fontWeight: 600,
-        color: "#2B2B2B",
-    };
-
-    const actionBtn = {
-        border: "none",
-        borderRadius: "8px",
-        backgroundColor: CRIMSON,
-        padding: "8px 16px",
-        fontSize: "13px",
-        fontWeight: 600,
-        color: "#ffffff",
-        cursor: "pointer",
-        fontFamily,
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-    };
-
-    // ---------- badge helpers ----------
-    const badgeColors = {
-        secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
-        warning: { bg: "#FFF4DA", color: "#B8860B" },
-        info: { bg: "#E0F3F8", color: "#1E86A8" },
-        success: { bg: "#E3F6E8", color: "#1E8E4C" },
-        danger: { bg: "#FCE6E6", color: "#C0392B" },
-    };
-
-    const renderPill = (label, variant, size = "md") => {
-
-        const colors = badgeColors[variant] || badgeColors.secondary;
-
-        return (
-            <span
-                style={{
-                    display: "inline-block",
-                    padding: size === "lg" ? "7px 16px" : "5px 14px",
-                    borderRadius: "20px",
-                    fontSize: size === "lg" ? "13px" : "12px",
-                    fontWeight: 700,
-                    letterSpacing: "0.3px",
-                    textTransform: "uppercase",
-                    backgroundColor: colors.bg,
-                    color: colors.color,
-                }}
-            >
-                {label}
-            </span>
-        );
-
-    };
-
-    const getComplianceVariant = (status) => {
-        if (status === "Verified" || status === "VERIFIED") return "success";
-        if (status === "Pending" || status === "PENDING") return "warning";
-        return "warning";
-    };
-
-    const getDocStatusVariant = (status) => {
-        if (status === "APPROVED") return "success";
-        if (status === "REJECTED") return "danger";
-        return "warning";
-    };
-
     const PageTitleRow = ({ subtitle }) => (
 
         <div
@@ -209,6 +289,7 @@ const SupplierDetails = () => {
                         fontWeight: 700,
                         fontSize: "1.4rem",
                         color: "#1F2329",
+                        fontFamily,
                     }}
                 >
 
@@ -220,6 +301,7 @@ const SupplierDetails = () => {
                         margin: 0,
                         color: "#6B6B6B",
                         fontSize: "0.88rem",
+                        fontFamily,
                     }}
                 >
                     {subtitle}
@@ -251,8 +333,11 @@ const SupplierDetails = () => {
 
         <ProcurementLayout>
 
+            <div style={{ fontFamily }}>
+
             <PageTitleRow subtitle={supplier.company_name} />
 
+            {/* Summary card */}
             <div style={{ ...cardStyle, marginBottom: "20px" }}>
 
                 <div style={{ padding: "18px 20px" }}>
@@ -261,7 +346,7 @@ const SupplierDetails = () => {
                         style={{
                             display: "flex",
                             justifyContent: "space-between",
-                            alignItems: "flex-start",
+                            alignItems: "center",
                             flexWrap: "wrap",
                             gap: "16px",
                         }}
@@ -282,8 +367,9 @@ const SupplierDetails = () => {
                                     style={{
                                         fontWeight: 700,
                                         margin: 0,
-                                        color: "#2B2B2B",
-                                        fontSize: "22px",
+                                        color: INK,
+                                        fontSize: "1.4rem",
+                                        fontFamily,
                                     }}
                                 >
 
@@ -292,14 +378,20 @@ const SupplierDetails = () => {
                                 </h3>
 
                                 {renderPill(
-                                    supplier.verification_status,
-                                    getComplianceVariant(supplier.verification_status),
-                                    "lg"
+                                    titleCase(supplier.verification_status),
+                                    getComplianceVariant(supplier.verification_status)
                                 )}
 
                             </div>
 
-                            <div style={{ color: "#9A9A9A", fontSize: "13px", fontWeight: 500, marginTop: "4px" }}>
+                            <div
+                                style={{
+                                    color: MUTED,
+                                    fontSize: "0.88rem",
+                                    marginTop: "4px",
+                                    fontFamily,
+                                }}
+                            >
 
                                 Supplier Account
 
@@ -317,27 +409,13 @@ const SupplierDetails = () => {
                             }}
                         >
 
-                            <span
-                                style={{
-                                    fontSize: "13px",
-                                    color: "#7A7A7A",
-                                    fontWeight: 500,
-                                }}
-                            >
-                                Account Status:
+                            <span style={{ ...labelStyle, display: "inline", marginBottom: 0 }}>
+                                Account Status
                             </span>
 
                             {renderPill(
-                                supplier.is_active === true
-                                    ? "ACTIVE"
-                                    : supplier.is_active === false
-                                        ? "INACTIVE"
-                                        : "UNKNOWN",
-                                supplier.is_active === true
-                                    ? "success"
-                                    : supplier.is_active === false
-                                        ? "danger"
-                                        : "warning"
+                                getAccountLabel(supplier.is_active),
+                                getAccountVariant(supplier.is_active)
                             )}
 
                         </div>
@@ -377,7 +455,7 @@ const SupplierDetails = () => {
                             style={{
                                 display: "grid",
                                 gridTemplateColumns: "1fr 1fr",
-                                gap: "14px",
+                                gap: "16px",
                             }}
                         >
 
@@ -460,9 +538,10 @@ const SupplierDetails = () => {
                         <h5
                             style={{
                                 fontWeight: 700,
-                                color: "#2B2B2B",
+                                color: INK,
                                 margin: "0 0 8px 0",
-                                fontSize: "15px",
+                                fontSize: "1rem",
+                                fontFamily,
                             }}
                         >
 
@@ -471,7 +550,7 @@ const SupplierDetails = () => {
                         </h5>
 
                         {renderPill(
-                            supplier.verification_status,
+                            titleCase(supplier.verification_status),
                             getComplianceVariant(supplier.verification_status)
                         )}
 
@@ -498,7 +577,7 @@ const SupplierDetails = () => {
                             style={{
                                 display: "grid",
                                 gridTemplateColumns: "1fr 1fr",
-                                gap: "14px",
+                                gap: "16px",
                             }}
                         >
 
@@ -510,7 +589,7 @@ const SupplierDetails = () => {
 
                                 <div style={valueStyle}>
 
-                                    {supplier.contact_person}
+                                    {supplier.contact_person || "-"}
 
                                 </div>
 
@@ -524,7 +603,7 @@ const SupplierDetails = () => {
 
                                 <div style={valueStyle}>
 
-                                    {supplier.email}
+                                    {supplier.email || "-"}
 
                                 </div>
 
@@ -580,51 +659,10 @@ const SupplierDetails = () => {
 
                         <div style={{ marginBottom: "14px" }}>
 
-                            <div
-                                style={{
-                                    fontSize: "13px",
-                                    fontWeight: 600,
-                                    color: "#2B2B2B",
-                                    marginBottom: "6px",
-                                }}
-                            >
-
-                                Profile
-
-                            </div>
-
-                            <div
-                                style={{
-                                    height: "8px",
-                                    borderRadius: "20px",
-                                    backgroundColor: "#F1F1F1",
-                                    overflow: "hidden",
-                                }}
-                            >
-
-                                <div
-                                    style={{
-                                        height: "100%",
-                                        width: `${supplier.profile_completion_percentage}%`,
-                                        backgroundColor: CRIMSON,
-                                        borderRadius: "20px",
-                                    }}
-                                />
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    color: "#2B2B2B",
-                                }}
-                            >
-
-                                {supplier.profile_completion_percentage}% Complete
-
-                            </div>
+                            <ProgressRow
+                                label="Profile"
+                                percent={supplier.profile_completion_percentage ?? 0}
+                            />
 
                         </div>
 
@@ -636,67 +674,11 @@ const SupplierDetails = () => {
                             }}
                         />
 
-                        <div>
-
-                            <div
-                                style={{
-                                    fontSize: "13px",
-                                    fontWeight: 600,
-                                    color: "#2B2B2B",
-                                    marginBottom: "6px",
-                                }}
-                            >
-
-                                Document
-
-                            </div>
-
-                            <div
-                                style={{
-                                    height: "8px",
-                                    borderRadius: "20px",
-                                    backgroundColor: "#F1F1F1",
-                                    overflow: "hidden",
-                                }}
-                            >
-
-                                <div
-                                    style={{
-                                        height: "100%",
-                                        width: `${supplier.document_completion_percentage}%`,
-                                        backgroundColor: CRIMSON,
-                                        borderRadius: "20px",
-                                    }}
-                                />
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
-                                    color: "#2B2B2B",
-                                }}
-                            >
-
-                                {supplier.document_completion_percentage}% Complete
-
-                            </div>
-
-                            <div
-                                style={{
-                                    marginTop: "4px",
-                                    fontSize: "11px",
-                                    color: "#9A9A9A",
-                                }}
-                            >
-
-                                Uploaded {supplier.uploaded_documents_count}/{supplier.required_documents_count}
-
-                            </div>
-
-                        </div>
+                        <ProgressRow
+                            label="Document"
+                            percent={supplier.document_completion_percentage ?? 0}
+                            caption={`Uploaded ${supplier.uploaded_documents_count}/${supplier.required_documents_count}`}
+                        />
 
                     </div>
 
@@ -704,6 +686,7 @@ const SupplierDetails = () => {
 
             </div>
 
+            {/* Uploaded documents */}
             <div style={{ ...cardStyle, marginBottom: "20px" }}>
 
                 <div
@@ -722,16 +705,14 @@ const SupplierDetails = () => {
                     </h5>
 
                     <span
+                        className="badge rounded-pill px-3 py-2"
                         style={{
-                            display: "inline-block",
-                            padding: "5px 14px",
-                            borderRadius: "20px",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.3px",
                             backgroundColor: CRIMSON,
                             color: "#FFFFFF",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
+                            whiteSpace: "nowrap",
+                            fontFamily,
                         }}
                     >
 
@@ -756,17 +737,17 @@ const SupplierDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: CRIMSON }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Requirement</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Requirement</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Document Number</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Document Number</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Status</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Uploaded</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Uploaded</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "18px" }}>Action</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
 
                             </tr>
 
@@ -777,8 +758,10 @@ const SupplierDetails = () => {
                             <tbody>
                                 <tr>
                                     <td colSpan="5" className="text-center py-5 text-muted">
-                                        No Documents Uploaded
-                                        <div style={{ fontSize: "13px", marginTop: "4px" }}>
+                                        <div className="fw-bold" style={{ color: "#3A3A3A" }}>
+                                            No documents uploaded
+                                        </div>
+                                        <div className="small">
                                             This supplier has not uploaded any documents yet.
                                         </div>
                                     </td>
@@ -793,7 +776,7 @@ const SupplierDetails = () => {
 
                                     <tr key={document.id}>
 
-                                        <td className="ps-3 fw-semibold" style={{ color: "#2B2B2B" }}>
+                                        <td className="ps-3 fw-semibold">
 
                                             {document.requirement_name}
 
@@ -818,19 +801,29 @@ const SupplierDetails = () => {
 
                                         </td>
 
-                                        <td className="text-center">
+                                        <td className="text-center text-nowrap">
 
                                             {formatDate(document.uploaded_at)}
 
                                         </td>
 
-                                        <td className="text-end" style={{ paddingRight: "18px" }}>
+                                        <td className="text-center">
 
                                             <button
-                                                style={actionBtn}
+                                                type="button"
+                                                className="btn btn-sm"
                                                 onClick={() => handleReview(document.id)}
+                                                style={{
+                                                    backgroundColor: CRIMSON,
+                                                    color: "#fff",
+                                                    borderRadius: "6px",
+                                                    padding: "0.35rem 1.0rem",
+                                                    fontSize: "0.8rem",
+                                                    fontWeight: 600,
+                                                    whiteSpace: "nowrap",
+                                                }}
                                             >
-                                                Review Details
+                                                REVIEW DETAILS
                                             </button>
 
                                         </td>
@@ -846,6 +839,8 @@ const SupplierDetails = () => {
                     </table>
 
                 </div>
+
+            </div>
 
             </div>
 

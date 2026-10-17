@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import BACPageHeader from "../../../components/bac/BACPageHeader"
+import BACPageHeader from "../../../components/bac/BACPageHeader";
 import BACLayout from "../../../layouts/BACLayout";
 
 import { getEvaluationRFQs } from "../../../services/quotationEvaluationService";
@@ -12,8 +12,25 @@ const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 /* Explicit font stack — matches Bootstrap's default so table, inputs,
-   selects, and buttons all render the SAME typeface as PPMPManagementList. */
+   selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
+    PUBLISHED: { bg: "#E0F3F8", color: "#1E6F86" },
+    CLOSED: { bg: "#FFF3CD", color: "#8A6D00" },
+    UNDER_EVALUATION: { bg: "#E0F3F8", color: "#1E6F86" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B" },
+};
+
+const getStatusColors = (status) =>
+    statusColors[status] || { bg: "#EAEAEA", color: "#555555" };
+
+const statusLabel = (status) => String(status || "-").replaceAll("_", " ");
+
+const statusOptions = ["ALL", "CLOSED"];
 
 const styles = {
     /* ---------- KPI cards ---------- */
@@ -142,8 +159,11 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -159,9 +179,34 @@ const styles = {
         whiteSpace: "nowrap",
         fontFamily,
     },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        fontFamily,
+        cursor: "pointer",
+    },
 };
 
-/* ---------- Icons ---------- */
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
@@ -215,40 +260,461 @@ const IconDownload = () => (
     </svg>
 );
 
-/* ---------- Date formatting helper (letter month, same pattern as FiscalYear pages) ---------- */
-const formatDate = (dateStr) =>
-    new Date(dateStr).toLocaleDateString("en-US", {
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+/* ---------- Date formatting helper (letter month, same as other pages) ---------- */
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+/* =====================================================================
+   Export helpers (no external libraries needed)
+   - Excel: builds a real, styled .xlsx file (an .xlsx is a ZIP of XML)
+   - PDF:   opens a styled print report -> choose "Save as PDF"
+   ===================================================================== */
+const escapeXml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* Date -> Excel serial. Date-only strings (YYYY-MM-DD) are read as-is so the day never shifts. */
+const toExcelSerial = (value) => {
+    if (typeof value === "string") {
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000 + 25569;
+        }
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) + 25569;
+};
+
+/*
+   columns: [{ header, width, kind, display? }]
+     kind: "bold" | "text" | "center" | "integer" | "date" | "status"
+     status cells are { text, bg, color }
+*/
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    const lastRow = rows.length + 1;
+    const lastCol = colLetter(columns.length - 1);
+    const argb = (hex) => `FF${hex.replace("#", "").toUpperCase()}`;
+
+    /* One extra font + fill + cell style per distinct status color pair */
+    const statusKeys = [];
+    rows.forEach((row) =>
+        columns.forEach((col, i) => {
+            if (col.kind === "status") {
+                const key = `${row[i].bg}|${row[i].color}`;
+                if (!statusKeys.includes(key)) statusKeys.push(key);
+            }
+        })
+    );
+
+    const BASE_XFS = 5; /* 0 default, 1 header, 2 text, 3 bold, 4 center, 5 date */
+    const statusXf = (cell) => BASE_XFS + 1 + statusKeys.indexOf(`${cell.bg}|${cell.color}`);
+
+    const statusFonts = statusKeys
+        .map((key) => `<font><b/><sz val="11"/><color rgb="${argb(key.split("|")[1])}"/><name val="Calibri"/></font>`)
+        .join("");
+    const statusFills = statusKeys
+        .map((key) => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(key.split("|")[0])}"/><bgColor indexed="64"/></patternFill></fill>`)
+        .join("");
+    const statusXfs = statusKeys
+        .map((_, i) => `<xf numFmtId="0" fontId="${3 + i}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`)
+        .join("");
+
+    const stylesXml = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts>
+<fonts count="${3 + statusKeys.length}">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+${statusFonts}
+</fonts>
+<fills count="${3 + statusKeys.length}">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+${statusFills}
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${BASE_XFS + 1 + statusKeys.length}">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+${statusXfs}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${colLetter(i)}1`, 1, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, rowIndex) => {
+            const r = rowIndex + 2;
+
+            const cells = columns
+                .map((col, i) => {
+                    const ref = `${colLetter(i)}${r}`;
+                    const value = row[i];
+
+                    switch (col.kind) {
+                        case "bold":
+                            return textCell(ref, 3, value ?? "-");
+                        case "center":
+                            return textCell(ref, 4, value ?? "-");
+                        case "integer":
+                            return typeof value === "number"
+                                ? numberCell(ref, 4, value)
+                                : textCell(ref, 4, value ?? "-");
+                        case "date": {
+                            const serial = value ? toExcelSerial(value) : null;
+                            return serial === null
+                                ? textCell(ref, 5, "-")
+                                : numberCell(ref, 5, serial);
+                        }
+                        case "status":
+                            return textCell(ref, statusXf(value), value.text);
+                        default:
+                            return textCell(ref, 2, value ?? "-");
+                    }
+                })
+                .join("");
+
+            return `<row r="${r}" ht="20" customHeight="1">${cells}</row>`;
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: stylesXml },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        XLSX_MIME
+    );
+};
+
+/* Opens the browser print dialog with a styled report (choose "Save as PDF") */
+const printReport = ({ title, columns, rows }) => {
+    const generated = new Date().toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
     });
 
-/* ---------- Status badge helper (pastel pill, same pattern as FiscalYear pages) ---------- */
-const statusBadge = (status) => {
-    switch (status) {
-        case "CLOSED":
-            return { label: "Closed", bg: "#FFF3CD", color: "#8A6D00" };
-        case "RECOMMENDED":
-            return { label: "Recommended", bg: "#E6F4EA", color: "#1E7E34" };
-        case "AWARDED":
-            return { label: "Awarded", bg: "#E3F0FF", color: "#1560BD" };
-        default:
-            return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
-    }
+    const cellClass = (kind) =>
+        kind === "bold" ? "bold" : ["center", "integer", "date", "status"].includes(kind) ? "center" : "";
+
+    const bodyHtml = rows
+        .map(
+            (row) =>
+                `<tr>${columns
+                    .map((col, i) => {
+                        const value = row[i];
+
+                        if (col.kind === "status") {
+                            return `<td class="center"><span class="badge" style="background:${value.bg};color:${value.color}">${escapeXml(value.text)}</span></td>`;
+                        }
+
+                        const text = col.display ? col.display(value) : (value ?? "-");
+                        return `<td class="${cellClass(col.kind)}">${escapeXml(text)}</td>`;
+                    })
+                    .join("")}</tr>`
+        )
+        .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeXml(title)}</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: center; }
+    td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.bold { font-weight: 700; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>${escapeXml(title)}</h1>
+    <p class="meta">Generated ${escapeXml(generated)} &nbsp;|&nbsp; ${rows.length} record${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead><tr>${columns.map((col) => `<th>${escapeXml(col.header)}</th>`).join("")}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+
+    const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    iframe.contentWindow.onafterprint = cleanup;
+
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(cleanup, 60000);
+    }, 300);
 };
 
-const statusOptions = ["ALL", "CLOSED"];
+const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+/* Columns used by both the Excel and PDF exports */
+const exportColumns = [
+    { header: "RFQ Number", width: 22, kind: "bold" },
+    { header: "PR Number", width: 22, kind: "text" },
+    { header: "Department", width: 42, kind: "text" },
+    { header: "Closing Date", width: 20, kind: "date", display: formatDate },
+    { header: "Quotations", width: 16, kind: "integer" },
+    { header: "Status", width: 24, kind: "status" },
+];
+
+const StatCard = ({ icon, label, value, subtext }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={styles.statValue}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
+const StatusBadge = ({ status }) => {
+    const colors = getStatusColors(status);
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+            }}
+        >
+            {statusLabel(status)}
+        </span>
+    );
+};
 
 const EvaluationList = () => {
+    const navigate = useNavigate();
 
     const [rfqs, setRFQs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
 
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
     const pageSize = 10;
 
     useEffect(() => {
@@ -259,82 +725,150 @@ const EvaluationList = () => {
         setCurrentPage(1);
     }, [search, statusFilter, dateFrom, dateTo]);
 
+    /* Close the export menu when clicking outside of it */
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
     const fetchRFQs = async () => {
         try {
             setLoading(true);
+            setErrorMessage("");
+
             const response = await getEvaluationRFQs();
-            setRFQs(response.data.data);
+            setRFQs(response?.data?.data || []);
         } catch (error) {
-            console.error(error);
+            console.error("Error fetching evaluation RFQs:", error);
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to load RFQs for evaluation. Please try again."
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    const handleExport = () => {
-        if (rfqs.length === 0) return;
-
-        const headers = ["RFQ Number", "PR Number", "Department", "Closing Date", "Quotations", "Status"];
-
-        const rows = rfqs.map((rfq) => [
-            rfq.rfq_number,
-            rfq.pr_number,
-            rfq.department_name,
-            formatDate(rfq.closing_date),
-            rfq.quotation_count,
-            statusBadge(rfq.status).label,
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell}"`).join(","))
-            .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `rfq-evaluations-${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    };
+    const statistics = useMemo(() => ({
+        total: rfqs.length,
+        closed: rfqs.filter((rfq) => rfq.status === "CLOSED").length,
+        quotations: rfqs.reduce(
+            (total, rfq) => total + Number(rfq.quotation_count || 0),
+            0
+        ),
+    }), [rfqs]);
 
     const filteredRFQs = useMemo(() => {
-        const keyword = search.toLowerCase();
+        const keyword = search.trim().toLowerCase();
 
         return rfqs.filter((rfq) => {
-            const badge = statusBadge(rfq.status);
+            const searchableText = [
+                rfq.rfq_number,
+                rfq.pr_number,
+                rfq.department_name,
+                statusLabel(rfq.status),
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+
+            const matchesSearch =
+                keyword.length === 0 || searchableText.includes(keyword);
 
             const matchesStatus =
                 statusFilter === "ALL" || rfq.status === statusFilter;
 
-            const matchesSearch =
-                keyword.length === 0 ||
-                rfq.rfq_number?.toLowerCase().includes(keyword) ||
-                rfq.pr_number?.toLowerCase().includes(keyword) ||
-                rfq.department_name?.toLowerCase().includes(keyword) ||
-                badge.label.toLowerCase().includes(keyword);
+            const closing = rfq.closing_date
+                ? new Date(rfq.closing_date)
+                : null;
 
-            const matchesDateFrom =
-                !dateFrom || new Date(rfq.closing_date) >= new Date(dateFrom);
+            const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+            const to = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
 
-            const matchesDateTo =
-                !dateTo || new Date(rfq.closing_date) <= new Date(dateTo);
+            const matchesFrom = !from || (closing && closing >= from);
+            const matchesTo = !to || (closing && closing <= to);
 
-            return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
+            return (
+                matchesSearch &&
+                matchesStatus &&
+                matchesFrom &&
+                matchesTo
+            );
         });
     }, [rfqs, search, statusFilter, dateFrom, dateTo]);
 
-    const closedCount = rfqs.filter((rfq) => rfq.status === "CLOSED").length;
-    const quotationTotal = rfqs.reduce(
-        (total, rfq) => total + Number(rfq.quotation_count || 0),
-        0
+    const pageCount = Math.max(
+        1,
+        Math.ceil(filteredRFQs.length / pageSize)
     );
 
-    const pageCount = Math.max(1, Math.ceil(filteredRFQs.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
-    const visibleRFQs = filteredRFQs.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+    const visibleRFQs = filteredRFQs.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize
+    );
+
+    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    const buildExportRows = () =>
+        filteredRFQs.map((rfq) => {
+            const colors = getStatusColors(rfq.status);
+
+            return [
+                rfq.rfq_number || "-",
+                rfq.pr_number || "-",
+                rfq.department_name || "-",
+                rfq.closing_date || null,
+                Number(rfq.quotation_count ?? 0),
+                {
+                    text: statusLabel(rfq.status).toUpperCase(),
+                    bg: colors.bg,
+                    color: colors.color,
+                },
+            ];
+        });
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+
+        if (filteredRFQs.length === 0) return;
+
+        try {
+            setExporting(true);
+
+            const rows = buildExportRows();
+
+            if (format === "excel") {
+                downloadBlob(
+                    buildXlsxBlob({ sheetName: "Quotation Evaluation", columns: exportColumns, rows }),
+                    `rfq-evaluations-${Date.now()}.xlsx`
+                );
+            } else {
+                printReport({ title: "Quotation Evaluation", columns: exportColumns, rows });
+            }
+        } catch (error) {
+            console.error(error);
+            setErrorMessage("Unable to export the list. Please try again.");
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const getAction = (rfq) => {
+        switch (rfq.status) {
+            case "CLOSED":
+                return { label: "EVALUATE", route: `/bac/evaluation/${rfq.id}` };
+
+            default:
+                return { label: "VIEW EVALUATION", route: `/bac/evaluation/${rfq.id}` };
+        }
+    };
 
     return (
         <BACLayout>
@@ -345,52 +879,31 @@ const EvaluationList = () => {
             />
 
             {/* KPI cards */}
-            <div style={styles.cardGrid}>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClipboard />
-                        <p style={styles.statLabel}>TOTAL RFQS</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{rfqs.length}</p>
-                        <p style={styles.statSubtext}>All evaluation requests</p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconCalendar />
-                        <p style={styles.statLabel}>READY FOR EVALUATION</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{closedCount}</p>
-                        <p style={styles.statSubtext}>Awaiting evaluation</p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconCheckCircle />
-                        <p style={styles.statLabel}>QUOTATIONS RECEIVED</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{quotationTotal}</p>
-                        <p style={styles.statSubtext}>Across evaluation RFQs</p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconAward />
-                        <p style={styles.statLabel}>EVALUATION STAGE</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{closedCount}</p>
-                        <p style={styles.statSubtext}>RFQs currently closed</p>
-                    </div>
-                </div>
-
+            <div style={styles.cardGrid} className="bac-eval-kpi-grid">
+                <StatCard
+                    icon={<IconClipboard />}
+                    label="TOTAL RFQs"
+                    value={statistics.total}
+                    subtext="All evaluation requests"
+                />
+                <StatCard
+                    icon={<IconCalendar />}
+                    label="READY FOR EVALUATION"
+                    value={statistics.closed}
+                    subtext="Awaiting evaluation"
+                />
+                <StatCard
+                    icon={<IconCheckCircle />}
+                    label="QUOTATIONS RECEIVED"
+                    value={statistics.quotations}
+                    subtext="Across evaluation RFQs"
+                />
+                <StatCard
+                    icon={<IconAward />}
+                    label="EVALUATION STAGE"
+                    value={statistics.closed}
+                    subtext="RFQs currently closed"
+                />
             </div>
 
             {/* Search / filters bar */}
@@ -416,7 +929,7 @@ const EvaluationList = () => {
                 >
                     {statusOptions.map((opt) => (
                         <option key={opt} value={opt}>
-                            {opt === "ALL" ? "All Status" : statusBadge(opt).label}
+                            {opt === "ALL" ? "All Status" : statusLabel(opt).charAt(0) + statusLabel(opt).slice(1).toLowerCase()}
                         </option>
                     ))}
                 </select>
@@ -441,24 +954,77 @@ const EvaluationList = () => {
                     />
                 </div>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={rfqs.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: filteredRFQs.length === 0 || exporting ? 0.6 : 1,
+                            cursor: filteredRFQs.length === 0 || exporting ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredRFQs.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                className="bac-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="bac-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 
+            {errorMessage && (
+                <div
+                    className="alert"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {errorMessage}
+                    <button
+                        type="button"
+                        className="btn btn-sm ms-2"
+                        onClick={fetchRFQs}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
+            {/* Table */}
             <div className="border rounded">
 
                 <div
                     className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Requests for Quotation</span>
+                    <span className="fw-bold" style={{ color: CRIMSON }}>Requests for Quotation</span>
                 </div>
 
                 <div className="table-responsive">
@@ -467,24 +1033,23 @@ const EvaluationList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: CRIMSON }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>RFQ Number</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>RFQ Number</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>PR Number</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>PR Number</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Department</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>Closing Date</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Closing Date</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", textAlign: "center"}}>Quotations</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Quotations</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", textAlign: "center" }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Status</th>
 
                                 <th
-                                    width="120"
-                                    className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000" }}
+                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                    style={{ backgroundColor: CRIMSON }}
                                 >
                                     Action
                                 </th>
@@ -503,12 +1068,9 @@ const EvaluationList = () => {
 
                                         <tr>
 
-                                            <td
-                                                colSpan="7"
-                                                className="text-center py-5"
-                                            >
+                                            <td colSpan="7" className="text-center py-5">
 
-                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
+                                                <div className="spinner-border" style={{ color: CRIMSON }} />
 
                                             </td>
 
@@ -532,72 +1094,65 @@ const EvaluationList = () => {
 
                                         visibleRFQs.map((rfq) => {
 
-                                            const badge = statusBadge(rfq.status);
+                                            const action = getAction(rfq);
 
                                             return (
 
                                             <tr key={rfq.id}>
 
-                                                <td className="ps-3 fw-bold">
+                                                <td className="ps-3 text-nowrap fw-bold">
 
-                                                    {rfq.rfq_number}
+                                                    {rfq.rfq_number || "-"}
+
+                                                </td>
+
+                                                <td className="text-nowrap">
+
+                                                    {rfq.pr_number || "-"}
 
                                                 </td>
 
                                                 <td>
 
-                                                    {rfq.pr_number}
+                                                    {rfq.department_name || "-"}
 
                                                 </td>
 
-                                                <td>
+                                                <td className="text-nowrap">
 
-                                                    {rfq.department_name}
-
-                                                </td>
-
-                                                <td className="text-center">
-                                                {formatDate(rfq.closing_date)}
-                                            </td>
-
-                                                <td className="text-center">
-
-                                                    {rfq.quotation_count}
+                                                    {formatDate(rfq.closing_date)}
 
                                                 </td>
 
                                                 <td className="text-center">
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
+
+                                                    {rfq.quotation_count ?? 0}
+
+                                                </td>
+
+                                                <td className="text-center">
+
+                                                    <StatusBadge status={rfq.status} />
+
+                                                </td>
+
+                                                <td className="text-center">
+
+                                                    <button
+                                                        className="btn btn-sm"
+                                                        onClick={() => navigate(action.route)}
                                                         style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
-                                                </td>
-
-                                                <td className="text-center pe-3">
-
-                                                    <Link
-                                                        to={`/bac/evaluation/${rfq.id}`}
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
+                                                            backgroundColor: CRIMSON,
                                                             color: "#fff",
                                                             borderRadius: "6px",
                                                             padding: "0.35rem 1.0rem",
                                                             fontSize: "0.8rem",
                                                             fontWeight: 600,
                                                             whiteSpace: "nowrap",
-                                                            textDecoration: "none",
-                                                            display: "inline-block",
                                                         }}
                                                     >
-                                                        EVALUATE
-                                                    </Link>
+                                                        {action.label}
+                                                    </button>
 
                                                 </td>
 
@@ -615,6 +1170,7 @@ const EvaluationList = () => {
 
             </div>
 
+            {/* Footer / pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <span className="small text-muted">
                     Showing {filteredRFQs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredRFQs.length)} of {filteredRFQs.length} RFQs
@@ -630,7 +1186,7 @@ const EvaluationList = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}
@@ -646,9 +1202,25 @@ const EvaluationList = () => {
                 </nav>
             </div>
 
+            <style>{`
+                .bac-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+
+                @media (max-width: 1100px) {
+                    .bac-eval-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .bac-eval-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </BACLayout>
     );
-
 };
 
 export default EvaluationList;

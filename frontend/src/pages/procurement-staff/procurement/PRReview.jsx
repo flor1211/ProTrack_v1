@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+
 import {
     AlertCircle,
     ArrowLeft,
@@ -13,6 +14,7 @@ import {
     Wallet,
     Users,
 } from "lucide-react";
+
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
 import ReviewPRModal from "../../../components/procurement/modals/ReviewPRModal";
@@ -28,6 +30,9 @@ import {
     recordUnsolicitedCompetingOffer,
     recordUnsolicitedMatchingOutcome,
 } from "../../../services/procurementService";
+
+// import StaffRFQCreateModal from "./StaffRFQCreateModal";
+
 import {
     generateDirectProcurementSTIPurchaseOrder,
 } from "../../../services/purchaseOrderService";
@@ -35,142 +40,151 @@ import {
     getDirectAcquisitionSuppliers,
 } from "../../../services/rfqService";
 
-const CRIMSON = "#7A1620";
-const INK = "#2B2B2B";
-const MUTED = "#777777";
-const BORDER = "#E9E5E0";
-const SOFT = "#FAF8F6";
-const GREEN = "#1E8E4C";
-const WARNING = "#B8860B";
-const BLUE = "#1E6F86";
 
-const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+/* ---------- Design tokens (same as PRApprove) ---------- */
+const CRIMSON = "#7A1620";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const cardStyle = {
     backgroundColor: "#FFFFFF",
-    border: `1px solid ${BORDER}`,
     borderRadius: "14px",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
+    border: "1px solid #F0F0F0",
     overflow: "hidden",
 };
 
-const sectionHeaderStyle = {
-    padding: "14px 18px",
-    borderBottom: `1px solid ${BORDER}`,
+const cardHeaderStyle = {
+    padding: "12px 18px",
+    borderBottom: "1px solid #F0F0F0",
+};
+
+const cardTitleStyle = {
+    margin: 0,
+    fontWeight: 700,
+    color: CRIMSON,
+    fontSize: "1rem",
 };
 
 const labelStyle = {
     display: "block",
-    marginBottom: "4px",
-    fontSize: "11px",
-    fontWeight: 700,
+    fontSize: "0.875rem",
     color: MUTED,
+    fontWeight: 700,
     textTransform: "uppercase",
-    letterSpacing: "0.04em",
-    fontFamily,
+    letterSpacing: "0.5px",
+    marginBottom: "4px",
 };
 
 const valueStyle = {
-    fontSize: "14px",
-    fontWeight: 600,
-    color: INK,
-    fontFamily,
+    fontSize: "1rem",
+    fontWeight: 700,
+    color: "#000000",
+    lineHeight: 1.6,
 };
 
-const primaryButton = {
-    border: "none",
+const thStyle = {
+    padding: "12px 16px",
+    textAlign: "left",
+    color: "#FFFFFF",
+    fontSize: "0.875rem",
+    fontWeight: 600,
+    textTransform: "uppercase",
+    whiteSpace: "nowrap",
+};
+
+const tdStyle = {
+    padding: "12px 16px",
+    fontSize: "1rem",
+    color: "#3A3A3A",
+    verticalAlign: "middle",
+    borderBottom: "1px solid #F5F5F5",
+};
+
+const budgetLabelStyle = {
+    display: "block",
+    fontSize: "11px",
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.03em",
+    color: MUTED,
+    marginBottom: "4px",
+};
+
+const budgetValueStyle = {
+    fontWeight: 700,
+    margin: 0,
+    fontSize: "20px",
+    lineHeight: 1.2,
+    color: "#2B2B2B",
+};
+
+const budgetBoxStyle = {
+    border: "1px solid #F0F0F0",
+    borderRadius: "10px",
+    padding: "10px 14px",
+};
+
+const noticeStyle = (bg, color, border) => ({
+    backgroundColor: bg,
+    color,
+    border: `1px solid ${border}`,
+    borderRadius: "10px",
+    padding: "14px 18px",
+    fontSize: "1rem",
+    fontWeight: 500,
+    marginBottom: "20px",
+    fontFamily,
+});
+
+const actionBtn = (bg, color, border) => ({
+    backgroundColor: bg,
+    color,
+    border: `1px solid ${border}`,
     borderRadius: "8px",
+    padding: "10px 18px",
+    fontSize: "1rem",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "8px",
+    cursor: "pointer",
+});
+
+const headerBtnStyle = {
     backgroundColor: CRIMSON,
     color: "#FFFFFF",
-    padding: "9px 15px",
-    fontSize: "13px",
-    fontWeight: 700,
-    fontFamily,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
-};
-
-const secondaryButton = {
-    border: `1px solid ${BORDER}`,
-    borderRadius: "8px",
-    backgroundColor: "#FFFFFF",
-    color: INK,
-    padding: "8px 14px",
-    fontSize: "13px",
+    border: `1px solid ${CRIMSON}`,
+    borderRadius: "6px",
+    padding: "0.4rem 0.9rem",
+    fontSize: "0.8rem",
     fontWeight: 600,
-    fontFamily,
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "7px",
+    whiteSpace: "nowrap",
 };
 
+/* ---------- Status configs ---------- */
 const statusConfig = {
-    DRAFT: { label: "Draft", bg: "#F1F1F1", color: "#666666" },
-    SUBMITTED: { label: "Submitted", bg: "#FFF4DA", color: WARNING },
-    UNDER_REVIEW: { label: "Under Review", bg: "#E0F3F8", color: BLUE },
-    APPROVED: { label: "Approved", bg: "#E3F6E8", color: GREEN },
+    DRAFT: { label: "Draft", bg: "#F1F1F1", color: "#6B6B6B" },
+    SUBMITTED: { label: "Submitted", bg: "#FFF4DA", color: "#B8860B" },
+    UNDER_REVIEW: { label: "Under Review", bg: "#E0F3F8", color: "#1E86A8" },
+    APPROVED: { label: "Approved", bg: "#E3F6E8", color: "#1E8E4C" },
     REJECTED: { label: "Rejected", bg: "#FCE6E6", color: "#C0392B" },
 };
 
 const procurementStatusConfig = {
-    PENDING_MODE: {
-        label: "Select Procurement Method",
-        bg: "#FFF4DA",
-        color: WARNING,
-    },
-    MODE_RECOMMENDED: {
-        label: "Waiting for Head Approval",
-        bg: "#E0F3F8",
-        color: BLUE,
-    },
-    MODE_APPROVED: {
-        label: "Method Approved",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    AWAITING_BAC: {
-        label: "Waiting for BAC",
-        bg: "#FFF4DA",
-        color: WARNING,
-    },
-    BAC_IN_PROGRESS: {
-        label: "BAC Processing",
-        bg: "#EFE8F8",
-        color: "#6B4BA1",
-    },
-    IN_PROGRESS: {
-        label: "Procurement In Progress",
-        bg: "#E8F2FF",
-        color: "#2867A8",
-    },
-    AWARD_RECOMMENDED: {
-        label: "Waiting for Award Approval",
-        bg: "#F4EAFB",
-        color: "#7B4A9E",
-    },
-    AWARDED: {
-        label: "Awarded",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    COMPLETED: {
-        label: "Completed",
-        bg: "#E3F6E8",
-        color: GREEN,
-    },
-    CANCELLED: {
-        label: "Cancelled",
-        bg: "#FCE6E6",
-        color: "#C0392B",
-    },
+    PENDING_MODE: { label: "Select Procurement Method", bg: "#FFF4DA", color: "#B8860B" },
+    MODE_RECOMMENDED: { label: "Waiting for Head Approval", bg: "#E0F3F8", color: "#1E86A8" },
+    MODE_APPROVED: { label: "Method Approved", bg: "#E3F6E8", color: "#1E8E4C" },
+    AWAITING_BAC: { label: "Waiting for BAC", bg: "#FFF4DA", color: "#B8860B" },
+    BAC_IN_PROGRESS: { label: "BAC Processing", bg: "#EFE8F8", color: "#6B4BA1" },
+    IN_PROGRESS: { label: "Procurement In Progress", bg: "#E8F2FF", color: "#2867A8" },
+    AWARD_RECOMMENDED: { label: "Waiting for Award Approval", bg: "#F4EAFB", color: "#7B4A9E" },
+    AWARDED: { label: "Awarded", bg: "#E3F6E8", color: "#1E8E4C" },
+    COMPLETED: { label: "Completed", bg: "#E3F6E8", color: "#1E8E4C" },
+    CANCELLED: { label: "Cancelled", bg: "#FCE6E6", color: "#C0392B" },
 };
 
+/* ---------- Helpers ---------- */
 const formatCurrency = (amount) =>
     Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
@@ -189,49 +203,103 @@ const formatDate = (date) => {
     });
 };
 
-const formatMethod = (method) => {
-    if (!method) return "Not selected";
-
-    return String(method)
+const toTitleCase = (value) =>
+    String(value)
         .replaceAll("_", " ")
         .replace(/\b\w/g, (letter) => letter.toUpperCase());
-};
 
-const formatRuleType = (type) => {
-    if (!type) return "";
+const formatMethod = (method) => (method ? toTitleCase(method) : "Not selected");
 
-    return String(type)
-        .replaceAll("_", " ")
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
-};
+const formatRuleType = (type) => (type ? toTitleCase(type) : "");
 
-const statusPill = (status, configMap = statusConfig) => {
-    const config = configMap[status] || {
-        label: String(status || "Unknown").replaceAll("_", " "),
+const renderPill = (value, configMap, labelOverride) => {
+    const config = configMap[value] || {
+        label: String(value || "Unknown").replaceAll("_", " "),
         bg: "#F1F1F1",
-        color: "#666666",
+        color: "#6B6B6B",
     };
 
     return (
         <span
+            className="badge rounded-pill px-3 py-2"
             style={{
-                display: "inline-flex",
-                alignItems: "center",
-                padding: "5px 11px",
-                borderRadius: "20px",
                 backgroundColor: config.bg,
                 color: config.color,
-                fontSize: "11px",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.02em",
-                fontFamily,
+                fontWeight: 600,
+                fontSize: "0.75rem",
             }}
         >
-            {config.label}
+            {labelOverride || config.label}
         </span>
     );
 };
+
+const miniPill = (text, bg, color) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{ backgroundColor: bg, color, fontWeight: 600, fontSize: "0.75rem" }}
+    >
+        {text}
+    </span>
+);
+
+const PageTitleRow = ({ subtitle, onBack }) => (
+    <div
+        style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "20px",
+        }}
+    >
+        <button
+            type="button"
+            onClick={onBack}
+            title="Back"
+            style={{
+                background: "none",
+                border: "1px solid #D1D5DB",
+                borderRadius: "6px",
+                width: "34px",
+                height: "34px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                flexShrink: 0,
+            }}
+        >
+            <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 2L2 8L8 14" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        </button>
+
+        <div>
+            <h4
+                style={{
+                    margin: 0,
+                    fontWeight: 700,
+                    fontSize: "1.4rem",
+                    color: "#1F2329",
+                    fontFamily,
+                }}
+            >
+                Purchase Request Details
+            </h4>
+
+            <p
+                style={{
+                    margin: 0,
+                    color: "#6B6B6B",
+                    fontSize: "0.88rem",
+                    fontFamily,
+                }}
+            >
+                {subtitle}
+            </p>
+        </div>
+    </div>
+);
 
 const PRReview = () => {
     const navigate = useNavigate();
@@ -251,6 +319,11 @@ const PRReview = () => {
     const [candidateError, setCandidateError] = useState("");
     const [recommending, setRecommending] = useState(false);
     const [actionMessage, setActionMessage] = useState("");
+    const [showRFQModal, setShowRFQModal] = useState(false);
+    const [existingRFQ, setExistingRFQ] = useState(null);
+    const [rfqExists, setRfqExists] = useState(false);
+
+    const goBack = () => navigate("/staff/pr");
 
     const [showDirectAcquisitionForm, setShowDirectAcquisitionForm] = useState(false);
     const [directAcquisitionSuppliers, setDirectAcquisitionSuppliers] = useState([]);
@@ -309,10 +382,10 @@ const PRReview = () => {
 
 
 
-
     useEffect(() => {
         loadPurchaseRequest();
     }, [id]);
+
 
     const loadPurchaseRequest = async () => {
         try {
@@ -323,11 +396,25 @@ const PRReview = () => {
             setCandidates([]);
             setSelectedRuleId("");
             setExpandedRuleId(null);
+            setExistingRFQ(null);
+            setRfqExists(false);
+            setShowRFQModal(false);
 
             const response = await getPRDetails(id);
             const data = response.data?.data ?? response.data;
 
             setPurchaseRequest(data);
+            setExistingRFQ(data?.existing_rfq?.id ? data.existing_rfq : null);
+            if (data?.existing_rfq?.id) setRfqExists(true);
+            try {
+                const savedRFQ = localStorage.getItem(`staff-rfq-for-pr:${data?.id}`);
+                if (savedRFQ && !data?.existing_rfq?.id) {
+                    setExistingRFQ(JSON.parse(savedRFQ));
+                    setRfqExists(true);
+                }
+            } catch (storageError) {
+                console.error("Unable to read the saved RFQ link:", storageError);
+            }
 
             const activity = data?.procurement_activity;
             const normalizedLoadedMethod = String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
@@ -383,14 +470,19 @@ const PRReview = () => {
         }
     };
 
+    useEffect(() => {
+        loadPurchaseRequest();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id]);
+
     const handleRecommend = async () => {
         if (!selectedRuleId || recommending) return;
 
-        const selectedCandidate = candidates.find(
+        const selectedCandidateForConfirm = candidates.find(
             (candidate) => String(candidate.id) === String(selectedRuleId)
         );
 
-        const methodName = formatMethod(selectedCandidate?.procurement_method);
+        const methodName = formatMethod(selectedCandidateForConfirm?.procurement_method);
 
         const confirmed = window.confirm(
             `Recommend "${methodName}" for ${purchaseRequest?.pr_number}?`
@@ -689,12 +781,14 @@ const PRReview = () => {
     )
         .trim()
         .toUpperCase()
+
         .replace(/[^A-Z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "");
 
     // These methods use the shared RFQ/invitation workflow after BAC starts.
     // Keep the method allowlist explicit so unrelated procurement methods
     // do not accidentally display the RFQ action.
+  
     const canCreateRFQ =
         [
             "SMALL_VALUE_PROCUREMENT",
@@ -704,31 +798,117 @@ const PRReview = () => {
         ].includes(normalizedMethod) &&
         activityStatus === "BAC_IN_PROGRESS";
 
+    const canSubmitRFQ =
+        purchaseRequest?.status === "APPROVED" &&
+        canCreateRFQ &&
+        (activity?.requires_bac === true ||
+            String(activity?.requires_bac).toLowerCase() === "true");
+
+    const canReviewPR = purchaseRequest?.status === "SUBMITTED";
+
+    /* True once an RFQ draft exists (created now, loaded, or reported by the backend) */
+    const hasRFQ = Boolean(existingRFQ?.id) || rfqExists;
+
+    const showRFQAction = canCreateRFQ || hasRFQ;
+
+    /* Button label: "Create RFQ Draft" before, "Created RFQ Draft" after the draft exists */
+    const rfqButtonLabel = hasRFQ ? "Created RFQ Draft" : "Create RFQ Draft";
+
+    const grandTotal = useMemo(
+        () =>
+            items.reduce(
+                (total, item) => total + Number(item?.line_total || 0),
+                0
+            ),
+        [items]
+    );
+
+    const handleRFQCreated = (rfq, message) => {
+        setExistingRFQ(rfq);
+        setRfqExists(true);
+        try {
+            localStorage.setItem(
+                `staff-rfq-for-pr:${purchaseRequest.id}`,
+                JSON.stringify(rfq)
+            );
+        } catch (storageError) {
+            console.error("Unable to save the RFQ link for this Purchase Request:", storageError);
+        }
+        setActionMessage(message);
+    };
+
+    /* Re-fetch the PR to find the RFQ that already exists */
+    const syncExistingRFQ = async () => {
+        try {
+            const response = await getPRDetails(id);
+            const data = response.data?.data ?? response.data;
+
+            if (data) setPurchaseRequest(data);
+
+            if (data?.existing_rfq?.id) {
+                handleRFQCreated(
+                    data.existing_rfq,
+                    "An RFQ draft already exists for this Purchase Request."
+                );
+                return true;
+            }
+        } catch (refreshError) {
+            console.error(refreshError);
+        }
+
+        return false;
+    };
+
+    /* The backend said "RFQ already exists": switch the page to "Created RFQ Draft" */
+    const handleRFQAlreadyExists = async (rfqFromError) => {
+        setRfqExists(true);
+        setError("");
+
+        if (rfqFromError?.id) {
+            handleRFQCreated(
+                rfqFromError,
+                "An RFQ draft already exists for this Purchase Request."
+            );
+            return;
+        }
+
+        const found = await syncExistingRFQ();
+
+        if (!found) {
+            setActionMessage("An RFQ draft already exists for this Purchase Request.");
+        }
+    };
+
+    const handleRFQAction = async () => {
+        if (existingRFQ?.id) {
+            navigate(`/staff/rfq/${existingRFQ.id}`);
+            return;
+        }
+
+        if (rfqExists) {
+            const found = await syncExistingRFQ();
+
+            if (!found) {
+                setError("The RFQ exists, but its link could not be loaded. Please refresh the page.");
+            }
+            return;
+        }
+
+        setShowRFQModal(true);
+    };
+
     const selectedCandidate = candidates.find(
         (candidate) => String(candidate.id) === String(selectedRuleId)
     );
 
+    /* ---------- Loading ---------- */
     if (loading) {
         return (
             <ProcurementStaffLayout>
-                <div
-                    style={{
-                        minHeight: "55vh",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexDirection: "column",
-                        gap: "10px",
-                        color: MUTED,
-                        fontFamily,
-                    }}
-                >
-                    <Loader2
-                        size={26}
-                        color={CRIMSON}
-                        style={{ animation: "spin 1s linear infinite" }}
-                    />
-                    Loading Purchase Request...
+                <PageTitleRow subtitle="Loading..." onBack={goBack} />
+
+                <div style={{ textAlign: "center", padding: "60px 0" }}>
+                    <div className="spinner-border" style={{ color: CRIMSON }} />
                 </div>
 
                 <style>{`
@@ -741,596 +921,351 @@ const PRReview = () => {
         );
     }
 
+    /* ---------- Error ---------- */
     if (error && !purchaseRequest) {
         return (
             <ProcurementStaffLayout>
-                <div style={{ marginBottom: "18px" }}>
-                    <button
-                        type="button"
-                        onClick={() => navigate("/staff/pr")}
-                        style={secondaryButton}
-                    >
-                        <ArrowLeft size={14} />
-                        Back
-                    </button>
-                </div>
+                <PageTitleRow subtitle="Details" onBack={goBack} />
 
                 <div
                     style={{
-                        ...cardStyle,
-                        padding: "24px",
-                        textAlign: "center",
+                        backgroundColor: "#FCE6E6",
+                        color: CRIMSON,
+                        borderRadius: "10px",
+                        padding: "16px 20px",
+                        fontSize: "1rem",
+                        fontWeight: 500,
+                        fontFamily,
                     }}
                 >
-                    <AlertCircle size={34} color="#C0392B" />
-                    <h5
-                        style={{
-                            margin: "12px 0 6px",
-                            color: INK,
-                            fontFamily,
-                        }}
-                    >
-                        Unable to Load
-                    </h5>
-                    <p
-                        style={{
-                            margin: 0,
-                            color: MUTED,
-                            fontSize: "13px",
-                            fontFamily,
-                        }}
-                    >
-                        {error}
-                    </p>
+                    {error}
                 </div>
             </ProcurementStaffLayout>
         );
     }
 
+    /* ---------- Timeline steps ---------- */
+    const timeline = [
+        {
+            title: "Created",
+            by: purchaseRequest?.created_by_name || "-",
+            when: formatDate(purchaseRequest?.created_at),
+            done: true,
+        },
+        {
+            title: "Purchase Request Approved",
+            by: purchaseRequest?.approved_at
+                ? purchaseRequest?.approved_by_name || "Procurement Head"
+                : null,
+            when: purchaseRequest?.approved_at
+                ? formatDate(purchaseRequest.approved_at)
+                : "Waiting for Approval",
+            done: Boolean(purchaseRequest?.approved_at),
+        },
+    ];
+
+    if (activity?.method_recommended_at) {
+        timeline.push({
+            title: "Procurement Method Recommended",
+            by: `${activity.method_recommended_by || "Procurement Staff"} • ${formatMethod(
+                activity.procurement_method
+            )}`,
+            when: formatDate(activity.method_recommended_at),
+            done: true,
+        });
+    }
+
+    if (activity?.method_approved_at) {
+        timeline.push({
+            title: "Procurement Method Approved",
+            by: activity.method_approved_by || "Procurement Head",
+            when: formatDate(activity.method_approved_at),
+            done: true,
+        });
+    }
+
+    const bacText =
+        activity?.requires_bac === undefined || activity?.requires_bac === null
+            ? "-"
+            : activity.requires_bac === true || activity.requires_bac === "true" || activity.requires_bac === 1
+                ? "Required"
+                : "Not Required";
+
     return (
         <ProcurementStaffLayout>
-            <div
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    marginBottom: "18px",
-                }}
-            >
-                <button
-                    type="button"
-                    onClick={() => navigate("/staff/pr")}
-                    style={secondaryButton}
-                >
-                    <ArrowLeft size={14} />
-                    Back
-                </button>
 
-                <div>
-                    <h4
-                        style={{
-                            margin: 0,
-                            fontWeight: 700,
-                            color: INK,
-                            fontFamily,
-                        }}
-                    >
-                        Purchase Request
-                    </h4>
-
-                    <div
-                        style={{
-                            marginTop: "2px",
-                            fontSize: "12px",
-                            color: MUTED,
-                            fontFamily,
-                        }}
-                    >
-                        View the request and continue its procurement process.
-                    </div>
-                </div>
-            </div>
+            <PageTitleRow
+                subtitle="View the request and continue its procurement process."
+                onBack={goBack}
+            />
 
             {error && (
-                <div
-                    className="alert d-flex align-items-start gap-2"
-                    style={{
-                        backgroundColor: "#FCE6E6",
-                        border: "1px solid #F1C8C8",
-                        color: "#A42B2B",
-                        fontFamily,
-                    }}
-                >
-                    <AlertCircle size={17} style={{ marginTop: "2px" }} />
-                    <span>{error}</span>
+                <div style={noticeStyle("#FCE6E6", CRIMSON, "#F1C8C8")}>
+                    {error}
                 </div>
             )}
 
             {actionMessage && (
-                <div
-                    className="alert d-flex align-items-start gap-2"
-                    style={{
-                        backgroundColor: "#E3F6E8",
-                        border: "1px solid #C8E6D1",
-                        color: "#1E6F3C",
-                        fontFamily,
-                    }}
-                >
-                    <CheckCircle2 size={17} style={{ marginTop: "2px" }} />
-                    <span>{actionMessage}</span>
+                <div style={noticeStyle("#E3F6E8", "#1E6F3C", "#C8E6D1")}>
+                    {actionMessage}
                 </div>
             )}
 
-            {/* PR HEADER */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div
-                    style={{
-                        padding: "18px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        gap: "16px",
-                        alignItems: "flex-start",
-                        flexWrap: "wrap",
-                    }}
-                >
-                    <div>
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "10px",
-                                flexWrap: "wrap",
-                            }}
-                        >
-                            <h3
-                                style={{
-                                    margin: 0,
-                                    fontSize: "22px",
-                                    fontWeight: 700,
-                                    color: INK,
-                                    fontFamily,
-                                }}
-                            >
-                                {purchaseRequest?.pr_number}
-                            </h3>
+            {/* ========================= */}
+            {/* Header */}
+            {/* ========================= */}
 
-                            {statusPill(purchaseRequest?.status)}
-                        </div>
-
-                        <div
-                            style={{
-                                marginTop: "5px",
-                                color: MUTED,
-                                fontSize: "13px",
-                                fontFamily,
-                            }}
-                        >
-                            Purchase Request
-                        </div>
-                    </div>
-
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+                <div style={{ padding: "18px 20px" }}>
                     <div
                         style={{
                             display: "flex",
-                            gap: "8px",
+                            justifyContent: "space-between",
+                            alignItems: "center",
                             flexWrap: "wrap",
+                            gap: "16px",
                         }}
                     >
-                        {purchaseRequest?.status === "SUBMITTED" && (
-                            <button
-                                type="button"
-                                onClick={() => setShowReviewModal(true)}
-                                style={primaryButton}
+                        <div>
+                            <h3
+                                style={{
+                                    fontWeight: 700,
+                                    margin: 0,
+                                    color: INK,
+                                    fontSize: "1.4rem",
+                                    fontFamily,
+                                }}
                             >
-                                <Search size={14} />
-                                Review Request
-                            </button>
-                        )}
+                                {purchaseRequest?.pr_number || "-"}
+                            </h3>
 
-                        {canCreateRFQ && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    navigate(`/staff/rfq/create/${id}`)
-                                }
-                                style={primaryButton}
+                            <p
+                                style={{
+                                    margin: "4px 0 0",
+                                    color: MUTED,
+                                    fontSize: "0.88rem",
+                                    fontFamily,
+                                }}
                             >
-                                Create RFQ Draft
-                            </button>
-                        )}
+                                {purchaseRequest?.department_name || "Department"} • FY {purchaseRequest?.fiscal_year || "-"} • {formatCurrency(purchaseRequest?.total_amount)}
+                            </p>
+                        </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                            {renderPill(purchaseRequest?.status, statusConfig)}
+
+                            {canReviewPR && (
+                                <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() => setShowReviewModal(true)}
+                                    style={headerBtnStyle}
+                                >
+                                    Review Request
+                                </button>
+                            )}
+
+                            {showRFQAction && (
+                                <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={handleRFQAction}
+                                    style={headerBtnStyle}
+                                >
+                                    {rfqButtonLabel}
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div
                 style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1.55fr) minmax(260px, 0.8fr)",
-                    gap: "16px",
-                    marginBottom: "16px",
+                    display: "flex",
+                    gap: "20px",
+                    flexWrap: "wrap",
+                    alignItems: "flex-start",
+                    marginBottom: "20px",
                 }}
             >
-                {/* REQUEST DETAILS */}
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontWeight: 700,
-                                fontSize: "15px",
-                                fontFamily,
-                            }}
-                        >
-                            Request Details
-                        </h5>
-                    </div>
 
-                    <div style={{ padding: "18px" }}>
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 1fr",
-                                gap: "16px",
-                            }}
-                        >
-                            <div>
-                                <span style={labelStyle}>Department</span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.department_name || "-"}
-                                </div>
-                            </div>
+                {/* ===================================== */}
+                {/* Purchase Request Information */}
+                {/* ===================================== */}
 
-                            <div>
-                                <span style={labelStyle}>Fiscal Year</span>
-                                <div style={valueStyle}>
-                                    FY {purchaseRequest?.fiscal_year || "-"}
-                                </div>
-                            </div>
+                <div style={{ flex: "1 1 620px", minWidth: "320px" }}>
+                    <div style={cardStyle}>
 
-                            <div style={{ gridColumn: "1 / -1" }}>
-                                <span style={labelStyle}>Purpose</span>
-                                <div
-                                    style={{
-                                        ...valueStyle,
-                                        fontWeight: 500,
-                                        lineHeight: 1.6,
-                                    }}
-                                >
-                                    {purchaseRequest?.purpose || "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>Created By</span>
-                                <div style={valueStyle}>
-                                    {purchaseRequest?.created_by_name || "-"}
-                                </div>
-                            </div>
-
-                            <div>
-                                <span style={labelStyle}>Date Created</span>
-                                <div style={valueStyle}>
-                                    {formatDate(purchaseRequest?.created_at)}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* BUDGET */}
-                <div style={cardStyle}>
-                    <div style={sectionHeaderStyle}>
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontWeight: 700,
-                                fontSize: "15px",
-                                fontFamily,
-                            }}
-                        >
-                            Budget
-                        </h5>
-                    </div>
-
-                    <div
-                        style={{
-                            padding: "14px",
-                            display: "grid",
-                            gap: "9px",
-                        }}
-                    >
-                        <div
-                            style={{
-                                padding: "11px 12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>APP Budget</span>
-                            <div style={valueStyle}>
-                                {formatCurrency(purchaseRequest?.app_budget)}
-                            </div>
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>Purchase Request Information</h5>
                         </div>
 
-                        <div
-                            style={{
-                                padding: "11px 12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                            }}
-                        >
-                            <span style={labelStyle}>Current PR</span>
+                        <div style={{ padding: "16px 18px" }}>
+
                             <div
                                 style={{
-                                    ...valueStyle,
-                                    color: CRIMSON,
-                                    fontSize: "16px",
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
                                 }}
                             >
-                                {formatCurrency(purchaseRequest?.total_amount)}
+                                <div>
+                                    <span style={labelStyle}>Purchase Request No.</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.pr_number || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Fiscal Year</span>
+                                    <div style={valueStyle}>
+                                        FY {purchaseRequest?.fiscal_year || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Department</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.department_name || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Status</span>
+                                    <div>{renderPill(purchaseRequest?.status, statusConfig)}</div>
+                                </div>
+
+                                <div style={{ gridColumn: "1 / -1" }}>
+                                    <span style={labelStyle}>Purpose</span>
+                                    <div
+                                        style={{
+                                            fontSize: "1rem",
+                                            color: "#000000",
+                                            lineHeight: 1.6,
+                                        }}
+                                    >
+                                        {purchaseRequest?.purpose || "-"}
+                                    </div>
+                                </div>
                             </div>
+
+                            <hr
+                                style={{
+                                    border: "none",
+                                    borderTop: "1px solid #F0F0F0",
+                                    margin: "16px 0",
+                                }}
+                            />
+
+                            <div
+                                style={{
+                                    display: "grid",
+                                    gridTemplateColumns: "1fr 1fr",
+                                    gap: "14px",
+                                }}
+                            >
+                                <div>
+                                    <span style={labelStyle}>Created By</span>
+                                    <div style={valueStyle}>
+                                        {purchaseRequest?.created_by_name || "-"}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Date Created</span>
+                                    <div style={valueStyle}>
+                                        {formatDate(purchaseRequest?.created_at)}
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                {/* ===================================== */}
+                {/* Budget Summary */}
+                {/* ===================================== */}
+
+                <div style={{ flex: "1 1 280px", minWidth: "260px" }}>
+                    <div style={cardStyle}>
+
+                        <div style={cardHeaderStyle}>
+                            <h5 style={cardTitleStyle}>APP Budget Summary</h5>
                         </div>
 
                         <div
                             style={{
-                                padding: "11px 12px",
-                                backgroundColor: SOFT,
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
+                                padding: "14px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "8px",
                             }}
                         >
-                            <span style={labelStyle}>Remaining Budget</span>
-                            <div style={valueStyle}>
-                                {formatCurrency(
-                                    purchaseRequest?.remaining_budget
-                                )}
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Approved APP Budget</span>
+                                <h4 style={budgetValueStyle}>
+                                    {formatCurrency(purchaseRequest?.app_budget)}
+                                </h4>
+                            </div>
+
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Current Purchase Request</span>
+                                <h4 style={budgetValueStyle}>
+                                    {formatCurrency(purchaseRequest?.total_amount)}
+                                </h4>
+                            </div>
+
+                            <div style={budgetBoxStyle}>
+                                <span style={budgetLabelStyle}>Remaining Budget</span>
+                                <h4 style={{ ...budgetValueStyle, color: CRIMSON }}>
+                                    {formatCurrency(purchaseRequest?.remaining_budget)}
+                                </h4>
                             </div>
                         </div>
+
                     </div>
                 </div>
+
             </div>
 
-            {/* ITEMS */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div
-                    style={{
-                        ...sectionHeaderStyle,
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: "10px",
-                    }}
-                >
-                    <h5
-                        style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontWeight: 700,
-                            fontSize: "15px",
-                            fontFamily,
-                        }}
-                    >
-                        Procurement Items
-                    </h5>
+            {/* ===================================== */}
+            {/* Procurement Method */}
+            {/* ===================================== */}
 
-                    <span
-                        style={{
-                            padding: "5px 10px",
-                            borderRadius: "20px",
-                            backgroundColor: SOFT,
-                            border: `1px solid ${BORDER}`,
-                            color: MUTED,
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            fontFamily,
-                        }}
-                    >
-                        {items.length} {items.length === 1 ? "Item" : "Items"}
-                    </span>
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
+                <div style={cardHeaderStyle}>
+                    <h5 style={cardTitleStyle}>Procurement Method</h5>
                 </div>
 
-                {items.length === 0 ? (
+                <div style={{ padding: "16px 18px" }}>
+
                     <div
                         style={{
-                            padding: "36px 18px",
-                            textAlign: "center",
-                            color: MUTED,
-                            fontSize: "13px",
-                            fontFamily,
-                        }}
-                    >
-                        No procurement items found.
-                    </div>
-                ) : (
-                    <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th
-                                        className="small text-uppercase"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Item
-                                    </th>
-                                    <th
-                                        className="small text-uppercase"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Specification
-                                    </th>
-                                    <th
-                                        className="small text-uppercase text-center"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Qty
-                                    </th>
-                                    <th
-                                        className="small text-uppercase text-end"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Unit Cost
-                                    </th>
-                                    <th
-                                        className="small text-uppercase text-end"
-                                        style={{
-                                            backgroundColor: CRIMSON,
-                                            color: "#FFFFFF",
-                                            padding: "11px 14px",
-                                        }}
-                                    >
-                                        Total
-                                    </th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {items.map((item) => (
-                                    <tr key={item.id}>
-                                        <td
-                                            style={{
-                                                padding: "12px 14px",
-                                                fontWeight: 600,
-                                                color: INK,
-                                            }}
-                                        >
-                                            {item.item_name}
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: "12px 14px",
-                                                fontSize: "13px",
-                                                color: "#4B4B4B",
-                                            }}
-                                        >
-                                            {item.specification}
-                                        </td>
-                                        <td
-                                            className="text-center"
-                                            style={{ padding: "12px 14px" }}
-                                        >
-                                            {item.quantity}
-                                        </td>
-                                        <td
-                                            className="text-end"
-                                            style={{
-                                                padding: "12px 14px",
-                                                whiteSpace: "nowrap",
-                                            }}
-                                        >
-                                            {formatCurrency(item.unit_cost)}
-                                        </td>
-                                        <td
-                                            className="text-end"
-                                            style={{
-                                                padding: "12px 14px",
-                                                whiteSpace: "nowrap",
-                                                fontWeight: 600,
-                                            }}
-                                        >
-                                            {formatCurrency(item.line_total)}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            {/* PROCUREMENT PROCESS */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div style={sectionHeaderStyle}>
-                    <div
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                             gap: "8px",
                         }}
                     >
-                        <FileText size={17} color={CRIMSON} />
-                        <h5
-                            style={{
-                                margin: 0,
-                                color: CRIMSON,
-                                fontWeight: 700,
-                                fontSize: "15px",
-                                fontFamily,
-                            }}
-                        >
-                            Procurement Process
-                        </h5>
-                    </div>
-                </div>
-
-                <div style={{ padding: "18px" }}>
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                                "repeat(3, minmax(0, 1fr))",
-                            gap: "10px",
-                            marginBottom: "18px",
-                        }}
-                    >
-                        <div
-                            style={{
-                                padding: "12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
-                            }}
-                        >
-                            <span style={labelStyle}>PR Status</span>
-                            {statusPill(purchaseRequest?.status)}
-                        </div>
-
-                        <div
-                            style={{
-                                padding: "12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
-                            }}
-                        >
-                            <span style={labelStyle}>Method</span>
-                            <div style={valueStyle}>
+                        <div style={budgetBoxStyle}>
+                            <span style={budgetLabelStyle}>Method</span>
+                            <h4 style={{ ...budgetValueStyle, fontSize: "1rem" }}>
                                 {formatMethod(activity?.procurement_method)}
-                            </div>
+                            </h4>
                         </div>
 
-                        <div
-                            style={{
-                                padding: "12px",
-                                border: `1px solid ${BORDER}`,
-                                borderRadius: "9px",
-                                backgroundColor: SOFT,
-                            }}
-                        >
-                            <span style={labelStyle}>Process Status</span>
-                            {statusPill(
-                                activityStatus,
-                                procurementStatusConfig
-                            )}
+                        <div style={budgetBoxStyle}>
+                            <span style={budgetLabelStyle}>BAC</span>
+                            <h4 style={{ ...budgetValueStyle, fontSize: "1rem" }}>
+                                {bacText}
+                            </h4>
+                        </div>
+
+                        <div style={budgetBoxStyle}>
+                            <span style={budgetLabelStyle}>Status</span>
+                            {renderPill(activityStatus, procurementStatusConfig)}
                         </div>
                     </div>
 
@@ -1339,66 +1274,39 @@ const PRReview = () => {
                         activityStatus === "PENDING_MODE" && (
                             <div
                                 style={{
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: "11px",
-                                    padding: "15px",
+                                    marginTop: "14px",
+                                    border: "1px solid #F0F0F0",
+                                    borderRadius: "10px",
+                                    padding: "16px",
                                 }}
                             >
-                                <div style={{ marginBottom: "13px" }}>
-                                    <div
-                                        style={{
-                                            fontWeight: 700,
-                                            color: INK,
-                                            fontSize: "15px",
-                                            fontFamily,
-                                        }}
-                                    >
-                                        Select Procurement Method
-                                    </div>
-                                    <div
-                                        style={{
-                                            marginTop: "3px",
-                                            color: MUTED,
-                                            fontSize: "12.5px",
-                                            fontFamily,
-                                        }}
-                                    >
-                                        Choose one of the applicable methods
-                                        for this Purchase Request.
-                                    </div>
+                                <div style={{ fontWeight: 700, color: INK, fontSize: "1rem", fontFamily }}>
+                                    Select Procurement Method
+                                </div>
+                                <div style={{ color: "#6B6B6B", fontSize: "0.88rem", marginBottom: "14px", fontFamily }}>
+                                    Choose one of the applicable methods for this Purchase Request.
                                 </div>
 
                                 {loadingCandidates ? (
-                                    <div
-                                        style={{
-                                            padding: "32px 15px",
-                                            textAlign: "center",
-                                            color: MUTED,
-                                            fontFamily,
-                                        }}
-                                    >
+                                    <div style={{ textAlign: "center", padding: "24px 0", color: MUTED, fontFamily }}>
                                         <Loader2
-                                            size={23}
+                                            size={22}
                                             color={CRIMSON}
-                                            style={{
-                                                animation:
-                                                    "spin 1s linear infinite",
-                                                marginBottom: "7px",
-                                            }}
+                                            style={{ animation: "spin 1s linear infinite" }}
                                         />
-                                        <div style={{ fontWeight: 600 }}>
+                                        <div style={{ marginTop: "8px", fontWeight: 600, fontSize: "0.88rem" }}>
                                             Loading applicable methods...
                                         </div>
                                     </div>
                                 ) : candidateError ? (
                                     <div
                                         style={{
-                                            padding: "12px 13px",
-                                            borderRadius: "8px",
+                                            padding: "12px 14px",
+                                            borderRadius: "10px",
                                             backgroundColor: "#FFF8F2",
                                             border: "1px solid #F1D6BC",
                                             color: "#8A5A2B",
-                                            fontSize: "12.5px",
+                                            fontSize: "0.88rem",
                                             fontFamily,
                                         }}
                                     >
@@ -1407,38 +1315,23 @@ const PRReview = () => {
                                 ) : candidates.length === 0 ? (
                                     <div
                                         style={{
-                                            padding: "12px 13px",
-                                            borderRadius: "8px",
+                                            padding: "12px 14px",
+                                            borderRadius: "10px",
                                             backgroundColor: "#FFF8F2",
                                             border: "1px solid #F1D6BC",
                                             color: "#8A5A2B",
-                                            fontSize: "12.5px",
+                                            fontSize: "0.88rem",
                                             fontFamily,
                                         }}
                                     >
-                                        No applicable procurement methods were
-                                        found for this Purchase Request.
+                                        No applicable procurement methods were found for this Purchase Request.
                                     </div>
                                 ) : (
                                     <>
-                                        <div
-                                            style={{
-                                                display: "grid",
-                                                gap: "9px",
-                                            }}
-                                        >
+                                        <div style={{ display: "grid", gap: "10px" }}>
                                             {candidates.map((candidate) => {
-                                                const isSelected =
-                                                    String(
-                                                        candidate.id
-                                                    ) ===
-                                                    String(selectedRuleId);
-
-                                                const isExpanded =
-                                                    String(
-                                                        candidate.id
-                                                    ) ===
-                                                    String(expandedRuleId);
+                                                const isSelected = String(candidate.id) === String(selectedRuleId);
+                                                const isExpanded = String(candidate.id) === String(expandedRuleId);
 
                                                 return (
                                                     <div
@@ -1446,196 +1339,85 @@ const PRReview = () => {
                                                         style={{
                                                             border: isSelected
                                                                 ? `2px solid ${CRIMSON}`
-                                                                : `1px solid ${BORDER}`,
+                                                                : "1px solid #F0F0F0",
                                                             borderRadius: "10px",
-                                                            backgroundColor:
-                                                                isSelected
-                                                                    ? "#FFF9F8"
-                                                                    : "#FFFFFF",
+                                                            backgroundColor: isSelected ? "#FFF9F8" : "#FFFFFF",
                                                         }}
                                                     >
                                                         <label
                                                             style={{
                                                                 display: "flex",
-                                                                gap: "11px",
-                                                                alignItems:
-                                                                    "flex-start",
-                                                                padding: "13px",
+                                                                gap: "12px",
+                                                                alignItems: "flex-start",
+                                                                padding: "14px",
+                                                                margin: 0,
                                                                 cursor: "pointer",
                                                             }}
                                                         >
                                                             <input
                                                                 type="radio"
                                                                 name="procurementRule"
-                                                                value={
-                                                                    candidate.id
-                                                                }
-                                                                checked={
-                                                                    isSelected
-                                                                }
-                                                                onChange={() =>
-                                                                    setSelectedRuleId(
-                                                                        String(
-                                                                            candidate.id
-                                                                        )
-                                                                    )
-                                                                }
-                                                                style={{
-                                                                    marginTop:
-                                                                        "3px",
-                                                                    accentColor:
-                                                                        CRIMSON,
-                                                                }}
+                                                                value={candidate.id}
+                                                                checked={isSelected}
+                                                                onChange={() => setSelectedRuleId(String(candidate.id))}
+                                                                style={{ marginTop: "5px", accentColor: CRIMSON }}
                                                             />
 
-                                                            <div
-                                                                style={{
-                                                                    flex: 1,
-                                                                    minWidth: 0,
-                                                                }}
-                                                            >
+                                                            <div style={{ flex: 1, minWidth: 0 }}>
                                                                 <div
                                                                     style={{
-                                                                        display:
-                                                                            "flex",
-                                                                        justifyContent:
-                                                                            "space-between",
-                                                                        alignItems:
-                                                                            "flex-start",
+                                                                        display: "flex",
+                                                                        justifyContent: "space-between",
+                                                                        alignItems: "flex-start",
                                                                         gap: "10px",
                                                                     }}
                                                                 >
                                                                     <div>
-                                                                        <div
-                                                                            style={{
-                                                                                fontSize:
-                                                                                    "14px",
-                                                                                fontWeight: 700,
-                                                                                color: INK,
-                                                                                fontFamily,
-                                                                            }}
-                                                                        >
-                                                                            {formatMethod(
-                                                                                candidate.procurement_method
-                                                                            )}
+                                                                        <div style={{ fontWeight: 700, color: INK, fontSize: "1rem", fontFamily }}>
+                                                                            {formatMethod(candidate.procurement_method)}
                                                                         </div>
 
                                                                         <div
                                                                             style={{
-                                                                                display:
-                                                                                    "flex",
+                                                                                display: "flex",
                                                                                 gap: "6px",
-                                                                                flexWrap:
-                                                                                    "wrap",
-                                                                                marginTop:
-                                                                                    "7px",
+                                                                                flexWrap: "wrap",
+                                                                                marginTop: "8px",
                                                                             }}
                                                                         >
-                                                                            {candidate.requires_bac ? (
-                                                                                <span
-                                                                                    style={{
-                                                                                        padding:
-                                                                                            "4px 7px",
-                                                                                        borderRadius:
-                                                                                            "6px",
-                                                                                        backgroundColor:
-                                                                                            "#FFF0E6",
-                                                                                        color: "#B35A00",
-                                                                                        fontSize:
-                                                                                            "10.5px",
-                                                                                        fontWeight: 700,
-                                                                                        fontFamily,
-                                                                                    }}
-                                                                                >
-                                                                                    BAC Required
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span
-                                                                                    style={{
-                                                                                        padding:
-                                                                                            "4px 7px",
-                                                                                        borderRadius:
-                                                                                            "6px",
-                                                                                        backgroundColor:
-                                                                                            "#E3F6E8",
-                                                                                        color: GREEN,
-                                                                                        fontSize:
-                                                                                            "10.5px",
-                                                                                        fontWeight: 700,
-                                                                                        fontFamily,
-                                                                                    }}
-                                                                                >
-                                                                                    BAC Not Required
-                                                                                </span>
-                                                                            )}
+                                                                            {candidate.requires_bac
+                                                                                ? miniPill("BAC Required", "#FFF0E6", "#B35A00")
+                                                                                : miniPill("BAC Not Required", "#E3F6E8", "#1E8E4C")}
 
-                                                                            {candidate.minimum_amount !=
-                                                                                null &&
-                                                                                candidate.maximum_amount !=
-                                                                                null && (
-                                                                                    <span
-                                                                                        style={{
-                                                                                            padding:
-                                                                                                "4px 7px",
-                                                                                            borderRadius:
-                                                                                                "6px",
-                                                                                            backgroundColor:
-                                                                                                SOFT,
-                                                                                            color: MUTED,
-                                                                                            fontSize:
-                                                                                                "10.5px",
-                                                                                            fontWeight: 600,
-                                                                                            fontFamily,
-                                                                                        }}
-                                                                                    >
-                                                                                        {formatCurrency(
-                                                                                            candidate.minimum_amount
-                                                                                        )}{" "}
-                                                                                        –{" "}
-                                                                                        {formatCurrency(
-                                                                                            candidate.maximum_amount
-                                                                                        )}
-                                                                                    </span>
+                                                                            {candidate.minimum_amount != null &&
+                                                                                candidate.maximum_amount != null &&
+                                                                                miniPill(
+                                                                                    `${formatCurrency(candidate.minimum_amount)} – ${formatCurrency(candidate.maximum_amount)}`,
+                                                                                    "#F1F1F1",
+                                                                                    "#6B6B6B"
                                                                                 )}
                                                                         </div>
                                                                     </div>
 
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() =>
+                                                                        title="View rule details"
+                                                                        onClick={(e) => {
+                                                                            e.preventDefault();
                                                                             setExpandedRuleId(
-                                                                                isExpanded
-                                                                                    ? null
-                                                                                    : String(
-                                                                                        candidate.id
-                                                                                    )
-                                                                            )
-                                                                        }
+                                                                                isExpanded ? null : String(candidate.id)
+                                                                            );
+                                                                        }}
                                                                         style={{
                                                                             border: "none",
-                                                                            background:
-                                                                                "none",
+                                                                            background: "none",
                                                                             color: CRIMSON,
-                                                                            padding:
-                                                                                "2px",
+                                                                            padding: "2px",
                                                                             cursor: "pointer",
                                                                             flexShrink: 0,
                                                                         }}
-                                                                        title="View rule details"
                                                                     >
-                                                                        {isExpanded ? (
-                                                                            <ChevronUp
-                                                                                size={
-                                                                                    17
-                                                                                }
-                                                                            />
-                                                                        ) : (
-                                                                            <ChevronDown
-                                                                                size={
-                                                                                    17
-                                                                                }
-                                                                            />
-                                                                        )}
+                                                                        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -1644,142 +1426,45 @@ const PRReview = () => {
                                                         {isExpanded && (
                                                             <div
                                                                 style={{
-                                                                    borderTop: `1px solid ${BORDER}`,
-                                                                    padding: "12px 14px 14px 39px",
-                                                                    backgroundColor:
-                                                                        SOFT,
+                                                                    borderTop: "1px solid #F0F0F0",
+                                                                    padding: "14px 18px 16px 40px",
+                                                                    backgroundColor: "#FAFAFA",
+                                                                    display: "grid",
+                                                                    gap: "12px",
                                                                 }}
                                                             >
-                                                                {candidate.rule_type_display && (
-                                                                    <div
-                                                                        style={{
-                                                                            marginBottom:
-                                                                                "8px",
-                                                                        }}
-                                                                    >
-                                                                        <span
-                                                                            style={
-                                                                                labelStyle
-                                                                            }
-                                                                        >
-                                                                            Rule Type
-                                                                        </span>
-                                                                        <div
-                                                                            style={
-                                                                                valueStyle
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                candidate.rule_type_display
-                                                                            }
+                                                                {(candidate.rule_type_display || candidate.rule_type) && (
+                                                                    <div>
+                                                                        <span style={labelStyle}>Rule Type</span>
+                                                                        <div style={{ ...valueStyle, fontSize: "0.95rem" }}>
+                                                                            {candidate.rule_type_display || formatRuleType(candidate.rule_type)}
                                                                         </div>
                                                                     </div>
                                                                 )}
 
-                                                                {candidate.rule_type &&
-                                                                    !candidate.rule_type_display && (
-                                                                        <div
-                                                                            style={{
-                                                                                marginBottom:
-                                                                                    "8px",
-                                                                            }}
-                                                                        >
-                                                                            <span
-                                                                                style={
-                                                                                    labelStyle
-                                                                                }
-                                                                            >
-                                                                                Rule Type
-                                                                            </span>
-                                                                            <div
-                                                                                style={
-                                                                                    valueStyle
-                                                                                }
-                                                                            >
-                                                                                {formatRuleType(
-                                                                                    candidate.rule_type
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    )}
-
                                                                 {candidate.legal_reference && (
-                                                                    <div
-                                                                        style={{
-                                                                            marginBottom:
-                                                                                "8px",
-                                                                        }}
-                                                                    >
-                                                                        <span
-                                                                            style={
-                                                                                labelStyle
-                                                                            }
-                                                                        >
-                                                                            Legal Reference
-                                                                        </span>
-                                                                        <div
-                                                                            style={
-                                                                                valueStyle
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                candidate.legal_reference
-                                                                            }
+                                                                    <div>
+                                                                        <span style={labelStyle}>Legal Reference</span>
+                                                                        <div style={{ ...valueStyle, fontSize: "0.95rem" }}>
+                                                                            {candidate.legal_reference}
                                                                         </div>
                                                                     </div>
                                                                 )}
 
                                                                 {candidate.description && (
-                                                                    <div
-                                                                        style={{
-                                                                            marginBottom:
-                                                                                "8px",
-                                                                        }}
-                                                                    >
-                                                                        <span
-                                                                            style={
-                                                                                labelStyle
-                                                                            }
-                                                                        >
-                                                                            Description
-                                                                        </span>
-                                                                        <div
-                                                                            style={{
-                                                                                color: "#4B4B4B",
-                                                                                fontSize:
-                                                                                    "12.5px",
-                                                                                lineHeight: 1.55,
-                                                                                fontFamily,
-                                                                            }}
-                                                                        >
-                                                                            {
-                                                                                candidate.description
-                                                                            }
+                                                                    <div>
+                                                                        <span style={labelStyle}>Description</span>
+                                                                        <div style={{ fontSize: "0.95rem", color: "#000000", lineHeight: 1.6 }}>
+                                                                            {candidate.description}
                                                                         </div>
                                                                     </div>
                                                                 )}
 
                                                                 {candidate.applicability_conditions && (
                                                                     <div>
-                                                                        <span
-                                                                            style={
-                                                                                labelStyle
-                                                                            }
-                                                                        >
-                                                                            Applicability
-                                                                        </span>
-                                                                        <div
-                                                                            style={{
-                                                                                color: "#4B4B4B",
-                                                                                fontSize:
-                                                                                    "12.5px",
-                                                                                lineHeight: 1.55,
-                                                                                fontFamily,
-                                                                            }}
-                                                                        >
-                                                                            {
-                                                                                candidate.applicability_conditions
-                                                                            }
+                                                                        <span style={labelStyle}>Applicability</span>
+                                                                        <div style={{ fontSize: "0.95rem", color: "#000000", lineHeight: 1.6 }}>
+                                                                            {candidate.applicability_conditions}
                                                                         </div>
                                                                     </div>
                                                                 )}
@@ -1794,64 +1479,39 @@ const PRReview = () => {
                                             style={{
                                                 marginTop: "14px",
                                                 paddingTop: "14px",
-                                                borderTop: `1px solid ${BORDER}`,
+                                                borderTop: "1px solid #F0F0F0",
                                                 display: "flex",
-                                                justifyContent:
-                                                    "space-between",
+                                                justifyContent: "space-between",
                                                 alignItems: "center",
-                                                gap: "10px",
                                                 flexWrap: "wrap",
+                                                gap: "10px",
                                             }}
                                         >
-                                            <div
-                                                style={{
-                                                    color: MUTED,
-                                                    fontSize: "12px",
-                                                    fontFamily,
-                                                }}
-                                            >
+                                            <div style={{ color: "#6B6B6B", fontSize: "0.88rem", fontFamily }}>
                                                 {selectedCandidate
-                                                    ? `Selected: ${formatMethod(
-                                                        selectedCandidate.procurement_method
-                                                    )}`
+                                                    ? `Selected: ${formatMethod(selectedCandidate.procurement_method)}`
                                                     : "Select one method to continue."}
                                             </div>
 
                                             <button
                                                 type="button"
+                                                className="btn"
                                                 onClick={handleRecommend}
-                                                disabled={
-                                                    !selectedRuleId ||
-                                                    recommending
-                                                }
+                                                disabled={!selectedRuleId || recommending}
                                                 style={{
-                                                    ...primaryButton,
-                                                    opacity:
-                                                        !selectedRuleId ||
-                                                            recommending
-                                                            ? 0.55
-                                                            : 1,
-                                                    cursor:
-                                                        !selectedRuleId ||
-                                                            recommending
-                                                            ? "not-allowed"
-                                                            : "pointer",
+                                                    ...actionBtn(CRIMSON, "#FFFFFF", CRIMSON),
+                                                    opacity: !selectedRuleId || recommending ? 0.55 : 1,
+                                                    cursor: !selectedRuleId || recommending ? "not-allowed" : "pointer",
                                                 }}
                                             >
                                                 {recommending ? (
                                                     <>
-                                                        <Loader2
-                                                            size={14}
-                                                            style={{
-                                                                animation:
-                                                                    "spin 1s linear infinite",
-                                                            }}
-                                                        />
+                                                        <Loader2 size={15} style={{ animation: "spin 1s linear infinite" }} />
                                                         Recommending...
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <CheckCircle2 size={14} />
+                                                        <CheckCircle2 size={15} />
                                                         Recommend Method
                                                     </>
                                                 )}
@@ -1867,41 +1527,21 @@ const PRReview = () => {
                         activityStatus === "MODE_RECOMMENDED" && (
                             <div
                                 style={{
-                                    padding: "13px",
-                                    borderRadius: "9px",
-                                    backgroundColor: "#F2FAFD",
-                                    border: "1px solid #CFE9F0",
+                                    marginTop: "14px",
+                                    padding: "12px 14px",
+                                    borderRadius: "10px",
+                                    backgroundColor: "#E0F3F8",
+                                    color: "#1E86A8",
+                                    fontFamily,
                                 }}
                             >
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "8px",
-                                        color: BLUE,
-                                        fontWeight: 700,
-                                        fontSize: "13px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    <Clock3 size={15} />
-                                    Waiting for Procurement Head approval
+                                <div style={{ fontWeight: 700, fontSize: "1rem" }}>
+                                    Waiting for Procurement Head approval.
                                 </div>
 
-                                <div
-                                    style={{
-                                        marginTop: "5px",
-                                        color: MUTED,
-                                        fontSize: "12.5px",
-                                        fontFamily,
-                                    }}
-                                >
+                                <div style={{ marginTop: "2px", fontSize: "0.88rem", color: "#6B6B6B" }}>
                                     Recommended method:{" "}
-                                    <strong>
-                                        {formatMethod(
-                                            activity?.procurement_method
-                                        )}
-                                    </strong>
+                                    <strong>{formatMethod(activity?.procurement_method)}</strong>
                                 </div>
                             </div>
                         )}
@@ -1910,87 +1550,56 @@ const PRReview = () => {
                     {activityStatus === "AWAITING_BAC" && (
                         <div
                             style={{
-                                padding: "13px",
-                                borderRadius: "9px",
-                                backgroundColor: "#FFF9F0",
-                                border: "1px solid #F0DFC0",
+                                marginTop: "14px",
+                                padding: "12px 14px",
+                                borderRadius: "10px",
+                                backgroundColor: "#FFF4DA",
+                                color: "#B8860B",
+                                fontFamily,
                             }}
                         >
-                            <div
-                                style={{
-                                    fontWeight: 700,
-                                    color: WARNING,
-                                    fontSize: "13px",
-                                    fontFamily,
-                                }}
-                            >
+                            <div style={{ fontWeight: 700, fontSize: "1rem" }}>
                                 Procurement method approved.
                             </div>
 
-                            <div
-                                style={{
-                                    marginTop: "5px",
-                                    color: MUTED,
-                                    fontSize: "12.5px",
-                                    fontFamily,
-                                }}
-                            >
-                                This request is waiting for the BAC to begin
-                                processing.
+                            <div style={{ marginTop: "2px", fontSize: "0.88rem", color: "#6B6B6B" }}>
+                                This request is waiting for the BAC to begin processing.
                             </div>
                         </div>
                     )}
 
                     {/* BAC IN PROGRESS */}
-                    {canCreateRFQ && (
+                    {showRFQAction && (
                         <div
                             style={{
-                                marginTop: "10px",
-                                padding: "13px",
-                                borderRadius: "9px",
-                                backgroundColor: "#F7FBF8",
-                                border: "1px solid #CFE4D5",
+                                marginTop: "14px",
+                                padding: "12px 14px",
+                                borderRadius: "10px",
+                                backgroundColor: "#E3F6E8",
+                                color: "#1E8E4C",
+                                fontFamily,
                             }}
                         >
-                            <div
-                                style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "8px",
-                                    color: GREEN,
-                                    fontWeight: 700,
-                                    fontSize: "13px",
-                                    fontFamily,
-                                }}
-                            >
-                                <CheckCircle2 size={15} />
-                                BAC processing has started
+                            <div style={{ fontWeight: 700, fontSize: "1rem" }}>
+                                BAC processing has started.
                             </div>
 
-                            <div
-                                style={{
-                                    marginTop: "5px",
-                                    color: MUTED,
-                                    fontSize: "12.5px",
-                                    fontFamily,
-                                }}
-                            >
-                                BAC processing has started. The Staff can now prepare the Request for
-                                Quotation.
+                            <div style={{ marginTop: "2px", fontSize: "0.88rem", color: "#6B6B6B" }}>
+                                The Staff can now prepare the Request for Quotation.
                             </div>
 
                             <button
                                 type="button"
-                                onClick={() =>
-                                    navigate(`/staff/rfq/create/${id}`)
-                                }
+                                className="btn"
+                                onClick={handleRFQAction}
                                 style={{
-                                    ...primaryButton,
+                                    ...actionBtn(CRIMSON, "#FFFFFF", CRIMSON),
                                     width: "100%",
-                                    marginTop: "11px",
+                                    justifyContent: "center",
+                                    marginTop: "12px",
                                 }}
                             >
-                                Create RFQ Draft
+                                {rfqButtonLabel}
                             </button>
                         </div>
                     )}
@@ -2168,227 +1777,250 @@ const PRReview = () => {
 
                     {/* OTHER IN-PROGRESS STATUS */}
                     {activityStatus === "IN_PROGRESS" && !canCreateRFQ && normalizedMethod !== "DIRECT_PROCUREMENT_STI" && (
-                        <div style={{ padding: "13px", borderRadius: "9px", backgroundColor: "#F7FAFD", border: "1px solid #D8E4F0", color: "#2867A8", fontSize: "12.5px", fontFamily }}>
+                        <div
+                            style={{
+                                marginTop: "14px",
+                                padding: "12px 14px",
+                                borderRadius: "10px",
+                                backgroundColor: "#E8F2FF",
+                                color: "#2867A8",
+                                fontSize: "1rem",
+                                fontWeight: 500,
+                                fontFamily,
+                            }}
+                        >
                             Procurement processing is in progress for this Purchase Request.
                         </div>
                     )}
+
                 </div>
+
             </div>
 
-            {/* SIMPLE TIMELINE */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                <div style={sectionHeaderStyle}>
-                    <h5
+            {/* ===================================== */}
+            {/* Procurement Items */}
+            {/* ===================================== */}
+
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
+                <div
+                    style={{
+                        ...cardHeaderStyle,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                    }}
+                >
+                    <h5 style={cardTitleStyle}>Procurement Items</h5>
+
+                    <span
+                        className="badge rounded-pill px-3 py-2"
                         style={{
-                            margin: 0,
-                            color: CRIMSON,
-                            fontWeight: 700,
-                            fontSize: "15px",
-                            fontFamily,
+                            backgroundColor: CRIMSON,
+                            color: "#FFFFFF",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
                         }}
                     >
-                        Request History
-                    </h5>
+                        {items.length} {items.length === 1 ? "Item" : "Items"}
+                    </span>
                 </div>
 
-                <div style={{ padding: "18px" }}>
-                    <div
-                        style={{
-                            display: "grid",
-                            gap: "14px",
-                        }}
-                    >
+                <div>
+                    {items.length === 0 ? (
                         <div
                             style={{
-                                display: "flex",
-                                gap: "10px",
-                                alignItems: "flex-start",
+                                textAlign: "center",
+                                padding: "60px 0",
+                                color: "#9A9A9A",
+                                fontSize: "1rem",
                             }}
                         >
-                            <CheckCircle2
-                                size={17}
-                                color={CRIMSON}
-                                style={{ marginTop: "2px", flexShrink: 0 }}
-                            />
-                            <div>
-                                <div
-                                    style={{
-                                        fontSize: "13px",
-                                        fontWeight: 700,
-                                        color: INK,
-                                        fontFamily,
-                                    }}
-                                >
-                                    Created
-                                </div>
-                                <div
-                                    style={{
-                                        fontSize: "12px",
-                                        color: MUTED,
-                                        marginTop: "2px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {purchaseRequest?.created_by_name || "-"}{" "}
-                                    • {formatDate(purchaseRequest?.created_at)}
-                                </div>
+                            No Procurement Items
+
+                            <div style={{ fontSize: "0.875rem", marginTop: "4px" }}>
+                                This Purchase Request does not contain any procurement items.
                             </div>
                         </div>
+                    ) : (
+                        <div style={{ overflowX: "auto" }}>
+                            <table style={{ width: "100%", borderCollapse: "collapse" }}>
 
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: "10px",
-                                alignItems: "flex-start",
-                            }}
-                        >
-                            {purchaseRequest?.approved_at ? (
-                                <CheckCircle2
-                                    size={17}
-                                    color={GREEN}
-                                    style={{
-                                        marginTop: "2px",
-                                        flexShrink: 0,
-                                    }}
-                                />
-                            ) : (
-                                <Clock3
-                                    size={17}
-                                    color={MUTED}
-                                    style={{
-                                        marginTop: "2px",
-                                        flexShrink: 0,
-                                    }}
-                                />
-                            )}
+                                <thead>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "15%" }}>Item</th>
+                                        <th style={{ ...thStyle, width: "40%" }}>Specification</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Qty</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "8%" }}>Unit</th>
+                                        <th style={{ ...thStyle, textAlign: "center", width: "14%" }}>Unit Cost</th>
+                                        <th
+                                            style={{
+                                                ...thStyle,
+                                                textAlign: "center",
+                                                paddingRight: "18px",
+                                                width: "15%",
+                                            }}
+                                        >
+                                            Total
+                                        </th>
+                                    </tr>
+                                </thead>
 
-                            <div>
-                                <div
-                                    style={{
-                                        fontSize: "13px",
-                                        fontWeight: 700,
-                                        color: INK,
-                                        fontFamily,
-                                    }}
-                                >
-                                    Purchase Request Approval
-                                </div>
-                                <div
-                                    style={{
-                                        fontSize: "12px",
-                                        color: MUTED,
-                                        marginTop: "2px",
-                                        fontFamily,
-                                    }}
-                                >
-                                    {purchaseRequest?.approved_at
-                                        ? `${purchaseRequest?.approved_by_name ||
-                                        "Procurement Head"
-                                        } • ${formatDate(
-                                            purchaseRequest.approved_at
-                                        )}`
-                                        : "Waiting for approval"}
-                                </div>
-                            </div>
+                                <tbody>
+                                    {items.map((item) => (
+                                        <tr key={item.id}>
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    paddingLeft: "18px",
+                                                    fontWeight: 600,
+                                                    color: "#2B2B2B",
+                                                }}
+                                            >
+                                                {item.item_name}
+                                            </td>
+
+                                            <td style={tdStyle}>{item.specification}</td>
+
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.quantity}
+                                            </td>
+
+                                            <td style={{ ...tdStyle, textAlign: "center" }}>
+                                                {item.unit || "-"}
+                                            </td>
+
+                                            <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>
+                                                {formatCurrency(item.unit_cost)}
+                                            </td>
+
+                                            <td
+                                                style={{
+                                                    ...tdStyle,
+                                                    textAlign: "center",
+                                                    paddingRight: "18px",
+                                                    fontWeight: 700,
+                                                    color: "#2B2B2B",
+                                                    whiteSpace: "nowrap",
+                                                }}
+                                            >
+                                                {formatCurrency(item.line_total)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+
+                                <tfoot>
+                                    <tr style={{ borderTop: "2px solid #F0F0F0" }}>
+                                        <td
+                                            colSpan="5"
+                                            style={{
+                                                padding: "16px 18px",
+                                                textAlign: "right",
+                                                fontWeight: 700,
+                                                fontSize: "1rem",
+                                                color: "#2B2B2B",
+                                            }}
+                                        >
+                                            Grand Total
+                                        </td>
+
+                                        <td
+                                            style={{
+                                                padding: "16px 18px",
+                                                textAlign: "center",
+                                                fontWeight: 700,
+                                                fontSize: "1.1rem",
+                                                color: CRIMSON,
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            {formatCurrency(grandTotal)}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+
+                            </table>
                         </div>
-
-                        {activity?.method_recommended_at && (
-                            <div
-                                style={{
-                                    display: "flex",
-                                    gap: "10px",
-                                    alignItems: "flex-start",
-                                }}
-                            >
-                                <CheckCircle2
-                                    size={17}
-                                    color={CRIMSON}
-                                    style={{
-                                        marginTop: "2px",
-                                        flexShrink: 0,
-                                    }}
-                                />
-                                <div>
-                                    <div
-                                        style={{
-                                            fontSize: "13px",
-                                            fontWeight: 700,
-                                            color: INK,
-                                            fontFamily,
-                                        }}
-                                    >
-                                        Procurement Method Recommended
-                                    </div>
-                                    <div
-                                        style={{
-                                            fontSize: "12px",
-                                            color: MUTED,
-                                            marginTop: "2px",
-                                            fontFamily,
-                                        }}
-                                    >
-                                        {activity?.method_recommended_by ||
-                                            "Procurement Staff"}{" "}
-                                        •{" "}
-                                        {formatMethod(
-                                            activity?.procurement_method
-                                        )}{" "}
-                                        •{" "}
-                                        {formatDate(
-                                            activity.method_recommended_at
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {activity?.method_approved_at && (
-                            <div
-                                style={{
-                                    display: "flex",
-                                    gap: "10px",
-                                    alignItems: "flex-start",
-                                }}
-                            >
-                                <CheckCircle2
-                                    size={17}
-                                    color={GREEN}
-                                    style={{
-                                        marginTop: "2px",
-                                        flexShrink: 0,
-                                    }}
-                                />
-                                <div>
-                                    <div
-                                        style={{
-                                            fontSize: "13px",
-                                            fontWeight: 700,
-                                            color: INK,
-                                            fontFamily,
-                                        }}
-                                    >
-                                        Procurement Method Approved
-                                    </div>
-                                    <div
-                                        style={{
-                                            fontSize: "12px",
-                                            color: MUTED,
-                                            marginTop: "2px",
-                                            fontFamily,
-                                        }}
-                                    >
-                                        {activity?.method_approved_by ||
-                                            "Procurement Head"}{" "}
-                                        •{" "}
-                                        {formatDate(
-                                            activity.method_approved_at
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    )}
                 </div>
+
+            </div>
+
+            {/* ===================================== */}
+            {/* Activity Timeline */}
+            {/* ===================================== */}
+
+            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+
+                <div style={cardHeaderStyle}>
+                    <h5 style={cardTitleStyle}>Activity Timeline</h5>
+                </div>
+
+                <div style={{ padding: "20px" }}>
+                    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+
+                        {timeline.map((step, index) => {
+                            const isLast = index === timeline.length - 1;
+
+                            return (
+                                <li key={step.title} style={{ display: "flex", gap: "16px" }}>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            width: "12px",
+                                        }}
+                                    >
+                                        <span
+                                            style={{
+                                                width: "12px",
+                                                height: "12px",
+                                                borderRadius: "50%",
+                                                backgroundColor: step.done ? CRIMSON : "#FFFFFF",
+                                                border: step.done ? "none" : "2px solid #D9D9D9",
+                                                flexShrink: 0,
+                                                marginTop: "6px",
+                                                boxSizing: "border-box",
+                                            }}
+                                        />
+
+                                        {!isLast && (
+                                            <span
+                                                style={{
+                                                    flex: 1,
+                                                    width: "2px",
+                                                    backgroundColor: "#E8DADA",
+                                                    marginTop: "4px",
+                                                    marginBottom: "4px",
+                                                }}
+                                            />
+                                        )}
+                                    </div>
+
+                                    <div style={{ paddingBottom: isLast ? 0 : "24px" }}>
+                                        <div style={{ fontWeight: 700, color: "#000000", fontSize: "1rem" }}>
+                                            {step.title}
+                                        </div>
+
+                                        {step.by && (
+                                            <div style={{ color: "#6B6B6B", fontSize: "0.88rem", marginTop: "2px" }}>
+                                                {step.by}
+                                            </div>
+                                        )}
+
+                                        <div style={{ color: MUTED, fontSize: "0.88rem", marginTop: "2px" }}>
+                                            {step.when}
+                                        </div>
+                                    </div>
+                                </li>
+                            );
+                        })}
+
+                    </ul>
+                </div>
+
             </div>
 
             <ReviewPRModal
@@ -2397,18 +2029,22 @@ const PRReview = () => {
                 purchaseRequestId={purchaseRequest?.id}
             />
 
+            <StaffRFQCreateModal
+                show={showRFQModal}
+                purchaseRequest={purchaseRequest}
+                canCreate={canSubmitRFQ}
+                onClose={() => setShowRFQModal(false)}
+                onCreated={handleRFQCreated}
+                onAlreadyExists={handleRFQAlreadyExists}
+            />
+
             <style>{`
                 @keyframes spin {
                     from { transform: rotate(0deg); }
                     to { transform: rotate(360deg); }
                 }
-
-                @media (max-width: 900px) {
-                    .protrack-pr-grid {
-                        grid-template-columns: 1fr !important;
-                    }
-                }
             `}</style>
+
         </ProcurementStaffLayout>
     );
 };
