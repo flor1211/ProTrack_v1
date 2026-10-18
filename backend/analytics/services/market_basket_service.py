@@ -180,6 +180,9 @@ def analyze_market_basket(
     )
 
     formatted_rules = []
+
+    rules = pd.DataFrame()
+
     if has_pair_or_larger_itemset:
         rules = association_rules(
             frequent_itemsets,
@@ -216,6 +219,130 @@ def analyze_market_basket(
     }
     strongest_rule = formatted_rules[0] if formatted_rules else None
 
+    print("\n" + "=" * 100)
+    print("PROTRACK MARKET BASKET ANALYSIS — CALCULATION DETAILS")
+    print("=" * 100)
+
+    total_transactions = len(cleaned_transactions)
+
+    print(f"Total PR transactions: {total_transactions}")
+
+    if rules.empty:
+        print("No association rules found.")
+    else:
+        for _, rule in rules.iterrows():
+            antecedents = sorted(rule["antecedents"])
+            consequents = sorted(rule["consequents"])
+
+            antecedent_name = ", ".join(antecedents)
+            consequent_name = ", ".join(consequents)
+
+            support = float(rule["support"])
+            confidence = float(rule["confidence"])
+            lift = float(rule["lift"])
+
+            # Count transactions containing each itemset.
+            antecedent_count = sum(
+                set(antecedents).issubset(set(transaction))
+                for transaction in cleaned_transactions
+            )
+
+            consequent_count = sum(
+                set(consequents).issubset(set(transaction))
+                for transaction in cleaned_transactions
+            )
+
+            joint_count = sum(
+                set(antecedents + consequents).issubset(set(transaction))
+                for transaction in cleaned_transactions
+            )
+
+            # Calculate support values from the transaction counts.
+            antecedent_support = antecedent_count / total_transactions
+            consequent_support = consequent_count / total_transactions
+            joint_support = joint_count / total_transactions
+
+            print("\n" + "-" * 100)
+            print(f"RULE: {antecedent_name} -> {consequent_name}")
+
+            # 1. SUPPORT
+            print("\n1. SUPPORT")
+            print("   Formula: Support(A ∩ B) = Count(A ∩ B) / Total Transactions")
+            print(
+                f"   Substitution: {joint_count} / {total_transactions}"
+            )
+            print(
+                f"   Solution: {joint_support:.4f} = {joint_support:.2%}"
+            )
+            print(f"   mlxtend value: {support:.4f}")
+
+            # 2. CONFIDENCE
+            print("\n2. CONFIDENCE")
+            print("   Formula: Confidence(A -> B) = Support(A ∩ B) / Support(A)")
+            print(
+                f"   Antecedent support: {antecedent_count} / "
+                f"{total_transactions} = {antecedent_support:.4f}"
+            )
+            print(
+                f"   Substitution: {joint_support:.4f} / "
+                f"{antecedent_support:.4f}"
+            )
+
+            if antecedent_support > 0:
+                calculated_confidence = joint_support / antecedent_support
+                print(
+                    f"   Solution: {calculated_confidence:.4f} = "
+                    f"{calculated_confidence:.2%}"
+                )
+            else:
+                calculated_confidence = 0.0
+                print("   Solution: Undefined (antecedent support is zero)")
+
+            print(f"   mlxtend value: {confidence:.4f}")
+
+            # 3. LIFT
+            print("\n3. LIFT")
+            print("   Formula: Lift(A -> B) = Confidence(A -> B) / Support(B)")
+            print(
+                f"   Consequent support: {consequent_count} / "
+                f"{total_transactions} = {consequent_support:.4f}"
+            )
+
+            if consequent_support > 0:
+                calculated_lift = calculated_confidence / consequent_support
+                print(
+                    f"   Substitution: {calculated_confidence:.4f} / "
+                    f"{consequent_support:.4f}"
+                )
+                print(f"   Solution: {calculated_lift:.4f}")
+            else:
+                calculated_lift = 0.0
+                print("   Solution: Undefined (consequent support is zero)")
+
+            print(f"   mlxtend value: {lift:.4f}")
+
+            # 4. INTERPRETATION
+            print("\n4. INTERPRETATION")
+
+            if lift > 1:
+                interpretation = (
+                    "Positive association: items occur together more "
+                    "often than expected under independence."
+                )
+            elif lift < 1:
+                interpretation = (
+                    "Negative association: items occur together less "
+                    "often than expected under independence."
+                )
+            else:
+                interpretation = (
+                    "No association under the independence model."
+                )
+
+            print(f"   {interpretation}")
+
+    print("\n" + "=" * 100)
+
     return {
         "transaction_count": len(cleaned_transactions),
         "summary": {
@@ -227,4 +354,6 @@ def analyze_market_basket(
         "frequent_itemsets": formatted_itemsets,
         "association_rules": formatted_rules,
     }
+
+
 
