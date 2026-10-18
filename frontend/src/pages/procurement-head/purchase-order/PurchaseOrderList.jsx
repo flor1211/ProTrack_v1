@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { getPurchaseOrders } from "../../../services/purchaseOrderService";
+import { useAlert } from "../../../contexts/useAlert";
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from "../../../utils/listExport";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
@@ -140,8 +147,11 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -155,6 +165,31 @@ const styles = {
         gap: "8px",
         cursor: "pointer",
         whiteSpace: "nowrap",
+        fontFamily,
+    },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
         fontFamily,
     },
 };
@@ -212,6 +247,12 @@ const IconDownload = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 const statusStyles = {
     DRAFT: { bg: "#EAEAEA", color: "#555555" },
     ISSUED: { bg: "#E7F1FF", color: "#0D6EFD" },
@@ -230,6 +271,7 @@ const statusOptions = [
 ];
 
 const PurchaseOrderList = () => {
+    const { showAlert } = useAlert();
 
     const [purchaseOrders, setPurchaseOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -240,6 +282,9 @@ const PurchaseOrderList = () => {
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
 
     useEffect(() => {
         fetchPurchaseOrders();
@@ -248,6 +293,17 @@ const PurchaseOrderList = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [search, statusFilter, dateFrom, dateTo]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const fetchPurchaseOrders = async () => {
         try {
@@ -258,35 +314,6 @@ const PurchaseOrderList = () => {
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleExport = () => {
-        if (purchaseOrders.length === 0) return;
-
-        const headers = ["PO Number", "RFQ", "Department", "Supplier", "Amount", "Status"];
-
-        const rows = purchaseOrders.map((po) => [
-            po.po_number,
-            po.rfq_number,
-            po.department,
-            po.supplier,
-            po.amount,
-            po.status,
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell}"`).join(","))
-            .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `purchase-orders-${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
     };
 
     const filteredPOs = useMemo(() => {
@@ -312,6 +339,106 @@ const PurchaseOrderList = () => {
             return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
         });
     }, [purchaseOrders, search, statusFilter, dateFrom, dateTo]);
+
+    const getExcelStatusStyle = (status) => {
+        if (status === "ACCEPTED") return XF.STATUS_GREEN;
+        if (status === "ISSUED") return XF.STATUS_YELLOW;
+        if (status === "REJECTED" || status === "CANCELLED") return XF.STATUS_RED;
+        return XF.STATUS_GREY;
+    };
+
+    const buildExportRows = () =>
+        filteredPOs.map((po) => {
+            const status = String(po.status || "-").replaceAll("_", " ");
+            const badgeStyle = statusStyles[po.status] || statusStyles.DRAFT;
+            return {
+                poNumber: po.po_number || "-",
+                rfqNumber: po.rfq_number || "-",
+                department: po.department || "-",
+                supplier: po.supplier || "-",
+                amount: Number(po.amount || 0),
+                status,
+                statusStyle: getExcelStatusStyle(po.status),
+                statusBadge: {
+                    label: status,
+                    ...badgeStyle,
+                },
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "Purchase Orders",
+            columns: [
+                { header: "PO Number", width: 22 },
+                { header: "RFQ", width: 22 },
+                { header: "Department", width: 28 },
+                { header: "Supplier", width: 28 },
+                { header: "Amount", width: 20 },
+                { header: "Status", width: 18 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.poNumber },
+                { type: "text", style: XF.TEXT, value: row.rfqNumber },
+                { type: "text", style: XF.TEXT, value: row.department },
+                { type: "text", style: XF.TEXT, value: row.supplier },
+                { type: "number", style: XF.AMOUNT, value: row.amount },
+                { type: "text", style: row.statusStyle, value: row.status },
+            ]),
+        });
+
+        downloadBlob(blob, "purchase-orders.xlsx");
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "purchase-orders",
+            title: "Purchase Orders",
+            recordCount: `${rows.length} Purchase Order${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "PO Number", value: (row) => row.poNumber, emphasis: true },
+                { header: "RFQ", value: (row) => row.rfqNumber },
+                { header: "Department", value: (row) => row.department },
+                { header: "Supplier", value: (row) => row.supplier },
+                {
+                    header: "Amount",
+                    value: (row) => new Intl.NumberFormat("en-PH", {
+                        style: "currency",
+                        currency: "PHP",
+                    }).format(row.amount),
+                    align: "right",
+                },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+        if (filteredPOs.length === 0) return;
+
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (error) {
+            console.error("Failed to export purchase orders:", error);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
+    };
 
     if (loading) {
         return (
@@ -455,14 +582,37 @@ const PurchaseOrderList = () => {
                     />
                 </div>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={purchaseOrders.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={styles.exportBtn}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredPOs.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 

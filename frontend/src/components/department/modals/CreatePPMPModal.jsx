@@ -1,10 +1,149 @@
 import { useEffect, useState } from "react";
+import { X, FilePlus2, Plus } from "lucide-react";
+
 import {
     getDepartmentBudget,
     createPPMP
 } from "../../../services/planningService";
 
 import { useAlert } from "../../../contexts/useAlert";
+
+/* ---------- Design tokens (same as EditProfileModal) ---------- */
+const CRIMSON = "#7a1620";
+const CRIMSON_DARK = "#5e1018";
+const BORDER = "#e8e6e1";
+const MUTED = "#6b7280";
+const INK = "#1a1a1a";
+const SUBTLE_BG = "#f6f5f2";
+
+const fontFamily =
+    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+/* ---------- Shared building blocks (same as EditProfileModal) ---------- */
+const HoverButton = ({
+    style,
+    variant = "outline",
+    children,
+    type = "button",
+    ...props
+}) => {
+    const [hover, setHover] = useState(false);
+
+    const active = hover && !props.disabled;
+
+    const hoverStyle =
+        variant === "solid"
+            ? {
+                backgroundColor: active
+                    ? CRIMSON_DARK
+                    : style.backgroundColor,
+            }
+            : {
+                backgroundColor: active ? "#f4f4f4" : style.backgroundColor,
+                border: style.border,
+            };
+
+    return (
+        <button
+            type={type}
+            style={{
+                ...style,
+                ...hoverStyle,
+            }}
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            {...props}
+        >
+            {children}
+        </button>
+    );
+};
+
+const FormGroup = ({ label, children, hint }) => (
+    <div
+        style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "5px",
+        }}
+    >
+        <label
+            style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                color: MUTED,
+                textTransform: "uppercase",
+            }}
+        >
+            {label}
+        </label>
+
+        {children}
+
+        {hint && (
+            <div
+                style={{
+                    fontSize: "12px",
+                    color: MUTED,
+                    lineHeight: 1.5,
+                }}
+            >
+                {hint}
+            </div>
+        )}
+    </div>
+);
+
+const StatBlock = ({ label, value, color = INK }) => (
+    <div>
+        <div
+            style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                color: MUTED,
+                textTransform: "uppercase",
+                marginBottom: "4px",
+            }}
+        >
+            {label}
+        </div>
+
+        <div
+            style={{
+                fontSize: "14px",
+                fontWeight: 700,
+                color,
+            }}
+        >
+            {value}
+        </div>
+    </div>
+);
+
+const inputStyle = {
+    height: "38px",
+    borderRadius: "8px",
+    border: `1px solid ${BORDER}`,
+    padding: "0 10px",
+    fontSize: "14px",
+    color: INK,
+    backgroundColor: "#fff",
+    outline: "none",
+    fontFamily,
+    width: "100%",
+    boxSizing: "border-box",
+};
+
+const panelStyle = {
+    backgroundColor: SUBTLE_BG,
+    border: `1px solid ${BORDER}`,
+    borderRadius: "10px",
+    padding: "14px 16px",
+};
+
+const formatPeso = (amount) => `₱${Number(amount || 0).toLocaleString()}`;
 
 export default function CreatePPMPModal({
     show,
@@ -139,6 +278,12 @@ export default function CreatePPMPModal({
 
     if (!show) return null;
 
+    const submitDisabled =
+        loading ||
+        loadingBudget ||
+        budgets.length === 0 ||
+        !selectedBudget;
+
     return (
         <div
             className="modal d-block"
@@ -158,59 +303,126 @@ export default function CreatePPMPModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div
-                    className="modal-content position-relative"
+                    className="modal-content"
                     style={{
-                        borderRadius: "12px",
+                        fontFamily,
+                        borderRadius: "16px",
                         border: "none",
-                        overflow: "hidden"
+                        boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+                        maxHeight: "90vh",
+                        display: "flex",
+                        flexDirection: "column",
+                        overflow: "hidden",
                     }}
                 >
-                    <form onSubmit={handleSubmit}>
+                    <form
+                        onSubmit={handleSubmit}
+                        style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            minHeight: 0,
+                            flex: 1,
+                        }}
+                    >
 
                         {/* Header */}
+
                         <div
-                            className="d-flex justify-content-between align-items-center px-4 pt-4 pb-2"
                             style={{
-                                backgroundColor: "#fff",
-                                color: "#8B0000"
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "flex-start",
+                                padding: "24px 28px 0",
+                                flexShrink: 0,
                             }}
                         >
                             <div>
-                                <h5 className="mb-1 fw-bold">
-                                    Create PPMP
-                                </h5>
+                                <h2
+                                    style={{
+                                        margin: 0,
+                                        fontSize: "17px",
+                                        fontWeight: 700,
+                                        color: CRIMSON,
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "8px",
+                                    }}
+                                >
 
-                                <span
-                                    className="small"
-                                    style={{ color: "#777" }}
+                                    Create PPMP
+                                </h2>
+
+                                <div
+                                    style={{
+                                        marginTop: "4px",
+                                        fontSize: "13px",
+                                        color: MUTED,
+                                    }}
                                 >
                                     Create a new Project Procurement Management
                                     Plan for your department
-                                </span>
+                                </div>
                             </div>
 
                             <button
                                 type="button"
-                                className="btn-close"
-                                style={{
-                                    filter:
-                                        "brightness(0) saturate(100%) invert(11%) sepia(89%) saturate(7064%) hue-rotate(352deg) brightness(95%) contrast(102%)"
-                                }}
                                 onClick={onClose}
-                            ></button>
+                                style={{
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    color: MUTED,
+                                    padding: "4px",
+                                    borderRadius: "6px",
+                                    display: "flex",
+                                }}
+                            >
+                                <X size={18} />
+                            </button>
                         </div>
 
-                        <div className="px-4 py-4">
+                        <div
+                            style={{
+                                height: "0.5px",
+                                backgroundColor: BORDER,
+                                margin: "18px 28px 0",
+                                flexShrink: 0,
+                            }}
+                        />
+
+                        {/* Body */}
+
+                        <div
+                            className="modal-body"
+                            style={{
+                                padding: "18px 28px 0",
+                                overflowY: "auto",
+                                flex: 1,
+                                scrollbarWidth: "none",
+                                msOverflowStyle: "none",
+                            }}
+                        >
 
                             {loadingBudget ? (
 
-                                <div className="text-center py-5">
+                                <div
+                                    style={{
+                                        textAlign: "center",
+                                        padding: "48px 0",
+                                    }}
+                                >
                                     <div
                                         className="spinner-border spinner-border-sm"
-                                        style={{ color: "#8B0000" }}
+                                        style={{ color: CRIMSON }}
                                     ></div>
 
-                                    <div className="small text-muted mt-2">
+                                    <div
+                                        style={{
+                                            marginTop: "8px",
+                                            fontSize: "13px",
+                                            color: MUTED,
+                                        }}
+                                    >
                                         Loading department budget...
                                     </div>
                                 </div>
@@ -218,29 +430,37 @@ export default function CreatePPMPModal({
                             ) : budgets.length === 0 ? (
 
                                 <div
-                                    className="d-flex align-items-start gap-2"
                                     style={{
+                                        display: "flex",
+                                        alignItems: "flex-start",
+                                        gap: "8px",
                                         borderLeft: "3px solid #0D6EFD",
                                         backgroundColor: "#E7F1FF",
                                         borderRadius: "8px",
-                                        padding: "12px"
+                                        padding: "12px",
                                     }}
                                 >
                                     <i
                                         className="bi bi-info-circle-fill"
                                         style={{
                                             color: "#0D6EFD",
-                                            fontSize: "0.9rem",
-                                            marginTop: "2px"
+                                            fontSize: "14px",
+                                            marginTop: "1px",
                                         }}
                                     ></i>
 
                                     <div style={{ color: "#0D6EFD" }}>
-                                        <div className="fw-bold small mb-1">
+                                        <div
+                                            style={{
+                                                fontSize: "13px",
+                                                fontWeight: 700,
+                                                marginBottom: "2px",
+                                            }}
+                                        >
                                             No available department budget.
                                         </div>
 
-                                        <div className="small">
+                                        <div style={{ fontSize: "13px" }}>
                                             There is currently no approved
                                             department budget with remaining
                                             funds available for PPMP planning.
@@ -250,68 +470,57 @@ export default function CreatePPMPModal({
 
                             ) : (
 
-                                <>
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        gap: "14px",
+                                    }}
+                                >
                                     {/* Department & Fiscal Year */}
+
                                     <div
-                                        className="rounded mb-3"
                                         style={{
-                                            backgroundColor: "#FAFAFA",
-                                            border: "1px solid #EFEFEF",
-                                            padding: "1.25rem"
+                                            ...panelStyle,
+                                            display: "grid",
+                                            gridTemplateColumns: "1fr 1fr",
+                                            gap: "12px 14px",
                                         }}
                                     >
-                                        <div className="row g-3">
+                                        <StatBlock
+                                            label="Department"
+                                            value={
+                                                selectedBudget?.department_name ||
+                                                "—"
+                                            }
+                                        />
 
-                                            <div className="col-md-6">
-                                                <div
-                                                    className="text-uppercase small text-muted mb-1"
-                                                    style={{
-                                                        letterSpacing: "0.5px",
-                                                        fontSize: "0.7rem"
-                                                    }}
-                                                >
-                                                    Department
-                                                </div>
-
-                                                <div className="fw-semibold">
-                                                    {selectedBudget?.department_name || "—"}
-                                                </div>
-                                            </div>
-
-                                            <div className="col-md-6">
-                                                <div
-                                                    className="text-uppercase small text-muted mb-1"
-                                                    style={{
-                                                        letterSpacing: "0.5px",
-                                                        fontSize: "0.7rem"
-                                                    }}
-                                                >
-                                                    Fiscal Year
-                                                </div>
-
-                                                <div className="fw-semibold">
-                                                    FY{" "}
-                                                    {selectedBudget?.fiscal_year?.year ||
-                                                        "—"}
-                                                </div>
-                                            </div>
-
-                                        </div>
+                                        <StatBlock
+                                            label="Fiscal Year"
+                                            value={
+                                                selectedBudget?.fiscal_year?.year
+                                                    ? `FY ${selectedBudget.fiscal_year.year}`
+                                                    : "—"
+                                            }
+                                        />
                                     </div>
 
                                     {/* PPMP Type */}
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">
-                                            PPMP Type
-                                        </label>
 
+                                    <FormGroup
+                                        label="PPMP Type"
+                                        hint="Select Supplemental only when the PPMP is for an additional authorized procurement plan."
+                                    >
                                         <select
-                                            className="form-select"
                                             value={ppmpType}
                                             onChange={(e) =>
                                                 setPpmpType(e.target.value)
                                             }
                                             disabled={loading}
+                                            style={{
+                                                ...inputStyle,
+                                                cursor: "pointer",
+                                            }}
                                         >
                                             <option value="REGULAR">
                                                 Regular
@@ -321,51 +530,51 @@ export default function CreatePPMPModal({
                                                 Supplemental
                                             </option>
                                         </select>
-
-                                        <div className="form-text">
-                                            Select Supplemental only when the
-                                            PPMP is for an additional authorized
-                                            procurement plan.
-                                        </div>
-                                    </div>
+                                    </FormGroup>
 
                                     {/* Project Description */}
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">
-                                            Project Description{" "}
-                                            <span style={{ color: "#8B0000" }}>
-                                                *
-                                            </span>
-                                        </label>
 
+                                    <FormGroup
+                                        label={
+                                            <>
+                                                Project Description{" "}
+                                                <span style={{ color: CRIMSON }}>
+                                                    *
+                                                </span>
+                                            </>
+                                        }
+                                        hint="Provide a concise description of the procurement project and its intended purpose."
+                                    >
                                         <textarea
-                                            className="form-control"
-                                            rows={4}
+                                            rows="4"
                                             value={projectDescription}
                                             onChange={(e) =>
-                                                setProjectDescription(e.target.value)
+                                                setProjectDescription(
+                                                    e.target.value
+                                                )
                                             }
                                             placeholder="Describe the procurement project and its intended purpose."
                                             disabled={loading}
+                                            style={{
+                                                ...inputStyle,
+                                                height: "auto",
+                                                padding: "8px 10px",
+                                                resize: "vertical",
+                                            }}
                                         />
-
-                                        <div className="form-text">
-                                            Provide a concise description of the procurement
-                                            project and its intended purpose.
-                                        </div>
-                                    </div>
+                                    </FormGroup>
 
                                     {/* Source of Funds */}
-                                    <div className="mb-3">
-                                        <label className="form-label fw-semibold">
-                                            Source of Funds
-                                        </label>
 
+                                    <FormGroup label="Source of Funds">
                                         <select
-                                            className="form-select"
                                             value={selectedBudgetId}
                                             onChange={handleBudgetChange}
                                             disabled={loading}
+                                            style={{
+                                                ...inputStyle,
+                                                cursor: "pointer",
+                                            }}
                                         >
                                             <option value="">
                                                 Select source of funds
@@ -380,104 +589,72 @@ export default function CreatePPMPModal({
                                                 </option>
                                             ))}
                                         </select>
-                                    </div>
+                                    </FormGroup>
 
                                     {/* Budget Overview */}
+
                                     {selectedBudget && (
                                         <div
-                                            className="rounded mb-3"
                                             style={{
-                                                backgroundColor: "#FAFAFA",
-                                                border: "1px solid #EFEFEF",
-                                                padding: "1rem"
+                                                ...panelStyle,
+                                                display: "grid",
+                                                gridTemplateColumns:
+                                                    "1fr 1fr 1fr",
+                                                gap: "12px",
                                             }}
                                         >
-                                            <div className="row g-3">
+                                            <StatBlock
+                                                label="Allocated"
+                                                value={formatPeso(
+                                                    selectedBudget.allocated_budget
+                                                )}
+                                            />
 
-                                                <div className="col-4">
-                                                    <div
-                                                        className="text-uppercase small text-muted mb-1"
-                                                        style={{
-                                                            fontSize: "0.65rem"
-                                                        }}
-                                                    >
-                                                        Allocated
-                                                    </div>
+                                            <StatBlock
+                                                label="PPMP Planned"
+                                                value={formatPeso(
+                                                    selectedBudget.total_ppmp_planned_budget
+                                                )}
+                                            />
 
-                                                    <div className="fw-semibold">
-                                                        ₱
-                                                        {Number(
-                                                            selectedBudget.allocated_budget ||
-                                                            0
-                                                        ).toLocaleString()}
-                                                    </div>
-                                                </div>
-
-                                                <div className="col-4">
-                                                    <div
-                                                        className="text-uppercase small text-muted mb-1"
-                                                        style={{
-                                                            fontSize: "0.65rem"
-                                                        }}
-                                                    >
-                                                        PPMP Planned
-                                                    </div>
-
-                                                    <div className="fw-semibold">
-                                                        ₱
-                                                        {Number(
-                                                            selectedBudget.total_ppmp_planned_budget ||
-                                                            0
-                                                        ).toLocaleString()}
-                                                    </div>
-                                                </div>
-
-                                                <div className="col-4">
-                                                    <div
-                                                        className="text-uppercase small text-muted mb-1"
-                                                        style={{
-                                                            fontSize: "0.65rem"
-                                                        }}
-                                                    >
-                                                        Remaining
-                                                    </div>
-
-                                                    <div
-                                                        className="fw-bold"
-                                                        style={{
-                                                            color: "#1E7E34"
-                                                        }}
-                                                    >
-                                                        ₱
-                                                        {remainingBudget.toLocaleString()}
-                                                    </div>
-                                                </div>
-
-                                            </div>
+                                            <StatBlock
+                                                label="Remaining"
+                                                value={formatPeso(
+                                                    remainingBudget
+                                                )}
+                                                color="#1E7E34"
+                                            />
                                         </div>
                                     )}
 
                                     {/* Information */}
+
                                     <div
-                                        className="d-flex align-items-start gap-2"
                                         style={{
+                                            display: "flex",
+                                            alignItems: "flex-start",
+                                            gap: "8px",
                                             backgroundColor: "#FFF8E1",
+                                            border: "1px solid #F1E3A8",
                                             borderRadius: "8px",
-                                            padding: "12px"
+                                            padding: "10px 12px",
                                         }}
                                     >
                                         <i
                                             className="bi bi-info-circle-fill"
                                             style={{
                                                 color: "#8A6D00",
-                                                fontSize: "0.9rem",
-                                                marginTop: "2px"
+                                                fontSize: "14px",
+                                                marginTop: "1px",
                                             }}
                                         ></i>
 
                                         <div
-                                            className="small"
-                                            style={{ color: "#6B5700" }}
+                                            style={{
+                                                fontSize: "13px",
+                                                color: "#6B5700",
+                                                lineHeight: 1.5,
+                                            }}
                                         >
                                             The PPMP budget will be included in
                                             the planned amount of the selected
@@ -486,57 +663,92 @@ export default function CreatePPMPModal({
                                             the same fiscal year.
                                         </div>
                                     </div>
-                                </>
+                                </div>
                             )}
-
-                            {/* Footer */}
-                            <div className="d-flex justify-content-end align-items-center gap-2 mt-4">
-
-                                <button
-                                    type="button"
-                                    className="btn btn-outline-secondary fw-semibold"
-                                    style={{
-                                        padding: "0.6rem 1.5rem",
-                                        borderRadius: "8px"
-                                    }}
-                                    onClick={onClose}
-                                    disabled={loading}
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className="btn fw-semibold d-flex align-items-center justify-content-center gap-1"
-                                    style={{
-                                        backgroundColor: "#8B0000",
-                                        color: "#fff",
-                                        padding: "0.6rem 1.5rem",
-                                        borderRadius: "8px"
-                                    }}
-                                    disabled={
-                                        loading ||
-                                        loadingBudget ||
-                                        budgets.length === 0 ||
-                                        !selectedBudget
-                                    }
-                                >
-                                    {loading ? (
-                                        <>
-                                            <span
-                                                className="spinner-border spinner-border-sm"
-                                                role="status"
-                                            ></span>
-                                            Creating...
-                                        </>
-                                    ) : (
-                                        "Create PPMP"
-                                    )}
-                                </button>
-
-                            </div>
-
                         </div>
+
+                        {/* Footer */}
+
+                        <div
+                            className="modal-footer"
+                            style={{
+                                display: "flex",
+                                gap: "10px",
+                                justifyContent: "flex-end",
+                                alignItems: "center",
+                                margin: "20px 28px 24px",
+                                paddingTop: "16px",
+                                borderTop: `0.5px solid ${BORDER}`,
+                                flexShrink: 0,
+                            }}
+                        >
+                            <HoverButton
+                                style={{
+                                    minWidth: "110px",
+                                    height: "40px",
+                                    borderRadius: "8px",
+                                    border: `1px solid ${BORDER}`,
+                                    backgroundColor: "#fff",
+                                    fontSize: "14px",
+                                    fontWeight: 600,
+                                    color: INK,
+                                    cursor: loading
+                                        ? "not-allowed"
+                                        : "pointer",
+                                    fontFamily,
+                                    padding: "0 16px",
+                                }}
+                                variant="outline"
+                                onClick={onClose}
+                                disabled={loading}
+                            >
+                                Cancel
+                            </HoverButton>
+
+                            <HoverButton
+                                type="submit"
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "8px",
+                                    minWidth: "140px",
+                                    height: "40px",
+                                    borderRadius: "8px",
+                                    border: "none",
+                                    backgroundColor: submitDisabled
+                                        ? "#c9a0a4"
+                                        : CRIMSON,
+                                    fontSize: "14px",
+                                    fontWeight: 600,
+                                    color: "#fff",
+                                    cursor: submitDisabled
+                                        ? "not-allowed"
+                                        : "pointer",
+                                    fontFamily,
+                                    transition: "background 0.15s",
+                                    padding: "0 16px",
+                                }}
+                                variant="solid"
+                                disabled={submitDisabled}
+                            >
+                                {loading ? (
+                                    <>
+                                        <span
+                                            className="spinner-border spinner-border-sm"
+                                            role="status"
+                                        ></span>
+                                        Creating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Plus size={15} />
+                                        Create PPMP
+                                    </>
+                                )}
+                            </HoverButton>
+                        </div>
+
                     </form>
                 </div>
             </div>

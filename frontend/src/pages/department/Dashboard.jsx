@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -67,6 +67,65 @@ const CHART_PALETTE = [
     MAROON_DEEP,
 ];
 
+const BUDGET_COLORS = [
+    CRIMSON,
+    MAROON_BRICK,
+    MAROON_FIREBRICK,
+    MAROON_ROSE,
+    CRIMSON_DARK,
+];
+
+/* =========================================================
+   FORMAT HELPERS
+========================================================= */
+
+const fullCurrencyFormatter = new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    minimumFractionDigits: 2,
+});
+
+const compactCurrencyFormatter = new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+
+const formatCurrency = (value) =>
+    fullCurrencyFormatter.format(Number(value || 0));
+
+const formatCompactCurrency = (value) =>
+    compactCurrencyFormatter.format(Number(value || 0));
+
+const getPercent = (part, total) =>
+    Number(total) > 0 ? (Number(part || 0) / Number(total)) * 100 : 0;
+
+const formatPercent = (pct) => {
+    if (!pct) return "0%";
+    if (pct < 0.1) return "<0.1%";
+    return `${Math.round(pct * 10) / 10}%`;
+};
+
+const formatStatus = (status) => {
+    if (!status) return "Unknown";
+
+    return status
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
 const ResponsiveStyles = () => (
     <style>{`
         .dd-container {
@@ -79,7 +138,7 @@ const ResponsiveStyles = () => (
                 padding: 0 4px;
             }
             .dd-card-grid {
-                grid-template-columns: repeat(2, 1fr) !important;
+                grid-template-columns: repeat(3, 1fr) !important;
                 gap: 12px !important;
             }
             .dd-stat-card {
@@ -101,7 +160,7 @@ const ResponsiveStyles = () => (
 
         @container dd (max-width: 480px) {
             .dd-card-grid {
-                grid-template-columns: repeat(2, 1fr) !important;
+                grid-template-columns: 1fr !important;
                 gap: 10px !important;
             }
             .dd-stat-card {
@@ -165,10 +224,9 @@ const StatusBadge = ({ status, label }) => {
 const styles = {
     page: { fontFamily },
 
-    filterRow: { marginBottom: "20px" },
     filterLabel: {
         display: "block",
-        marginBottom: "6px",
+        marginBottom: 0,
         fontWeight: 700,
         fontSize: "12px",
         letterSpacing: "0.4px",
@@ -197,6 +255,20 @@ const styles = {
         padding: "18px 20px",
         marginBottom: "20px",
     },
+    deptTopRow: {
+        display: "flex",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: "16px",
+        flexWrap: "wrap",
+    },
+    deptFilter: {
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: "10px",
+        whiteSpace: "nowrap",
+    },
     deptName: {
         margin: 0,
         fontSize: "1.1rem",
@@ -205,7 +277,7 @@ const styles = {
         fontFamily,
     },
     deptDesc: {
-        margin: "4px 0 14px",
+        margin: "4px 0 0",
         fontSize: "13.5px",
         color: MUTED,
         lineHeight: 1.5,
@@ -216,6 +288,7 @@ const styles = {
         flexWrap: "wrap",
         gap: "24px",
         borderTop: `1px solid ${BORDER}`,
+        marginTop: "14px",
         paddingTop: "14px",
     },
     deptMetaItem: {
@@ -293,6 +366,7 @@ const styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "12px",
         padding: "14px 20px",
         backgroundColor: "#ffffff",
         borderRadius: "12px 12px 0 0",
@@ -305,18 +379,73 @@ const styles = {
         fontFamily,
         fontSize: "15px",
     },
+    panelMeta: {
+        fontSize: "12.5px",
+        fontWeight: 600,
+        color: MUTED,
+        fontFamily,
+        whiteSpace: "nowrap",
+    },
     panelBody: {
         padding: "20px",
+    },
+    chartBox: {
+        position: "relative",
         height: "300px",
     },
     emptyState: {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        height: "100%",
+        minHeight: "260px",
         color: MUTED,
         fontSize: "13.5px",
         fontFamily,
+    },
+
+    /* ---------- Budget breakdown tiles ---------- */
+    budgetTileGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+        gap: "12px",
+        marginBottom: "20px",
+    },
+    budgetTile: {
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        padding: "12px 14px",
+        backgroundColor: "#ffffff",
+    },
+    budgetTileLabel: {
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.04em",
+        textTransform: "uppercase",
+        color: MUTED,
+        fontFamily,
+    },
+    budgetTileValue: {
+        marginTop: "6px",
+        fontSize: "16px",
+        fontWeight: 800,
+        color: INK,
+        fontFamily,
+    },
+    budgetTileNote: {
+        marginTop: "2px",
+        fontSize: "12px",
+        color: MUTED,
+        fontFamily,
+    },
+    progressTrack: {
+        height: "6px",
+        borderRadius: "999px",
+        backgroundColor: "#F1EFE9",
+        marginTop: "8px",
+        overflow: "hidden",
     },
 
     rowSubtext: {
@@ -354,6 +483,305 @@ const styles = {
         cursor: "pointer",
         fontFamily,
     },
+};
+
+/* =========================================================
+   SHARED CHART OPTIONS
+========================================================= */
+
+const tooltipBase = {
+    padding: 10,
+    cornerRadius: 8,
+    titleFont: { family: fontFamily, size: 12 },
+    bodyFont: { family: fontFamily, size: 12 },
+};
+
+const buildBarOptions = (tooltipLabel) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 42 } },
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            ...tooltipBase,
+            callbacks: { label: tooltipLabel },
+        },
+    },
+    scales: {
+        x: {
+            ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
+            grid: { display: false },
+        },
+        y: {
+            beginAtZero: true,
+            ticks: {
+                font: { family: fontFamily, size: 11 },
+                color: MUTED,
+                callback: (value) => formatCompactCurrency(value),
+            },
+            grid: { color: "#f1efe9" },
+        },
+    },
+});
+
+/* Keeps the latest props available to plugins that are created only once. */
+const useLatest = (value) => {
+    const ref = useRef(value);
+    ref.current = value;
+    return ref;
+};
+
+/* =========================================================
+   CHART COMPONENTS
+========================================================= */
+
+const Panel = ({ title, meta, children, bodyStyle, style }) => (
+    <div style={{ ...styles.panel, ...style }}>
+        <div className="dd-panel-header" style={styles.panelHeader}>
+            <h2 className="dd-panel-title" style={styles.panelTitle}>
+                {title}
+            </h2>
+
+            {meta && <span style={styles.panelMeta}>{meta}</span>}
+        </div>
+
+        <div style={{ ...styles.panelBody, ...bodyStyle }}>{children}</div>
+    </div>
+);
+
+/* Bar chart that prints the value and share above every bar (including zero bars). */
+const BarChartWithLabels = ({ data, options, labels }) => {
+    const labelsRef = useLatest(labels);
+
+    const plugin = useMemo(
+        () => ({
+            id: "barValueLabels",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "alphabetic";
+
+                meta.data.forEach((bar, index) => {
+                    const entry = labelsRef.current[index];
+
+                    if (!entry) return;
+
+                    const top = bar.y - 8;
+
+                    ctx.font = `500 11px ${fontFamily}`;
+                    ctx.fillStyle = MUTED;
+                    ctx.fillText(entry.secondary, bar.x, top);
+
+                    ctx.font = `700 12px ${fontFamily}`;
+                    ctx.fillStyle = INK;
+                    ctx.fillText(entry.primary, bar.x, top - 15);
+                });
+
+                ctx.restore();
+            },
+        }),
+        [labelsRef]
+    );
+
+    return <Bar data={data} options={options} plugins={[plugin]} />;
+};
+
+/* Line chart that prints the value above every point. */
+const LineChartWithLabels = ({ data, options }) => {
+    const plugin = useMemo(
+        () => ({
+            id: "pointValueLabels",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+                const values = chart.data.datasets[0].data;
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "alphabetic";
+                ctx.font = `700 12px ${fontFamily}`;
+                ctx.fillStyle = INK;
+
+                meta.data.forEach((point, index) => {
+                    ctx.fillText(String(values[index]), point.x, point.y - 10);
+                });
+
+                ctx.restore();
+            },
+        }),
+        []
+    );
+
+    return <Line data={data} options={options} plugins={[plugin]} />;
+};
+
+/* Doughnut with the total in the center and a legend showing count + percentage. */
+const DonutWithLegend = ({ entries, centerLabel }) => {
+    const total = entries.reduce((sum, entry) => sum + entry.value, 0);
+
+    const centerRef = useLatest({ total, centerLabel });
+
+    const plugin = useMemo(
+        () => ({
+            id: "donutCenterText",
+            afterDraw(chart) {
+                const arc = chart.getDatasetMeta(0).data[0];
+
+                if (!arc) return;
+
+                const { ctx } = chart;
+                const { total: centerTotal, centerLabel: label } =
+                    centerRef.current;
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                ctx.font = `800 26px ${fontFamily}`;
+                ctx.fillStyle = INK;
+                ctx.fillText(String(centerTotal), arc.x, arc.y - 8);
+
+                ctx.font = `600 11px ${fontFamily}`;
+                ctx.fillStyle = MUTED;
+                ctx.fillText(label.toUpperCase(), arc.x, arc.y + 14);
+
+                ctx.restore();
+            },
+        }),
+        [centerRef]
+    );
+
+    const data = {
+        labels: entries.map((entry) => entry.label),
+        datasets: [
+            {
+                data: entries.map((entry) => entry.value),
+                backgroundColor: entries.map((entry) => entry.color),
+                borderWidth: 2,
+                borderColor: "#ffffff",
+            },
+        ],
+    };
+
+    const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                ...tooltipBase,
+                callbacks: {
+                    label: (context) =>
+                        ` ${context.label}: ${context.parsed} (${formatPercent(
+                            getPercent(context.parsed, total)
+                        )})`,
+                },
+            },
+        },
+    };
+
+    return (
+        <div
+            style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "28px",
+                minHeight: "260px",
+            }}
+        >
+            <div
+                style={{
+                    position: "relative",
+                    width: "220px",
+                    height: "220px",
+                    flexShrink: 0,
+                }}
+            >
+                <Doughnut data={data} options={options} plugins={[plugin]} />
+            </div>
+
+            <div style={{ flex: 1, minWidth: "190px" }}>
+                {entries.map((entry) => {
+                    const pct = getPercent(entry.value, total);
+
+                    return (
+                        <div key={entry.label} style={{ marginBottom: "14px" }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "3px",
+                                        backgroundColor: entry.color,
+                                        flexShrink: 0,
+                                    }}
+                                />
+
+                                <span
+                                    style={{
+                                        flex: 1,
+                                        fontSize: "13.5px",
+                                        fontWeight: 600,
+                                        color: "#374151",
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.label}
+                                </span>
+
+                                <span
+                                    style={{
+                                        fontSize: "14px",
+                                        fontWeight: 700,
+                                        color: INK,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.value}
+                                </span>
+
+                                <span
+                                    style={{
+                                        minWidth: "48px",
+                                        textAlign: "right",
+                                        fontSize: "12.5px",
+                                        fontWeight: 600,
+                                        color: MUTED,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {formatPercent(pct)}
+                                </span>
+                            </div>
+
+                            <div style={styles.progressTrack}>
+                                <div
+                                    style={{
+                                        width: `${pct}%`,
+                                        height: "100%",
+                                        backgroundColor: entry.color,
+                                        borderRadius: "999px",
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
 };
 
 const RECENT_PAGE_SIZE = 10;
@@ -440,33 +868,6 @@ const Dashboard = () => {
         setPrPage(1);
     }, [dashboard]);
 
-    const formatCurrency = (value) => {
-        return new Intl.NumberFormat("en-PH", {
-            style: "currency",
-            currency: "PHP",
-            minimumFractionDigits: 2,
-        }).format(Number(value || 0));
-    };
-
-    const formatStatus = (status) => {
-        if (!status) return "Unknown";
-
-        return status
-            .replaceAll("_", " ")
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase());
-    };
-
-    const formatDate = (date) => {
-        if (!date) return "-";
-
-        return new Date(date).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    };
-
     if (loading && !dashboard) {
         return (
             <DepartmentLayout>
@@ -530,75 +931,102 @@ const Dashboard = () => {
         recent,
     } = dashboard;
 
+    /* =====================================================
+       BUDGET OVERVIEW (values + % of allocated budget)
+    ===================================================== */
+
+    const allocated = Number(budget.allocated || 0);
+
+    const budgetItems = [
+        {
+            label: "Allocated",
+            value: allocated,
+            note: "Total budget",
+            pct: allocated > 0 ? 100 : 0,
+        },
+        {
+            label: "PPMP Committed",
+            value: Number(budget.committed || 0),
+            note: "of allocated",
+            pct: getPercent(budget.committed, allocated),
+        },
+        {
+            label: "PO Committed",
+            value: Number(budget.po_committed || 0),
+            note: "of allocated",
+            pct: getPercent(budget.po_committed, allocated),
+        },
+        {
+            label: "Utilized",
+            value: Number(budget.utilized || 0),
+            note: "of allocated",
+            pct: getPercent(budget.utilized, allocated),
+        },
+        {
+            label: "Remaining",
+            value: Number(budget.remaining || 0),
+            note: "of allocated",
+            pct: getPercent(budget.remaining, allocated),
+        },
+    ];
+
     const budgetChartData = {
-        labels: [
-            "Allocated",
-            "PPMP Committed",
-            "PO Committed",
-            "Utilized",
-            "Remaining",
-        ],
+        labels: budgetItems.map((item) => item.label),
         datasets: [
             {
                 label: "Budget",
-                data: [
-                    Number(budget.allocated || 0),
-                    Number(budget.committed || 0),
-                    Number(budget.po_committed || 0),
-                    Number(budget.utilized || 0),
-                    Number(budget.remaining || 0),
-                ],
-                backgroundColor: [
-                    CRIMSON,
-                    MAROON_BRICK,
-                    MAROON_FIREBRICK,
-                    MAROON_ROSE,
-                    CRIMSON_DARK,
-                ],
+                data: budgetItems.map((item) => item.value),
+                backgroundColor: BUDGET_COLORS,
                 borderRadius: 6,
                 maxBarThickness: 56,
             },
         ],
     };
 
-    const ppmpStatuses = Object.keys(
-        ppmp.by_status || {}
+    const budgetBarLabels = budgetItems.map((item) => ({
+        primary: formatCompactCurrency(item.value),
+        secondary: formatPercent(item.pct),
+    }));
+
+    const budgetOptions = buildBarOptions(
+        (context) =>
+            ` ${formatCurrency(context.parsed.y)} • ${formatPercent(
+                getPercent(context.parsed.y, allocated)
+            )} of allocated`
     );
 
-    const ppmpStatusChartData = {
-        labels: ppmpStatuses.map(formatStatus),
-        datasets: [
-            {
-                label: "PPMPs",
-                data: ppmpStatuses.map(
-                    (status) =>
-                        ppmp.by_status[status]
-                ),
-                backgroundColor: CHART_PALETTE,
-                borderWidth: 2,
-                borderColor: "#ffffff",
-            },
-        ],
-    };
+    /* =====================================================
+       PPMP STATUS (count + % of all PPMPs)
+    ===================================================== */
+
+    const ppmpStatuses = Object.keys(ppmp.by_status || {});
+
+    const ppmpStatusEntries = ppmpStatuses.map((status, index) => ({
+        label: formatStatus(status),
+        value: Number(ppmp.by_status[status] || 0),
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+    }));
+
+    /* =====================================================
+       PPMP BUDGET BY STATUS (value + % of total PPMP budget)
+    ===================================================== */
+
+    const ppmpBudgetRows = (ppmp.budget_by_status || []).map((item) => ({
+        label: formatStatus(item.status),
+        value: Number(item.total_budget || 0),
+    }));
+
+    const ppmpBudgetTotal = ppmpBudgetRows.reduce(
+        (sum, row) => sum + row.value,
+        0
+    );
 
     const ppmpBudgetChartData = {
-        labels: (
-            ppmp.budget_by_status || []
-        ).map((item) =>
-            formatStatus(item.status)
-        ),
-
+        labels: ppmpBudgetRows.map((row) => row.label),
         datasets: [
             {
                 label: "PPMP Budget",
-                data: (
-                    ppmp.budget_by_status || []
-                ).map(
-                    (item) =>
-                        Number(
-                            item.total_budget || 0
-                        )
-                ),
+                data: ppmpBudgetRows.map((row) => row.value),
                 backgroundColor: CRIMSON,
                 borderRadius: 6,
                 maxBarThickness: 56,
@@ -606,31 +1034,40 @@ const Dashboard = () => {
         ],
     };
 
-    const prStatuses = Object.keys(
-        purchase_requests.by_status || {}
+    const ppmpBudgetBarLabels = ppmpBudgetRows.map((row) => ({
+        primary: formatCompactCurrency(row.value),
+        secondary: formatPercent(getPercent(row.value, ppmpBudgetTotal)),
+    }));
+
+    const ppmpBudgetOptions = buildBarOptions(
+        (context) =>
+            ` ${formatCurrency(context.parsed.y)} • ${formatPercent(
+                getPercent(context.parsed.y, ppmpBudgetTotal)
+            )} of total PPMP budget`
     );
 
-    const prStatusChartData = {
-        labels: prStatuses.map(formatStatus),
+    /* =====================================================
+       PURCHASE REQUEST STATUS (count + % of all PRs)
+    ===================================================== */
 
-        datasets: [
-            {
-                label: "Purchase Requests",
-                data: prStatuses.map(
-                    (status) =>
-                        purchase_requests.by_status[
-                        status
-                        ]
-                ),
-                backgroundColor: CHART_PALETTE,
-                borderWidth: 2,
-                borderColor: "#ffffff",
-            },
-        ],
-    };
+    const prStatuses = Object.keys(purchase_requests.by_status || {});
 
+    const prStatusEntries = prStatuses.map((status, index) => ({
+        label: formatStatus(status),
+        value: Number(purchase_requests.by_status[status] || 0),
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+    }));
+
+    /* =====================================================
+       MONTHLY PURCHASE REQUESTS (value on every point)
+    ===================================================== */
 
     const prTrend = purchase_requests.monthly_trend || [];
+
+    const prTrendTotal = prTrend.reduce(
+        (sum, item) => sum + Number(item.count || 0),
+        0
+    );
 
     const prTrendChartData = {
         labels: prTrend.map((item) => item.month),
@@ -651,56 +1088,35 @@ const Dashboard = () => {
         ],
     };
 
-    const commonOptions = {
+    const prTrendOptions = {
         responsive: true,
         maintainAspectRatio: false,
-
+        layout: { padding: { top: 24 } },
         plugins: {
-            legend: {
-                position: "bottom",
-                display: true,
-                labels: {
-                    font: { family: fontFamily, size: 12 },
-                    color: "#374151",
-                    boxWidth: 12,
-                    padding: 14,
+            legend: { display: false },
+            tooltip: {
+                ...tooltipBase,
+                callbacks: {
+                    label: (context) =>
+                        ` ${context.parsed.y} purchase request${context.parsed.y === 1 ? "" : "s"
+                        } • ${formatPercent(
+                            getPercent(context.parsed.y, prTrendTotal)
+                        )} of total`,
                 },
             },
         },
-    };
-
-    const currencyOptions = {
-        ...commonOptions,
-
         scales: {
             x: {
-                ticks: { font: { family: fontFamily, size: 12 }, color: MUTED },
+                ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
                 grid: { display: false },
             },
             y: {
                 beginAtZero: true,
-
                 ticks: {
                     font: { family: fontFamily, size: 11 },
                     color: MUTED,
-                    callback: (value) =>
-                        formatCurrency(value),
+                    precision: 0,
                 },
-                grid: { color: "#f1efe9" },
-            },
-        },
-    };
-
-    const countOptions = {
-        ...commonOptions,
-        scales: {
-            x: {
-                ticks: { font: { family: fontFamily, size: 12 }, color: MUTED },
-                grid: { display: false },
-            },
-            y: {
-                beginAtZero: true,
-                ticks: { font: { family: fontFamily, size: 11 }, color: MUTED, precision: 0 },
                 grid: { color: "#f1efe9" },
             },
         },
@@ -719,12 +1135,6 @@ const Dashboard = () => {
         //     subtext: "Approved PPMP planning",
         //     icon: ClipboardList,
         // },
-        {
-            label: "PO COMMITTED",
-            value: formatCurrency(budget.po_committed),
-            subtext: "Active purchase orders",
-            icon: ReceiptText,
-        },
         {
             label: "REMAINING BUDGET",
             value: formatCurrency(budget.remaining),
@@ -787,51 +1197,49 @@ const Dashboard = () => {
                     <div style={{ marginTop: "20px" }}>
 
                         {/* =====================================================
-                            FISCAL YEAR FILTER
-                        ===================================================== */}
-
-                        <div style={styles.filterRow}>
-                            <label htmlFor="fiscal-year" style={styles.filterLabel}>
-                                Fiscal Year
-                            </label>
-
-                            <select
-                                id="fiscal-year"
-                                value={selectedFiscalYear}
-                                onChange={(e) =>
-                                    setSelectedFiscalYear(
-                                        e.target.value
-                                    )
-                                }
-                                style={styles.select}
-                            >
-                                {fiscalYears.length === 0 && (
-                                    <option value="">
-                                        No fiscal years
-                                    </option>
-                                )}
-
-                                {fiscalYears.map((year) => (
-                                    <option
-                                        key={year.id}
-                                        value={year.year}
-                                    >
-                                        {year.year}
-                                        {year.is_active
-                                            ? " (Active)"
-                                            : ""}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {/* =====================================================
-                            DEPARTMENT SUMMARY
+                            DEPARTMENT SUMMARY (with Fiscal Year filter)
                         ===================================================== */}
 
                         <div style={styles.deptPanel}>
-                            <p style={styles.deptName}>{department.name}</p>
-                            <p style={styles.deptDesc}>{department.description}</p>
+                            <div style={styles.deptTopRow}>
+                                <div style={{ flex: 1, minWidth: "220px" }}>
+                                    <p style={styles.deptName}>{department.name}</p>
+                                    <p style={styles.deptDesc}>{department.description}</p>
+                                </div>
+
+                                <div style={styles.deptFilter}>
+                                    <label htmlFor="fiscal-year" style={styles.filterLabel}>
+                                        Fiscal Year
+                                    </label>
+
+                                    <select
+                                        id="fiscal-year"
+                                        value={selectedFiscalYear}
+                                        onChange={(e) =>
+                                            setSelectedFiscalYear(e.target.value)
+                                        }
+                                        style={styles.select}
+                                    >
+                                        {fiscalYears.length === 0 && (
+                                            <option value="">
+                                                No fiscal years
+                                            </option>
+                                        )}
+
+                                        {fiscalYears.map((year) => (
+                                            <option
+                                                key={year.id}
+                                                value={year.year}
+                                            >
+                                                {year.year}
+                                                {year.is_active
+                                                    ? " (Active)"
+                                                    : ""}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
 
                             <div style={styles.deptMetaRow}>
                                 <div style={styles.deptMetaItem}>
@@ -876,54 +1284,106 @@ const Dashboard = () => {
                             BUDGET OVERVIEW
                         ===================================================== */}
 
-                        <div style={{ ...styles.panel, marginBottom: "20px" }}>
-                            <div className="dd-panel-header" style={styles.panelHeader}>
-                                <h2 className="dd-panel-title" style={styles.panelTitle}>
-                                    Budget Overview
-                                </h2>
-                            </div>
+                        <Panel
+                            title="Budget Overview"
+                            meta={`Percentages are based on the ${formatCompactCurrency(allocated)} allocated budget`}
+                            style={{ marginBottom: "20px" }}
+                        >
+                            {allocated > 0 ? (
+                                <>
+                                    <div style={styles.budgetTileGrid}>
+                                        {budgetItems.map((item, index) => (
+                                            <div key={item.label} style={styles.budgetTile}>
+                                                <div style={styles.budgetTileLabel}>
+                                                    <span
+                                                        style={{
+                                                            width: "8px",
+                                                            height: "8px",
+                                                            borderRadius: "2px",
+                                                            backgroundColor: BUDGET_COLORS[index],
+                                                        }}
+                                                    />
+                                                    {item.label}
+                                                </div>
 
-                            <div style={{ ...styles.panelBody, height: "320px" }}>
-                                <Bar data={budgetChartData} options={currencyOptions} />
-                            </div>
-                        </div>
+                                                <div style={styles.budgetTileValue}>
+                                                    {formatCurrency(item.value)}
+                                                </div>
+
+                                                <div style={styles.budgetTileNote}>
+                                                    {index === 0
+                                                        ? item.note
+                                                        : `${formatPercent(item.pct)} ${item.note}`}
+                                                </div>
+
+                                                <div style={styles.progressTrack}>
+                                                    <div
+                                                        style={{
+                                                            width: `${Math.min(item.pct, 100)}%`,
+                                                            height: "100%",
+                                                            backgroundColor: BUDGET_COLORS[index],
+                                                            borderRadius: "999px",
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div style={styles.chartBox}>
+                                        <BarChartWithLabels
+                                            data={budgetChartData}
+                                            options={budgetOptions}
+                                            labels={budgetBarLabels}
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <div style={styles.emptyState}>
+                                    No budget has been allocated for this fiscal year.
+                                </div>
+                            )}
+                        </Panel>
 
                         {/* =====================================================
                             PPMP CHARTS
                         ===================================================== */}
 
                         <div className="dd-chart-grid" style={styles.chartGrid}>
-                            <div style={styles.panel}>
-                                <div className="dd-panel-header" style={styles.panelHeader}>
-                                    <h2 className="dd-panel-title" style={styles.panelTitle}>
-                                        PPMP Status
-                                    </h2>
-                                </div>
+                            <Panel
+                                title="PPMP Status"
+                                meta="Count and share of all PPMPs"
+                            >
+                                {ppmpStatusEntries.length > 0 ? (
+                                    <DonutWithLegend
+                                        entries={ppmpStatusEntries}
+                                        centerLabel="Total PPMPs"
+                                    />
+                                ) : (
+                                    <div style={styles.emptyState}>No PPMP data available.</div>
+                                )}
+                            </Panel>
 
-                                <div style={styles.panelBody}>
-                                    {ppmpStatuses.length > 0 ? (
-                                        <Doughnut data={ppmpStatusChartData} options={commonOptions} />
-                                    ) : (
-                                        <div style={styles.emptyState}>No PPMP data available.</div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div style={styles.panel}>
-                                <div className="dd-panel-header" style={styles.panelHeader}>
-                                    <h2 className="dd-panel-title" style={styles.panelTitle}>
-                                        PPMP Budget by Status
-                                    </h2>
-                                </div>
-
-                                <div style={styles.panelBody}>
-                                    {ppmp.budget_by_status?.length > 0 ? (
-                                        <Bar data={ppmpBudgetChartData} options={currencyOptions} />
-                                    ) : (
-                                        <div style={styles.emptyState}>No PPMP budget data available.</div>
-                                    )}
-                                </div>
-                            </div>
+                            <Panel
+                                title="PPMP Budget by Status"
+                                meta={
+                                    ppmpBudgetRows.length > 0
+                                        ? `Total: ${formatCompactCurrency(ppmpBudgetTotal)}`
+                                        : undefined
+                                }
+                            >
+                                {ppmpBudgetRows.length > 0 ? (
+                                    <div style={styles.chartBox}>
+                                        <BarChartWithLabels
+                                            data={ppmpBudgetChartData}
+                                            options={ppmpBudgetOptions}
+                                            labels={ppmpBudgetBarLabels}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div style={styles.emptyState}>No PPMP budget data available.</div>
+                                )}
+                            </Panel>
                         </div>
 
                         {/* =====================================================
@@ -931,33 +1391,39 @@ const Dashboard = () => {
                         ===================================================== */}
 
                         <div className="dd-chart-grid" style={styles.chartGrid}>
-                            <div style={styles.panel}>
-                                <div className="dd-panel-header" style={styles.panelHeader}>
-                                    <h2 className="dd-panel-title" style={styles.panelTitle}>
-                                        Purchase Request Status
-                                    </h2>
-                                </div>
+                            <Panel
+                                title="Purchase Request Status"
+                                meta="Count and share of all purchase requests"
+                            >
+                                {prStatusEntries.length > 0 ? (
+                                    <DonutWithLegend
+                                        entries={prStatusEntries}
+                                        centerLabel="Total PRs"
+                                    />
+                                ) : (
+                                    <div style={styles.emptyState}>No purchase requests available.</div>
+                                )}
+                            </Panel>
 
-                                <div style={styles.panelBody}>
-                                    {prStatuses.length > 0 ? (
-                                        <Doughnut data={prStatusChartData} options={commonOptions} />
-                                    ) : (
-                                        <div style={styles.emptyState}>No purchase requests available.</div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div style={styles.panel}>
-                                <div className="dd-panel-header" style={styles.panelHeader}>
-                                    <h2 className="dd-panel-title" style={styles.panelTitle}>
-                                        Monthly Purchase Requests
-                                    </h2>
-                                </div>
-
-                                <div style={styles.panelBody}>
-                                    <Line data={prTrendChartData} options={countOptions} />
-                                </div>
-                            </div>
+                            <Panel
+                                title="Monthly Purchase Requests"
+                                meta={
+                                    prTrend.length > 0
+                                        ? `Total: ${prTrendTotal}`
+                                        : undefined
+                                }
+                            >
+                                {prTrend.length > 0 ? (
+                                    <div style={styles.chartBox}>
+                                        <LineChartWithLabels
+                                            data={prTrendChartData}
+                                            options={prTrendOptions}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div style={styles.emptyState}>No monthly purchase request data available.</div>
+                                )}
+                            </Panel>
                         </div>
 
                         {/* =====================================================

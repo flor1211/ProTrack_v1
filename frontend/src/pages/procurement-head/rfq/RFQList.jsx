@@ -1,41 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Table, Spinner } from "react-bootstrap";
 import { Link } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
+import PageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { getRFQs } from "../../../services/rfqService";
+import { useAlert } from "../../../contexts/useAlert";
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from "../../../utils/listExport";
 
-/* ---------- Design tokens (matches Award Recommendation List styling) ---------- */
+/* ---------- Design tokens ---------- */
+
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- Styles ---------- */
 
 const styles = {
-    /* ---------- Title row ---------- */
-    titleRow: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        marginBottom: "20px",
-        flexWrap: "wrap",
-        gap: "12px",
-    },
-    pageTitle: {
-        margin: 0,
-        fontWeight: 700,
-        fontSize: "1.4rem",
-        color: "#1F2329",
-        fontFamily,
-    },
-    pageSubtitle: {
-        margin: 0,
-        marginTop: "2px",
-        color: "#6B6B6B",
-        fontSize: "0.88rem",
-        fontFamily,
-    },
     createBtn: {
         display: "inline-flex",
         alignItems: "center",
@@ -55,7 +46,6 @@ const styles = {
         flexShrink: 0,
     },
 
-    /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
@@ -63,18 +53,21 @@ const styles = {
         marginTop: "8px",
         marginBottom: "16px",
     },
+
     statCard: {
         borderRadius: "12px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
         padding: "18px 20px",
     },
+
     statHeader: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
         marginBottom: "14px",
     },
+
     statLabel: {
         fontSize: "12px",
         fontWeight: 700,
@@ -83,30 +76,32 @@ const styles = {
         margin: 0,
         fontFamily,
     },
+
     statValueRow: {
         display: "flex",
         alignItems: "baseline",
         gap: "8px",
     },
+
     statValue: {
-        fontSize: "28px",
+        fontSize: "22px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
         margin: 0,
         fontFamily,
     },
+
     statSubtext: {
         display: "flex",
         alignItems: "center",
         gap: "4px",
         fontSize: "12.5px",
         color: MUTED,
-        margin: 0,
+        margin: "4px 0 0",
         fontFamily,
     },
 
-    /* ---------- Search / Filter bar ---------- */
     searchBar: {
         backgroundColor: "#FFFFFF",
         borderRadius: "14px",
@@ -117,14 +112,15 @@ const styles = {
         display: "flex",
         alignItems: "center",
         gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
+        flexWrap: "wrap",
     },
+
     searchInputWrap: {
         position: "relative",
-        flex: "0 1 260px",
+        flex: "1 1 260px",
         maxWidth: "340px",
     },
+
     searchIcon: {
         position: "absolute",
         left: "14px",
@@ -133,6 +129,7 @@ const styles = {
         color: "#9A9A9A",
         pointerEvents: "none",
     },
+
     searchInput: {
         width: "100%",
         boxSizing: "border-box",
@@ -146,10 +143,10 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
+
     select: {
         height: "40px",
-        minWidth: "160px",
-        flexShrink: 0,
+        minWidth: "180px",
         borderRadius: "10px",
         border: "1px solid #E8E6E1",
         padding: "0 12px",
@@ -160,11 +157,13 @@ const styles = {
         fontFamily,
         cursor: "pointer",
     },
+
     dateFieldWrap: {
         display: "flex",
         alignItems: "center",
         gap: "8px",
     },
+
     dateLabel: {
         fontSize: "13px",
         color: MUTED,
@@ -172,6 +171,7 @@ const styles = {
         whiteSpace: "nowrap",
         fontFamily,
     },
+
     dateInput: {
         height: "40px",
         borderRadius: "10px",
@@ -183,8 +183,13 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -201,24 +206,48 @@ const styles = {
         fontFamily,
     },
 
-    /* ---------- Panel header ---------- */
-    panelHeader: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "14px 20px",
-        backgroundColor: "#ffffff",
-        borderRadius: "0.375rem 0.375rem 0 0",
-        borderBottom: `1px solid ${BORDER}`,
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
     },
-    panelTitle: {
-        fontWeight: 700,
-        color: CRIMSON,
-        margin: 0,
+
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
         fontFamily,
     },
 
-    /* ---------- Row subtext (RFQ title under RFQ number) ---------- */
+    viewButton: {
+        backgroundColor: CRIMSON,
+        color: "#FFFFFF",
+        border: "none",
+        borderRadius: "6px",
+        padding: "0.4rem 0.8rem",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        cursor: "pointer",
+        fontFamily,
+        display: "inline-block",
+        textDecoration: "none",
+    },
+
     rowSubtext: {
         fontSize: "12px",
         color: "#6B6B6B",
@@ -228,33 +257,69 @@ const styles = {
     },
 };
 
+/* ---------- Icons ---------- */
+
 const IconClipboard = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+    <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+    >
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M9 11h6M9 15h6" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconPen = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M13 6.5l4.5 4.5" stroke="#8B0000" strokeWidth="1.7"/>
+    <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+    >
+        <path
+            d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z"
+            stroke={CRIMSON}
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+        />
+        <path d="M13 6.5l4.5 4.5" stroke={CRIMSON} strokeWidth="1.7" />
     </svg>
 );
 
 const IconRadio = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="2.3" fill="#8B0000"/>
-        <path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9.5 9.5 0 000 13M18.5 5.5a9.5 9.5 0 010 13" stroke="#8B0000" strokeWidth="1.6" strokeLinecap="round"/>
+    <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+    >
+        <circle cx="12" cy="12" r="2.3" fill={CRIMSON} />
+        <path
+            d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9.5 9.5 0 000 13M18.5 5.5a9.5 9.5 0 010 13"
+            stroke={CRIMSON}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+        />
     </svg>
 );
 
 const IconLock = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 10.5V7.5a4 4 0 018 0v3" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="12" cy="15" r="1.4" fill="#8B0000"/>
+    <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+    >
+        <rect x="5" y="10.5" width="14" height="9.5" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8 10.5V7.5a4 4 0 018 0v3" stroke={CRIMSON} strokeWidth="1.7" />
+        <circle cx="12" cy="15" r="1.4" fill={CRIMSON} />
     </svg>
 );
 
@@ -269,102 +334,46 @@ const IconSearch = () => (
         strokeLinecap="round"
         strokeLinejoin="round"
     >
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
 );
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconPlus = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round"/>
+        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
 );
 
-const badgeColors = {
-    secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
-    primary: { bg: "#E0F3F8", color: "#1E86A8" },
-    warning: { bg: "#FFF4DA", color: "#B8860B" },
-    info: { bg: "#FDE9D7", color: "#9A4B0E" },
-    success: { bg: "#E3F6E8", color: "#1E8E4C" },
-    danger: { bg: "#FCE6E6", color: "#C0392B" },
-    purple: { bg: "#EFE5FA", color: "#5B21B6" },
-    dark: { bg: "#F1F1F1", color: "#555555" },
+/* ---------- Status ---------- */
+
+const statusStyles = {
+    DRAFT: { bg: "#F1F1F1", color: "#6B6B6B" },
+    PUBLISHED: { bg: "#E3F6E8", color: "#1E8E4C" },
+    CLOSED: { bg: "#FFF4DA", color: "#B8860B" },
+    UNDER_EVALUATION: { bg: "#E0F3F8", color: "#1E86A8" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E" },
+    AWARDED: { bg: "#EFE5FA", color: "#5B21B6" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B" },
 };
 
-const getStatusVariant = (status) => {
-    switch (status) {
-        case "DRAFT":
-            return "secondary";
-        case "PUBLISHED":
-            return "success";
-        case "CLOSED":
-            return "warning";
-        case "UNDER_EVALUATION":
-            return "primary";
-        case "AWARDED":
-            return "purple";
-        case "CANCELLED":
-            return "danger";
-        case "RECOMMENDED":
-            return "info";
-        default:
-            return "dark";
-    }
-};
-
-const StatusBadge = ({ status }) => {
-    const { bg, color } = badgeColors[getStatusVariant(status)];
-    return (
-        <span
-            className="badge rounded-pill px-3 py-2"
-            style={{
-                backgroundColor: bg,
-                color: color,
-                fontWeight: 600,
-                fontSize: "0.75rem",
-                letterSpacing: "0.3px",
-            }}
-        >
-            {status.replaceAll("_", " ")}
-        </span>
-    );
-};
-
-const pageSize = 10;
-
-// Simple CSV export helper
-const exportToCSV = (rows, filename) => {
-    if (!rows.length) return;
-
-    const headers = Object.keys(rows[0]);
-    const csvLines = [
-        headers.join(","),
-        ...rows.map((row) =>
-            headers
-                .map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`)
-                .join(",")
-        ),
-    ];
-
-    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-};
+/* ---------- Component ---------- */
 
 const RFQList = () => {
+    const { showAlert } = useAlert();
 
     const [rfqs, setRFQs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -373,7 +382,15 @@ const RFQList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
     const [currentPage, setCurrentPage] = useState(1);
+
+    const pageSize = 10;
+
+    /* ---------- Load ---------- */
 
     useEffect(() => {
         fetchRFQs();
@@ -381,95 +398,148 @@ const RFQList = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [search, statusFilter, dateFrom, dateTo]);
+    }, [statusFilter, search, dateFrom, dateTo]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const fetchRFQs = async () => {
         try {
             setLoading(true);
+
             const response = await getRFQs();
-            setRFQs(response.data.data);
+
+            setRFQs(response?.data?.data || []);
         } catch (error) {
             console.error("Error fetching RFQs:", error);
+            setRFQs([]);
         } finally {
             setLoading(false);
         }
     };
 
-    const statistics = useMemo(() => {
+    /* ---------- Filtering ---------- */
+
+    const filteredRFQs = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+
+        return rfqs.filter((rfq) => {
+            const rfqNumber = rfq.rfq_number || "";
+            const title = rfq.title || "";
+            const prNumber = rfq.pr_number || "";
+            const department = rfq.department_name || "";
+            const status = rfq.status || "";
+
+            const matchesStatus =
+                statusFilter === "ALL" ||
+                status === statusFilter;
+
+            const matchesSearch =
+                keyword.length === 0 ||
+                rfqNumber.toLowerCase().includes(keyword) ||
+                title.toLowerCase().includes(keyword) ||
+                prNumber.toLowerCase().includes(keyword) ||
+                department.toLowerCase().includes(keyword) ||
+                status.toLowerCase().includes(keyword);
+
+            const closing = rfq.closing_date
+                ? new Date(rfq.closing_date)
+                : null;
+
+            const matchesDateFrom =
+                !dateFrom ||
+                (closing &&
+                    closing >=
+                    new Date(`${dateFrom}T00:00:00`));
+
+            const matchesDateTo =
+                !dateTo ||
+                (closing &&
+                    closing <=
+                    new Date(`${dateTo}T23:59:59`));
+
+            return (
+                matchesStatus &&
+                matchesSearch &&
+                matchesDateFrom &&
+                matchesDateTo
+            );
+        });
+    }, [
+        rfqs,
+        search,
+        statusFilter,
+        dateFrom,
+        dateTo,
+    ]);
+
+    /* ---------- KPI ---------- */
+
+    const kpis = useMemo(() => {
         return {
-            total: rfqs.length,
+            total: filteredRFQs.length,
 
-            draft: rfqs.filter(
-                rfq => rfq.status === "DRAFT"
+            draft: filteredRFQs.filter(
+                (rfq) => rfq.status === "DRAFT"
             ).length,
 
-            published: rfqs.filter(
-                rfq => rfq.status === "PUBLISHED"
+            published: filteredRFQs.filter(
+                (rfq) => rfq.status === "PUBLISHED"
             ).length,
 
-            closed: rfqs.filter(
-                rfq => rfq.status === "CLOSED"
+            closed: filteredRFQs.filter(
+                (rfq) => rfq.status === "CLOSED"
             ).length,
         };
-    }, [rfqs]);
+    }, [filteredRFQs]);
+
+    /* ---------- Pagination ---------- */
+
+    const pageCount = Math.max(
+        1,
+        Math.ceil(filteredRFQs.length / pageSize)
+    );
+
+    const safePage = Math.min(
+        currentPage,
+        pageCount
+    );
+
+    const visibleRFQs = filteredRFQs.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize
+    );
+
+    /* ---------- Helpers ---------- */
+
+    const getStatusStyle = (status) => {
+        return (
+            statusStyles[status] || {
+                bg: "#EAEAEA",
+                color: "#555555",
+            }
+        );
+    };
 
     const formatDate = (date) => {
-        return new Date(date).toLocaleDateString("en-PH", {
+        if (!date) return "-";
+
+        const parsed = new Date(date);
+        if (Number.isNaN(parsed.getTime())) return "-";
+
+        return parsed.toLocaleDateString("en-PH", {
             year: "numeric",
             month: "long",
             day: "numeric",
         });
-    };
-
-    const filteredRFQs = useMemo(() => {
-        const keyword = search.toLowerCase();
-
-        return rfqs.filter((rfq) => {
-
-            const matchesSearch =
-                rfq.rfq_number.toLowerCase().includes(keyword) ||
-                rfq.title.toLowerCase().includes(keyword) ||
-                rfq.pr_number.toLowerCase().includes(keyword) ||
-                rfq.department_name.toLowerCase().includes(keyword);
-
-            const matchesStatus =
-                statusFilter === "ALL" ||
-                rfq.status === statusFilter;
-
-            const closing = rfq.closing_date ? new Date(rfq.closing_date) : null;
-
-            const matchesFrom =
-                !dateFrom || (closing && closing >= new Date(dateFrom));
-
-            const matchesTo =
-                !dateTo || (closing && closing <= new Date(dateTo));
-
-            return (
-                matchesSearch &&
-                matchesStatus &&
-                matchesFrom &&
-                matchesTo
-            );
-
-        });
-    }, [rfqs, search, statusFilter, dateFrom, dateTo]);
-
-    const pageCount = Math.max(1, Math.ceil(filteredRFQs.length / pageSize));
-    const safePage = Math.min(currentPage, pageCount);
-    const visibleRFQs = filteredRFQs.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-    const handleExport = () => {
-        const rows = filteredRFQs.map((rfq) => ({
-            "RFQ Number": rfq.rfq_number,
-            "Title": rfq.title,
-            "PR Number": rfq.pr_number,
-            "Department": rfq.department_name,
-            "Closing Date": rfq.closing_date ? formatDate(rfq.closing_date) : "-",
-            "Status": rfq.status,
-            "Invited": rfq.invited_suppliers,
-            "Quotations": rfq.quotation_count,
-        }));
-        exportToCSV(rows, `rfq_list_${Date.now()}.csv`);
     };
 
     const getRFQDetailsRoute = (rfq) => {
@@ -485,318 +555,690 @@ const RFQList = () => {
         }
     };
 
+    const getExcelStatusStyle = (status) => {
+        if (status === "PUBLISHED" || status === "AWARDED") return XF.STATUS_GREEN;
+        if (status === "CANCELLED") return XF.STATUS_RED;
+        if (
+            status === "CLOSED" ||
+            status === "UNDER_EVALUATION" ||
+            status === "RECOMMENDED"
+        ) {
+            return XF.STATUS_YELLOW;
+        }
+        return XF.STATUS_GREY;
+    };
+
+    /* ---------- Export ---------- */
+
+    const buildExportRows = () =>
+        filteredRFQs.map((rfq) => {
+            const closingDate = rfq.closing_date ? new Date(rfq.closing_date) : null;
+            const validClosingDate =
+                closingDate && !Number.isNaN(closingDate.getTime()) ? closingDate : null;
+            const status = String(rfq.status || "-").replaceAll("_", " ");
+
+            return {
+                rfqNumber: rfq.rfq_number || "-",
+                title: rfq.title || "-",
+                prNumber: rfq.pr_number || "-",
+                department: rfq.department_name || "-",
+                closingDate: validClosingDate,
+                invited: String(rfq.invited_suppliers ?? 0),
+                quotations: String(rfq.quotation_count ?? 0),
+                status,
+                statusStyle: getExcelStatusStyle(rfq.status),
+                statusBadge: {
+                    label: status,
+                    ...getStatusStyle(rfq.status),
+                },
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "RFQ List",
+            columns: [
+                { header: "RFQ Number", width: 22 },
+                { header: "Title", width: 36 },
+                { header: "PR Number", width: 22 },
+                { header: "Department", width: 28 },
+                { header: "Closing Date", width: 24 },
+                { header: "Invited Suppliers", width: 18 },
+                { header: "Quotations", width: 16 },
+                { header: "Status", width: 20 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.rfqNumber },
+                { type: "text", style: XF.TEXT, value: row.title },
+                { type: "text", style: XF.TEXT, value: row.prNumber },
+                { type: "text", style: XF.TEXT, value: row.department },
+                { type: "date", style: XF.DATE, value: row.closingDate },
+                { type: "text", style: XF.TEXT, value: row.invited },
+                { type: "text", style: XF.TEXT, value: row.quotations },
+                {
+                    type: "text",
+                    style: row.statusStyle,
+                    value: row.status,
+                },
+            ]),
+        });
+
+        downloadBlob(blob, `rfq-management-${Date.now()}.xlsx`);
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "rfq-management",
+            title: "Requests for Quotation",
+            recordCount: `${rows.length} RFQ${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "RFQ Number", value: (row) => row.rfqNumber, emphasis: true },
+                { header: "Title", value: (row) => row.title },
+                { header: "PR Number", value: (row) => row.prNumber },
+                { header: "Department", value: (row) => row.department },
+                {
+                    header: "Closing Date",
+                    value: (row) => row.closingDate?.toLocaleDateString("en-PH", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                    }) || "-",
+                    align: "center",
+                },
+                { header: "Invited", value: (row) => row.invited, align: "center" },
+                { header: "Quotations", value: (row) => row.quotations, align: "center" },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+        if (filteredRFQs.length === 0) return;
+
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (error) {
+            console.error("Failed to export RFQ list:", error);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    /* ---------- Render ---------- */
+
     return (
-
         <ProcurementHeadLayout>
+            <div
+                className="container-fluid p-0"
+                style={{ fontFamily }}
+            >
+                <PageHeader
+                    title="RFQ Management"
+                    subtitle="Manage all Requests for Quotation."
+                    actionButton={
+                        <Link to="/head/rfq/create" style={styles.createBtn}>
+                            <IconPlus />
+                            Create RFQ
+                        </Link>
+                    }
+                />
 
-            {/* Title row with Create RFQ moved up beside the page title */}
-            <div style={styles.titleRow}>
+                {/* ---------- KPI Cards ---------- */}
 
-                <div>
-                    <h4 style={styles.pageTitle}>RFQ Management</h4>
-                    <p style={styles.pageSubtitle}>Manage all Request for Quotations.</p>
-                </div>
+                <div style={styles.cardGrid}>
+                    {/* Total RFQs */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconClipboard />
 
-                <Link to="/head/rfq/create" style={styles.createBtn}>
-                    <IconPlus />
-                    Create RFQ
-                </Link>
+                            <p style={styles.statLabel}>
+                                TOTAL RFQS
+                            </p>
+                        </div>
 
-            </div>
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {kpis.total}
+                            </p>
+                        </div>
 
-            {/* KPI cards */}
-            <div style={styles.cardGrid}>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClipboard />
-                        <p style={styles.statLabel}>TOTAL RFQs</p>
+                        <p style={styles.statSubtext}>
+                            All records
+                        </p>
                     </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{statistics.total}</p>
-                        <p style={styles.statSubtext}>All records</p>
+
+                    {/* Draft */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconPen />
+
+                            <p style={styles.statLabel}>
+                                DRAFT
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {kpis.draft}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            Pending publish
+                        </p>
+                    </div>
+
+                    {/* Published */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconRadio />
+
+                            <p style={styles.statLabel}>
+                                PUBLISHED
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p
+                                style={{
+                                    ...styles.statValue,
+                                    color: "#1E7E34",
+                                }}
+                            >
+                                {kpis.published}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            Open to suppliers
+                        </p>
+                    </div>
+
+                    {/* Closed */}
+                    <div style={styles.statCard}>
+                        <div style={styles.statHeader}>
+                            <IconLock />
+
+                            <p style={styles.statLabel}>
+                                CLOSED
+                            </p>
+                        </div>
+
+                        <div style={styles.statValueRow}>
+                            <p style={styles.statValue}>
+                                {kpis.closed}
+                            </p>
+                        </div>
+
+                        <p style={styles.statSubtext}>
+                            Completed
+                        </p>
                     </div>
                 </div>
 
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconPen />
-                        <p style={styles.statLabel}>DRAFT</p>
+                {/* ---------- Search / Filters ---------- */}
+
+                <div style={styles.searchBar}>
+                    <div style={styles.searchInputWrap}>
+                        <span style={styles.searchIcon}>
+                            <IconSearch />
+                        </span>
+
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) =>
+                                setSearch(e.target.value)
+                            }
+                            placeholder="Search RFQ number, PR number, title..."
+                            style={styles.searchInput}
+                        />
                     </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{statistics.draft}</p>
-                        <p style={styles.statSubtext}>Pending publish</p>
+
+                    <select
+                        value={statusFilter}
+                        onChange={(e) =>
+                            setStatusFilter(e.target.value)
+                        }
+                        style={styles.select}
+                    >
+                        <option value="ALL">
+                            All Status
+                        </option>
+
+                        <option value="DRAFT">
+                            Draft
+                        </option>
+
+                        <option value="PUBLISHED">
+                            Published
+                        </option>
+
+                        <option value="CLOSED">
+                            Closed
+                        </option>
+
+                        <option value="UNDER_EVALUATION">
+                            Under Evaluation
+                        </option>
+
+                        <option value="RECOMMENDED">
+                            Recommended
+                        </option>
+
+                        <option value="AWARDED">
+                            Awarded
+                        </option>
+
+                        <option value="CANCELLED">
+                            Cancelled
+                        </option>
+                    </select>
+
+                    <div style={styles.dateFieldWrap}>
+                        <span style={styles.dateLabel}>
+                            From
+                        </span>
+
+                        <input
+                            type="date"
+                            value={dateFrom}
+                            onChange={(e) =>
+                                setDateFrom(e.target.value)
+                            }
+                            style={styles.dateInput}
+                        />
                     </div>
-                </div>
 
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconRadio />
-                        <p style={styles.statLabel}>PUBLISHED</p>
+                    <div style={styles.dateFieldWrap}>
+                        <span style={styles.dateLabel}>
+                            To
+                        </span>
+
+                        <input
+                            type="date"
+                            value={dateTo}
+                            onChange={(e) =>
+                                setDateTo(e.target.value)
+                            }
+                            style={styles.dateInput}
+                        />
                     </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{statistics.published}</p>
-                        <p style={styles.statSubtext}>Open to suppliers</p>
-                    </div>
-                </div>
 
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconLock />
-                        <p style={styles.statLabel}>CLOSED</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{statistics.closed}</p>
-                        <p style={styles.statSubtext}>Completed</p>
-                    </div>
-                </div>
+                    <div ref={exportMenuRef} style={styles.exportWrap}>
+                        <button
+                            type="button"
+                            style={styles.exportBtn}
+                            onClick={() => setExportOpen((open) => !open)}
+                            disabled={filteredRFQs.length === 0 || exporting}
+                        >
+                            <IconDownload />
+                            {exporting ? "Exporting..." : "Export List"}
+                            <IconChevron />
+                        </button>
 
-            </div>
-
-            {/* Search / filters bar */}
-            <div style={styles.searchBar}>
-
-                <div style={styles.searchInputWrap}>
-                    <span style={styles.searchIcon}>
-                        <IconSearch />
-                    </span>
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search by RFQ number, PR number, or title..."
-                        style={styles.searchInput}
-                    />
-                </div>
-
-                <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    style={styles.select}
-                >
-                    <option value="ALL">All Status</option>
-                    <option value="DRAFT">Draft</option>
-                    <option value="PUBLISHED">Published</option>
-                    <option value="CLOSED">Closed</option>
-                    <option value="UNDER_EVALUATION">Under Evaluation</option>
-                    <option value="AWARDED">Awarded</option>
-                    <option value="CANCELLED">Cancelled</option>
-                </select>
-
-                <div style={styles.dateFieldWrap}>
-                    <span style={styles.dateLabel}>From</span>
-                    <input
-                        type="date"
-                        value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
-                        style={styles.dateInput}
-                    />
-                </div>
-
-                <div style={styles.dateFieldWrap}>
-                    <span style={styles.dateLabel}>To</span>
-                    <input
-                        type="date"
-                        value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
-                        style={styles.dateInput}
-                    />
-                </div>
-
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
-
-            </div>
-
-            <div className="border rounded">
-
-                <div style={styles.panelHeader}>
-                    <span style={styles.panelTitle}>Requests for Quotation</span>
-                </div>
-
-                <div className="table-responsive">
-
-                    <table className="table align-middle mb-0">
-
-                        <thead>
-
-                            <tr style={{ backgroundColor: "#8B0000" }}>
-
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>RFQ Number</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>PR Number</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Closing Date</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "10px" }}>Status</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Invited</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Quotations</th>
-
-                                <th
-                                    width="130"
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingLeft: "10px" }}
+                        {exportOpen && (
+                            <div style={styles.exportMenu}>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("excel")}
                                 >
-                                    Action
-                                </th>
+                                    Export as Excel (.xlsx)
+                                </button>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("pdf")}
+                                >
+                                    Export as PDF (.pdf)
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
 
-                            </tr>
+                {/* ---------- Table ---------- */}
 
-                        </thead>
+                <div className="border rounded">
+                    <div
+                        className="d-flex align-items-center gap-2 px-3 py-3"
+                        style={{
+                            backgroundColor: "#ffffff",
+                            color: CRIMSON,
+                            borderRadius:
+                                "0.375rem 0.375rem 0 0",
+                        }}
+                    >
+                        <span
+                            className="fw-bold"
+                            style={{ fontFamily }}
+                        >
+                            All RFQs
+                        </span>
+                    </div>
 
-                        <tbody>
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <Spinner
+                                animation="border"
+                                style={{
+                                    color: CRIMSON,
+                                }}
+                            />
+                        </div>
+                    ) : (
+                        <Table
+                            responsive
+                            className="align-middle mb-0"
+                            style={{ fontFamily }}
+                        >
+                            <thead>
+                                <tr
+                                    style={{
+                                        backgroundColor: CRIMSON,
+                                    }}
+                                >
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 ps-3 text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        RFQ No.
+                                    </th>
 
-                            {
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        PR No.
+                                    </th>
 
-                                loading ?
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Department
+                                    </th>
 
-                                    (
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Closing
+                                    </th>
 
-                                        <tr>
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Status
+                                    </th>
 
-                                            <td
-                                                colSpan="8"
-                                                className="text-center py-5"
-                                            >
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Invited
+                                    </th>
 
-                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
+                                    <th
+                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Quotations
+                                    </th>
 
-                                            </td>
+                                    <th
+                                        width="140"
+                                        className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white"
+                                        style={{
+                                            backgroundColor:
+                                                CRIMSON,
+                                        }}
+                                    >
+                                        Action
+                                    </th>
+                                </tr>
+                            </thead>
 
-                                        </tr>
+                            <tbody>
+                                {visibleRFQs.length > 0 ? (
+                                    visibleRFQs.map((rfq) => {
+                                        const badge =
+                                            getStatusStyle(
+                                                rfq.status
+                                            );
 
-                                    )
-
-                                    :
-
-                                    visibleRFQs.length === 0 ?
-
-                                        (
-                                            <tr>
-                                                <td colSpan="8" className="text-center py-4 text-muted">
-                                                    No RFQs found.
-                                                </td>
-                                            </tr>
-                                        )
-
-                                        :
-
-                                        visibleRFQs.map((rfq) => (
-
+                                        return (
                                             <tr key={rfq.id}>
+                                                <td className="ps-3">
+                                                    <div className="fw-bold">
+                                                        {rfq.rfq_number || "-"}
+                                                    </div>
 
-                                                <td className="ps-3" style={{ whiteSpace: "nowrap" }}>
-                                                    <strong style={{ color: "#2B2B2B" }}>
-                                                        {rfq.rfq_number}
-                                                    </strong>
                                                     <div style={styles.rowSubtext}>
                                                         {rfq.title}
                                                     </div>
                                                 </td>
 
-                                                <td style={{ whiteSpace: "nowrap" }}>
-                                                    {rfq.pr_number}
+                                                <td>
+                                                    {rfq.pr_number || "-"}
                                                 </td>
 
                                                 <td>
-                                                    {rfq.department_name}
-                                                </td>
-
-                                                <td style={{ whiteSpace: "nowrap" }}>
-                                                    {formatDate(rfq.closing_date)}
-                                                </td>
-
-                                                <td className="text-center" style={{ paddingRight: "10px" }}>
-                                                    <StatusBadge status={rfq.status} />
+                                                    {rfq.department_name || "-"}
                                                 </td>
 
                                                 <td className="text-center">
-                                                    {rfq.invited_suppliers}
+                                                    {formatDate(
+                                                        rfq.closing_date
+                                                    )}
                                                 </td>
 
                                                 <td className="text-center">
-                                                    {rfq.quotation_count}
-                                                </td>
-
-                                                <td className="text-center" style={{ paddingLeft: "10px" }}>
-
-                                                    <Link
-                                                        to={getRFQDetailsRoute(rfq)}
+                                                    <span
+                                                        className="badge rounded-pill px-3 py-2"
                                                         style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
+                                                            backgroundColor:
+                                                                badge.bg,
+                                                            color:
+                                                                badge.color,
                                                             fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                            display: "inline-block",
-                                                            textDecoration: "none",
+                                                            fontSize:
+                                                                "0.75rem",
                                                         }}
+                                                    >
+                                                        {String(
+                                                            rfq.status ||
+                                                            "-"
+                                                        ).replaceAll(
+                                                            "_",
+                                                            " "
+                                                        )}
+                                                    </span>
+                                                </td>
+
+                                                <td className="text-center">
+                                                    {rfq.invited_suppliers ?? 0}
+                                                </td>
+
+                                                <td className="text-center">
+                                                    {rfq.quotation_count ?? 0}
+                                                </td>
+
+                                                <td className="text-center pe-3">
+                                                    <Link
+                                                        to={getRFQDetailsRoute(
+                                                            rfq
+                                                        )}
+                                                        style={
+                                                            styles.viewButton
+                                                        }
                                                     >
                                                         VIEW DETAILS
                                                     </Link>
-
                                                 </td>
-
                                             </tr>
-
-                                        ))
-
-                            }
-
-                        </tbody>
-
-                    </table>
-
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={8}
+                                            className="text-center py-4 text-muted"
+                                        >
+                                            No RFQs found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </Table>
+                    )}
                 </div>
 
-            </div>
+                {/* ---------- Pagination ---------- */}
 
-            <div className="d-flex justify-content-between align-items-center mt-3">
-                <span className="small text-muted">
-                    Showing {filteredRFQs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredRFQs.length)} of {filteredRFQs.length} RFQs
-                </span>
-                <nav>
-                    <ul className="pagination pagination-sm mb-0">
-                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}>
-                                ‹
-                            </button>
-                        </li>
-                        {Array.from({ length: pageCount }, (_, index) => (
-                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                <div className="d-flex justify-content-between align-items-center mt-3">
+                    <span
+                        className="small text-muted"
+                        style={{ fontFamily }}
+                    >
+                        Showing{" "}
+                        {filteredRFQs.length === 0
+                            ? 0
+                            : (safePage - 1) * pageSize + 1}
+                        -
+                        {Math.min(
+                            safePage * pageSize,
+                            filteredRFQs.length
+                        )}{" "}
+                        of {filteredRFQs.length} RFQs
+                    </span>
+
+                    <nav>
+                        <ul className="pagination pagination-sm mb-0">
+                            <li
+                                className={`page-item ${safePage === 1
+                                        ? "disabled"
+                                        : ""
+                                    }`}
+                            >
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
-                                    onClick={() => setCurrentPage(index + 1)}
+                                    onClick={() =>
+                                        setCurrentPage(
+                                            (prev) =>
+                                                Math.max(
+                                                    prev - 1,
+                                                    1
+                                                )
+                                        )
+                                    }
                                 >
-                                    {index + 1}
+                                    ‹
                                 </button>
                             </li>
-                        ))}
-                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
-                                ›
-                            </button>
-                        </li>
-                    </ul>
-                </nav>
+
+                            {Array.from(
+                                { length: pageCount },
+                                (_, index) => (
+                                    <li
+                                        className={`page-item ${safePage ===
+                                                index + 1
+                                                ? "active"
+                                                : ""
+                                            }`}
+                                        key={index + 1}
+                                    >
+                                        <button
+                                            className="page-link"
+                                            style={
+                                                safePage ===
+                                                    index + 1
+                                                    ? {
+                                                        backgroundColor:
+                                                            CRIMSON,
+                                                        borderColor:
+                                                            CRIMSON,
+                                                    }
+                                                    : {}
+                                            }
+                                            onClick={() =>
+                                                setCurrentPage(
+                                                    index + 1
+                                                )
+                                            }
+                                        >
+                                            {index + 1}
+                                        </button>
+                                    </li>
+                                )
+                            )}
+
+                            <li
+                                className={`page-item ${safePage ===
+                                        pageCount
+                                        ? "disabled"
+                                        : ""
+                                    }`}
+                            >
+                                <button
+                                    className="page-link"
+                                    onClick={() =>
+                                        setCurrentPage(
+                                            (prev) =>
+                                                Math.min(
+                                                    prev + 1,
+                                                    pageCount
+                                                )
+                                        )
+                                    }
+                                >
+                                    ›
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
             </div>
-
         </ProcurementHeadLayout>
-
     );
-
 };
 
 export default RFQList;

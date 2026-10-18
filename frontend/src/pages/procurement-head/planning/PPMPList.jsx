@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Table, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 
@@ -6,6 +6,13 @@ import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import PageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { getAllPPMP } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from "../../../utils/listExport";
 
 /* ---------- Design tokens ---------- */
 
@@ -158,6 +165,55 @@ const styles = {
         fontFamily,
     },
 
+    exportWrap: {
+        marginLeft: "auto",
+        position: "relative",
+    },
+
+    exportBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
+        fontFamily,
+    },
+
     viewButton: {
         backgroundColor: CRIMSON,
         color: "#FFFFFF",
@@ -279,6 +335,19 @@ const IconSearch = () => (
     </svg>
 );
 
+const IconDownload = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 /* ---------- Status ---------- */
 
 const statusStyles = {
@@ -312,6 +381,7 @@ const statusStyles = {
 
 const PPMPManagementList = () => {
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [ppmps, setPPMPs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -320,6 +390,9 @@ const PPMPManagementList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
 
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -334,6 +407,17 @@ const PPMPManagementList = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [statusFilter, search, dateFrom, dateTo]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const fetchPPMPs = async () => {
         try {
@@ -519,6 +603,143 @@ const PPMPManagementList = () => {
                 color: "#555555",
             }
         );
+    };
+
+    const formatCurrency = (amount) =>
+        Number(amount || 0).toLocaleString("en-PH", {
+            style: "currency",
+            currency: "PHP",
+        });
+
+    const getExcelStatusStyle = (status) => {
+        if (status === "APPROVED") return XF.STATUS_GREEN;
+        if (status === "REJECTED") return XF.STATUS_RED;
+        if (status === "SUBMITTED" || status === "UNDER_REVIEW") return XF.STATUS_YELLOW;
+        return XF.STATUS_GREY;
+    };
+
+    const buildExportRows = () =>
+        filteredPPMPs.map((ppmp) => {
+            const createdAt = ppmp.created_at ? new Date(ppmp.created_at) : null;
+            const validCreatedAt =
+                createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt : null;
+            const status = String(ppmp.status || "-").replaceAll("_", " ");
+            const type = getPPMPType(ppmp);
+
+            return {
+                ppmpNumber: getPPMPNumber(ppmp),
+                department: ppmp.department_name || ppmp.department?.name || "-",
+                fiscalYear: `FY ${getFiscalYear(ppmp)}`,
+                type,
+                typeBadge: type === "Supplemental"
+                    ? { label: type, bg: "#FFF3CD", color: "#8A6D00" }
+                    : type === "Regular"
+                        ? { label: type, bg: "#E6F4EA", color: "#1E7E34" }
+                        : { label: type, bg: "#EAEAEA", color: "#555555" },
+                typeStyle: type === "Supplemental"
+                    ? XF.STATUS_YELLOW
+                    : type === "Regular"
+                        ? XF.STATUS_GREEN
+                        : XF.STATUS_GREY,
+                source: getSourceOfFunds(ppmp),
+                budget: Number(ppmp.total_budget || 0),
+                createdAt: validCreatedAt,
+                status,
+                statusStyle: getExcelStatusStyle(ppmp.status),
+                statusBadge: {
+                    label: status,
+                    ...getStatusStyle(ppmp.status),
+                },
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "PPMP List",
+            columns: [
+                { header: "PPMP Number", width: 22 },
+                { header: "Department", width: 28 },
+                { header: "Fiscal Year", width: 16 },
+                { header: "Type", width: 18 },
+                { header: "Source of Funds", width: 30 },
+                { header: "Total Budget", width: 20 },
+                { header: "Date Created", width: 24 },
+                { header: "Status", width: 18 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.ppmpNumber },
+                { type: "text", style: XF.TEXT, value: row.department },
+                { type: "text", style: XF.TEXT, value: row.fiscalYear },
+                { type: "text", style: row.typeStyle, value: row.type },
+                { type: "text", style: XF.TEXT, value: row.source },
+                { type: "number", style: XF.AMOUNT, value: row.budget },
+                { type: "date", style: XF.DATE, value: row.createdAt },
+                {
+                    type: "text",
+                    style: row.statusStyle,
+                    value: row.status,
+                },
+            ]),
+        });
+
+        downloadBlob(blob, `ppmp-management-${Date.now()}.xlsx`);
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "ppmp-management",
+            title: "Project Procurement Management Plans",
+            recordCount: `${rows.length} PPMP${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "PPMP Number", value: (row) => row.ppmpNumber, emphasis: true },
+                { header: "Department", value: (row) => row.department },
+                { header: "Fiscal Year", value: (row) => row.fiscalYear, align: "center" },
+                { header: "Type", value: (row) => row.typeBadge, align: "center" },
+                { header: "Source of Funds", value: (row) => row.source },
+                {
+                    header: "Total Budget",
+                    value: (row) => formatCurrency(row.budget),
+                    align: "right",
+                },
+                {
+                    header: "Date Created",
+                    value: (row) => row.createdAt?.toLocaleDateString("en-PH", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                    }) || "-",
+                    align: "center",
+                },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+        if (filteredPPMPs.length === 0) return;
+
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (error) {
+            console.error("Failed to export PPMP list:", error);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
     };
 
     /* ---------- Render ---------- */
@@ -712,6 +933,38 @@ const PPMPManagementList = () => {
                             }
                             style={styles.dateInput}
                         />
+                    </div>
+
+                    <div ref={exportMenuRef} style={styles.exportWrap}>
+                        <button
+                            type="button"
+                            style={styles.exportBtn}
+                            onClick={() => setExportOpen((open) => !open)}
+                            disabled={filteredPPMPs.length === 0 || exporting}
+                        >
+                            <IconDownload />
+                            {exporting ? "Exporting..." : "Export List"}
+                            <IconChevron />
+                        </button>
+
+                        {exportOpen && (
+                            <div style={styles.exportMenu}>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("excel")}
+                                >
+                                    Export as Excel (.xlsx)
+                                </button>
+                                <button
+                                    type="button"
+                                    style={styles.exportMenuItem}
+                                    onClick={() => handleExport("pdf")}
+                                >
+                                    Export as PDF (.pdf)
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
 

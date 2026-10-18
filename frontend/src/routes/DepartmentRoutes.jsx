@@ -14,7 +14,6 @@ import PurchaseRequestDetails from '../pages/department/procurement/PurchaseRequ
 
 import AuditLogs from '../pages/audit/AuditLogsList';
 import Notifications from '../pages/notification/Notifications';
-
 import Profile from '../pages/department/Profile';
 
 const DepartmentRoutes = () => {
@@ -77,7 +76,6 @@ const DepartmentRoutes = () => {
                 }
             />
 
-
             <Route
                 path="pr"
                 element={
@@ -122,7 +120,6 @@ const DepartmentRoutes = () => {
                         allowedRoles={["DEPARTMENT_HEAD"]}
                     >
                         <AuditLogs />
-
                     </RoleGuard>
                 }
             />
@@ -145,11 +142,9 @@ const DepartmentRoutes = () => {
                 }
             />
 
-
         </Routes >
     );
 
 };
 
 export default DepartmentRoutes;
-

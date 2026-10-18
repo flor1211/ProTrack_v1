@@ -13,7 +13,7 @@ import {
     rejectPurchaseOrder,
 } from "../../services/purchaseOrderService";
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "#7A1620";
 const INK = "#1F2329";
 const MUTED = "#6B7280";
 const BORDER = "#E5E1DC";

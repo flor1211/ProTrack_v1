@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 
 import { getPurchaseRequests } from "../../../services/procurementService";
+
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (matches RFQ List styling) ---------- */
 const CRIMSON = "#8B0000";
@@ -117,8 +119,7 @@ const styles = {
         display: "flex",
         alignItems: "center",
         gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
+        flexWrap: "wrap",
     },
     searchInputWrap: {
         position: "relative",
@@ -183,8 +184,11 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -199,6 +203,31 @@ const styles = {
         cursor: "pointer",
         whiteSpace: "nowrap",
         fontFamily,
+    },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        fontFamily,
+        cursor: "pointer",
     },
 
     /* ---------- Panel header ---------- */
@@ -280,6 +309,12 @@ const IconDownload = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
 const IconPlus = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round"/>
@@ -327,11 +362,279 @@ const StatusBadge = ({ status }) => {
     );
 };
 
+/* ---------- Export helpers (no external libraries needed) ---------- */
+const escapeXml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) — an .xlsx is just a ZIP of XML files */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+/* Cell styles (index = position in cellXfs below) */
+const XF = {
+    HEADER: 1,
+    TEXT: 2,
+    BOLD: 3,
+    AMOUNT: 4,
+    STATUS_GREEN: 5,
+    STATUS_YELLOW: 6,
+    DATE: 7,
+    STATUS_GREY: 8,
+    STATUS_RED: 9,
+};
+
+const XLSX_STYLES = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="2">
+<numFmt numFmtId="164" formatCode="&quot;₱&quot;#,##0.00"/>
+<numFmt numFmtId="165" formatCode="mmmm\\ d\\,\\ yyyy"/>
+</numFmts>
+<fonts count="7">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FF1E7E34"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FF8A6D00"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FF6B6B6B"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFC0392B"/><name val="Calibri"/></font>
+</fonts>
+<fills count="7">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EA"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF3CD"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF1F1F1"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFCE6E6"/><bgColor indexed="64"/></patternFill></fill>
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="10">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+/* Converts a local Date to an Excel serial date number */
+const toExcelSerial = (date) =>
+    (date.getTime() - date.getTimezoneOffset() * 60000) / 86400000 + 25569;
+
+/*
+ * columns: [{ header, width }]
+ * rows:    array of arrays of cells -> { type: "text" | "number" | "date", value, style }
+ */
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const letter = (index) => String.fromCharCode(65 + index);
+    const lastCol = letter(columns.length - 1);
+    const lastRow = rows.length + 1;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const cellXml = (ref, cell) => {
+        if (cell.type === "number") {
+            return numberCell(ref, cell.style, cell.value);
+        }
+
+        if (cell.type === "date") {
+            return cell.value instanceof Date
+                ? numberCell(ref, cell.style, toExcelSerial(cell.value))
+                : textCell(ref, cell.style, "-");
+        }
+
+        return textCell(ref, cell.style, cell.value);
+    };
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${letter(i)}1`, XF.HEADER, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, index) => {
+            const r = index + 2;
+
+            return (
+                `<row r="${r}" ht="20" customHeight="1">` +
+                row.map((cell, i) => cellXml(`${letter(i)}${r}`, cell)).join("") +
+                `</row>`
+            );
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: XLSX_STYLES },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+};
+
+/* Excel cell style for each purchase request status */
+const getStatusXf = (status) => {
+    switch (status) {
+        case "SUBMITTED":
+            return XF.STATUS_YELLOW;
+        case "APPROVED":
+            return XF.STATUS_GREEN;
+        case "REJECTED":
+            return XF.STATUS_RED;
+        default:
+            return XF.STATUS_GREY;
+    }
+};
+
 const pageSize = 10;
 
 const PurchaseRequestList = () => {
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [purchaseRequests, setPurchaseRequests] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -340,6 +643,9 @@ const PurchaseRequestList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
     const [currentPage, setCurrentPage] = useState(1);
 
     const fetchPurchaseRequests = async () => {
@@ -363,13 +669,36 @@ const PurchaseRequestList = () => {
         setCurrentPage(1);
     }, [search, statusFilter, dateFrom, dateTo]);
 
+    /* Close the export menu when clicking outside of it */
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
     const formatDate = (date) => {
-        return new Date(date).toLocaleDateString("en-US", {
+        if (!date) return "-";
+
+        const parsed = new Date(date);
+        if (Number.isNaN(parsed.getTime())) return "-";
+
+        return parsed.toLocaleDateString("en-US", {
             year: "numeric",
             month: "long",
             day: "numeric",
         });
     };
+
+    const formatCurrency = (amount) =>
+        Number(amount || 0).toLocaleString("en-PH", {
+            style: "currency",
+            currency: "PHP",
+        });
 
     const statistics = useMemo(() => {
         return {
@@ -391,6 +720,8 @@ const PurchaseRequestList = () => {
 
     const filteredPurchaseRequests = useMemo(() => {
         const keyword = search.toLowerCase();
+        const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+        const to = dateTo ? new Date(`${dateTo}T23:59:59.999`) : null;
 
         return purchaseRequests.filter((pr) => {
 
@@ -405,11 +736,8 @@ const PurchaseRequestList = () => {
 
             const created = pr.created_at ? new Date(pr.created_at) : null;
 
-            const matchesFrom =
-                !dateFrom || (created && created >= new Date(dateFrom));
-
-            const matchesTo =
-                !dateTo || (created && created <= new Date(dateTo));
+            const matchesFrom = !from || (created && created >= from);
+            const matchesTo = !to || (created && created <= to);
 
             return (
                 matchesSearch &&
@@ -425,32 +753,171 @@ const PurchaseRequestList = () => {
     const safePage = Math.min(currentPage, pageCount);
     const visiblePurchaseRequests = filteredPurchaseRequests.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-    const handleExport = () => {
-        if (filteredPurchaseRequests.length === 0) return;
-
-        const headers = ["PR Number", "Purpose", "Total Amount", "Status", "Created"];
-
-        const rows = filteredPurchaseRequests.map((pr) => [
-            pr.pr_number,
-            pr.purpose,
-            Number(pr.total_amount || 0).toFixed(2),
-            pr.status,
-            formatDate(pr.created_at),
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
-            .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    /* ---------- Export (PDF / Excel) — exports the currently filtered list ---------- */
+    const downloadBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.setAttribute("download", `purchase-requests-${Date.now()}.csv`);
+        link.setAttribute("download", filename);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
+    };
+
+    const buildExportRows = () =>
+        filteredPurchaseRequests.map((pr) => {
+            const created = pr.created_at ? new Date(pr.created_at) : null;
+
+            return {
+                prNumber: pr.pr_number || "-",
+                purpose: pr.purpose || "-",
+                amount: Number(pr.total_amount || 0),
+                status: pr.status || "-",
+                badge: badgeColors[getStatusVariant(pr.status)],
+                created: created && !Number.isNaN(created.getTime()) ? created : null,
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+
+        const blob = buildXlsxBlob({
+            sheetName: "Purchase Requests",
+            columns: [
+                { header: "PR Number", width: 22 },
+                { header: "Purpose", width: 50 },
+                { header: "Total Amount", width: 20 },
+                { header: "Status", width: 18 },
+                { header: "Created", width: 24 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.prNumber },
+                { type: "text", style: XF.TEXT, value: row.purpose },
+                { type: "number", style: XF.AMOUNT, value: row.amount },
+                { type: "text", style: getStatusXf(row.status), value: row.status },
+                { type: "date", style: XF.DATE, value: row.created },
+            ]),
+        });
+
+        downloadBlob(blob, `purchase-requests-${Date.now()}.xlsx`);
+    };
+
+    /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
+    const exportPdf = () => {
+        const rows = buildExportRows();
+
+        const generated = new Date().toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+
+        const bodyHtml = rows
+            .map(
+                (row) => `
+                <tr>
+                    <td class="pr">${escapeXml(row.prNumber)}</td>
+                    <td>${escapeXml(row.purpose)}</td>
+                    <td class="num">${escapeXml(formatCurrency(row.amount))}</td>
+                    <td class="center">
+                        <span class="badge" style="background:${row.badge.bg};color:${row.badge.color}">
+                            ${escapeXml(String(row.status).toUpperCase())}
+                        </span>
+                    </td>
+                    <td class="center">${escapeXml(row.created ? formatDate(row.created) : "-")}</td>
+                </tr>`
+            )
+            .join("");
+
+        const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>purchase-requests</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 11px;
+         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${CRIMSON}; text-align: center; }
+    td { padding: 8px 10px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.pr { font-weight: 700; color: ${CRIMSON}; white-space: nowrap; }
+    td.num { text-align: right; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>Purchase Requests</h1>
+    <p class="meta">Generated ${escapeXml(generated)} &nbsp;|&nbsp; ${rows.length} request${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead>
+            <tr>
+                <th>PR Number</th>
+                <th>Purpose</th>
+                <th>Total Amount</th>
+                <th>Status</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+        const iframe = document.createElement("iframe");
+        iframe.style.cssText =
+            "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+        document.body.appendChild(iframe);
+
+        const frameDoc = iframe.contentWindow.document;
+        frameDoc.open();
+        frameDoc.write(html);
+        frameDoc.close();
+
+        const cleanup = () => {
+            if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        };
+
+        iframe.contentWindow.onafterprint = cleanup;
+
+        setTimeout(() => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            setTimeout(cleanup, 60000);
+        }, 300);
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+
+        if (filteredPurchaseRequests.length === 0) return;
+
+        try {
+            setExporting(true);
+
+            if (format === "excel") {
+                await exportExcel();
+            } else {
+                await exportPdf();
+            }
+        } catch (err) {
+            console.error(err);
+            showAlert({
+                type: "failed",
+                title: "An error occured",
+                message: "Unable to export the list. Please try again."
+            });
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
@@ -572,14 +1039,39 @@ const PurchaseRequestList = () => {
                     />
                 </div>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={purchaseRequests.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={styles.exportBtn}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredPurchaseRequests.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                className="pr-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="pr-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 
@@ -753,6 +1245,12 @@ const PurchaseRequestList = () => {
                     </ul>
                 </nav>
             </div>
+
+            <style>{`
+                .pr-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+            `}</style>
 
         </DepartmentLayout>
 

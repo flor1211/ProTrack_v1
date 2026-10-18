@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
     Chart as ChartJS,
@@ -10,13 +10,15 @@ import {
     Legend,
 } from "chart.js";
 
-import { Bar, Pie } from "react-chartjs-2";
+import { Bar, Doughnut } from "react-chartjs-2";
 
 import {
     Users,
     UserCheck,
     Building2,
     CalendarRange,
+    AlertCircle,
+    CheckCircle2,
 } from "lucide-react";
 
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
@@ -38,13 +40,15 @@ ChartJS.register(
 
 /* ============================================================
    THEME TOKENS
-   Matches Department / Supplier / BAC Dashboard palette so
-   every module reads as one product.
+   Same palette/sizing as the Procurement Head Dashboard so
+   every dashboard reads as one product.
 ============================================================ */
 const CRIMSON = "#8B0000";
 const CRIMSON_DARK = "#6e0000";
 const MAROON_BRICK = "#A52A2A";
+const MAROON_FIREBRICK = "#B22222";
 const MAROON_ROSE = "#C97B7F";
+const MAROON_DEEP = "#4A0404";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -52,10 +56,59 @@ const BORDER = "#E5E1DC";
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-const CHART_PALETTE = [CRIMSON, MAROON_BRICK, "#B22222", MAROON_ROSE, "#D9A5A8", "#5C1A1A"];
+/* All-maroon chart palette so charts stay on-theme (no blue/orange/green). */
+const CHART_PALETTE = [
+    CRIMSON,
+    MAROON_BRICK,
+    MAROON_FIREBRICK,
+    MAROON_ROSE,
+    CRIMSON_DARK,
+    MAROON_DEEP,
+];
 
 /* ============================================================
-   RESPONSIVE STYLES (container queries, same pattern as other dashboards)
+   FORMAT HELPERS
+============================================================ */
+const getPercent = (part, total) =>
+    Number(total) > 0 ? (Number(part || 0) / Number(total)) * 100 : 0;
+
+const formatPercent = (pct) => {
+    if (!pct) return "0%";
+    if (pct < 0.1) return "<0.1%";
+    return `${Math.round(pct * 10) / 10}%`;
+};
+
+const formatRole = (role) => {
+    if (!role) return "Unknown";
+
+    return role
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const formatNumber = (value) => Number(value || 0).toLocaleString("en-US");
+
+const formatCurrency = (value) =>
+    Number(value || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    });
+};
+
+/* ============================================================
+   RESPONSIVE STYLES
+   Container queries so the layout reacts to the rendered width
+   of the dashboard content area (same approach as other dashboards).
 ============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
@@ -92,7 +145,7 @@ const ResponsiveStyles = () => (
             .ta-chart-grid {
                 grid-template-columns: 1fr !important;
             }
-            .ta-status-grid {
+            .ta-details-grid {
                 grid-template-columns: 1fr !important;
             }
             .ta-panel-header {
@@ -105,7 +158,7 @@ const ResponsiveStyles = () => (
 
         @container ta (max-width: 480px) {
             .ta-card-grid {
-                grid-template-columns: repeat(2, 1fr) !important;
+                grid-template-columns: 1fr !important;
                 gap: 10px !important;
             }
             .ta-stat-card {
@@ -119,28 +172,16 @@ const ResponsiveStyles = () => (
     `}</style>
 );
 
-/* ---------- Badge colors (matches other dashboards' badge system) ---------- */
+/* ---------- Badge colors (same badge system as the Procurement Head dashboard) ---------- */
 const badgeColors = {
     secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
-    warning: { bg: "#FFF4DA", color: "#B8860B" },
     success: { bg: "#E3F6E8", color: "#1E8E4C" },
-    danger: { bg: "#FCE6E6", color: "#C0392B" },
-    info: { bg: "#DBEAFE", color: "#1d4ed8" },
     dark: { bg: "#F1F1F1", color: "#555555" },
 };
 
-const getActionVariant = (action) => {
-    const key = (action || "").toUpperCase();
-    if (key.includes("RECOMMEND") || key.includes("APPROVE") || key.includes("COMPLETE")) return "success";
-    if (key.includes("RETURN")) return "info";
-    if (key.includes("REJECT") || key.includes("DELETE")) return "danger";
-    if (key.includes("CREATE") || key.includes("SUBMIT") || key.includes("PENDING")) return "warning";
-    return "secondary";
-};
+const StatusBadge = ({ variant = "secondary", label }) => {
+    const { bg, color } = badgeColors[variant] || badgeColors.dark;
 
-const StatusBadge = ({ active, label }) => {
-    const variant = active ? "success" : "secondary";
-    const { bg, color } = badgeColors[variant];
     return (
         <span
             className="badge rounded-pill px-3 py-2"
@@ -150,7 +191,6 @@ const StatusBadge = ({ active, label }) => {
                 fontWeight: 600,
                 fontSize: "0.75rem",
                 letterSpacing: "0.3px",
-                fontFamily,
             }}
         >
             {label}
@@ -158,29 +198,10 @@ const StatusBadge = ({ active, label }) => {
     );
 };
 
-const ActionBadge = ({ action }) => {
-    const { bg, color } = badgeColors[getActionVariant(action)];
-    return (
-        <span
-            className="badge rounded-pill px-3 py-2"
-            style={{
-                backgroundColor: bg,
-                color: color,
-                fontWeight: 600,
-                fontSize: "0.75rem",
-                letterSpacing: "0.3px",
-                fontFamily,
-            }}
-        >
-            {action}
-        </span>
-    );
-};
-
 const styles = {
     page: { fontFamily },
 
-    /* ---------- Fiscal year info + filter (combined, single row) ---------- */
+    /* ---------- Fiscal year info + filter (single row) ---------- */
     fyPanel: {
         display: "flex",
         alignItems: "center",
@@ -243,21 +264,13 @@ const styles = {
         outline: "none",
     },
 
-    sectionTitle: {
-        fontSize: "16px",
-        fontWeight: 700,
-        color: CRIMSON,
-        margin: "28px 0 14px",
-        fontFamily,
-    },
-
     /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
         gap: "16px",
         marginTop: "8px",
-        marginBottom: "8px",
+        marginBottom: "20px",
     },
     statCard: {
         borderRadius: "12px",
@@ -279,6 +292,7 @@ const styles = {
         margin: 0,
         fontFamily,
         textTransform: "uppercase",
+        whiteSpace: "nowrap",
     },
     statValueRow: {
         display: "flex",
@@ -301,12 +315,37 @@ const styles = {
         fontFamily,
     },
 
+    /* ---------- Attention banner ---------- */
+    attentionPanel: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "16px 20px",
+        marginBottom: "20px",
+        display: "flex",
+        alignItems: "center",
+        gap: "14px",
+        flexWrap: "wrap",
+    },
+    attentionTitle: {
+        margin: 0,
+        fontSize: "14.5px",
+        fontWeight: 700,
+        color: INK,
+        fontFamily,
+    },
+    attentionText: {
+        margin: "2px 0 0",
+        fontSize: "13px",
+        color: MUTED,
+        fontFamily,
+    },
+
     /* ---------- Chart panels ---------- */
     chartGrid: {
         display: "grid",
         gridTemplateColumns: "1fr 1fr",
         gap: "20px",
-        marginTop: "8px",
         marginBottom: "20px",
     },
     panel: {
@@ -318,6 +357,7 @@ const styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "12px",
         padding: "14px 20px",
         backgroundColor: "#ffffff",
         borderRadius: "12px 12px 0 0",
@@ -330,38 +370,68 @@ const styles = {
         fontFamily,
         fontSize: "15px",
     },
+    panelMeta: {
+        fontSize: "12.5px",
+        fontWeight: 600,
+        color: MUTED,
+        fontFamily,
+        whiteSpace: "nowrap",
+    },
     panelBody: {
         padding: "20px",
-        height: "320px",
+    },
+    chartBox: {
+        position: "relative",
+        height: "300px",
     },
     emptyState: {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        height: "100%",
+        minHeight: "260px",
         color: MUTED,
         fontSize: "13.5px",
         fontFamily,
     },
+    progressTrack: {
+        height: "6px",
+        borderRadius: "999px",
+        backgroundColor: "#F1EFE9",
+        marginTop: "8px",
+        overflow: "hidden",
+    },
 
-    /* ---------- Status details (Budget Summary / User Role Distribution) ---------- */
-    statusGrid: {
+    /* ---------- Status detail panels ---------- */
+    detailsGrid: {
         display: "grid",
         gridTemplateColumns: "1fr 1fr",
         gap: "20px",
+        marginBottom: "20px",
     },
-    statusRow: {
+    detailRow: {
+        padding: "12px 20px",
+        borderBottom: `1px solid ${BORDER}`,
+    },
+    detailRowTop: {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "13px 20px",
-        borderBottom: "1px solid #f1efe9",
-        fontSize: "13.5px",
-        color: "#374151",
+        gap: "12px",
+    },
+    detailCount: {
+        fontWeight: 700,
+        color: INK,
+        fontFamily,
+        fontSize: "14px",
+    },
+    detailPct: {
+        minWidth: "48px",
+        textAlign: "right",
+        fontSize: "12.5px",
+        fontWeight: 600,
+        color: MUTED,
         fontFamily,
     },
-    statusRowLabel: { fontWeight: 600 },
-    statusRowValue: { fontWeight: 700, color: INK },
 
     rowSubtext: {
         fontSize: "12px",
@@ -400,9 +470,334 @@ const styles = {
     },
 };
 
+/* ============================================================
+   SHARED CHART OPTIONS
+============================================================ */
+const tooltipBase = {
+    padding: 10,
+    cornerRadius: 8,
+    titleFont: { family: fontFamily, size: 12 },
+    bodyFont: { family: fontFamily, size: 12 },
+};
+
+const currencyScales = {
+    x: {
+        ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
+        grid: { display: false },
+    },
+    y: {
+        beginAtZero: true,
+        ticks: {
+            font: { family: fontFamily, size: 11 },
+            color: MUTED,
+            callback: (value) => formatCurrency(value),
+        },
+        grid: { color: "#f1efe9" },
+    },
+};
+
+/* Single-series bar chart (value + share printed above each bar) */
+const buildLabeledBarOptions = (tooltipLabel) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 42 } },
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            ...tooltipBase,
+            callbacks: { label: tooltipLabel },
+        },
+    },
+    scales: currencyScales,
+});
+
+/* Grouped bar chart (legend below the chart) */
+const groupedBarOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            display: true,
+            position: "bottom",
+            labels: {
+                font: { family: fontFamily, size: 12 },
+                color: "#374151",
+                boxWidth: 12,
+                padding: 14,
+            },
+        },
+        tooltip: {
+            ...tooltipBase,
+            callbacks: {
+                label: (context) =>
+                    ` ${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+            },
+        },
+    },
+    scales: currencyScales,
+};
+
+/* Keeps the latest props available to plugins that are created only once. */
+const useLatest = (value) => {
+    const ref = useRef(value);
+    ref.current = value;
+    return ref;
+};
+
+/* ============================================================
+   CHART COMPONENTS (same visual language as the Procurement Head dashboard)
+============================================================ */
+const Panel = ({ title, meta, children, bodyStyle, style, className }) => (
+    <div className={className} style={{ ...styles.panel, ...style }}>
+        <div className="ta-panel-header" style={styles.panelHeader}>
+            <h2 className="ta-panel-title" style={styles.panelTitle}>
+                {title}
+            </h2>
+
+            {meta && <span style={styles.panelMeta}>{meta}</span>}
+        </div>
+
+        <div style={{ ...styles.panelBody, ...bodyStyle }}>{children}</div>
+    </div>
+);
+
+/* Bar chart that prints the value and share above every bar (including zero bars). */
+const BarChartWithLabels = ({ data, options, labels }) => {
+    const labelsRef = useLatest(labels);
+
+    const plugin = useMemo(
+        () => ({
+            id: "barValueLabels",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "alphabetic";
+
+                meta.data.forEach((bar, index) => {
+                    const entry = labelsRef.current[index];
+
+                    if (!entry) return;
+
+                    const top = bar.y - 8;
+
+                    ctx.font = `500 11px ${fontFamily}`;
+                    ctx.fillStyle = MUTED;
+                    ctx.fillText(entry.secondary, bar.x, top);
+
+                    ctx.font = `700 12px ${fontFamily}`;
+                    ctx.fillStyle = INK;
+                    ctx.fillText(entry.primary, bar.x, top - 15);
+                });
+
+                ctx.restore();
+            },
+        }),
+        [labelsRef]
+    );
+
+    return <Bar data={data} options={options} plugins={[plugin]} />;
+};
+
+/* Doughnut with the total in the center and a legend showing count + percentage. */
+const DonutWithLegend = ({ entries, centerLabel }) => {
+    const total = entries.reduce((sum, entry) => sum + entry.value, 0);
+
+    const centerRef = useLatest({ total, centerLabel });
+
+    const plugin = useMemo(
+        () => ({
+            id: "donutCenterText",
+            afterDraw(chart) {
+                const arc = chart.getDatasetMeta(0).data[0];
+
+                if (!arc) return;
+
+                const { ctx } = chart;
+                const { total: centerTotal, centerLabel: label } =
+                    centerRef.current;
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                ctx.font = `800 26px ${fontFamily}`;
+                ctx.fillStyle = INK;
+                ctx.fillText(String(centerTotal), arc.x, arc.y - 8);
+
+                ctx.font = `600 11px ${fontFamily}`;
+                ctx.fillStyle = MUTED;
+                ctx.fillText(label.toUpperCase(), arc.x, arc.y + 14);
+
+                ctx.restore();
+            },
+        }),
+        [centerRef]
+    );
+
+    const data = {
+        labels: entries.map((entry) => entry.label),
+        datasets: [
+            {
+                data: entries.map((entry) => entry.value),
+                backgroundColor: entries.map((entry) => entry.color),
+                borderWidth: 2,
+                borderColor: "#ffffff",
+            },
+        ],
+    };
+
+    const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                ...tooltipBase,
+                callbacks: {
+                    label: (context) =>
+                        ` ${context.label}: ${context.parsed} (${formatPercent(
+                            getPercent(context.parsed, total)
+                        )})`,
+                },
+            },
+        },
+    };
+
+    return (
+        <div
+            style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "28px",
+                minHeight: "260px",
+            }}
+        >
+            <div
+                style={{
+                    position: "relative",
+                    width: "220px",
+                    height: "220px",
+                    flexShrink: 0,
+                }}
+            >
+                <Doughnut data={data} options={options} plugins={[plugin]} />
+            </div>
+
+            <div style={{ flex: 1, minWidth: "190px" }}>
+                {entries.map((entry) => {
+                    const pct = getPercent(entry.value, total);
+
+                    return (
+                        <div key={entry.label} style={{ marginBottom: "14px" }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "3px",
+                                        backgroundColor: entry.color,
+                                        flexShrink: 0,
+                                    }}
+                                />
+
+                                <span
+                                    style={{
+                                        flex: 1,
+                                        fontSize: "13.5px",
+                                        fontWeight: 600,
+                                        color: "#374151",
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.label}
+                                </span>
+
+                                <span
+                                    style={{
+                                        fontSize: "14px",
+                                        fontWeight: 700,
+                                        color: INK,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.value}
+                                </span>
+
+                                <span
+                                    style={{
+                                        minWidth: "48px",
+                                        textAlign: "right",
+                                        fontSize: "12.5px",
+                                        fontWeight: 600,
+                                        color: MUTED,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {formatPercent(pct)}
+                                </span>
+                            </div>
+
+                            <div style={styles.progressTrack}>
+                                <div
+                                    style={{
+                                        width: `${pct}%`,
+                                        height: "100%",
+                                        backgroundColor: entry.color,
+                                        borderRadius: "999px",
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
+/* One row of a status-details panel: badge, value, share, progress bar. */
+const DetailRow = ({ label, value, pct, color, last }) => (
+    <div
+        style={{
+            ...styles.detailRow,
+            borderBottom: last ? "none" : styles.detailRow.borderBottom,
+        }}
+    >
+        <div style={styles.detailRowTop}>
+            <StatusBadge variant="secondary" label={label} />
+            <span style={{ flex: 1 }} />
+            <span style={styles.detailCount}>{value}</span>
+            <span style={styles.detailPct}>{formatPercent(pct)}</span>
+        </div>
+
+        <div style={styles.progressTrack}>
+            <div
+                style={{
+                    width: `${pct}%`,
+                    height: "100%",
+                    backgroundColor: color,
+                    borderRadius: "999px",
+                }}
+            />
+        </div>
+    </div>
+);
+
 const PAGE_SIZE = 10;
 
-/* ---------- Reusable pagination footer (matches other dashboards exactly) ---------- */
+/* ---------- Reusable pagination footer (same as Procurement Head dashboard) ---------- */
 const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
     const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
     const safePage = Math.min(page, pageCount);
@@ -441,6 +836,12 @@ const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
             </nav>
         </div>
     );
+};
+
+const thBase = {
+    backgroundColor: CRIMSON,
+    whiteSpace: "nowrap",
+    fontFamily,
 };
 
 const Dashboard = () => {
@@ -509,34 +910,6 @@ const Dashboard = () => {
         loadDashboard(year);
     };
 
-    const formatRole = (role) => {
-        if (!role) return "Unknown";
-
-        return role
-            .replaceAll("_", " ")
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase());
-    };
-
-    const formatNumber = (value) => Number(value || 0).toLocaleString("en-US");
-
-    const formatCurrency = (value) => {
-        return Number(value || 0).toLocaleString("en-PH", {
-            style: "currency",
-            currency: "PHP",
-        });
-    };
-
-    const formatDate = (date) => {
-        if (!date) return "-";
-
-        return new Date(date).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    };
-
     if (loading && !dashboard) {
         return (
             <TenantAdminLayout>
@@ -586,27 +959,73 @@ const Dashboard = () => {
     }
 
     const {
-        summary,
-        fiscal_year,
-        users,
-        departments,
-        budgets,
+        summary = {},
+        fiscal_year = {},
+        users = {},
+        departments = {},
+        budgets = {},
         recent_activity,
-        charts,
+        charts = {},
     } = dashboard;
 
-    const userRoleChartData = {
-        labels: (charts?.user_role_distribution || []).map((item) => formatRole(item.role)),
+    /* =====================================================
+       DERIVED DATA
+    ===================================================== */
+    const departmentList = departments?.data || [];
+    const recentActivity = recent_activity || [];
+    const roleRows = users?.role_distribution || [];
+
+    const totalUsers = Number(summary.total_users || 0);
+    const activeUsers = Number(summary.active_users || 0);
+    const inactiveUsers = Math.max(0, totalUsers - activeUsers);
+
+    const activeDepartments = departmentList.filter((d) => d.is_active).length;
+    const inactiveDepartments = departmentList.length - activeDepartments;
+
+    const allocated = Number(budgets.allocated || 0);
+
+    const budgetRows = [
+        { label: "Allocated", value: Number(budgets.allocated || 0) },
+        { label: "Committed", value: Number(budgets.committed || 0) },
+        { label: "Utilized", value: Number(budgets.utilized || 0) },
+        { label: "Remaining", value: Number(budgets.remaining || 0) },
+    ].map((row, index) => ({
+        ...row,
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+        pct: getPercent(row.value, allocated),
+    }));
+
+    const roleTotal = roleRows.reduce((sum, item) => sum + Number(item.count || 0), 0);
+
+    const needsAttention = inactiveUsers + inactiveDepartments;
+
+    /* =====================================================
+       CHART DATA
+    ===================================================== */
+    const budgetChartData = {
+        labels: budgetRows.map((row) => row.label),
         datasets: [
             {
-                label: "Users",
-                data: (charts?.user_role_distribution || []).map((item) => item.count),
-                backgroundColor: CHART_PALETTE,
-                borderColor: "#ffffff",
-                borderWidth: 2,
+                label: "Amount",
+                data: budgetRows.map((row) => row.value),
+                backgroundColor: budgetRows.map((row) => row.color),
+                borderRadius: 6,
+                maxBarThickness: 56,
             },
         ],
     };
+
+    const budgetBarLabels = budgetRows.map((row) => ({
+        primary: formatCurrency(row.value),
+        secondary: formatPercent(row.pct),
+    }));
+
+    const budgetBarOptions = buildLabeledBarOptions(
+        (context) =>
+            ` ${formatCurrency(context.parsed.y)} • ${formatPercent(
+                getPercent(context.parsed.y, allocated)
+            )} of allocated`
+    );
 
     const departmentBudgetChartData = {
         labels: (charts?.department_budget || []).map((item) => item.department),
@@ -635,95 +1054,67 @@ const Dashboard = () => {
         ],
     };
 
-    // Legends render BELOW each chart (ibaba), not overlapping the panel header above.
-    const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
+    const roleEntries = (charts?.user_role_distribution || []).map((item, index) => ({
+        label: formatRole(item.role),
+        value: Number(item.count || 0),
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+    }));
 
-        plugins: {
-            legend: {
-                display: true,
-                position: "bottom",
-                labels: {
-                    font: { family: fontFamily, size: 12 },
-                    color: "#374151",
-                    boxWidth: 12,
-                    padding: 14,
-                },
-            },
-        },
-    };
+    const userStatusEntries = [
+        { label: "Active", value: activeUsers, color: CHART_PALETTE[0] },
+        { label: "Inactive", value: inactiveUsers, color: CHART_PALETTE[3] },
+    ];
 
-    const currencyOptions = {
-        ...commonOptions,
-        scales: {
-            x: {
-                ticks: { font: { family: fontFamily, size: 12 }, color: MUTED },
-                grid: { display: false },
-            },
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    font: { family: fontFamily, size: 11 },
-                    color: MUTED,
-                    callback: (value) => formatCurrency(value),
-                },
-                grid: { color: "#f1efe9" },
-            },
-        },
-    };
+    const departmentStatusEntries = [
+        { label: "Active", value: activeDepartments, color: CHART_PALETTE[0] },
+        { label: "Inactive", value: inactiveDepartments, color: CHART_PALETTE[3] },
+    ];
 
-    // Pie chart has no axes, so it just reuses the common legend-at-bottom options.
-    const pieOptions = {
-        ...commonOptions,
-        plugins: {
-            ...commonOptions.plugins,
-            tooltip: {
-                callbacks: {
-                    label: (context) => `${context.label}: ${formatNumber(context.raw)}`,
-                },
-            },
-        },
-    };
+    const activityByModule = Object.entries(
+        recentActivity.reduce((acc, item) => {
+            const key = item.module || "Unknown";
+            acc[key] = (acc[key] || 0) + 1;
+            return acc;
+        }, {})
+    ).map(([label, value], index) => ({
+        label,
+        value,
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+    }));
 
+    /* =====================================================
+       KPI CARDS
+    ===================================================== */
     const summaryCards = [
         {
             label: "TOTAL USERS",
-            value: formatNumber(summary.total_users),
+            value: summary.total_users,
             subtext: "Across the tenant",
             icon: Users,
         },
         {
             label: "ACTIVE USERS",
-            value: formatNumber(summary.active_users),
+            value: summary.active_users,
             subtext: "Currently active",
             icon: UserCheck,
         },
         {
             label: "DEPARTMENTS",
-            value: formatNumber(summary.total_departments),
+            value: summary.total_departments,
             subtext: "All records",
             icon: Building2,
         },
         {
             label: "FISCAL YEARS",
-            value: formatNumber(summary.total_fiscal_years),
+            value: summary.total_fiscal_years,
             subtext: "All records",
             icon: CalendarRange,
         },
     ];
 
-    // Budget Summary rows — mirrors the BAC dashboard's Status Details row pattern.
-    const budgetRows = [
-        { label: "Allocated", value: formatCurrency(budgets.allocated) },
-        { label: "Committed", value: formatCurrency(budgets.committed) },
-        { label: "Utilized", value: formatCurrency(budgets.utilized) },
-        { label: "Remaining", value: formatCurrency(budgets.remaining) },
-    ];
-
-    const roleRows = users?.role_distribution || [];
-
-    const departmentList = departments?.data || [];
+    /* =====================================================
+       PAGINATION
+    ===================================================== */
     const deptPageCount = Math.max(1, Math.ceil(departmentList.length / PAGE_SIZE));
     const safeDeptPage = Math.min(deptPage, deptPageCount);
     const visibleDepartments = departmentList.slice(
@@ -731,10 +1122,9 @@ const Dashboard = () => {
         safeDeptPage * PAGE_SIZE
     );
 
-    const activityList = recent_activity || [];
-    const activityPageCount = Math.max(1, Math.ceil(activityList.length / PAGE_SIZE));
+    const activityPageCount = Math.max(1, Math.ceil(recentActivity.length / PAGE_SIZE));
     const safeActivityPage = Math.min(activityPage, activityPageCount);
-    const visibleActivity = activityList.slice(
+    const visibleActivity = recentActivity.slice(
         (safeActivityPage - 1) * PAGE_SIZE,
         safeActivityPage * PAGE_SIZE
     );
@@ -747,7 +1137,7 @@ const Dashboard = () => {
 
                     <PageHeader
                         title="Tenant Admin Dashboard"
-                        subtitle="Manage and monitor your organization"
+                        subtitle={`Organization overview • ${formatNumber(totalUsers)} total users`}
                     />
 
                     <div style={{ marginTop: "20px" }}>
@@ -805,7 +1195,7 @@ const Dashboard = () => {
 
                                     <div style={styles.statValueRow}>
                                         <p className="ta-stat-value" style={styles.statValue}>
-                                            {value}
+                                            {formatNumber(value)}
                                         </p>
                                         <p style={styles.statSubtext}>{subtext}</p>
                                     </div>
@@ -814,73 +1204,143 @@ const Dashboard = () => {
                         </div>
 
                         {/* =====================================================
-                            CHARTS
-                            Department Budget on the LEFT, User Distribution (pie) on the RIGHT
+                            ATTENTION BANNER
                         ===================================================== */}
 
-                        <h2 style={styles.sectionTitle}>Overview</h2>
+                        <div style={styles.attentionPanel}>
+                            {needsAttention > 0 ? (
+                                <AlertCircle size={22} color={CRIMSON} strokeWidth={2} />
+                            ) : (
+                                <CheckCircle2 size={22} color="#1E8E4C" strokeWidth={2} />
+                            )}
 
-                        <div className="ta-chart-grid" style={styles.chartGrid}>
-                            <div style={styles.panel}>
-                                <div className="ta-panel-header" style={styles.panelHeader}>
-                                    <h2 className="ta-panel-title" style={styles.panelTitle}>
-                                        Department Budget
-                                    </h2>
-                                </div>
-
-                                <div style={styles.panelBody}>
-                                    {(charts?.department_budget || []).length > 0 ? (
-                                        <Bar data={departmentBudgetChartData} options={currencyOptions} />
-                                    ) : (
-                                        <div style={styles.emptyState}>No department budget data available.</div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div style={styles.panel}>
-                                <div className="ta-panel-header" style={styles.panelHeader}>
-                                    <h2 className="ta-panel-title" style={styles.panelTitle}>
-                                        User Distribution
-                                    </h2>
-                                </div>
-
-                                <div style={styles.panelBody}>
-                                    {(charts?.user_role_distribution || []).length > 0 ? (
-                                        <Pie data={userRoleChartData} options={pieOptions} />
-                                    ) : (
-                                        <div style={styles.emptyState}>No user data available.</div>
-                                    )}
-                                </div>
+                            <div style={{ flex: 1, minWidth: "220px" }}>
+                                <p style={styles.attentionTitle}>
+                                    {needsAttention > 0
+                                        ? `${inactiveUsers} inactive user${inactiveUsers === 1 ? "" : "s"} and ${inactiveDepartments} inactive department${inactiveDepartments === 1 ? "" : "s"}`
+                                        : "All users and departments are active"}
+                                </p>
+                                <p style={styles.attentionText}>
+                                    {formatCurrency(budgets.remaining)} remaining of{" "}
+                                    {formatCurrency(budgets.allocated)} allocated •{" "}
+                                    {formatNumber(activeUsers)} of {formatNumber(totalUsers)} users active
+                                </p>
                             </div>
                         </div>
 
                         {/* =====================================================
-                            STATUS DETAILS — Budget Summary / User Role Distribution
-                            (matches BAC Dashboard's Status Details pattern)
+                            BUDGET OVERVIEW (value + share above each bar)
                         ===================================================== */}
 
-                        <h2 style={styles.sectionTitle}>Status Details</h2>
+                        <Panel
+                            title="Budget Overview"
+                            meta="Amount and share of allocated budget"
+                            style={{ marginBottom: "20px" }}
+                        >
+                            {allocated > 0 ? (
+                                <div style={styles.chartBox}>
+                                    <BarChartWithLabels
+                                        data={budgetChartData}
+                                        options={budgetBarOptions}
+                                        labels={budgetBarLabels}
+                                    />
+                                </div>
+                            ) : (
+                                <div style={styles.emptyState}>No budget data available.</div>
+                            )}
+                        </Panel>
 
-                        <div className="ta-status-grid" style={styles.statusGrid}>
+                        {/* =====================================================
+                            DEPARTMENT BUDGET
+                        ===================================================== */}
+
+                        <Panel
+                            title="Department Budget"
+                            meta="Allocated, committed, and utilized"
+                            style={{ marginBottom: "20px" }}
+                        >
+                            {(charts?.department_budget || []).length > 0 ? (
+                                <div style={styles.chartBox}>
+                                    <Bar data={departmentBudgetChartData} options={groupedBarOptions} />
+                                </div>
+                            ) : (
+                                <div style={styles.emptyState}>No department budget data available.</div>
+                            )}
+                        </Panel>
+
+                        {/* =====================================================
+                            DISTRIBUTION CHARTS (donut + count/percent legend)
+                        ===================================================== */}
+
+                        <div className="ta-chart-grid" style={styles.chartGrid}>
+                            <Panel title="User Distribution" meta="Count and share by role">
+                                {roleEntries.length > 0 && roleEntries.some((e) => e.value > 0) ? (
+                                    <DonutWithLegend entries={roleEntries} centerLabel="Total Users" />
+                                ) : (
+                                    <div style={styles.emptyState}>No user data available.</div>
+                                )}
+                            </Panel>
+
+                            <Panel title="Users Status" meta="Count and share of all users">
+                                {totalUsers > 0 ? (
+                                    <DonutWithLegend entries={userStatusEntries} centerLabel="Total Users" />
+                                ) : (
+                                    <div style={styles.emptyState}>No user data available.</div>
+                                )}
+                            </Panel>
+
+                            <Panel title="Departments Status" meta="Count and share of all departments">
+                                {departmentList.length > 0 ? (
+                                    <DonutWithLegend
+                                        entries={departmentStatusEntries}
+                                        centerLabel="Departments"
+                                    />
+                                ) : (
+                                    <div style={styles.emptyState}>No departments available.</div>
+                                )}
+                            </Panel>
+
+                            <Panel
+                                title="Recent Activity by Module"
+                                meta={
+                                    recentActivity.length > 0
+                                        ? `Total: ${recentActivity.length}`
+                                        : undefined
+                                }
+                            >
+                                {activityByModule.length > 0 ? (
+                                    <DonutWithLegend entries={activityByModule} centerLabel="Activities" />
+                                ) : (
+                                    <div style={styles.emptyState}>No recent activity.</div>
+                                )}
+                            </Panel>
+                        </div>
+
+                        {/* =====================================================
+                            STATUS DETAILS (value + share + progress bar)
+                        ===================================================== */}
+
+                        <div className="ta-details-grid" style={styles.detailsGrid}>
                             <div style={styles.panel}>
                                 <div className="ta-panel-header" style={styles.panelHeader}>
                                     <h2 className="ta-panel-title" style={styles.panelTitle}>
                                         Budget Summary
                                     </h2>
+                                    <span style={styles.panelMeta}>
+                                        Share of allocated budget
+                                    </span>
                                 </div>
 
-                                {budgetRows.length === 0 ? (
-                                    <div style={{ textAlign: "center", color: MUTED, padding: "24px", fontFamily }}>
-                                        No data available.
-                                    </div>
-                                ) : (
-                                    budgetRows.map((row) => (
-                                        <div key={row.label} style={styles.statusRow}>
-                                            <span style={styles.statusRowLabel}>{row.label}</span>
-                                            <span style={styles.statusRowValue}>{row.value}</span>
-                                        </div>
-                                    ))
-                                )}
+                                {budgetRows.map((row, index) => (
+                                    <DetailRow
+                                        key={row.label}
+                                        label={row.label}
+                                        value={formatCurrency(row.value)}
+                                        pct={row.pct}
+                                        color={row.color}
+                                        last={index === budgetRows.length - 1}
+                                    />
+                                ))}
                             </div>
 
                             <div style={styles.panel}>
@@ -888,19 +1348,24 @@ const Dashboard = () => {
                                     <h2 className="ta-panel-title" style={styles.panelTitle}>
                                         User Role Distribution
                                     </h2>
+                                    <span style={styles.panelMeta}>Total: {roleTotal}</span>
                                 </div>
 
-                                {roleRows.length === 0 ? (
-                                    <div style={{ textAlign: "center", color: MUTED, padding: "24px", fontFamily }}>
+                                {roleRows.length > 0 ? (
+                                    roleRows.map((item, index) => (
+                                        <DetailRow
+                                            key={item.role}
+                                            label={formatRole(item.role)}
+                                            value={formatNumber(item.count)}
+                                            pct={getPercent(item.count, roleTotal)}
+                                            color={CHART_PALETTE[index % CHART_PALETTE.length]}
+                                            last={index === roleRows.length - 1}
+                                        />
+                                    ))
+                                ) : (
+                                    <div style={{ ...styles.emptyState, minHeight: "auto", padding: "20px" }}>
                                         No data available.
                                     </div>
-                                ) : (
-                                    roleRows.map((item) => (
-                                        <div key={item.role} style={styles.statusRow}>
-                                            <span style={styles.statusRowLabel}>{formatRole(item.role)}</span>
-                                            <span style={styles.statusRowValue}>{item.count}</span>
-                                        </div>
-                                    ))
                                 )}
                             </div>
                         </div>
@@ -909,40 +1374,41 @@ const Dashboard = () => {
                             DEPARTMENT OVERVIEW
                         ===================================================== */}
 
-                        <div className="border rounded" style={{ marginTop: "28px", marginBottom: "20px", borderColor: `${BORDER} !important` }}>
+                        <div className="border rounded" style={{ marginBottom: "20px" }}>
 
                             <div className="ta-panel-header" style={styles.panelHeader}>
-                                <h2 className="ta-panel-title" style={styles.panelTitle}>
-                                    Department Overview
-                                </h2>
+                                <span style={styles.panelTitle}>Department Overview</span>
+                                <span style={styles.panelMeta}>
+                                    {departmentList.length} total
+                                </span>
                             </div>
 
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={thBase}>
                                                 Department
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Users
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Active Users
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Allocated
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Committed
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Utilized
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Remaining
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 Status
                                             </th>
                                         </tr>
@@ -964,25 +1430,25 @@ const Dashboard = () => {
                                                         {formatNumber(department.active_users)}
                                                     </td>
 
-                                                    <td className="text-center fw-semibold" style={{ fontFamily }}>
+                                                    <td className="text-center fw-semibold" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         {formatCurrency(department.budget.allocated)}
                                                     </td>
 
-                                                    <td className="text-center fw-semibold" style={{ fontFamily }}>
+                                                    <td className="text-center fw-semibold" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         {formatCurrency(department.budget.committed)}
                                                     </td>
 
-                                                    <td className="text-center fw-semibold" style={{ fontFamily }}>
+                                                    <td className="text-center fw-semibold" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         {formatCurrency(department.budget.utilized)}
                                                     </td>
 
-                                                    <td className="text-center fw-semibold" style={{ fontFamily }}>
+                                                    <td className="text-center fw-semibold" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         {formatCurrency(department.budget.remaining)}
                                                     </td>
 
                                                     <td className="text-center">
                                                         <StatusBadge
-                                                            active={department.is_active}
+                                                            variant={department.is_active ? "success" : "secondary"}
                                                             label={department.is_active ? "Active" : "Inactive"}
                                                         />
                                                     </td>
@@ -1009,36 +1475,33 @@ const Dashboard = () => {
 
                         {/* =====================================================
                             RECENT ACTIVITY
-                            Column order: Date, Module, Description, User, Status
-                            (matches BAC Dashboard's Recent Activity)
+                            Columns: Module (+ action), Description, User, Date
                         ===================================================== */}
 
                         <div className="border rounded">
 
                             <div className="ta-panel-header" style={styles.panelHeader}>
-                                <h2 className="ta-panel-title" style={styles.panelTitle}>
-                                    Recent Activity
-                                </h2>
+                                <span style={styles.panelTitle}>Recent Activity</span>
+                                <span style={styles.panelMeta}>
+                                    {recentActivity.length} total
+                                </span>
                             </div>
 
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
-                                                Date
-                                            </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={thBase}>
                                                 Module
                                             </th>
                                             <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, fontFamily }}>
                                                 Description
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
                                                 User
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}>
-                                                Status
+                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                                Date
                                             </th>
                                         </tr>
                                     </thead>
@@ -1049,30 +1512,27 @@ const Dashboard = () => {
                                                 <tr key={activity.id}>
                                                     <td className="ps-3" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         <strong style={{ color: "#2B2B2B" }}>
-                                                            {formatDate(activity.created_at)}
+                                                            {activity.module}
                                                         </strong>
+                                                        <div style={styles.rowSubtext}>{activity.action}</div>
                                                     </td>
 
-                                                    <td className="text-center fw-semibold" style={{ fontFamily, color: INK }}>
-                                                        {activity.module}
-                                                    </td>
-
-                                                    <td style={{ fontFamily, color: "#374151" }}>
+                                                    <td style={{ fontFamily }}>
                                                         {activity.description || "-"}
                                                     </td>
 
-                                                    <td style={{ fontFamily, color: "#374151" }}>
+                                                    <td className="text-center" style={{ fontFamily, whiteSpace: "nowrap" }}>
                                                         {activity.user || "Unknown"}
                                                     </td>
 
-                                                    <td className="text-center">
-                                                        <ActionBadge action={activity.action} />
+                                                    <td className="text-center" style={{ fontFamily, whiteSpace: "nowrap" }}>
+                                                        {formatDate(activity.created_at)}
                                                     </td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
-                                                <td colSpan="5" className="text-center py-4 text-muted" style={{ fontFamily }}>
+                                                <td colSpan="4" className="text-center py-4 text-muted" style={{ fontFamily }}>
                                                     No recent activity.
                                                 </td>
                                             </tr>
@@ -1082,10 +1542,10 @@ const Dashboard = () => {
                             </div>
 
                             <TableFooter
-                                totalCount={activityList.length}
+                                totalCount={recentActivity.length}
                                 page={safeActivityPage}
                                 setPage={setActivityPage}
-                                itemLabel="activity entries"
+                                itemLabel="activities"
                             />
                         </div>
 

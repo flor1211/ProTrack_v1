@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import TenantAdminLayout from "../../../layouts/TenantAdminLayout";
@@ -9,6 +9,13 @@ import CreateFiscalYearModal from "../../../components/tenantadmin/modals/Create
 import {
     getFiscalYears
 } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
+import {
+    buildXlsxBlob,
+    downloadBlob,
+    printTableAsPdf,
+    XLSX_CELL_STYLE as XF,
+} from "../../../utils/listExport";
 
 /* ---------- Design tokens (matches PPMPManagementList / Procurement Head styling) ---------- */
 const CRIMSON = "#8B0000";
@@ -82,12 +89,11 @@ const styles = {
         display: "flex",
         alignItems: "center",
         gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
+        flexWrap: "wrap",
     },
     searchInputWrap: {
         position: "relative",
-        flex: "0 1 260px",
+        flex: "1 1 260px",
         maxWidth: "340px",
     },
     searchIcon: {
@@ -148,8 +154,12 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+        flexShrink: 0,
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -163,6 +173,31 @@ const styles = {
         gap: "8px",
         cursor: "pointer",
         whiteSpace: "nowrap",
+        fontFamily,
+    },
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
+    },
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 10px",
+        fontSize: "13px",
+        color: INK,
+        cursor: "pointer",
         fontFamily,
     },
 
@@ -251,6 +286,12 @@ const IconDownload = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 /* ---------- Date formatting helper (letter month, no logic change) ---------- */
 const formatDate = (dateStr) =>
     new Date(dateStr).toLocaleDateString("en-US", {
@@ -274,6 +315,7 @@ const statusOptions = ["ALL", "Active", "Inactive", "Closed"];
 const FiscalYearList = () => {
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(true);
 
@@ -285,6 +327,9 @@ const FiscalYearList = () => {
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
 
@@ -295,6 +340,17 @@ const FiscalYearList = () => {
     useEffect(() => {
         setCurrentPage(1);
     }, [search, statusFilter, dateFrom, dateTo]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const loadFiscalYears = async () => {
 
@@ -316,33 +372,6 @@ const FiscalYearList = () => {
 
         }
 
-    };
-
-    const handleExport = () => {
-        if (fiscalYears.length === 0) return;
-
-        const headers = ["Fiscal Year", "Start Date", "End Date", "Status"];
-
-        const rows = fiscalYears.map((fy) => [
-            `FY ${fy.year}`,
-            formatDate(fy.start_date),
-            formatDate(fy.end_date),
-            statusBadge(fy).label,
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell}"`).join(","))
-            .join("\n");
-
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", `fiscal-years-${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
     };
 
     const filteredFiscalYears = useMemo(() => {
@@ -368,6 +397,97 @@ const FiscalYearList = () => {
             return matchesStatus && matchesSearch && matchesDateFrom && matchesDateTo;
         });
     }, [fiscalYears, search, statusFilter, dateFrom, dateTo]);
+
+    const getExcelStatusStyle = (fy) => {
+        if (fy.is_closed) return XF.STATUS_GREY;
+        if (fy.is_active) return XF.STATUS_GREEN;
+        return XF.STATUS_YELLOW;
+    };
+
+    const buildExportRows = () =>
+        filteredFiscalYears.map((fy) => {
+            const badge = statusBadge(fy);
+            const startDate = fy.start_date ? new Date(fy.start_date) : null;
+            const endDate = fy.end_date ? new Date(fy.end_date) : null;
+
+            return {
+                fiscalYear: `FY ${fy.year}`,
+                startDate: startDate && !Number.isNaN(startDate.getTime()) ? startDate : null,
+                endDate: endDate && !Number.isNaN(endDate.getTime()) ? endDate : null,
+                status: badge.label,
+                statusStyle: getExcelStatusStyle(fy),
+                statusBadge: badge,
+            };
+        });
+
+    const exportExcel = () => {
+        const rows = buildExportRows();
+        const blob = buildXlsxBlob({
+            sheetName: "Fiscal Years",
+            columns: [
+                { header: "Fiscal Year", width: 20 },
+                { header: "Start Date", width: 24 },
+                { header: "End Date", width: 24 },
+                { header: "Status", width: 18 },
+            ],
+            rows: rows.map((row) => [
+                { type: "text", style: XF.BOLD, value: row.fiscalYear },
+                { type: "date", style: XF.DATE, value: row.startDate },
+                { type: "date", style: XF.DATE, value: row.endDate },
+                { type: "text", style: row.statusStyle, value: row.status },
+            ]),
+        });
+
+        downloadBlob(blob, `fiscal-years-${Date.now()}.xlsx`);
+    };
+
+    const exportPdf = () => {
+        const rows = buildExportRows();
+        printTableAsPdf({
+            documentTitle: "fiscal-years",
+            title: "Fiscal Years",
+            recordCount: `${rows.length} fiscal year${rows.length === 1 ? "" : "s"}`,
+            fontFamily,
+            rows,
+            columns: [
+                { header: "Fiscal Year", value: (row) => row.fiscalYear, emphasis: true },
+                {
+                    header: "Start Date",
+                    value: (row) => row.startDate ? formatDate(row.startDate) : "-",
+                    align: "center",
+                },
+                {
+                    header: "End Date",
+                    value: (row) => row.endDate ? formatDate(row.endDate) : "-",
+                    align: "center",
+                },
+                { header: "Status", value: (row) => row.statusBadge, align: "center" },
+            ],
+        });
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+        if (filteredFiscalYears.length === 0) return;
+
+        try {
+            setExporting(true);
+            if (format === "excel") {
+                exportExcel();
+            } else {
+                exportPdf();
+            }
+        } catch (error) {
+            console.error("Failed to export fiscal years:", error);
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message: "Unable to export the list. Please try again.",
+            });
+        } finally {
+            setExporting(false);
+        }
+    };
 
     const activeFY =
         fiscalYears.find(
@@ -489,14 +609,40 @@ const FiscalYearList = () => {
                     />
                 </div>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                    disabled={fiscalYears.length === 0}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: filteredFiscalYears.length === 0 || exporting ? 0.6 : 1,
+                        }}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredFiscalYears.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 

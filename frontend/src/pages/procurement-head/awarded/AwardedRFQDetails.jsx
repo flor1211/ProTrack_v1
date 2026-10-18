@@ -1,139 +1,292 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
 import { getAwardedRFQDetails } from "../../../services/procurementService";
 import { generatePurchaseOrder } from "../../../services/purchaseOrderService";
 
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6E0000";
-const INK = "#1A1A1A";
-const MUTED = "#737373";
-const BORDER = "#E5E1DC";
-const GREEN = "#1E7E34";
-const RED = "#B00020";
-const BLUE = "#1560BD";
-const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+/* Route of the awarded RFQ list page. Change here if your route differs. */
+const AWARDED_LIST_ROUTE = "/head/awarded";
 
+/* ---------- Design tokens (same as BACRFQDetails) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
+const fontFamily =
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const styles = {
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
+        gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
+    },
+    statCard: {
+        borderRadius: "12px",
+        border: `1px solid ${BORDER}`,
+        backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        marginBottom: "14px",
+    },
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
+    },
+    statValue: {
+        fontSize: "24px",
+        fontWeight: 800,
+        color: INK,
+        lineHeight: 1.1,
+        margin: 0,
+        fontFamily,
+    },
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
+        color: MUTED,
+        margin: 0,
+        fontFamily,
+    },
+    smallBtn: {
+        backgroundColor: CRIMSON,
+        color: "#fff",
+        border: "none",
+        borderRadius: "6px",
+        padding: "0.35rem 1.0rem",
+        fontSize: "0.8rem",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+        textDecoration: "none",
+    },
+    primaryBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: "none",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
+        backgroundColor: CRIMSON,
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
+    },
+};
+
+/* ---------- Status palettes (same colors as the other pages) ---------- */
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555", label: "Draft" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Awarded" },
+    ISSUED: { bg: "#E0F3F8", color: "#1E6F86", label: "Issued" },
+    ACCEPTED: { bg: "#E6F4EA", color: "#1E7E34", label: "Accepted" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B", label: "Rejected" },
+    APPROVED: { bg: "#E6F4EA", color: "#1E7E34", label: "Approved" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E", label: "Recommended" },
+    SUBMITTED: { bg: "#E0F3F8", color: "#1E6F86", label: "Submitted" },
+    UNDER_EVALUATION: { bg: "#FFF3CD", color: "#8A6D00", label: "Under Evaluation" },
+    NOT_AWARDED: { bg: "#EAEAEA", color: "#555555", label: "Not Awarded" },
+};
+
+const getPillConfig = (map, status) =>
+    map[status] || {
+        bg: "#EAEAEA",
+        color: "#555555",
+        label: String(status || "Unknown")
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    };
+
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
+const IconPeso = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+);
+
+const IconDepartments = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+    </svg>
+);
+
+const IconFile = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconClipboard = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+);
+
+/* ---------- Helpers ---------- */
 const formatCurrency = (amount) =>
-    new Intl.NumberFormat("en-PH", {
+    Number(amount || 0).toLocaleString("en-PH", {
         style: "currency",
         currency: "PHP",
-    }).format(Number(amount || 0));
+    });
 
-const formatDateTime = (date) => {
+/* Letter month, same as the other pages */
+const formatDate = (date, includeTime = false) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleString("en-PH", {
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
+        ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     });
 };
 
-const badgeConfig = (status) => {
-    switch (status) {
-        case "AWARDED":
-            return {
-                label: "Awarded",
-                backgroundColor: "#E6F4EA",
-                color: GREEN,
-            };
-        case "DRAFT":
-            return {
-                label: "Draft",
-                backgroundColor: "#EAEAEA",
-                color: "#555555",
-            };
-        case "ISSUED":
-            return {
-                label: "Issued",
-                backgroundColor: "#E3F0FF",
-                color: BLUE,
-            };
-        case "ACCEPTED":
-            return {
-                label: "Accepted",
-                backgroundColor: "#E6F4EA",
-                color: GREEN,
-            };
-        case "REJECTED":
-            return {
-                label: "Rejected",
-                backgroundColor: "#FDEAEA",
-                color: RED,
-            };
-        default:
-            return {
-                label: status
-                    ? String(status).replaceAll("_", " ")
-                    : "-",
-                backgroundColor: "#EAEAEA",
-                color: "#555555",
-            };
-    }
-};
-
-const Card = ({ title, children, right }) => (
-    <div
+/* ---------- Shared UI pieces ---------- */
+const StatusBadge = ({ config }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
         style={{
-            backgroundColor: "#FFFFFF",
-            border: `1px solid ${BORDER}`,
-            borderRadius: "14px",
-            overflow: "hidden",
-            marginBottom: "16px",
+            backgroundColor: config.bg,
+            color: config.color,
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
         }}
     >
-        <div
-            className="d-flex justify-content-between align-items-center gap-3 flex-wrap"
-            style={{
-                padding: "14px 20px",
-                borderBottom: `1px solid ${BORDER}`,
-            }}
-        >
-            <div
-                className="fw-bold"
-                style={{
-                    color: CRIMSON,
-                    fontSize: "15px",
-                }}
-            >
-                {title}
-            </div>
+        {config.label}
+    </span>
+);
 
-            {right}
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title="Back"
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </button>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Awarded RFQ Details
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Review the approved supplier award and continue to Purchase Order generation.
+            </p>
         </div>
-
-        <div style={{ padding: "20px" }}>{children}</div>
     </div>
 );
 
-const InfoItem = ({ label, value, valueClassName = "" }) => (
-    <div>
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
         <div
-            className="small text-muted text-uppercase fw-semibold mb-1"
-            style={{ letterSpacing: "0.035em" }}
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
         >
             {label}
         </div>
 
         <div
-            className={`fw-semibold ${valueClassName}`}
+            className={plain ? "" : "fw-bold"}
             style={{
-                color: INK,
-                fontSize: "14px",
+                color: "#000000",
+                lineHeight: 1.6,
                 whiteSpace: "pre-wrap",
                 overflowWrap: "anywhere",
             }}
         >
-            {value || "-"}
+            {children}
         </div>
     </div>
 );
 
+const SectionHeader = ({ title, children }) => (
+    <div
+        className="d-flex justify-content-between align-items-center px-3 py-3"
+        style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+    >
+        <span className="fw-bold">{title}</span>
+        {children}
+    </div>
+);
+
+const Th = ({ children, className = "" }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+    >
+        {children}
+    </th>
+);
+
+const InfoCard = ({ title, right, children }) => (
+    <div className="border rounded mb-4" style={{ fontFamily }}>
+        <SectionHeader title={title}>{right}</SectionHeader>
+        <div className="px-4 pb-3 pt-2">
+            <div className="row g-4">{children}</div>
+        </div>
+    </div>
+);
+
+const TableCard = ({ title, right, children }) => (
+    <div className="border rounded mb-4" style={{ fontFamily }}>
+        <SectionHeader title={title}>{right}</SectionHeader>
+        <div className="table-responsive">{children}</div>
+    </div>
+);
+
+/* ---------- Page ---------- */
 const AwardedRFQDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -141,8 +294,11 @@ const AwardedRFQDetails = () => {
     const [rfq, setRFQ] = useState(null);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
+    const [activeTab, setActiveTab] = useState("overview");
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+
+    const goBack = () => navigate(AWARDED_LIST_ROUTE);
 
     useEffect(() => {
         loadRFQ();
@@ -177,9 +333,7 @@ const AwardedRFQDetails = () => {
                     String(quotation?.quotation_id ?? quotation?.id) ===
                     String(quotationId)
             ) ||
-            rfq?.quotations?.find(
-                (quotation) => quotation?.status === "AWARDED"
-            ) ||
+            rfq?.quotations?.find((quotation) => quotation?.status === "AWARDED") ||
             null
         );
     }, [rfq]);
@@ -187,11 +341,7 @@ const AwardedRFQDetails = () => {
     const quotedItems = awardedQuotation?.items || [];
 
     const quotedSubtotal = useMemo(
-        () =>
-            quotedItems.reduce(
-                (sum, item) => sum + Number(item?.line_total || 0),
-                0
-            ),
+        () => quotedItems.reduce((sum, item) => sum + Number(item?.line_total || 0), 0),
         [quotedItems]
     );
 
@@ -223,10 +373,7 @@ const AwardedRFQDetails = () => {
 
             await loadRFQ();
 
-            setSuccess(
-                response?.message ||
-                "Purchase Order generated successfully."
-            );
+            setSuccess(response?.message || "Purchase Order generated successfully.");
         } catch (err) {
             console.error(err);
             setError(
@@ -238,17 +385,16 @@ const AwardedRFQDetails = () => {
         }
     };
 
+    /* ---------- Loading / not found ---------- */
     if (loading) {
         return (
             <ProcurementHeadLayout>
-                <div
-                    className="text-center py-5"
-                    style={{ fontFamily }}
-                >
-                    <div
-                        className="spinner-border"
-                        style={{ color: CRIMSON }}
-                    />
+                <PageTitle onBack={goBack} />
+
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                    </div>
                 </div>
             </ProcurementHeadLayout>
         );
@@ -257,732 +403,573 @@ const AwardedRFQDetails = () => {
     if (!rfq) {
         return (
             <ProcurementHeadLayout>
-                <div style={{ fontFamily }}>
-                    <button
-                        type="button"
-                        className="btn btn-sm mb-4"
-                        onClick={() => navigate("/head/awarded")}
-                        style={{
-                            border: `1px solid ${BORDER}`,
-                            backgroundColor: "#FFFFFF",
-                            color: CRIMSON,
-                            fontWeight: 600,
-                        }}
-                    >
-                        ← Back to Awarded RFQs
-                    </button>
+                <PageTitle onBack={goBack} />
 
-                    <div className="alert alert-danger mb-0">
-                        {error || "Awarded RFQ not found."}
-                    </div>
+                <div
+                    className="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {error || "Awarded RFQ not found."}
                 </div>
             </ProcurementHeadLayout>
         );
     }
 
-    const status = badgeConfig(rfq.status);
+    /* ---------- Derived data ---------- */
     const award = rfq?.award || {};
     const purchaseOrder = rfq?.purchase_order || {};
     const purchaseRequest = rfq?.purchase_request || {};
+    const recommendation = rfq?.recommendation || null;
+    const summary = rfq?.summary || {};
+
+    const currentStatus = getPillConfig(statusColors, rfq.status);
+    const hasPO = Boolean(purchaseOrder?.exists);
+    const canGeneratePO = rfq.status === "AWARDED" && !hasPO;
+
+    const nextAction = hasPO
+        ? {
+            title: "Purchase Order generated",
+            description:
+                "A Purchase Order already exists for this award. Open it to review, issue, or track its progress.",
+            tone: "active",
+        }
+        : {
+            title: "Ready for Purchase Order generation",
+            description:
+                "The supplier award has been approved. Generate the Purchase Order, which will start in DRAFT status for review.",
+            tone: "ready",
+        };
+
+    const noticeColors = {
+        ready: { bg: "#E6F4EA", color: "#1E7E34" },
+        active: { bg: "#E0F3F8", color: "#1E6F86" },
+        waiting: { bg: "#FFF3CD", color: "#8A6D00" },
+    }[nextAction.tone];
+
+    const tabs = [
+        ["overview", "Overview"],
+        ["recommendation", "BAC Recommendation"],
+        ["quotation", "Awarded Quotation"],
+        ["po", "Purchase Order"],
+    ];
 
     return (
         <ProcurementHeadLayout>
-            <div style={{ fontFamily }}>
-                <div className="d-flex align-items-center gap-3 mb-4">
-                    <button
-                        type="button"
-                        onClick={() => navigate("/head/awarded")}
-                        aria-label="Back to awarded RFQs"
-                        style={{
-                            backgroundColor: "#FFFFFF",
-                            border: "1px solid #D1D5DB",
-                            borderRadius: "7px",
-                            width: "36px",
-                            height: "36px",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: CRIMSON,
-                            cursor: "pointer",
-                            flexShrink: 0,
-                        }}
-                    >
-                        ←
-                    </button>
 
-                    <div>
-                        <h4
-                            className="mb-1 fw-bold"
-                            style={{
-                                color: INK,
-                                fontSize: "1.4rem",
-                            }}
-                        >
-                            Awarded RFQ Details
-                        </h4>
+            <PageTitle onBack={goBack} />
 
-                        <p className="mb-0 text-muted small">
-                            Review the approved supplier award and continue to
-                            Purchase Order generation.
-                        </p>
-                    </div>
-                </div>
-
-                {error && (
-                    <div className="alert alert-danger">{error}</div>
-                )}
-
-                {success && (
-                    <div className="alert alert-success">{success}</div>
-                )}
-
-                {/* Header */}
+            {error && (
                 <div
+                    className="alert"
                     style={{
-                        backgroundColor: "#FFFFFF",
-                        border: `1px solid ${BORDER}`,
-                        borderRadius: "14px",
-                        padding: "20px 22px",
-                        marginBottom: "16px",
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
                     }}
                 >
-                    <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-                        <div>
-                            <div className="d-flex align-items-center gap-2 mb-2 flex-wrap">
-                                <h4
-                                    className="mb-0 fw-bold"
-                                    style={{ color: INK }}
-                                >
-                                    {rfq.rfq_number}
-                                </h4>
+                    {error}
+                </div>
+            )}
 
-                                <span
-                                    className="badge rounded-pill px-3 py-2"
-                                    style={{
-                                        backgroundColor:
-                                            status.backgroundColor,
-                                        color: status.color,
-                                        fontWeight: 600,
-                                        fontSize: "0.73rem",
-                                    }}
-                                >
-                                    {status.label}
-                                </span>
-                            </div>
+            {success && (
+                <div
+                    className="alert"
+                    style={{
+                        backgroundColor: "#E6F4EA",
+                        border: "1px solid #CDE7D5",
+                        color: "#1E7E34",
+                        fontFamily,
+                    }}
+                >
+                    {success}
+                </div>
+            )}
 
-                            <div
-                                className="fw-semibold"
-                                style={{
-                                    color: INK,
-                                    fontSize: "1.02rem",
-                                }}
-                            >
-                                {rfq.title || "Untitled RFQ"}
-                            </div>
+            {/* Summary card (RFQ number, status, title + actions) */}
+            <div
+                style={{
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
+                    marginBottom: "16px",
+                }}
+            >
+                <div>
+                    <h3
+                        className="mb-0 fw-bold"
+                        style={{ fontSize: "1.4rem", color: INK, fontFamily }}
+                    >
+                        {rfq.rfq_number}
+                    </h3>
 
-                            {rfq.description && (
-                                <div
-                                    className="text-muted small mt-2"
-                                    style={{
-                                        maxWidth: "900px",
-                                        whiteSpace: "pre-wrap",
-                                    }}
-                                >
-                                    {rfq.description}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="text-start text-lg-end">
-                            <div className="small text-muted text-uppercase fw-semibold">
-                                Awarded Amount
-                            </div>
-
-                            <div
-                                className="fw-bold"
-                                style={{
-                                    color: CRIMSON,
-                                    fontSize: "1.5rem",
-                                }}
-                            >
-                                {formatCurrency(award?.amount || 0)}
-                            </div>
-                        </div>
-                    </div>
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        {rfq.title || "Untitled RFQ"}
+                    </p>
                 </div>
 
-                {/* Procurement + Award */}
-                <div className="row g-3">
-                    <div className="col-lg-6">
-                        <Card title="Procurement Information">
-                            <div className="row g-4">
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Purchase Request"
-                                        value={
-                                            purchaseRequest?.pr_number
-                                        }
-                                    />
-                                </div>
-
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Department"
-                                        value={
-                                            purchaseRequest?.department_name
-                                        }
-                                    />
-                                </div>
-
-                                <div className="col-12">
-                                    <InfoItem
-                                        label="Purpose"
-                                        value={
-                                            purchaseRequest?.purpose
-                                        }
-                                    />
-                                </div>
-
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="RFQ Published"
-                                        value={formatDateTime(
-                                            rfq?.published_at
-                                        )}
-                                    />
-                                </div>
-
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="RFQ Closing"
-                                        value={formatDateTime(
-                                            rfq?.closing_date
-                                        )}
-                                    />
-                                </div>
-
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Supplier Count"
-                                        value={rfq?.summary?.supplier_count}
-                                    />
-                                </div>
-
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Quotation Count"
-                                        value={rfq?.summary?.quotation_count}
-                                    />
-                                </div>
-                            </div>
-                        </Card>
-                    </div>
-
-                    <div className="col-lg-6">
-                        <Card
-                            title="Approved Award"
-                            right={
-                                <span
-                                    className="badge rounded-pill px-3 py-2"
-                                    style={{
-                                        backgroundColor: "#E6F4EA",
-                                        color: GREEN,
-                                        fontWeight: 600,
-                                    }}
-                                >
-                                    Approved
-                                </span>
-                            }
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                    {canGeneratePO && (
+                        <button
+                            type="button"
+                            style={{
+                                ...styles.primaryBtn,
+                                opacity: actionLoading ? 0.65 : 1,
+                            }}
+                            onClick={handleGeneratePO}
+                            disabled={actionLoading}
                         >
-                            <div className="row g-4">
-                                <div className="col-12">
-                                    <InfoItem
-                                        label="Awarded Supplier"
-                                        value={award?.supplier}
-                                        valueClassName="fs-5"
-                                    />
-                                </div>
+                            {actionLoading ? "Generating..." : "Generate Purchase Order"}
+                        </button>
+                    )}
 
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Approved By"
-                                        value={award?.approved_by}
-                                    />
-                                </div>
+                    <StatusBadge config={currentStatus} />
+                </div>
+            </div>
 
-                                <div className="col-sm-6">
-                                    <InfoItem
-                                        label="Approved Date"
-                                        value={formatDateTime(
-                                            award?.awarded_at
-                                        )}
-                                    />
-                                </div>
+            {/* Stage guidance (only before a PO exists) */}
+            {!hasPO && (
+            <div
+                style={{
+                    padding: "12px 16px",
+                    borderRadius: "10px",
+                    backgroundColor: noticeColors.bg,
+                    color: noticeColors.color,
+                    marginBottom: "16px",
+                    fontFamily,
+                }}
+            >
+                <div className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                    {nextAction.title}
+                </div>
+                <div style={{ fontSize: "0.85rem", marginTop: "2px", lineHeight: 1.5 }}>
+                    {nextAction.description}
+                </div>
+            </div>
+            )}
 
-                                <div className="col-12">
-                                    <InfoItem
-                                        label="Approval Remarks"
-                                        value={
-                                            award?.approval_remarks ||
-                                            "No approval remarks provided."
-                                        }
-                                    />
-                                </div>
-                            </div>
-                        </Card>
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="awarded-rfq-kpi-grid">
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconPeso />
+                        <p style={styles.statLabel}>AWARDED AMOUNT</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{formatCurrency(award?.amount)}</p>
                     </div>
                 </div>
 
-                {/* Recommendation */}
-                <Card
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconDepartments />
+                        <p style={styles.statLabel}>SUPPLIERS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>{Number(summary.supplier_count ?? 0)}</p>
+                        <p style={styles.statSubtext}>Invited</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconFile />
+                        <p style={styles.statLabel}>QUOTATIONS</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={styles.statValue}>
+                            {Number(summary.quotation_count ?? rfq?.quotations?.length ?? 0)}
+                        </p>
+                        <p style={styles.statSubtext}>Submitted</p>
+                    </div>
+                </div>
+
+                <div style={styles.statCard}>
+                    <div style={styles.statHeader}>
+                        <IconClipboard />
+                        <p style={styles.statLabel}>PURCHASE ORDER</p>
+                    </div>
+                    <div style={styles.statValueRow}>
+                        <p style={{ ...styles.statValue, fontSize: hasPO ? "20px" : "24px" }}>
+                            {hasPO ? purchaseOrder.po_number || "-" : "None"}
+                        </p>
+                        <p style={styles.statSubtext}>{hasPO ? "Generated" : "Not generated"}</p>
+                    </div>
+                </div>
+
+            </div>
+
+            {/* Tabs */}
+            <div
+                style={{
+                    display: "flex",
+                    gap: "4px",
+                    borderBottom: `1px solid ${BORDER}`,
+                    marginBottom: "16px",
+                    flexWrap: "wrap",
+                }}
+            >
+                {tabs.map(([key, label]) => (
+                    <button
+                        key={key}
+                        type="button"
+                        onClick={() => setActiveTab(key)}
+                        style={{
+                            background: "none",
+                            border: "none",
+                            borderBottom:
+                                activeTab === key
+                                    ? `2px solid ${CRIMSON}`
+                                    : "2px solid transparent",
+                            padding: "10px 16px",
+                            fontSize: "14px",
+                            fontWeight: 600,
+                            color: activeTab === key ? CRIMSON : "#6B6B6B",
+                            cursor: "pointer",
+                            fontFamily,
+                            marginBottom: "-1px",
+                        }}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            {/* Overview */}
+            {activeTab === "overview" && (
+                <>
+                    <InfoCard title="Procurement Information">
+                        <InfoField label="Purchase Request">
+                            {purchaseRequest?.pr_number || "-"}
+                        </InfoField>
+
+                        <InfoField label="Department">
+                            {purchaseRequest?.department_name ||
+                                purchaseRequest?.department ||
+                                "-"}
+                        </InfoField>
+
+                        <InfoField label="RFQ Published">
+                            {formatDate(rfq?.published_at, true)}
+                        </InfoField>
+
+                        <InfoField label="RFQ Closing">
+                            {formatDate(rfq?.closing_date, true)}
+                        </InfoField>
+
+                        <InfoField label="Purpose" cols="col-12" plain>
+                            {purchaseRequest?.purpose || "-"}
+                        </InfoField>
+
+                        {rfq?.description && (
+                            <InfoField label="Description" cols="col-12" plain>
+                                {rfq.description}
+                            </InfoField>
+                        )}
+                    </InfoCard>
+
+                    <InfoCard
+                        title="Approved Award"
+                        right={<StatusBadge config={getPillConfig(statusColors, "APPROVED")} />}
+                    >
+                        <InfoField label="Awarded Supplier" cols="col-md-6">
+                            {award?.supplier || "-"}
+                        </InfoField>
+
+                        <InfoField label="Awarded Amount" cols="col-md-6">
+                            <span style={{ color: CRIMSON }}>
+                                {formatCurrency(award?.amount)}
+                            </span>
+                        </InfoField>
+
+                        <InfoField label="Approved By" cols="col-md-6">
+                            {award?.approved_by || "-"}
+                        </InfoField>
+
+                        <InfoField label="Approved Date" cols="col-md-6">
+                            {formatDate(award?.awarded_at, true)}
+                        </InfoField>
+
+                        <InfoField label="Approval Remarks" cols="col-12" plain>
+                            {award?.approval_remarks || "No approval remarks provided."}
+                        </InfoField>
+                    </InfoCard>
+                </>
+            )}
+
+            {/* BAC Recommendation */}
+            {activeTab === "recommendation" && (
+                <InfoCard
                     title="BAC Recommendation"
                     right={
-                        rfq?.recommendation?.status && (
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{
-                                    backgroundColor: "#E3F0FF",
-                                    color: BLUE,
-                                    fontWeight: 600,
-                                }}
-                            >
-                                {String(
-                                    rfq.recommendation.status
-                                ).replaceAll("_", " ")}
-                            </span>
+                        recommendation?.status && (
+                            <StatusBadge config={getPillConfig(statusColors, recommendation.status)} />
                         )
                     }
                 >
-                    {rfq?.recommendation ? (
-                        <div className="row g-4">
-                            <div className="col-lg-4">
-                                <InfoItem
-                                    label="Recommended Supplier"
-                                    value={rfq.recommendation.supplier}
-                                />
-                            </div>
+                    {recommendation ? (
+                        <>
+                            <InfoField label="Recommended Supplier">
+                                {recommendation.supplier || "-"}
+                            </InfoField>
 
-                            <div className="col-lg-4">
-                                <InfoItem
-                                    label="Recommended Amount"
-                                    value={formatCurrency(
-                                        rfq.recommendation.amount
-                                    )}
-                                />
-                            </div>
+                            <InfoField label="Recommended Amount">
+                                {formatCurrency(recommendation.amount)}
+                            </InfoField>
 
-                            <div className="col-lg-4">
-                                <InfoItem
-                                    label="Recommended By"
-                                    value={rfq.recommendation.recommended_by}
-                                />
-                            </div>
+                            <InfoField label="Recommended By">
+                                {recommendation.recommended_by || "-"}
+                            </InfoField>
 
-                            <div className="col-lg-4">
-                                <InfoItem
-                                    label="Recommended Date"
-                                    value={formatDateTime(
-                                        rfq.recommendation.recommended_at
-                                    )}
-                                />
-                            </div>
+                            <InfoField label="Recommended Date">
+                                {formatDate(recommendation.recommended_at, true)}
+                            </InfoField>
 
-                            <div className="col-12">
-                                <InfoItem
-                                    label="Evaluation Summary"
-                                    value={
-                                        rfq.recommendation
-                                            .evaluation_summary ||
-                                        "No evaluation summary provided."
-                                    }
-                                />
-                            </div>
+                            <InfoField label="Evaluation Summary" cols="col-12" plain>
+                                {recommendation.evaluation_summary || "No evaluation summary provided."}
+                            </InfoField>
 
-                            <div className="col-12">
-                                <InfoItem
-                                    label="Recommendation Remarks"
-                                    value={
-                                        rfq.recommendation
-                                            .recommendation_remarks ||
-                                        "No recommendation remarks provided."
-                                    }
-                                />
-                            </div>
-                        </div>
+                            <InfoField label="Recommendation Remarks" cols="col-12" plain>
+                                {recommendation.recommendation_remarks || "No recommendation remarks provided."}
+                            </InfoField>
+                        </>
                     ) : (
-                        <div className="text-muted">
+                        <div className="col-12 text-muted py-2">
                             No BAC recommendation details are available.
                         </div>
                     )}
-                </Card>
+                </InfoCard>
+            )}
 
-                {/* Awarded quotation */}
-                <Card
-                    title="Awarded Supplier Quotation"
-                    right={
-                        awardedQuotation?.file_url && (
-                            <a
-                                href={awardedQuotation.file_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="btn btn-sm"
-                                style={{
-                                    backgroundColor: "#FFFFFF",
-                                    color: CRIMSON,
-                                    border: `1px solid ${CRIMSON}`,
-                                    borderRadius: "7px",
-                                    fontWeight: 600,
-                                }}
-                            >
-                                View Quotation
-                            </a>
-                        )
-                    }
-                >
-                    {!awardedQuotation ? (
-                        <div className="text-muted">
-                            The awarded quotation details are not available
-                            in this response.
+            {/* Awarded Quotation */}
+            {activeTab === "quotation" && (
+                !awardedQuotation ? (
+                    <div className="border rounded mb-4" style={{ fontFamily }}>
+                        <SectionHeader title="Awarded Supplier Quotation" />
+                        <div className="px-4 pb-4 pt-2 text-muted">
+                            The awarded quotation details are not available in this response.
                         </div>
-                    ) : (
-                        <>
-                            <div className="row g-4 mb-4">
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Supplier"
-                                        value={awardedQuotation.company_name}
-                                        valueClassName="fs-5"
-                                    />
-                                </div>
+                    </div>
+                ) : (
+                    <>
+                        <InfoCard
+                            title="Awarded Supplier Quotation"
+                            right={
+                                awardedQuotation?.file_url && (
+                                    <a
+                                        href={awardedQuotation.file_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn btn-sm"
+                                        style={styles.smallBtn}
+                                    >
+                                        View Quotation
+                                    </a>
+                                )
+                            }
+                        >
+                            <InfoField label="Supplier">
+                                {awardedQuotation.company_name || "-"}
+                            </InfoField>
 
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Contact Person"
-                                        value={
-                                            awardedQuotation.contact_person
-                                        }
-                                    />
-                                </div>
+                            <InfoField label="Contact Person">
+                                {awardedQuotation.contact_person || "-"}
+                            </InfoField>
 
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Supplier Email"
-                                        value={awardedQuotation.email}
-                                    />
-                                </div>
+                            <InfoField label="Supplier Email">
+                                {awardedQuotation.email || "-"}
+                            </InfoField>
 
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Quotation Total"
-                                        value={formatCurrency(
-                                            awardedQuotation.total_amount
-                                        )}
-                                    />
-                                </div>
+                            <InfoField label="Quotation Status">
+                                <StatusBadge config={getPillConfig(statusColors, awardedQuotation.status)} />
+                            </InfoField>
 
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Submitted"
-                                        value={formatDateTime(
-                                            awardedQuotation.submitted_at
-                                        )}
-                                    />
-                                </div>
+                            <InfoField label="Quotation Total">
+                                {formatCurrency(awardedQuotation.total_amount || quotedSubtotal)}
+                            </InfoField>
 
-                                <div className="col-lg-4">
-                                    <InfoItem
-                                        label="Quotation Status"
-                                        value={
-                                            String(
-                                                awardedQuotation.status || "-"
-                                            ).replaceAll("_", " ")
-                                        }
-                                    />
-                                </div>
+                            <InfoField label="Submitted" cols="col-md-9">
+                                {formatDate(awardedQuotation.submitted_at, true)}
+                            </InfoField>
 
-                                <div className="col-12">
-                                    <InfoItem
-                                        label="Supplier Remarks"
-                                        value={
-                                            awardedQuotation.remarks ||
-                                            "No supplier remarks provided."
-                                        }
-                                    />
-                                </div>
-                            </div>
+                            <InfoField label="Supplier Remarks" cols="col-12" plain>
+                                {awardedQuotation.remarks || "No supplier remarks provided."}
+                            </InfoField>
+                        </InfoCard>
 
-                            <div
-                                className="table-responsive"
-                                style={{
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: "10px",
-                                }}
-                            >
-                                <table
-                                    className="table align-middle mb-0"
-                                    style={{ minWidth: "950px" }}
-                                >
-                                    <thead>
-                                        <tr
-                                            style={{
-                                                backgroundColor: CRIMSON,
-                                            }}
-                                        >
-                                            <th className="text-white small py-3 ps-3">
-                                                #
-                                            </th>
-                                            <th className="text-white small py-3">
-                                                Requested Item
-                                            </th>
-                                            <th className="text-white small py-3">
-                                                Quoted Product
-                                            </th>
-                                            <th className="text-white small py-3">
-                                                Quoted Specifications
-                                            </th>
-                                            <th className="text-white small py-3 text-center">
-                                                Qty
-                                            </th>
-                                            <th className="text-white small py-3 text-center">
-                                                Unit
-                                            </th>
-                                            <th className="text-white small py-3 text-end">
-                                                Unit Price
-                                            </th>
-                                            <th className="text-white small py-3 text-end pe-3">
-                                                Line Total
-                                            </th>
+                        <TableCard title="Quoted Items">
+                            <table className="table align-middle mb-0" style={{ minWidth: "950px" }}>
+
+                                <thead>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <Th className="ps-3">#</Th>
+                                        <Th>Requested Item</Th>
+                                        <Th>Quoted Product</Th>
+                                        <Th>Quoted Specifications</Th>
+                                        <Th className="text-center">Qty</Th>
+                                        <Th className="text-center">Unit</Th>
+                                        <Th className="text-end">Unit Price</Th>
+                                        <Th className="text-end pe-3">Line Total</Th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {quotedItems.length === 0 ? (
+                                        <tr>
+                                            <td colSpan="8" className="text-center py-4 text-muted">
+                                                No quotation items found.
+                                            </td>
                                         </tr>
-                                    </thead>
+                                    ) : (
+                                        quotedItems.map((item, index) => (
+                                            <tr key={item?.id || item?.pr_item_id || index}>
 
-                                    <tbody>
-                                        {quotedItems.length > 0 ? (
-                                            quotedItems.map((item, index) => (
-                                                <tr
-                                                    key={
-                                                        item?.id ||
-                                                        item?.pr_item_id ||
-                                                        index
-                                                    }
-                                                >
-                                                    <td className="ps-3">
-                                                        {index + 1}
-                                                    </td>
+                                                <td className="ps-3">{index + 1}</td>
 
-                                                    <td>
-                                                        <div className="fw-semibold">
-                                                            {item?.requested_item ||
-                                                                "-"}
-                                                        </div>
-
-                                                        <div className="small text-muted mt-1">
-                                                            {item?.requested_specification ||
-                                                                "-"}
-                                                        </div>
-                                                    </td>
-
-                                                    <td className="fw-semibold">
-                                                        {item?.item_name || "-"}
-                                                    </td>
-
-                                                    <td>
-                                                        {item?.specifications ||
-                                                            "-"}
-                                                    </td>
-
-                                                    <td className="text-center">
-                                                        {item?.quantity || "-"}
-                                                    </td>
-
-                                                    <td className="text-center">
-                                                        {item?.unit || "-"}
-                                                    </td>
-
-                                                    <td className="text-end">
-                                                        {formatCurrency(
-                                                            item?.unit_price
-                                                        )}
-                                                    </td>
-
-                                                    <td className="text-end fw-semibold pe-3">
-                                                        {formatCurrency(
-                                                            item?.line_total
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        ) : (
-                                            <tr>
-                                                <td
-                                                    colSpan="8"
-                                                    className="text-center py-4 text-muted"
-                                                >
-                                                    No quotation items found.
+                                                <td style={{ minWidth: "220px" }}>
+                                                    <div className="fw-semibold">
+                                                        {item?.requested_item || "-"}
+                                                    </div>
+                                                    <div className="small text-muted mt-1">
+                                                        {item?.requested_specification || "-"}
+                                                    </div>
                                                 </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
 
+                                                <td className="fw-semibold">{item?.item_name || "-"}</td>
+
+                                                <td style={{ minWidth: "220px" }}>
+                                                    {item?.specifications || "-"}
+                                                </td>
+
+                                                <td className="text-center">{item?.quantity ?? "-"}</td>
+
+                                                <td className="text-center">{item?.unit || "-"}</td>
+
+                                                <td className="text-end text-nowrap">
+                                                    {formatCurrency(item?.unit_price)}
+                                                </td>
+
+                                                <td className="text-end text-nowrap fw-bold pe-3">
+                                                    {formatCurrency(item?.line_total)}
+                                                </td>
+
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+
+                                {quotedItems.length > 0 && (
                                     <tfoot>
                                         <tr>
-                                            <td
-                                                colSpan="7"
-                                                className="text-end fw-bold py-3"
-                                            >
+                                            <td colSpan="7" className="text-end fw-bold py-3" style={{ color: CRIMSON }}>
                                                 Quotation Total
                                             </td>
-                                            <td className="text-end fw-bold pe-3 py-3">
-                                                {formatCurrency(
-                                                    awardedQuotation.total_amount ||
-                                                    quotedSubtotal
-                                                )}
+                                            <td className="text-end fw-bold py-3 pe-3 text-nowrap" style={{ color: CRIMSON }}>
+                                                {formatCurrency(awardedQuotation.total_amount || quotedSubtotal)}
                                             </td>
                                         </tr>
                                     </tfoot>
-                                </table>
-                            </div>
-                        </>
-                    )}
-                </Card>
+                                )}
 
-                {/* Purchase Order */}
-                <Card
-                    title="Purchase Order"
-                    right={
-                        purchaseOrder?.exists ? (
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{
-                                    backgroundColor: badgeConfig(
-                                        purchaseOrder.status
-                                    ).backgroundColor,
-                                    color: badgeConfig(
-                                        purchaseOrder.status
-                                    ).color,
-                                    fontWeight: 600,
-                                }}
-                            >
-                                {badgeConfig(
-                                    purchaseOrder.status
-                                ).label}
-                            </span>
-                        ) : null
-                    }
-                >
-                    {purchaseOrder?.exists ? (
-                        <div className="row g-4 align-items-end">
-                            <div className="col-lg-8">
-                                <div className="row g-4">
-                                    <div className="col-sm-4">
-                                        <InfoItem
-                                            label="PO Number"
-                                            value={purchaseOrder.po_number}
-                                        />
-                                    </div>
+                            </table>
+                        </TableCard>
+                    </>
+                )
+            )}
 
-                                    <div className="col-sm-4">
-                                        <InfoItem
-                                            label="PO Status"
-                                            value={String(
-                                                purchaseOrder.status || "-"
-                                            ).replaceAll("_", " ")}
-                                        />
-                                    </div>
+            {/* Purchase Order */}
+            {activeTab === "po" && (
+                <div className="border rounded mb-4" style={{ fontFamily }}>
 
-                                    <div className="col-sm-4">
-                                        <InfoItem
-                                            label="Awarded Amount"
-                                            value={formatCurrency(
-                                                award?.amount
-                                            )}
-                                        />
-                                    </div>
+                    <SectionHeader title="Purchase Order">
+                        {hasPO && (
+                            <StatusBadge config={getPillConfig(statusColors, purchaseOrder.status)} />
+                        )}
+                    </SectionHeader>
+
+                    {hasPO ? (
+                        <div className="px-4 pb-4 pt-2">
+                            <div className="row g-4 align-items-end">
+                                <InfoField label="PO Number">
+                                    {purchaseOrder.po_number || "-"}
+                                </InfoField>
+
+                                <InfoField label="PO Status">
+                                    <StatusBadge config={getPillConfig(statusColors, purchaseOrder.status)} />
+                                </InfoField>
+
+                                <InfoField label="Awarded Amount">
+                                    {formatCurrency(award?.amount)}
+                                </InfoField>
+
+                                <div className="col-md-3 text-md-end">
+                                    <button
+                                        type="button"
+                                        className="btn btn-sm"
+                                        style={styles.smallBtn}
+                                        onClick={() => navigate(`/head/po/${purchaseOrder.id}`)}
+                                    >
+                                        Open Purchase Order
+                                    </button>
                                 </div>
-                            </div>
-
-                            <div className="col-lg-4 text-lg-end">
-                                <Link
-                                    to={`/head/po/${purchaseOrder.id}`}
-                                    className="btn"
-                                    style={{
-                                        backgroundColor: CRIMSON,
-                                        color: "#FFFFFF",
-                                        border: "none",
-                                        borderRadius: "8px",
-                                        fontWeight: 700,
-                                        minWidth: "170px",
-                                    }}
-                                >
-                                    Open Purchase Order
-                                </Link>
                             </div>
                         </div>
                     ) : (
-                        <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-4">
-                            <div>
-                                <div
-                                    className="fw-semibold mb-1"
-                                    style={{ color: INK }}
-                                >
-                                    No Purchase Order has been generated yet.
+                        <div className="px-4 pb-4 pt-2">
+                            <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+                                <div>
+                                    <div className="fw-bold mb-1" style={{ color: INK }}>
+                                        No Purchase Order has been generated yet.
+                                    </div>
+                                    <div className="small text-muted">
+                                        The approved award is ready for PO generation. The generated PO
+                                        will start in DRAFT status for review.
+                                    </div>
                                 </div>
 
-                                <div className="small text-muted">
-                                    The approved award is ready for PO
-                                    generation. The generated PO will start
-                                    in DRAFT status for review.
-                                </div>
+                                {canGeneratePO && (
+                                    <button
+                                        type="button"
+                                        style={{
+                                            ...styles.primaryBtn,
+                                            opacity: actionLoading ? 0.65 : 1,
+                                        }}
+                                        onClick={handleGeneratePO}
+                                        disabled={actionLoading}
+                                    >
+                                        {actionLoading ? "Generating..." : "Generate Purchase Order"}
+                                    </button>
+                                )}
                             </div>
-
-                            <button
-                                type="button"
-                                className="btn"
-                                onClick={handleGeneratePO}
-                                disabled={actionLoading}
-                                style={{
-                                    backgroundColor: actionLoading
-                                        ? "#C9A0A4"
-                                        : CRIMSON,
-                                    color: "#FFFFFF",
-                                    border: "none",
-                                    borderRadius: "8px",
-                                    fontWeight: 700,
-                                    minWidth: "190px",
-                                }}
-                            >
-                                {actionLoading
-                                    ? "Generating..."
-                                    : "Generate Purchase Order"}
-                            </button>
                         </div>
                     )}
-                </Card>
 
-                <div className="d-flex justify-content-between flex-wrap gap-2">
-                    <Link
-                        to="/head/awarded"
-                        className="btn btn-outline-secondary"
-                    >
-                        Back to Awarded RFQs
-                    </Link>
-
-                    {purchaseOrder?.exists && (
-                        <Link
-                            to={`/head/po/${purchaseOrder.id}`}
-                            className="btn"
-                            style={{
-                                backgroundColor: CRIMSON_DARK,
-                                color: "#FFFFFF",
-                                border: "none",
-                                borderRadius: "8px",
-                                fontWeight: 700,
-                            }}
-                        >
-                            Continue to Purchase Order
-                        </Link>
-                    )}
                 </div>
-            </div>
+            )}
+
+            <style>{`
+                @media (max-width: 1100px) {
+                    .awarded-rfq-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .awarded-rfq-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
+
         </ProcurementHeadLayout>
     );
 };

@@ -1,6 +1,6 @@
 import SupplierLayout from "../../../../layouts/SupplierLayout";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from "react-router-dom";
 
 import {
     FileText,
@@ -12,10 +12,13 @@ import {
 
 import { getRFQDetails } from "../../../../services/supplierRFQService";
 
-/* ---------- Design tokens (matches the Procurement Head RFQDetails design system) ---------- */
+/* ---------- Design tokens (mirrors the Procurement Staff RFQDetails) ---------- */
 const CRIMSON = "#7A1620";
 const TABLE_RED = "#8B0000";
 const BORDER = "#F0F0F0";
+
+// Change this if your RFQ list route is different
+const BACK_PATH = "/supplier/rfqs";
 
 const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
@@ -54,7 +57,14 @@ const valueStyle = {
     color: "#2B2B2B",
 };
 
-/* Status badge color maps - same palette used across the supplier & procurement head portals */
+/* Quick info: same label/value look as RFQ Information; value row has fixed height so all cells line up */
+const infoValueBoxStyle = {
+    minHeight: "30px",
+    display: "flex",
+    alignItems: "center",
+};
+
+/* Status badge color maps */
 const statusColors = {
     DRAFT: { bg: "#F1F1F1", color: "#6B6B6B" },
     PUBLISHED: { bg: "#E0F3F8", color: "#1E86A8" },
@@ -72,21 +82,25 @@ const supplierStatusColors = {
     DECLINED: { bg: "#FCE6E6", color: "#C0392B" },
 };
 
+const pillBase = {
+    display: "inline-block",
+    borderRadius: "20px",
+    fontWeight: 700,
+    letterSpacing: "0.3px",
+    textTransform: "uppercase",
+    whiteSpace: "nowrap",
+};
+
 const renderStatusPill = (status, size = "md") => {
     const colors = statusColors[status] || { bg: "#F1F1F1", color: "#6B6B6B" };
     return (
         <span
             style={{
-                display: "inline-block",
+                ...pillBase,
                 padding: size === "lg" ? "7px 16px" : "5px 14px",
-                borderRadius: "20px",
                 fontSize: size === "lg" ? "13px" : "12px",
-                fontWeight: 700,
-                letterSpacing: "0.3px",
-                textTransform: "uppercase",
                 backgroundColor: colors.bg,
                 color: colors.color,
-                whiteSpace: "nowrap",
             }}
         >
             {status?.replaceAll("_", " ")}
@@ -99,16 +113,11 @@ const renderSupplierPill = (status) => {
     return (
         <span
             style={{
-                display: "inline-block",
+                ...pillBase,
                 padding: "5px 14px",
-                borderRadius: "20px",
                 fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.3px",
-                textTransform: "uppercase",
                 backgroundColor: colors.bg,
                 color: colors.color,
-                whiteSpace: "nowrap",
             }}
         >
             {status}
@@ -132,16 +141,11 @@ const daysLeftPill = (daysLeft) => {
     return (
         <span
             style={{
-                display: "inline-block",
-                padding: "5px 14px",
-                borderRadius: "20px",
-                fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.3px",
-                textTransform: "uppercase",
+                ...pillBase,
+                padding: "7px 16px",
+                fontSize: "13px",
                 backgroundColor: colors.bg,
                 color: colors.color,
-                whiteSpace: "nowrap",
             }}
         >
             {label}
@@ -149,7 +153,7 @@ const daysLeftPill = (daysLeft) => {
     );
 };
 
-/* Tabs - underline style, matches the Procurement Head RFQDetails design system */
+/* Tabs */
 const tabBarStyle = {
     display: "flex",
     gap: "4px",
@@ -208,6 +212,9 @@ const outlineBtnStyle = {
     textDecoration: "none",
 };
 
+const thStyle = { backgroundColor: TABLE_RED, whiteSpace: "nowrap" };
+const thClass = "text-uppercase small fw-semibold py-3 text-white";
+
 const getSubmissionState = (rfq) => {
     if (!rfq) {
         return {
@@ -248,143 +255,37 @@ const getSubmissionState = (rfq) => {
     };
 };
 
-/* ---------- Responsive CSS ----------
-   Handles breakpoints inline styles can't (media queries) without touching
-   any logic, API calls, or state. Column percentages are always on (not
-   viewport-gated) so the Items table sizes against its own container and
-   can never overflow, whatever the surrounding layout looks like. */
-const responsiveCss = `
-.rfqd-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-.rfqd-title-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
+const formatDateTime = (date) => {
+    if (!date) return "-";
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return "-";
+    return d.toLocaleString("en-PH", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
 
+const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    }).format(Number(amount) || 0);
+
+const responsiveCss = `
 .rfqd-info-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 18px;
 }
 @media (max-width: 768px) {
-    .rfqd-info-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .rfqd-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 420px) {
-    .rfqd-info-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-.rfqd-overview-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-}
-@media (max-width: 768px) {
-    .rfqd-overview-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-.rfqd-doc-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-/* ---------- Items table: fits its own container, never scrolls sideways ---------- */
-.rfqd-table {
-    table-layout: fixed;
-    width: 100%;
-}
-.rfqd-col-no   { width: 6%; }
-.rfqd-col-item { width: 17%; }
-.rfqd-col-desc { width: 35%; }
-.rfqd-col-qty  { width: 12%; }
-.rfqd-col-unit { width: 12%; }
-.rfqd-col-cost { width: 18%; }
-
-.rfqd-table th {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.rfqd-table td {
-    overflow-wrap: break-word;
-}
-.rfqd-table .rfqd-label-short {
-    display: none;
-}
-.rfqd-table th:last-child,
-.rfqd-table td:last-child {
-    padding-right: 18px !important;
-}
-
-@media (max-width: 992px) {
-    .rfqd-table th, .rfqd-table td {
-        padding-left: 10px !important;
-        padding-right: 10px !important;
-        font-size: 0.82rem;
-    }
-    .rfqd-table th:last-child,
-    .rfqd-table td:last-child {
-        padding-right: 14px !important;
-    }
-}
-
-@media (max-width: 768px) {
-    .rfqd-col-no   { width: 8%; }
-    .rfqd-col-item { width: 17%; }
-    .rfqd-col-desc { width: 27%; }
-    .rfqd-col-qty  { width: 15%; }
-    .rfqd-col-unit { width: 15%; }
-    .rfqd-col-cost { width: 18%; }
-
-    .rfqd-table th, .rfqd-table td {
-        padding-left: 6px !important;
-        padding-right: 6px !important;
-        font-size: 0.74rem;
-    }
-    .rfqd-table th:last-child,
-    .rfqd-table td:last-child {
-        padding-right: 10px !important;
-    }
-    .rfqd-table .rfqd-label-full {
-        display: none;
-    }
-    .rfqd-table .rfqd-label-short {
-        display: inline;
-    }
-}
-
-@media (max-width: 480px) {
-    .rfqd-col-no   { width: 9%; }
-    .rfqd-col-item { width: 19%; }
-    .rfqd-col-desc { width: 22%; }
-    .rfqd-col-qty  { width: 17%; }
-    .rfqd-col-unit { width: 17%; }
-    .rfqd-col-cost { width: 16%; }
-
-    .rfqd-table th, .rfqd-table td {
-        padding-left: 4px !important;
-        padding-right: 4px !important;
-        font-size: 0.64rem;
-    }
-    .rfqd-table th:last-child,
-    .rfqd-table td:last-child {
-        padding-right: 8px !important;
-    }
+@media (max-width: 520px) {
+    .rfqd-info-grid { grid-template-columns: 1fr; }
+    .rfqd-two-col { grid-template-columns: 1fr !important; }
 }
 `;
 
@@ -394,18 +295,16 @@ const RFQDetails = () => {
 
     const { rfqId } = useParams();
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('overview');
+    const [activeTab, setActiveTab] = useState("overview");
     const [rfq, setRFQ] = useState(null);
 
     useEffect(() => {
         loadRFQ();
-    }, [])
+    }, []);
 
     const loadRFQ = async () => {
         try {
             const response = await getRFQDetails(rfqId);
-            console.log(response.data.data);
-
             setRFQ(response.data.data);
         } catch (error) {
             console.error(error);
@@ -413,7 +312,6 @@ const RFQDetails = () => {
             setLoading(false);
         }
     };
-
 
     const closingDate = rfq ? new Date(rfq.closing_date) : null;
 
@@ -423,62 +321,165 @@ const RFQDetails = () => {
 
     const submissionState = getSubmissionState(rfq);
 
+    const items = rfq?.items || [];
+    const grandTotal = items.reduce(
+        (total, item) =>
+            total + Number(item.estimated_unit_cost || 0) * Number(item.quantity || 0),
+        0
+    );
+
+    // Back button + title row, same pattern as the staff RFQDetails
+    const PageTitleRow = ({ subtitle }) => (
+        <div
+            style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "20px",
+            }}
+        >
+            <button
+                type="button"
+                onClick={() => navigate(BACK_PATH)}
+                aria-label="Back to RFQs"
+                style={{
+                    background: "none",
+                    border: "1px solid #D1D5DB",
+                    borderRadius: "6px",
+                    width: "34px",
+                    height: "34px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                }}
+            >
+                <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            </button>
+
+            <div>
+                <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1.4rem", color: "#1F2329" }}>
+                    RFQ Details
+                </h4>
+                <p style={{ margin: 0, color: "#6B6B6B", fontSize: "0.88rem" }}>
+                    {subtitle}
+                </p>
+            </div>
+        </div>
+    );
+
     return (
         <SupplierLayout>
             <style>{responsiveCss}</style>
-            <div className="container-fluid p-0">
 
-                {loading ? (
-                    <div className="text-center py-5">
-                        <div className="spinner-border" style={{ color: TABLE_RED }} />
-                    </div>
-                ) : rfq === null ? (
+            {loading ? (
+                <div style={{ textAlign: "center", padding: "80px 0" }}>
+                    <div className="spinner-border" style={{ color: CRIMSON }} />
+                </div>
+            ) : rfq === null ? (
+                <>
+                    <PageTitleRow subtitle="Review the Request for Quotation and submit your quotation." />
                     <div style={{ ...cardStyle, padding: "18px 20px", color: "#C0392B", fontWeight: 600, fontFamily }}>
                         RFQ not found.
                     </div>
+                </>
+            ) : (
+                <>
+                    <PageTitleRow subtitle="Review the Request for Quotation and submit your quotation." />
 
-                ) : (
-                    <>
-                        <nav className="mb-3" style={{ fontSize: "13px", color: "#8A8A8A", fontFamily }}>
-                            RFQs <span style={{ margin: "0 6px" }}>/</span>
-                            <span style={{ color: CRIMSON, fontWeight: 700 }}>{rfq.rfq_number}</span>
-                        </nav>
+                    {/* ========================= */}
+                    {/* Submission notice */}
+                    {/* ========================= */}
 
-                        {/* ========================= */}
-                        {/* RFQ Header */}
-                        {/* ========================= */}
+                    <div
+                        style={{
+                            ...cardStyle,
+                            marginBottom: "16px",
+                            backgroundColor: submissionState.canSubmit ? "#F7FCF8" : "#FFF9F9",
+                            borderColor: submissionState.canSubmit ? "#D9EBDD" : "#F3DCDF",
+                        }}
+                    >
+                        <div style={{ padding: "12px 16px" }}>
+                            <div
+                                style={{
+                                    color: submissionState.canSubmit ? "#1E8E4C" : CRIMSON,
+                                    fontSize: "11px",
+                                    fontWeight: 800,
+                                    letterSpacing: "0.04em",
+                                    textTransform: "uppercase",
+                                    fontFamily,
+                                }}
+                            >
+                                {submissionState.title}
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: "2px",
+                                    color: "#64676D",
+                                    fontSize: "11.5px",
+                                    lineHeight: 1.5,
+                                    fontFamily,
+                                }}
+                            >
+                                {submissionState.message}
+                            </div>
+                        </div>
+                    </div>
 
-                        <div style={cardStyle}>
+                    {/* ========================= */}
+                    {/* RFQ Number Header */}
+                    {/* ========================= */}
 
-                            <div style={{ padding: "18px 20px" }}>
+                    <div style={{ ...cardStyle, marginTop: "16px" }}>
+                        <div style={{ padding: "18px 20px" }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    flexWrap: "wrap",
+                                    gap: "12px",
+                                }}
+                            >
+                                <div>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "12px",
+                                            marginBottom: "4px",
+                                            flexWrap: "wrap",
+                                        }}
+                                    >
+                                        <h3
+                                            style={{
+                                                fontWeight: 700,
+                                                margin: 0,
+                                                color: "#2B2B2B",
+                                                fontSize: "22px",
+                                            }}
+                                        >
+                                            {rfq.rfq_number}
+                                        </h3>
 
-                                <div className="rfqd-header-row">
-
-                                    <div>
-
-                                        <div className="rfqd-title-row" style={{ marginBottom: "6px" }}>
-                                            <h3 style={{ fontWeight: 700, margin: 0, color: "#2B2B2B", fontSize: "22px", fontFamily }}>
-                                                {rfq.title}
-                                            </h3>
-                                            {daysLeftPill(daysLeft)}
-                                        </div>
-
-                                        <p style={{ color: "#6B6B6B", fontSize: "14px", marginTop: 0, marginBottom: 0, fontFamily }}>
-                                            {rfq.description}
-                                        </p>
-
+                                        {daysLeftPill(daysLeft)}
                                     </div>
 
+                                    <div style={{ color: "#6B6B6B", fontSize: "14px" }}>
+                                        {rfq.title}
+                                    </div>
+                                </div>
+
+                                <div style={{ display: "flex", gap: "10px" }}>
                                     <button
                                         type="button"
                                         style={!submissionState.canSubmit ? primaryBtnDisabledStyle : primaryBtnStyle}
                                         disabled={!submissionState.canSubmit}
                                         title={submissionState.message}
-                                        onClick={() =>
-                                            navigate(
-                                                `/supplier/rfqs/${rfq.id}/submit`
-                                            )
-                                        }
+                                        onClick={() => navigate(`/supplier/rfqs/${rfq.id}/submit`)}
                                     >
                                         <Send size={14} strokeWidth={2.5} />
                                         {rfq.has_submitted
@@ -487,340 +488,342 @@ const RFQDetails = () => {
                                                 ? "Submit Quotation"
                                                 : "Submission Unavailable"}
                                     </button>
-
                                 </div>
-
                             </div>
-
                         </div>
+                    </div>
 
-                        {/* ========================= */}
-                        {/* Quick info grid */}
-                        {/* ========================= */}
+                    {/* ========================= */}
+                    {/* Quick info */}
+                    {/* ========================= */}
 
-                        <div style={{ ...cardStyle, marginTop: "16px", marginBottom: "16px" }}>
+                    <div style={{ ...cardStyle, marginTop: "16px", marginBottom: "16px" }}>
+                        <div style={{ padding: "16px 18px" }}>
+                            <div className="rfqd-info-grid">
 
-                            <div style={{ padding: "16px 18px" }}>
-
-                                <div className="rfqd-info-grid">
-
-                                    <div>
-                                        <span style={labelStyle}>Status</span>
-                                        <div>{renderStatusPill(rfq.status)}</div>
-                                    </div>
-
-                                    <div>
-                                        <span style={labelStyle}>Supplier Status</span>
-                                        <div>{renderSupplierPill(rfq.supplier_status)}</div>
-                                    </div>
-
-                                    <div>
-                                        <span style={labelStyle}>Closing Date</span>
-                                        <div style={valueStyle}>{closingDate.toLocaleString()}</div>
-                                    </div>
-
-                                    <div>
-                                        <span style={labelStyle}>Quotation</span>
-                                        <div style={valueStyle}>
-                                            {rfq.has_submitted ? "Submitted" : "Not Submitted"}
-                                        </div>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <div
-                            style={{
-                                ...cardStyle,
-                                marginBottom: "16px",
-                                borderColor: submissionState.canSubmit ? "#D9EBDD" : "#E9D0D3",
-                                backgroundColor: submissionState.canSubmit ? "#F7FCF8" : "#FFF8F8",
-                            }}
-                        >
-                            <div
-                                style={{
-                                    padding: "13px 16px",
-                                    display: "flex",
-                                    alignItems: "flex-start",
-                                    gap: "10px",
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        width: "8px",
-                                        height: "8px",
-                                        borderRadius: "50%",
-                                        backgroundColor: submissionState.canSubmit ? "#1E8E4C" : "#C0392B",
-                                        marginTop: "5px",
-                                        flexShrink: 0,
-                                    }}
-                                />
                                 <div>
-                                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#2B2B2B", marginBottom: "2px" }}>
-                                        {submissionState.title}
-                                    </div>
-                                    <div style={{ fontSize: "12.5px", color: "#6B6B6B", lineHeight: 1.5 }}>
-                                        {submissionState.message}
+                                    <span style={labelStyle}>Status</span>
+                                    <div style={infoValueBoxStyle}>{renderStatusPill(rfq.status)}</div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Supplier Status</span>
+                                    <div style={infoValueBoxStyle}>{renderSupplierPill(rfq.supplier_status)}</div>
+                                </div>
+
+                                <div>
+                                    <span style={labelStyle}>Closing Date</span>
+                                    <div style={{ ...infoValueBoxStyle, ...valueStyle }}>
+                                        {formatDateTime(rfq.closing_date)}
                                     </div>
                                 </div>
+
+                                <div>
+                                    <span style={labelStyle}>Quotation</span>
+                                    <div style={{ ...infoValueBoxStyle, ...valueStyle }}>
+                                        {rfq.has_submitted ? "Submitted" : "Not Submitted"}
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
+                    </div>
 
-                        {/* ========================= */}
-                        {/* Tabs */}
-                        {/* ========================= */}
+                    {/* ========================= */}
+                    {/* Tabs */}
+                    {/* ========================= */}
 
-                        <div style={tabBarStyle}>
+                    <div style={tabBarStyle}>
+                        <button style={tabBtnStyle(activeTab === "overview")} onClick={() => setActiveTab("overview")}>
+                            Overview
+                        </button>
+                        <button style={tabBtnStyle(activeTab === "items")} onClick={() => setActiveTab("items")}>
+                            Items ({items.length})
+                        </button>
+                        <button style={tabBtnStyle(activeTab === "requirements")} onClick={() => setActiveTab("requirements")}>
+                            Requirements
+                        </button>
+                        <button style={tabBtnStyle(activeTab === "documents")} onClick={() => setActiveTab("documents")}>
+                            Documents ({rfq.documents?.length || 0})
+                        </button>
+                    </div>
 
-                            <button
-                                style={tabBtnStyle(activeTab === "overview")}
-                                onClick={() => setActiveTab("overview")}
-                            >
-                                Overview
-                            </button>
+                    {/* ========================= */}
+                    {/* Overview */}
+                    {/* ========================= */}
 
-                            <button
-                                style={tabBtnStyle(activeTab === "items")}
-                                onClick={() => setActiveTab("items")}
-                            >
-                                Items ({rfq.items?.length || 0})
-                            </button>
-
-                            <button
-                                style={tabBtnStyle(activeTab === "requirements")}
-                                onClick={() => setActiveTab("requirements")}
-                            >
-                                Requirements
-                            </button>
-
-                            <button
-                                style={tabBtnStyle(activeTab === "documents")}
-                                onClick={() => setActiveTab("documents")}
-                            >
-                                Documents ({rfq.documents?.length || 0})
-                            </button>
-
-                        </div>
-
-                        {/* ========================= */}
-                        {/* Tab content */}
-                        {/* ========================= */}
-
-                        {activeTab === "overview" && (
-
+                    {activeTab === "overview" && (
+                        <>
                             <div style={{ ...cardStyle, marginBottom: "16px" }}>
-
                                 <div style={cardHeaderStyle}>
-                                    <h5 style={cardTitleStyle}>Procurement Description</h5>
+                                    <h5 style={cardTitleStyle}>RFQ Information</h5>
                                 </div>
 
                                 <div style={{ padding: "16px 18px" }}>
-
-                                    <p style={{ fontSize: "14px", color: "#3A3A3A", marginBottom: "16px" }}>
-                                        {rfq.description}
-                                    </p>
-
-                                    <div className="rfqd-overview-grid">
-
+                                    <div
+                                        className="rfqd-two-col"
+                                        style={{
+                                            display: "grid",
+                                            gridTemplateColumns: "1fr 1fr",
+                                            gap: "14px",
+                                        }}
+                                    >
                                         <div>
                                             <span style={labelStyle}>RFQ Number</span>
                                             <div style={valueStyle}>{rfq.rfq_number}</div>
                                         </div>
 
                                         <div>
-                                            <span style={labelStyle}>Invitation Status</span>
-                                            <div>{renderSupplierPill(rfq.supplier_status)}</div>
+                                            <span style={labelStyle}>Status</span>
+                                            <div>{renderStatusPill(rfq.status)}</div>
+                                        </div>
+
+                                        <div style={{ gridColumn: "1 / -1" }}>
+                                            <span style={labelStyle}>Title</span>
+                                            <div style={{ fontSize: "14px", color: "#3A3A3A" }}>
+                                                {rfq.title}
+                                            </div>
                                         </div>
 
                                         <div>
                                             <span style={labelStyle}>Closing Date</span>
-                                            <div style={valueStyle}>{closingDate.toLocaleString()}</div>
+                                            <div style={valueStyle}>{formatDateTime(rfq.closing_date)}</div>
                                         </div>
 
+                                        <div>
+                                            <span style={labelStyle}>Invitation Status</span>
+                                            <div>{renderSupplierPill(rfq.supplier_status)}</div>
+                                        </div>
                                     </div>
-
                                 </div>
-
                             </div>
 
-                        )}
-
-                        {activeTab === "items" && (
-
                             <div style={{ ...cardStyle, marginBottom: "16px" }}>
-
-                                <div
-                                    style={{
-                                        ...cardHeaderStyle,
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "center",
-                                    }}
-                                >
-                                    <h5 style={cardTitleStyle}>Procurement Items</h5>
-                                    <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
-                                        {rfq.items.length} Items
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <table className="table align-middle mb-0 rfqd-table">
-                                        <colgroup>
-                                            <col className="rfqd-col-no" />
-                                            <col className="rfqd-col-item" />
-                                            <col className="rfqd-col-desc" />
-                                            <col className="rfqd-col-qty" />
-                                            <col className="rfqd-col-unit" />
-                                            <col className="rfqd-col-cost" />
-                                        </colgroup>
-
-                                        <thead>
-                                            <tr style={{ backgroundColor: TABLE_RED }}>
-                                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: TABLE_RED }}>#</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: TABLE_RED }}>Item</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: TABLE_RED }}>Specifications</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>Qty</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>Unit</th>
-                                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: TABLE_RED }}>
-                                                    <span className="rfqd-label-full">Estimated Unit Cost</span>
-                                                    <span className="rfqd-label-short">Unit Cost</span>
-                                                </th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-
-                                            {rfq.items.map((item, index) => (
-
-                                                <tr key={item.id}>
-
-                                                    <td className="ps-3">{index + 1}</td>
-
-                                                    <td className="fw-semibold" style={{ color: "#2B2B2B" }}>
-                                                        {item.requested_item}
-                                                    </td>
-
-                                                    <td>{item.requested_specification}</td>
-
-                                                    <td className="text-center">{item.quantity}</td>
-
-                                                    <td className="text-center">{item.unit}</td>
-
-                                                    <td className="text-center fw-semibold" style={{ color: "#2B2B2B" }}>
-                                                        ₱ {Number(item.estimated_unit_cost).toLocaleString()}
-                                                    </td>
-
-                                                </tr>
-
-                                            ))}
-
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                            </div>
-
-                        )}
-
-                        {activeTab === "requirements" && (
-
-                            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-
                                 <div style={cardHeaderStyle}>
-                                    <h5 style={cardTitleStyle}>Requirements</h5>
+                                    <h5 style={cardTitleStyle}>Procurement Description</h5>
                                 </div>
 
-                                {(!rfq.requirements || rfq.requirements.length === 0) ? (
-
-                                    <div style={{ textAlign: "center", padding: "48px 0", color: "#9A9A9A" }}>
-                                        <ClipboardList size={36} strokeWidth={1.5} style={{ marginBottom: "12px" }} />
-                                        <p style={{ margin: 0, fontSize: "13px" }}>No requirements listed for this RFQ.</p>
+                                <div style={{ padding: "16px 18px" }}>
+                                    <div style={{ fontSize: "14px", color: "#3A3A3A", lineHeight: 1.6 }}>
+                                        {rfq.description || "-"}
                                     </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
 
-                                ) : (
+                    {/* ========================= */}
+                    {/* Items */}
+                    {/* ========================= */}
 
-                                    <div>
-                                        {rfq.requirements.map((requirement, idx) => (
-                                            <div
-                                                key={requirement.id}
+                    {activeTab === "items" && (
+                        <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                            <div
+                                style={{
+                                    ...cardHeaderStyle,
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                }}
+                            >
+                                <h5 style={cardTitleStyle}>Procurement Items</h5>
+                                <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
+                                    {items.length} Items
+                                </span>
+                            </div>
+
+                            <div className="table-responsive">
+                                <table className="table align-middle mb-0">
+                                    <thead>
+                                        <tr style={{ backgroundColor: TABLE_RED }}>
+                                            <th className={`${thClass} ps-3`} style={thStyle}>#</th>
+                                            <th className={thClass} style={{ ...thStyle, whiteSpace: "normal" }}>Item Name</th>
+                                            <th className={thClass} style={{ ...thStyle, whiteSpace: "normal" }}>Specifications</th>
+                                            <th className={thClass} style={thStyle}>Unit</th>
+                                            <th className={`${thClass} text-center`} style={thStyle}>Quantity</th>
+                                            <th className={`${thClass} text-end`} style={thStyle}>Estimated Unit Cost</th>
+                                            <th className={`${thClass} text-end`} style={{ ...thStyle, paddingRight: "18px" }}>Estimated Total</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {items.map((item, index) => (
+                                            <tr key={item.id}>
+                                                <td className="ps-3">{index + 1}</td>
+
+                                                <td className="fw-semibold" style={{ color: "#2B2B2B" }}>
+                                                    {item.requested_item}
+                                                </td>
+
+                                                <td>{item.requested_specification}</td>
+
+                                                <td>{item.unit}</td>
+
+                                                <td className="text-center">{item.quantity}</td>
+
+                                                <td className="text-end">
+                                                    {formatCurrency(item.estimated_unit_cost)}
+                                                </td>
+
+                                                <td className="text-end fw-bold" style={{ color: "#2B2B2B", paddingRight: "18px" }}>
+                                                    {formatCurrency(
+                                                        Number(item.estimated_unit_cost || 0) * Number(item.quantity || 0)
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+
+                                    <tfoot>
+                                        <tr style={{ borderTop: "2px solid #F0F0F0" }}>
+                                            <td
+                                                colSpan="6"
                                                 style={{
-                                                    padding: "14px 18px",
+                                                    padding: "16px 18px",
+                                                    textAlign: "right",
+                                                    fontWeight: 700,
                                                     fontSize: "14px",
-                                                    color: "#2B2B2B",
-                                                    borderTop: idx === 0 ? "none" : `1px solid ${BORDER}`,
+                                                    color: TABLE_RED,
                                                 }}
                                             >
-                                                {requirement.name}
-                                            </div>
-                                        ))}
-                                    </div>
+                                                Grand Total
+                                            </td>
+                                            <td
+                                                className="text-end"
+                                                style={{
+                                                    padding: "16px 18px",
+                                                    fontWeight: 700,
+                                                    fontSize: "15px",
+                                                    color: TABLE_RED,
+                                                }}
+                                            >
+                                                {formatCurrency(grandTotal)}
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    )}
 
-                                )}
+                    {/* ========================= */}
+                    {/* Requirements */}
+                    {/* ========================= */}
 
+                    {activeTab === "requirements" && (
+                        <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                            <div style={cardHeaderStyle}>
+                                <h5 style={cardTitleStyle}>Requirements</h5>
                             </div>
 
-                        )}
-
-                        {activeTab === "documents" && (
-
-                            <div style={{ ...cardStyle, marginBottom: "16px" }}>
-
-                                <div style={cardHeaderStyle}>
-                                    <h5 style={cardTitleStyle}>Documents</h5>
+                            {(!rfq.requirements || rfq.requirements.length === 0) ? (
+                                <div style={{ textAlign: "center", padding: "48px 0", color: "#9A9A9A" }}>
+                                    <ClipboardList size={36} strokeWidth={1.5} style={{ marginBottom: "12px" }} />
+                                    <h6 style={{ fontWeight: 700, color: "#3A3A3A", marginBottom: "4px" }}>
+                                        No requirements listed
+                                    </h6>
+                                    <p style={{ margin: 0, fontSize: "13px" }}>
+                                        There are no additional requirements for this RFQ.
+                                    </p>
                                 </div>
+                            ) : (
+                                <div>
+                                    {rfq.requirements.map((requirement, idx) => (
+                                        <div
+                                            key={requirement.id}
+                                            style={{
+                                                padding: "14px 18px",
+                                                fontSize: "14px",
+                                                color: "#2B2B2B",
+                                                borderTop: idx === 0 ? "none" : `1px solid ${BORDER}`,
+                                            }}
+                                        >
+                                            {requirement.name}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
 
-                                {(!rfq.documents || rfq.documents.length === 0) ? (
+                    {/* ========================= */}
+                    {/* Documents */}
+                    {/* ========================= */}
 
-                                    <div style={{ textAlign: "center", padding: "48px 0", color: "#9A9A9A" }}>
-                                        <FolderOpen size={36} strokeWidth={1.5} style={{ marginBottom: "12px" }} />
-                                        <p style={{ margin: 0, fontSize: "13px" }}>No documents attached to this RFQ.</p>
-                                    </div>
+                    {activeTab === "documents" && (
+                        <div style={{ ...cardStyle, marginBottom: "16px" }}>
+                            <div
+                                style={{
+                                    ...cardHeaderStyle,
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                }}
+                            >
+                                <h5 style={cardTitleStyle}>Documents</h5>
+                                <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
+                                    {rfq.documents?.length || 0} Files
+                                </span>
+                            </div>
 
-                                ) : (
+                            {(!rfq.documents || rfq.documents.length === 0) ? (
+                                <div style={{ textAlign: "center", padding: "48px 0", color: "#9A9A9A" }}>
+                                    <FolderOpen size={36} strokeWidth={1.5} style={{ marginBottom: "12px" }} />
+                                    <h6 style={{ fontWeight: 700, color: "#3A3A3A", marginBottom: "4px" }}>
+                                        No documents attached
+                                    </h6>
+                                    <p style={{ margin: 0, fontSize: "13px" }}>
+                                        No files were attached to this RFQ.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div>
+                                    {rfq.documents.map((document, idx) => (
+                                        <div
+                                            key={document.id}
+                                            style={{
+                                                padding: "14px 18px",
+                                                borderTop: idx === 0 ? "none" : `1px solid ${BORDER}`,
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center",
+                                                gap: "12px",
+                                                flexWrap: "wrap",
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "10px",
+                                                    color: "#2B2B2B",
+                                                    fontSize: "14px",
+                                                    fontWeight: 600,
+                                                }}
+                                            >
+                                                <FileText size={16} color={CRIMSON} strokeWidth={2} />
+                                                {document.file_name}
+                                            </div>
 
-                                    <div>
-                                        {rfq.documents.map((document, idx) => (
                                             <a
-                                                key={document.id}
                                                 href={document.file_url}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="rfqd-doc-row"
-                                                style={{
-                                                    padding: "14px 18px",
-                                                    borderTop: idx === 0 ? "none" : `1px solid ${BORDER}`,
-                                                    textDecoration: "none",
-                                                }}
+                                                style={outlineBtnStyle}
                                             >
-                                                <div style={{ display: "flex", alignItems: "center", gap: "10px", color: "#2B2B2B", fontSize: "14px", fontWeight: 600 }}>
-                                                    <FileText size={16} color={CRIMSON} strokeWidth={2} />
-                                                    {document.file_name}
-                                                </div>
-
-                                                <span style={outlineBtnStyle}>
-                                                    <Download size={13} strokeWidth={2} />
-                                                    Download
-                                                </span>
+                                                <Download size={13} strokeWidth={2} />
+                                                Download
                                             </a>
-                                        ))}
-                                    </div>
-
-                                )}
-
-                            </div>
-
-                        )}
-                    </>
-                )}
-
-            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </>
+            )}
         </SupplierLayout>
-
     );
-
-}
+};
 
 export default RFQDetails;

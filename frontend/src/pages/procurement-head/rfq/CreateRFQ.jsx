@@ -1,12 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-    FileText,
-    ClipboardList,
-    Send,
-    ArrowLeft,
-    PlusCircle,
-} from "lucide-react";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
@@ -16,169 +9,120 @@ import {
     createRFQ,
 } from "../../../services/rfqService";
 
-const CRIMSON = "#7a1620";
-const INK = "#1a1a1a";
-const MUTED = "#6b7280";
-const BORDER = "#e8e6e1";
+/* Route of the Head RFQ list page. Change here if your route differs. */
+const RFQ_LIST_ROUTE = "/head/rfq";
 
+/* ---------- Design tokens (same as RFQDetails) ---------- */
+const CRIMSON = "#8B0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
 const fontFamily =
-    "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const styles = {
-    page: {
-        fontFamily,
-    },
-
-    /* ---------- Top bar ---------- */
-    topBar: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        marginBottom: "24px",
-        flexWrap: "wrap",
+    /* ---------- KPI cards ---------- */
+    cardGrid: {
+        display: "grid",
+        gridTemplateColumns: "repeat(4, 1fr)",
         gap: "16px",
+        marginTop: "8px",
+        marginBottom: "16px",
     },
-    topLeft: {
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-    },
-    backBtn: {
-        width: "34px",
-        height: "34px",
-        borderRadius: "8px",
+    statCard: {
+        borderRadius: "12px",
         border: `1px solid ${BORDER}`,
         backgroundColor: "#ffffff",
+        padding: "18px 20px",
+    },
+    statHeader: {
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-        flexShrink: 0,
+        gap: "8px",
+        marginBottom: "14px",
     },
-    pageTitle: {
-        fontSize: "22px",
+    statLabel: {
+        fontSize: "12px",
+        fontWeight: 700,
+        letterSpacing: "0.03em",
+        color: CRIMSON,
+        margin: 0,
+        fontFamily,
+    },
+    statValueRow: {
+        display: "flex",
+        alignItems: "baseline",
+        gap: "8px",
+        flexWrap: "wrap",
+    },
+    statValue: {
+        fontSize: "24px",
         fontWeight: 800,
         color: INK,
+        lineHeight: 1.1,
         margin: 0,
+        fontFamily,
     },
-    pageSubtitle: {
-        fontSize: "14px",
+    statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
+        fontSize: "12.5px",
         color: MUTED,
-        margin: "6px 0 0",
+        margin: 0,
+        fontFamily,
     },
 
     /* ---------- Buttons ---------- */
-    actionBtn: {
+    primaryBtn: {
+        height: "40px",
+        borderRadius: "6px",
         border: "none",
-        borderRadius: "8px",
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
+        color: "#FFFFFF",
         backgroundColor: CRIMSON,
-        padding: "8px 16px",
-        fontSize: "13px",
-        fontWeight: 600,
-        color: "#ffffff",
-        cursor: "pointer",
-        fontFamily,
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-    },
-    outlineBtn: {
-        border: `1px solid ${CRIMSON}`,
-        borderRadius: "8px",
-        backgroundColor: "#ffffff",
-        padding: "8px 16px",
-        fontSize: "13px",
-        fontWeight: 600,
-        color: CRIMSON,
-        cursor: "pointer",
-        fontFamily,
-        whiteSpace: "nowrap",
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-    },
-
-    /* ---------- Panel ---------- */
-    panel: {
-        borderRadius: "14px",
-        border: `1px solid ${BORDER}`,
-        backgroundColor: "#ffffff",
-        boxShadow: "0 1px 3px rgba(17,17,17,0.04), 0 1px 2px rgba(17,17,17,0.03)",
-        marginBottom: "24px",
-    },
-    panelHeader: {
         display: "flex",
         alignItems: "center",
-        justifyContent: "space-between",
-        borderBottom: `1px solid ${BORDER}`,
-        padding: "16px 24px",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
     },
-    panelTitle: {
-        fontSize: "16px",
-        fontWeight: 700,
+    outlineBtn: {
+        height: "40px",
+        borderRadius: "6px",
+        border: `1px solid ${CRIMSON}`,
+        padding: "0 18px",
+        fontSize: "15px",
+        fontWeight: 600,
         color: CRIMSON,
-        margin: 0,
-    },
-    panelBody: {
-        padding: "24px",
-    },
-
-    /* ---------- Info grid ---------- */
-    infoGrid: {
-        display: "grid",
-        gridTemplateColumns: "repeat(2, 1fr)",
-        gap: "20px",
-    },
-    infoLabel: {
-        fontSize: "11px",
-        fontWeight: 700,
-        letterSpacing: "0.03em",
-        color: MUTED,
-        margin: "0 0 6px",
-        textTransform: "uppercase",
-    },
-    infoValueBold: {
-        fontSize: "17px",
-        fontWeight: 700,
-        color: INK,
-        margin: 0,
-    },
-    infoText: {
-        fontSize: "14px",
-        fontWeight: 400,
-        color: "#374151",
-        margin: 0,
-        lineHeight: 1.5,
+        backgroundColor: "#FFFFFF",
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        fontFamily,
     },
 
     /* ---------- Form fields ---------- */
     label: {
-        fontSize: "13px",
-        fontWeight: 600,
-        color: INK,
+        fontSize: "0.8rem",
+        fontWeight: 700,
+        letterSpacing: "0.5px",
+        textTransform: "uppercase",
+        color: MUTED,
         display: "block",
-        marginBottom: "8px",
-    },
-    select: {
-        width: "100%",
-        boxSizing: "border-box",
-        height: "42px",
-        borderRadius: "10px",
-        border: `1px solid ${BORDER}`,
-        padding: "0 14px",
-        fontSize: "14px",
-        color: INK,
-        outline: "none",
-        backgroundColor: "#ffffff",
+        marginBottom: "6px",
         fontFamily,
-        cursor: "pointer",
     },
-    dateInput: {
+    field: {
         width: "100%",
         boxSizing: "border-box",
         height: "42px",
-        borderRadius: "10px",
+        borderRadius: "6px",
         border: `1px solid ${BORDER}`,
         padding: "0 14px",
         fontSize: "14px",
@@ -187,28 +131,153 @@ const styles = {
         backgroundColor: "#ffffff",
         fontFamily,
     },
-
-    footerRow: {
-        display: "flex",
-        justifyContent: "flex-end",
-        gap: "10px",
-        marginTop: "8px",
+    helper: {
+        fontSize: "0.82rem",
+        color: MUTED,
+        margin: "8px 0 0",
+        fontFamily,
     },
 };
 
-const CreateRFQ = () => {
+/* ---------- Icons (inline SVG, same style as RFQDetails) ---------- */
+const BackButton = ({ onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title="Back"
+        style={{
+            background: "none",
+            border: "1px solid #D1D5DB",
+            borderRadius: 6,
+            width: 34,
+            height: 34,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            flexShrink: 0,
+        }}
+    >
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    </button>
+);
 
+const IconFile = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+const IconDepartments = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+    </svg>
+);
+
+const IconClipboard = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+);
+
+const IconPeso = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9.5 17V7.5h3a2.5 2.5 0 010 5h-3M8 10h7M8 12h7" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+/* ---------- Helpers ---------- */
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+/* ---------- Shared UI pieces ---------- */
+const StatusBadge = ({ bg, color, label }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: bg,
+            color,
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {label}
+    </span>
+);
+
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Create Request for Quotation
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Generate an RFQ from a BAC Recommended Purchase Request.
+            </p>
+        </div>
+    </div>
+);
+
+const Panel = ({ title, children }) => (
+    <div className="border rounded mb-4">
+        <div
+            className="d-flex align-items-center gap-2 px-3 py-3"
+            style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+        >
+            <span className="fw-bold">{title}</span>
+        </div>
+
+        <div className="px-4 pb-3 pt-2">{children}</div>
+    </div>
+);
+
+/* ---------- Page ---------- */
+const CreateRFQ = () => {
     const navigate = useNavigate();
 
     const [purchaseRequests, setPurchaseRequests] = useState([]);
     const [selectedPR, setSelectedPR] = useState("");
-
     const [preview, setPreview] = useState(null);
-
     const [closingDate, setClosingDate] = useState("");
 
     const [loading, setLoading] = useState(true);
+    const [loadingPreview, setLoadingPreview] = useState(false);
     const [saving, setSaving] = useState(false);
+
+    const [error, setError] = useState("");
+
+    const goBack = () => navigate(RFQ_LIST_ROUTE);
 
     useEffect(() => {
         fetchPurchaseRequests();
@@ -217,342 +286,340 @@ const CreateRFQ = () => {
     const fetchPurchaseRequests = async () => {
         try {
             setLoading(true);
-            const response =
-                await getAvailablePurchaseRequests();
+            setError("");
+            const response = await getAvailablePurchaseRequests();
             setPurchaseRequests(response.data.data);
-        } catch (error) {
-            console.error(error);
+        } catch (err) {
+            console.error(err);
+            setError(
+                err?.response?.data?.message ||
+                "Unable to load purchase requests."
+            );
         } finally {
             setLoading(false);
         }
     };
 
     const handlePurchaseRequestChange = async (prId) => {
-
         setSelectedPR(prId);
+        setError("");
 
         if (!prId) {
             setPreview(null);
+            setClosingDate("");
             return;
         }
 
         try {
-            const response =
-                await getRFQPreview(prId);
+            setLoadingPreview(true);
+            const response = await getRFQPreview(prId);
             setPreview(response.data.data);
-            setClosingDate(
-                response.data.data.suggested_closing_date
+            setClosingDate(response.data.data.suggested_closing_date);
+        } catch (err) {
+            console.error(err);
+            setPreview(null);
+            setError(
+                err?.response?.data?.message ||
+                "Unable to load the RFQ preview."
             );
-        } catch (error) {
-            console.error(error);
+        } finally {
+            setLoadingPreview(false);
         }
-
     };
 
     const handleSubmit = async () => {
-
         if (!selectedPR) {
-            alert("Please select a Purchase Request.");
+            setError("Please select a Purchase Request.");
             return;
         }
 
         if (!closingDate) {
-            alert("Please select a closing date.");
+            setError("Please select a closing date.");
             return;
         }
 
         try {
             setSaving(true);
-            const response = await createRFQ(
-                selectedPR,
-                {
-                    closing_date: closingDate,
-                }
-            );
-            navigate(
-                `/head/rfq/${response.data.data.id}`
-            );
-        } catch (error) {
-            console.error(error);
-            alert(
-                error.response?.data?.message ||
-                "Unable to create RFQ."
-            );
+            setError("");
+            const response = await createRFQ(selectedPR, {
+                closing_date: closingDate,
+            });
+            navigate(`/head/rfq/${response.data.data.id}`);
+        } catch (err) {
+            console.error(err);
+            setError(err?.response?.data?.message || "Unable to create RFQ.");
         } finally {
             setSaving(false);
         }
     };
 
-    return (
+    /* ---------- Loading ---------- */
+    if (loading) {
+        return (
+            <ProcurementHeadLayout>
+                <PageTitle onBack={goBack} />
 
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                    </div>
+                </div>
+            </ProcurementHeadLayout>
+        );
+    }
+
+    return (
         <ProcurementHeadLayout>
 
-            <div style={styles.page}>
+            <PageTitle onBack={goBack} />
 
-                {/* Top bar */}
-                <div style={styles.topBar}>
+            {error && (
+                <div
+                    className="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {error}
+                </div>
+            )}
 
-                    <div style={styles.topLeft}>
+            {/* Purchase Request selector */}
+            <Panel title="Purchase Request">
+                <label style={styles.label}>
+                    Select BAC Recommended Purchase Request
+                </label>
+
+                <select
+                    style={{ ...styles.field, cursor: "pointer" }}
+                    value={selectedPR}
+                    onChange={(e) => handlePurchaseRequestChange(e.target.value)}
+                >
+                    <option value="">-- Select Purchase Request --</option>
+
+                    {purchaseRequests.map((pr) => (
+                        <option key={pr.id} value={pr.id}>
+                            {pr.pr_number} • {pr.department_name}
+                        </option>
+                    ))}
+                </select>
+
+                {purchaseRequests.length === 0 && (
+                    <p style={styles.helper}>
+                        No BAC recommended purchase requests are available for RFQ creation.
+                    </p>
+                )}
+            </Panel>
+
+            {loadingPreview && (
+                <div className="border rounded mb-4">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                    </div>
+                </div>
+            )}
+
+            {preview && !loadingPreview && (
+                <>
+
+                    {/* Summary card (RFQ number, status, title) */}
+                    <div
+                        style={{
+                            ...styles.statCard,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "16px",
+                            flexWrap: "wrap",
+                            marginBottom: "16px",
+                        }}
+                    >
+                        <div>
+                            <div className="d-flex align-items-center gap-3 flex-wrap">
+                                <h3
+                                    className="mb-0 fw-bold"
+                                    style={{ fontSize: "1.4rem", color: INK, fontFamily }}
+                                >
+                                    {preview.rfq_number}
+                                </h3>
+                                <StatusBadge bg="#EAEAEA" color="#555555" label="Draft Preview" />
+                            </div>
+
+                            <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                                {preview.title || "Request for Quotation"}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* KPI cards */}
+                    <div style={styles.cardGrid} className="head-rfq-kpi-grid">
+
+                        <div style={styles.statCard}>
+                            <div style={styles.statHeader}>
+                                <IconFile />
+                                <p style={styles.statLabel}>PR NUMBER</p>
+                            </div>
+                            <div style={styles.statValueRow}>
+                                <p style={{ ...styles.statValue, fontSize: "20px" }}>{preview.pr_number}</p>
+                            </div>
+                        </div>
+
+                        <div style={styles.statCard}>
+                            <div style={styles.statHeader}>
+                                <IconDepartments />
+                                <p style={styles.statLabel}>DEPARTMENT</p>
+                            </div>
+                            <div style={styles.statValueRow}>
+                                <p style={{ ...styles.statValue, fontSize: "20px" }}>{preview.department_name}</p>
+                            </div>
+                        </div>
+
+                        <div style={styles.statCard}>
+                            <div style={styles.statHeader}>
+                                <IconPeso />
+                                <p style={styles.statLabel}>TOTAL BUDGET</p>
+                            </div>
+                            <div style={styles.statValueRow}>
+                                <p style={{ ...styles.statValue, fontSize: "20px" }}>
+                                    {formatCurrency(preview.total_amount)}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style={styles.statCard}>
+                            <div style={styles.statHeader}>
+                                <IconClipboard />
+                                <p style={styles.statLabel}>PROCUREMENT ITEMS</p>
+                            </div>
+                            <div style={styles.statValueRow}>
+                                <p style={styles.statValue}>{preview.item_count}</p>
+                                <p style={styles.statSubtext}>Items included</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {/* Purchase Request Information */}
+                    <Panel title="Purchase Request Information">
+                        <div className="row g-4">
+
+                            <InfoField label="PR Number">
+                                {preview.pr_number || "-"}
+                            </InfoField>
+
+                            <InfoField label="Department">
+                                {preview.department_name || "-"}
+                            </InfoField>
+
+                            <InfoField label="Total Budget" cols="col-md-6">
+                                <span style={{ color: CRIMSON }}>
+                                    {formatCurrency(preview.total_amount)}
+                                </span>
+                            </InfoField>
+
+                            <InfoField label="Purpose" cols="col-12" plain>
+                                {preview.purpose || "-"}
+                            </InfoField>
+
+                        </div>
+                    </Panel>
+
+                    {/* Generated RFQ */}
+                    <Panel title="Generated RFQ">
+                        <div className="row g-4">
+
+                            <InfoField label="RFQ Number" cols="col-md-6">
+                                {preview.rfq_number || "-"}
+                            </InfoField>
+
+                            <InfoField label="Status" cols="col-md-6">
+                                <StatusBadge bg="#EAEAEA" color="#555555" label="Draft" />
+                            </InfoField>
+
+                            <InfoField label="Title" cols="col-12" plain>
+                                {preview.title || "-"}
+                            </InfoField>
+
+                            <InfoField label="Description" cols="col-12" plain>
+                                {preview.description || "-"}
+                            </InfoField>
+
+                        </div>
+                    </Panel>
+
+                    {/* Quotation Submission */}
+                    <Panel title="Quotation Submission">
+                        <label style={styles.label}>Closing Date</label>
+
+                        <input
+                            type="datetime-local"
+                            style={styles.field}
+                            value={closingDate}
+                            onChange={(e) => setClosingDate(e.target.value)}
+                        />
+
+                        <p style={styles.helper}>
+                            Suppliers can submit quotations until this date and time.
+                        </p>
+                    </Panel>
+
+                    {/* Footer actions */}
+                    <div className="d-flex justify-content-end gap-2 flex-wrap mb-4">
+                        <button
+                            type="button"
+                            style={styles.outlineBtn}
+                            onClick={goBack}
+                            disabled={saving}
+                        >
+                            Cancel
+                        </button>
 
                         <button
                             type="button"
-                            style={styles.backBtn}
-                            onClick={() => navigate(-1)}
-                            aria-label="Back"
+                            style={{
+                                ...styles.primaryBtn,
+                                opacity: saving ? 0.65 : 1,
+                                cursor: saving ? "default" : "pointer",
+                            }}
+                            onClick={handleSubmit}
+                            disabled={saving}
                         >
-                            <ArrowLeft size={16} color={CRIMSON} />
+                            {saving ? (
+                                <>
+                                    <span
+                                        className="spinner-border spinner-border-sm"
+                                        style={{ width: "14px", height: "14px" }}
+                                    />
+                                    Creating...
+                                </>
+                            ) : (
+                                "Create RFQ"
+                            )}
                         </button>
-
-                        <div>
-                            <h1 style={styles.pageTitle}>
-                                Create Request for Quotation
-                            </h1>
-                            <p style={styles.pageSubtitle}>
-                                Generate an RFQ from a BAC Recommended Purchase Request.
-                            </p>
-                        </div>
-
                     </div>
 
-                </div>
+                </>
+            )}
 
-                {loading ? (
+            <style>{`
+                @media (max-width: 1100px) {
+                    .head-rfq-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
 
-                    <div style={{ textAlign: "center", padding: "60px 0" }}>
-                        <div
-                            className="spinner-border"
-                            style={{ color: CRIMSON }}
-                        />
-                    </div>
-
-                ) : (
-
-                    <>
-
-                        {/* Purchase Request selector */}
-                        <div style={styles.panel}>
-
-                            <div style={styles.panelHeader}>
-                                <h2 style={styles.panelTitle}>Purchase Request</h2>
-                            </div>
-
-                            <div style={styles.panelBody}>
-
-                                <label style={styles.label}>
-                                    Select BAC Recommended Purchase Request
-                                </label>
-
-                                <select
-                                    style={styles.select}
-                                    value={selectedPR}
-                                    onChange={(e) =>
-                                        handlePurchaseRequestChange(
-                                            e.target.value
-                                        )
-                                    }
-                                >
-
-                                    <option value="">
-                                        -- Select Purchase Request --
-                                    </option>
-
-                                    {purchaseRequests.map((pr) => (
-
-                                        <option
-                                            key={pr.id}
-                                            value={pr.id}
-                                        >
-                                            {pr.pr_number} • {pr.department_name}
-                                        </option>
-
-                                    ))}
-
-                                </select>
-
-                            </div>
-
-                        </div>
-
-                        {preview && (
-
-                            <>
-
-                                {/* Purchase Request Details */}
-                                <div style={styles.panel}>
-
-                                    <div style={styles.panelHeader}>
-                                        <h2 style={styles.panelTitle}>
-                                            Purchase Request Details
-                                        </h2>
-                                    </div>
-
-                                    <div style={styles.panelBody}>
-
-                                        <div style={styles.infoGrid}>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>PR Number</p>
-                                                <p style={styles.infoValueBold}>
-                                                    {preview.pr_number}
-                                                </p>
-                                            </div>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>Department</p>
-                                                <p style={styles.infoValueBold}>
-                                                    {preview.department_name}
-                                                </p>
-                                            </div>
-
-                                            <div style={{ gridColumn: "1 / -1" }}>
-                                                <p style={styles.infoLabel}>Purpose</p>
-                                                <p style={styles.infoText}>
-                                                    {preview.purpose}
-                                                </p>
-                                            </div>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>Total Budget</p>
-                                                <p style={styles.infoValueBold}>
-                                                    ₱{Number(
-                                                        preview.total_amount
-                                                    ).toLocaleString()}
-                                                </p>
-                                            </div>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>Procurement Items</p>
-                                                <p style={styles.infoValueBold}>
-                                                    {preview.item_count}
-                                                </p>
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                {/* Generated RFQ */}
-                                <div style={styles.panel}>
-
-                                    <div style={styles.panelHeader}>
-                                        <h2 style={styles.panelTitle}>Generated RFQ</h2>
-                                    </div>
-
-                                    <div style={styles.panelBody}>
-
-                                        <div style={styles.infoGrid}>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>RFQ Number</p>
-                                                <p style={styles.infoValueBold}>
-                                                    {preview.rfq_number}
-                                                </p>
-                                            </div>
-
-                                            <div>
-                                                <p style={styles.infoLabel}>Title</p>
-                                                <p style={styles.infoText}>
-                                                    {preview.title}
-                                                </p>
-                                            </div>
-
-                                            <div style={{ gridColumn: "1 / -1" }}>
-                                                <p style={styles.infoLabel}>Description</p>
-                                                <p style={styles.infoText}>
-                                                    {preview.description}
-                                                </p>
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                {/* Quotation Submission */}
-                                <div style={styles.panel}>
-
-                                    <div style={styles.panelHeader}>
-                                        <h2 style={styles.panelTitle}>
-                                            Quotation Submission
-                                        </h2>
-                                    </div>
-
-                                    <div style={styles.panelBody}>
-
-                                        <label style={styles.label}>
-                                            Closing Date
-                                        </label>
-
-                                        <input
-                                            type="datetime-local"
-                                            style={styles.dateInput}
-                                            value={closingDate}
-                                            onChange={(e) =>
-                                                setClosingDate(e.target.value)
-                                            }
-                                        />
-
-                                    </div>
-
-                                </div>
-
-                                <div style={styles.footerRow}>
-
-                                    <button
-                                        style={styles.outlineBtn}
-                                        onClick={() => navigate(-1)}
-                                    >
-                                        Cancel
-                                    </button>
-
-                                    <button
-                                        style={{
-                                            ...styles.actionBtn,
-                                            opacity: saving ? 0.7 : 1,
-                                            cursor: saving ? "default" : "pointer",
-                                        }}
-                                        onClick={handleSubmit}
-                                        disabled={saving}
-                                    >
-                                        {saving ? (
-
-                                            <>
-                                                <span
-                                                    className="spinner-border spinner-border-sm"
-                                                    style={{ width: "13px", height: "13px" }}
-                                                />
-                                                Creating...
-                                            </>
-
-                                        ) : (
-
-                                            <>
-                                                <PlusCircle size={13} />
-                                                Create RFQ
-                                            </>
-
-                                        )}
-                                    </button>
-
-                                </div>
-
-                            </>
-
-                        )}
-
-                    </>
-
-                )}
-
-            </div>
+                @media (max-width: 600px) {
+                    .head-rfq-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
 
         </ProcurementHeadLayout>
-
     );
-
 };
 
 export default CreateRFQ;

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 
 const SidebarShell = ({
     isOpen,
@@ -7,9 +8,21 @@ const SidebarShell = ({
     bgColor = "#3D0000",
     breakpoint = 1024,
 }) => {
+    const { pathname } = useLocation();
+
     const [isMobile, setIsMobile] = useState(
         typeof window !== "undefined" && window.innerWidth <= breakpoint
     );
+
+    // Skip the slide animation on first paint so the sidebar never "flashes"
+    // in after login. Transitions are enabled only after the first render.
+    const [animate, setAnimate] = useState(false);
+
+    // Keep the latest values available inside effects without re-running them
+    const isOpenRef = useRef(isOpen);
+    const onCloseRef = useRef(onClose);
+    isOpenRef.current = isOpen;
+    onCloseRef.current = onClose;
 
     useEffect(() => {
         const handleResize = () => {
@@ -20,6 +33,20 @@ const SidebarShell = ({
         window.addEventListener("resize", handleResize);
         return () => window.removeEventListener("resize", handleResize);
     }, [breakpoint]);
+
+    useEffect(() => {
+        const frame = requestAnimationFrame(() => setAnimate(true));
+        return () => cancelAnimationFrame(frame);
+    }, []);
+
+    // 1) On mount (e.g. right after logging in) and whenever the screen becomes
+    //    mobile, start with the sidebar closed.
+    // 2) Whenever the page changes, close it automatically.
+    useEffect(() => {
+        if (isMobile && isOpenRef.current) {
+            onCloseRef.current?.();
+        }
+    }, [pathname, isMobile]);
 
     // Desktop / large tablet: normal sticky sidebar, always visible, no overlay
     if (!isMobile) {
@@ -46,6 +73,14 @@ const SidebarShell = ({
         );
     }
 
+    // Close right away when a link inside the sidebar is clicked
+    // (also covers clicking the link of the page you're already on)
+    const handleSidebarClick = (e) => {
+        if (e.target.closest("a[href]")) {
+            onClose?.();
+        }
+    };
+
     // Mobile / small tablet: fixed overlay with backdrop, slides in/out
     return (
         <>
@@ -63,6 +98,7 @@ const SidebarShell = ({
             )}
 
             <aside
+                onClick={handleSidebarClick}
                 style={{
                     position: "fixed",
                     top: 0,
@@ -74,7 +110,8 @@ const SidebarShell = ({
                     flexDirection: "column",
                     fontFamily: "'Inter', 'Segoe UI', sans-serif",
                     transform: isOpen ? "translateX(0)" : "translateX(-100%)",
-                    transition: "transform 0.25s ease",
+                    transition: animate ? "transform 0.25s ease" : "none",
+                    visibility: animate ? "visible" : "hidden",
                     zIndex: 1000,
                     overflow: "hidden",
                 }}

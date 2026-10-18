@@ -538,10 +538,6 @@ const Profile = () => {
                                 }}
                             >
                                 <div style={sectionHeaderStyle}>
-                                    <div style={iconBadgeStyle}>
-                                        <PersonCircle size={17} color={maroon} />
-                                    </div>
-
                                     <div>
                                         <h6 style={sectionTitleStyle}>
                                             Personal Information
@@ -607,10 +603,6 @@ const Profile = () => {
                                     marginBottom: 20,
                                 }}
                             >
-                                <div style={iconBadgeStyle}>
-                                    <Key size={17} color={maroon} />
-                                </div>
-
                                 <div>
                                     <h6 style={sectionTitleStyle}>
                                         Change Password

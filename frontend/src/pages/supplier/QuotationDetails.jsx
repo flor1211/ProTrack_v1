@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import SupplierLayout from "../../layouts/SupplierLayout";
-import { Ban, FileText, Download, Check, Info, ClipboardList, Folder, ArrowLeft, Zap, CheckCircle2, X, Clock } from "lucide-react";
+import { Ban, FileText, Download, Check, Info, Folder, ArrowLeft, Zap, CheckCircle2, X, Clock } from "lucide-react";
 
 import { getQuotationDetails } from "../../services/supplierQuotationService";
 
 import { useAlert } from "../../contexts/useAlert";
+
+/* Table tokens (same as RFQ Details) */
+const TABLE_RED = "#8B0000";
+const thStyle = { backgroundColor: TABLE_RED, whiteSpace: "nowrap" };
+const thClass = "text-uppercase small fw-semibold py-3 text-white";
 
 const STATUS_NOTICE = {
 
@@ -252,142 +257,127 @@ const QuotationDetails = () => {
                     </div>
                 </div>
 
-                <div className="qd-grid">
-                    {/* Left column */}
-                    <div className="qd-main">
-                        <section className="qd-card qd-items-card">
-                            <div className="qd-card__header">
-                                <h2 className="qd-card__title">
-                                    <ClipboardList size={18} />
-                                    Items
-                                </h2>
-                                <span className="qd-card__meta">Total Items: {quotation.items.length}</span>
-                            </div>
-                            <div className="qd-table">
-                                <div className="qd-table__head">
-                                    <span>Item Description</span>
-                                    <span className="qd-align-center">Qty</span>
-                                    <span className="qd-align-right">Unit Price</span>
-                                    <span className="qd-align-right">Total</span>
-                                </div>
-                                {quotation.items.map((item) => (
-                                    <div className="qd-table__row" key={item.item_name}>
-                                        <div className="qd-item-desc" data-label="Item Description">
-                                            <span className="qd-item-name">{item.item_name}</span>
-                                            <span className="qd-item-note">{item.specifications}</span>
-                                        </div>
-                                        <span className="qd-align-center" data-label="Qty">{item.quantity}</span>
-                                        <span className="qd-align-right" data-label="Unit Price">{peso(item.price)}</span>
-                                        <span className="qd-align-right qd-item-total" data-label="Total">{peso(item.line_total)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
+                <div className="qd-main">
 
-                        <div className="qd-bottom-grid">
-
-                            <section className="qd-card qd-calc-card">
-                                <h2 className="qd-card__title qd-card__title--red">
-                                    <Zap size={18} />
-                                    Quotation Summary
-                                </h2>
-                                <div className="qd-calc">
-                                    <div className="qd-calc__row">
-                                        <span>Total Items</span>
-                                        <span>{quotation.items.length}</span>
-                                    </div>
-                                    <div className="qd-calc__row qd-calc__row--total">
-                                        <span>Grand Total</span>
-                                        <span>{peso(quotation.total_amount)}</span>
-                                    </div>
-                                </div>
-                            </section>
-
-                            <section className="qd-card qd-docs-card">
-
-                                <h2 className="qd-card__title qd-card__title--red">
-
-                                    <Folder size={18} />
-
-                                    Quotation Document
-
-                                </h2>
-
-                                <div className="qd-doc">
-
-                                    <span className="qd-doc__icon">
-
-                                        <FileText size={18} />
-
-                                    </span>
-
-                                    <div className="qd-doc__info">
-
-                                        <p className="qd-doc__name">
-
-                                            Supplier Quotation
-
-                                        </p>
-
-                                        <p className="qd-doc__meta">
-
-                                            PDF Document
-
-                                        </p>
-
-                                    </div>
-
-                                    <button
-
-                                        type="button"
-
-                                        className="qd-doc__download"
-
-                                        onClick={() => window.open(quotation.file_url, "_blank")}
-
-                                    >
-
-                                        <Download size={18} />
-
-                                    </button>
-
-                                </div>
-
-                            </section>
-                            <section className="qd-card qd-remarks-card">
-
-                                <h2 className="qd-card__title qd-card__title--red">
-
-                                    Remarks
-
-                                </h2>
-
-                                <p
-                                    className="qd-remarks"
-                                    aria-label={quotation.remarks || "No remarks provided."}
-                                >
-                                    {quotation.remarks || "No remarks provided."}
-                                </p>
-
-                            </section>
+                    {/* Items: full width, same table design as RFQ Details */}
+                    <section className="qd-card qd-items-card">
+                        <div
+                            style={{
+                                padding: "12px 18px",
+                                borderBottom: "1px solid #F0F0F0",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                            }}
+                        >
+                            <h5 style={{ margin: 0, fontWeight: 700, color: "#7A1620", fontSize: "15px" }}>
+                                Items
+                            </h5>
+                            <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
+                                {quotation.items.length} Items
+                            </span>
                         </div>
-                    </div>
 
-                    {/* Right column */}
-                    <aside className="qd-side">
-                        <section className="qd-card">
-                            <span className="qd-label">Submitted On</span>
-                            <p className="qd-value">{new Date(quotation.submitted_at).toLocaleDateString()}</p>
+                        <div className="table-responsive">
+                            <table className="table align-middle mb-0">
+                                <thead>
+                                    <tr style={{ backgroundColor: TABLE_RED }}>
+                                        <th className={`${thClass} ps-3`} style={thStyle}>#</th>
+                                        <th className={thClass} style={{ ...thStyle, whiteSpace: "normal" }}>Item Name</th>
+                                        <th className={thClass} style={{ ...thStyle, whiteSpace: "normal" }}>Specifications</th>
+                                        <th className={`${thClass} text-center`} style={thStyle}>Quantity</th>
+                                        <th className={`${thClass} text-end`} style={thStyle}>Unit Price</th>
+                                        <th className={`${thClass} text-end`} style={{ ...thStyle, paddingRight: "18px" }}>Total</th>
+                                    </tr>
+                                </thead>
 
-                            <span className="qd-label">Quotation Amount</span>
-                            <p className="qd-value qd-value--amount">{peso(quotation.total_amount)}</p>
+                                <tbody>
+                                    {quotation.items.map((item, index) => (
+                                        <tr key={item.item_name}>
+                                            <td className="ps-3">{index + 1}</td>
+
+                                            <td className="fw-semibold" style={{ color: "#2B2B2B" }}>
+                                                {item.item_name}
+                                            </td>
+
+                                            <td>{item.specifications}</td>
+
+                                            <td className="text-center">{item.quantity}</td>
+
+                                            <td className="text-end" style={{ whiteSpace: "nowrap" }}>{peso(item.price)}</td>
+
+                                            <td className="text-end fw-bold" style={{ color: "#2B2B2B", paddingRight: "18px", whiteSpace: "nowrap" }}>
+                                                {peso(item.line_total)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+
+                                <tfoot>
+                                    <tr style={{ borderTop: "2px solid #F0F0F0" }}>
+                                        <td
+                                            colSpan="5"
+                                            style={{
+                                                padding: "16px 18px",
+                                                textAlign: "right",
+                                                fontWeight: 700,
+                                                fontSize: "14px",
+                                                color: TABLE_RED,
+                                            }}
+                                        >
+                                            Grand Total
+                                        </td>
+                                        <td
+                                            className="text-end"
+                                            style={{
+                                                padding: "16px 18px",
+                                                fontWeight: 700,
+                                                fontSize: "15px",
+                                                color: TABLE_RED,
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            {peso(quotation.total_amount)}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </section>
+
+                    <div className="qd-bottom-grid">
+
+                        {/* Quotation Summary (includes the info that was in the side card) */}
+                        <section className="qd-card qd-calc-card">
+                            <h2 className="qd-card__title qd-card__title--red">
+                                <Zap size={18} />
+                                Quotation Summary
+                            </h2>
+
+                            <div className="qd-calc">
+                                <div className="qd-calc__row">
+                                    <span>Total Items</span>
+                                    <span>{quotation.items.length}</span>
+                                </div>
+                                <div className="qd-calc__row">
+                                    <span>Submitted On</span>
+                                    <span>{new Date(quotation.submitted_at).toLocaleDateString()}</span>
+                                </div>
+                                <div className="qd-calc__row qd-calc__row--total">
+                                    <span>Grand Total</span>
+                                    <span>{peso(quotation.total_amount)}</span>
+                                </div>
+                            </div>
 
                             {/* Dynamic notice */}
-                            <div className="qd-notice" style={{
-                                background: notice.bg,
-                                borderColor: notice.border,
-                                color: notice.color,
-                            }}>
+                            <div
+                                className="qd-notice"
+                                style={{
+                                    background: notice.bg,
+                                    borderColor: notice.border,
+                                    color: notice.color,
+                                }}
+                            >
                                 <NoticeIcon size={15} className="qd-notice__icon" style={{ flexShrink: 0, marginTop: 1 }} />
                                 <span>{notice.text}</span>
                             </div>
@@ -403,7 +393,59 @@ const QuotationDetails = () => {
                             )}
                         </section>
 
-                        <section className="qd-card">
+                        {/* Right column: Document + Remarks, together matching the Summary height */}
+                        <div className="qd-side-stack">
+
+                            {/* Quotation Document */}
+                            <section className="qd-card qd-docs-card">
+
+                                <h2 className="qd-card__title qd-card__title--red">
+                                    <Folder size={18} />
+                                    Quotation Document
+                                </h2>
+
+                                <div className="qd-doc">
+                                    <span className="qd-doc__icon">
+                                        <FileText size={18} />
+                                    </span>
+
+                                    <div className="qd-doc__info">
+                                        <p className="qd-doc__name">Supplier Quotation</p>
+                                        <p className="qd-doc__meta">PDF Document</p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        className="qd-doc__download"
+                                        onClick={() => window.open(quotation.file_url, "_blank")}
+                                    >
+                                        <Download size={18} />
+                                    </button>
+                                </div>
+
+                            </section>
+
+                            {/* Remarks */}
+                            <section className="qd-card qd-remarks-card">
+
+                                <h2 className="qd-card__title qd-card__title--red">
+                                    Remarks
+                                </h2>
+
+                                <p
+                                    className="qd-remarks"
+                                    aria-label={quotation.remarks || "No remarks provided."}
+                                >
+                                    {quotation.remarks || "No remarks provided."}
+                                </p>
+
+                            </section>
+
+                        
+                        </div>
+
+                        {/* History & Progress (below Remarks) */}
+                        <section className="qd-card qd-history-card">
                             <h2 className="qd-card__title qd-card__title--red">History &amp; Progress</h2>
                             <ol className="qd-timeline">
                                 {history.map((step, idx) => (
@@ -421,7 +463,8 @@ const QuotationDetails = () => {
                                 ))}
                             </ol>
                         </section>
-                    </aside>
+
+                    </div>
                 </div>
             </div>
 
@@ -442,42 +485,26 @@ const QuotationDetails = () => {
                 .qd-page-header__actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
                 .qd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; line-height: 1.3; transition: background 0.15s ease, transform 0.1s ease; white-space: nowrap; }
                 .qd-btn:active { transform: translateY(1px); }
-                .qd-btn--ghost { background: #fff; color: var(--text); }
-                .qd-btn--ghost:hover { background: #f5f3f0; }
                 .qd-btn--primary { background: var(--maroon); color: #fff; border-color: var(--maroon); }
                 .qd-btn--primary:hover { background: var(--maroon-dark); }
 
-                .qd-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; width: 100%; }
-                .qd-main, .qd-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-                .qd-main { container-type: inline-size; container-name: qdmain; }
+                .qd-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; width: 100%; container-type: inline-size; container-name: qdmain; }
                 .qd-bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
 
                 .qd-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; min-width: 0; }
-                .qd-card__header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
                 .qd-card__title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; margin: 0 0 14px; color: var(--maroon); }
                 .qd-card__title--red { color: var(--maroon); }
                 .qd-card__meta { font-size: 13px; color: var(--text-soft); }
-                .qd-remarks-card { grid-column: 1 / -1; }
-                .qd-remarks { margin: 0; color: #555; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+                .qd-side-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+                .qd-remarks-card { flex: 1 1 auto; }
+                .qd-card.qd-items-card { padding: 0 !important; overflow: hidden; border-radius: 14px; border-color: #F0F0F0; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+                .qd-history-card { grid-column: 1 / -1; }
+                .qd-remarks { margin: 0; color: #555; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; max-width: 100%; }
 
-                .qd-items-card { padding-bottom: 0; }
-                .qd-table { margin: 0 -20px; width: calc(100% + 40px); }
-                .qd-table__head, .qd-table__row { display: grid; grid-template-columns: 1fr 70px 110px 110px; gap: 12px; align-items: center; padding: 12px 20px; }
-                .qd-table__head { background: var(--maroon); color: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
-                .qd-table__row { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 14px; }
-                .qd-table__row:last-child { border-bottom: none; }
-                .qd-item-desc { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-                .qd-item-name { font-weight: 600; overflow-wrap: break-word; }
-                .qd-item-note { font-size: 12px; color: var(--text-soft); overflow-wrap: break-word; }
-                .qd-item-total { font-weight: 700; }
-                .qd-align-center { text-align: center; }
-                .qd-align-right { text-align: right; }
 
-                .qd-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-soft); margin-bottom: 4px; }
-                .qd-value { font-size: 15px; font-weight: 600; margin: 0 0 16px; overflow-wrap: break-word; }
-                .qd-value--amount { color: var(--maroon); font-size: 20px; font-weight: 800; }
                 .qd-notice { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; padding: 12px 14px; border-radius: 8px; border: 1px solid; }
                 .qd-notice__icon { flex-shrink: 0; margin-top: 1px; }
+                .qd-calc-card .qd-notice { margin-top: 14px; }
 
                 .qd-status-link { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #7a1620; border: 2px solid #7a1620; color: #fff; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; transition: background 0.15s; box-sizing: border-box; min-height: 36px; }
                 .qd-status-link:hover { background: #5e1018; }
@@ -504,7 +531,6 @@ const QuotationDetails = () => {
                 .qd-timeline__date { font-size: 12px; color: var(--text-soft); margin: 2px 0 0; word-break: break-word; }
 
                 .qd-docs-card { display: flex; flex-direction: column; }
-                .qd-docs { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: center; }
                 .qd-doc { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; width: 100%; flex-wrap: wrap; }
                 .qd-doc__icon { width: 36px; height: 36px; border-radius: 8px; background: #fdeceb; color: var(--maroon); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
                 .qd-doc__info { flex: 1; min-width: 120px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -514,16 +540,6 @@ const QuotationDetails = () => {
                 .qd-doc__download:hover { background: #f5f3f0; color: var(--maroon); }
 
                 /* ---------- Responsive breakpoints ---------- */
-                /* Container queries are used (not @media) because this component sits
-                   next to a sidebar/aside column, so its actual available width is often
-                   much narrower than the browser viewport. Media queries were checking the
-                   wrong number, which is why the item table was cramming text into ~60px. */
-
-                /* Page-level container: reacts to the width qd-page itself actually has */
-                @container qdpage (max-width: 1024px) {
-                    .qd-grid { grid-template-columns: 1fr; }
-                }
-
                 @container qdpage (max-width: 768px) {
                     .qd-page-header { align-items: stretch; }
                     .qd-page-header__actions { width: 100%; }
@@ -540,44 +556,11 @@ const QuotationDetails = () => {
                     .qd-card { padding: 14px; }
                 }
 
-                /* Main-column container: reacts to the width qd-main actually has,
-                   which shrinks once the 320px aside sits next to it — independent
-                   of how wide the overall page is. */
                 @container qdmain (max-width: 620px) {
                     .qd-bottom-grid { grid-template-columns: 1fr; }
                 }
 
-                /* Below this width, four fixed-ish table columns can't fit legibly,
-                   so switch each row to a stacked card instead of shrinking text. */
                 @container qdmain (max-width: 480px) {
-                    .qd-table { margin: 0 -16px; width: calc(100% + 32px); }
-
-                    .qd-table__head { display: none; }
-                    .qd-table__row {
-                        grid-template-columns: 1fr 1fr;
-                        gap: 8px 12px;
-                        padding: 14px 16px;
-                        background: var(--cream);
-                        border-radius: 8px;
-                        margin: 0 16px 10px;
-                        border-bottom: none;
-                    }
-                    .qd-table__row:last-child { margin-bottom: 0; }
-                    .qd-item-desc { grid-column: 1 / -1; }
-                    .qd-table__row > * { text-align: left !important; }
-                    .qd-table__row > [data-label]::before,
-                    .qd-item-desc[data-label]::before {
-                        content: attr(data-label);
-                        display: block;
-                        font-size: 10px;
-                        font-weight: 700;
-                        text-transform: uppercase;
-                        letter-spacing: 0.04em;
-                        color: var(--text-soft);
-                        margin-bottom: 2px;
-                    }
-
-                    .qd-value--amount { font-size: 18px; }
                     .qd-doc__name { white-space: normal; }
                 }
             `}</style>
