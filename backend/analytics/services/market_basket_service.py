@@ -1,23 +1,17 @@
+import logging
 import pandas as pd
 
 from mlxtend.preprocessing import TransactionEncoder
-from mlxtend.frequent_patterns import apriori
-from mlxtend.frequent_patterns import association_rules
-
-from collections import OrderedDict
+from mlxtend.frequent_patterns import apriori, association_rules
 
 from procurement.models import PurchaseRequest
 
-VALID_PR_STATUS = [
-    "APPROVED",
-    "BAC_REVIEW",
-    "BAC_RECOMMENDED"
-]
+logger = logging.getLogger(__name__)
 
 def normalize_item_name(item_name):
-    # Normalize item name
+    # Normalize whitespace and casing for consistent item matching
 
-    if not item_name:
+    if not isinstance(item_name, str):
         return None
 
     normalized = " ".join(item_name.strip().lower().split())
@@ -32,14 +26,13 @@ def build_market_basket_transactions(
     # each PR = 1 transaction
 
     purchase_requests = PurchaseRequest.objects.filter(
-        tenant = tenant,
-        status__in = VALID_PR_STATUS,
-    )
+        tenant=tenant,
+    ).exclude(status="DRAFT")
 
-    if fiscal_year:
+    if fiscal_year not in (None, ""):
         purchase_requests = purchase_requests.filter(app__fiscal_year = fiscal_year)
 
-    if department_id:
+    if department_id not in (None, ""):
         purchase_requests = purchase_requests.filter(department_id = department_id)
 
     purchase_requests = purchase_requests.prefetch_related("items__standardized_item")
@@ -47,142 +40,39 @@ def build_market_basket_transactions(
     transactions = []
 
     for pr in purchase_requests:
-        unique_items = OrderedDict()
+        unique_items = {}
 
         for item in pr.items.all():
 
-            if not item.standardized_item:
-                continue
+            standardized_item = item.standardized_item
 
-            standardized_name = normalize_item_name(item.standardized_item.name)
+            if (standardized_item is not None and standardized_item.tenant_id == tenant.pk):
+                source_name = standardized_item.name
+            else:
+                source_name = item.item_name
 
-            if standardized_name:
-                unique_items[standardized_name] = True
+            normalized_name = normalize_item_name(source_name)
+            if normalized_name:
+                unique_items[normalized_name] = None
 
+        # Empty PRs do not form useful Market Basket transactions.
         if unique_items:
             transactions.append(list(unique_items.keys()))
 
     return transactions
 
-
-def analyze_market_basket(
-    transactions,
-    min_support = 0.2,
-    min_confidence = 0.5,
-):
-
-    # Analyze transactions using Apriori
-    # Returns:
-    """"
-        {
-            "transaction_count": int,
-            "frequent_itemsets": list,
-            "association_rules": list,
-        }
-    """
-
-    if not transactions:
-        return {
-            "transaction_count": 0,
-            "frequent_itemsets": [],
-            "association_rules": [],
-        }
-
-    #Convert transactions into one-hot encoded dataframe
-    encoder = TransactionEncoder()
-
-    encoded_array = encoder.fit(
-        transactions
-    ).transform(transactions)
-
-    transaction_df = pd.DataFrame(
-        encoded_array,
-        columns = encoder.columns_
-    )
-
-    #Generate frequent itemsets
-    frequent_itemsets = apriori(
-        transaction_df,
-        min_support = min_support,
-        use_colnames = True,
-    )
-
-    if frequent_itemsets.empty:
-        return {
-            "transaction_count": len(transactions),
-            "frequent_itemsets": [],
-            "association_rules": [],
-        }
-
-    #Generate association rules
-    rules = association_rules(
-        frequent_itemsets,
-        metric = "confidence",
-        min_threshold = min_confidence
-    )
-
-    formatted_itemsets = []
-    for _, row in frequent_itemsets.iterrows():
-
-        formatted_itemsets.append({
-            "items": sorted(
-                format_item_name(item)
-                for item in row["itemsets"]
-            ),
-            "support": round(float(row["support"]), 4),
-        })
-
-    formatted_rules = []
-    for _, row in rules.iterrows():
-
-        formatted_rules.append({
-            "antecedent": sorted(
-                format_item_name(item)
-                for item in row["antecedents"]
-            ),
-            "consequent": sorted(
-                format_item_name(item)
-                for item in row["consequents"]
-            ),
-            "support": round(float(row["support"]), 4),
-            "confidence": round(float(row["confidence"]), 4),
-            "lift": round(float(row["lift"]), 4),
-        })
-
-    formatted_rules.sort(
-        key = lambda rule: (
-            rule["lift"],
-            rule["support"],
-            rule["confidence"],
-        ),
-        reverse = True
-    )
-
-    strongest_rule = (
-        formatted_rules[0]
-        if formatted_rules else None
-    )
-
-    unique_items = len(
-        set(
-            item
-            for transaction in transactions
-            for item in transaction
-        )
-    )
-
-    summary = {
-        "unique_items": unique_items,
-        "frequent_itemsets": len(formatted_itemsets),
-        "association_rules": len(formatted_rules),
-        "strongest_rule": strongest_rule,
-    }
-
+def _empty_analysis(transaction_count=0):
+    # Keep the API response shape stable for empty/no-rule outcomes.
     return {
-        "transaction_count": len(transactions),
-        "summary": summary,
-        "frequent_itemsets": formatted_itemsets,
-        "association_rules": formatted_rules,
+        "transaction_count": transaction_count,
+        "summary": {
+            "unique_items": 0,
+            "frequent_itemsets": 0,
+            "association_rules": 0,
+            "strongest_rule": None,
+        },
+        "frequent_itemsets": [],
+        "association_rules": [],
     }
 
 
@@ -199,8 +89,142 @@ def format_item_name(item_name):
     }
 
     normalized = item_name.strip().lower()
+    return special_names.get(normalized, item_name.title())
 
-    if normalized in special_names:
-        return special_names[normalized]
 
-    return item_name.title()
+def analyze_market_basket(
+    transactions,
+    min_support = 0.2,
+    min_confidence = 0.5,
+):
+
+    # Run Apriori and return serializable itemsets, rules, and summary.
+    if not 0 < min_support <= 1:
+        raise ValueError("min_support must be greater than 0 and at most 1.")
+
+    if not 0 < min_confidence <= 1:
+        raise ValueError(
+            "min_confidence must be greater than 0 and at most 1."
+        )
+
+    # Analyze transactions using Apriori
+    # ito nirereturn:
+    """"
+        {
+            "transaction_count": int,
+            "frequent_itemsets": list,
+            "association_rules": list,
+        }
+    """
+
+    if not transactions:
+        return {
+            "transaction_count": 0,
+            "frequent_itemsets": [],
+            "association_rules": [],
+        }
+
+
+    # Normalize, remove blanks, and deduplicate within each transaction
+    cleaned_transactions = []
+    for transaction in transactions or []:
+        unique_items = list(
+            dict.fromkeys(
+                normalized
+                for normalized in (
+                    normalize_item_name(item) for item in transaction
+                )
+                if normalized
+            )
+        )
+        if unique_items:
+            cleaned_transactions.append(unique_items)
+
+    if not cleaned_transactions:
+        return _empty_analysis()
+    
+    #Convert transactions into one-hot encoded dataframe
+    encoder = TransactionEncoder()
+    encoded_array = encoder.fit(cleaned_transactions).transform(
+        cleaned_transactions
+    )
+    transaction_df = pd.DataFrame(
+        encoded_array,
+        columns=encoder.columns_,
+        dtype=bool,
+    )
+
+    #Generate frequent itemsets
+    frequent_itemsets = apriori(
+        transaction_df,
+        min_support = min_support,
+        use_colnames = True,
+    )
+
+    if frequent_itemsets.empty:
+        result = _empty_analysis(len(cleaned_transactions))
+        return result
+
+    formatted_itemsets = [
+        {
+            "items": sorted(format_item_name(item) for item in row.itemsets),
+            "support": round(float(row.support), 4),
+        }
+        for row in frequent_itemsets.itertuples(index=False)
+    ]
+
+    # Association rules require at least one frequent itemset containing
+    # two or more items. Avoid an mlxtend error when only singletons exist.
+    has_pair_or_larger_itemset = any(
+        len(itemset) >= 2 for itemset in frequent_itemsets["itemsets"]
+    )
+
+    formatted_rules = []
+    if has_pair_or_larger_itemset:
+        rules = association_rules(
+            frequent_itemsets,
+            metric="confidence",
+            min_threshold=min_confidence,
+        )
+
+        for row in rules.itertuples(index=False):
+            formatted_rules.append(
+                {
+                    "antecedent": sorted(
+                        format_item_name(item) for item in row.antecedents
+                    ),
+                    "consequent": sorted(
+                        format_item_name(item) for item in row.consequents
+                    ),
+                    "support": round(float(row.support), 4),
+                    "confidence": round(float(row.confidence), 4),
+                    "lift": round(float(row.lift), 4),
+                }
+            )
+
+    formatted_rules.sort(
+        key=lambda rule: (
+            rule["lift"],
+            rule["support"],
+            rule["confidence"],
+        ),
+        reverse=True,
+    )
+
+    unique_items = {
+        item for transaction in cleaned_transactions for item in transaction
+    }
+    strongest_rule = formatted_rules[0] if formatted_rules else None
+
+    return {
+        "transaction_count": len(cleaned_transactions),
+        "summary": {
+            "unique_items": len(unique_items),
+            "frequent_itemsets": len(formatted_itemsets),
+            "association_rules": len(formatted_rules),
+            "strongest_rule": strongest_rule,
+        },
+        "frequent_itemsets": formatted_itemsets,
+        "association_rules": formatted_rules,
+    }
+

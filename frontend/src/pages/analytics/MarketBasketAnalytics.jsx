@@ -167,6 +167,28 @@ const EmptyState = ({ title, text }) => (
 
 const pct = (value) => `${(Number(value || 0) * 100).toFixed(0)}%`;
 
+// User-friendly presets keep statistical thresholds out of the normal workflow.
+const ANALYSIS_PRESETS = {
+    common: {
+        label: "Common purchasing patterns",
+        description: "Focus on combinations that appear frequently in PRs.",
+        minSupport: 0.2,
+        minConfidence: 0.6,
+    },
+    balanced: {
+        label: "Balanced analysis",
+        description: "A practical starting point for everyday procurement planning.",
+        minSupport: 0.1,
+        minConfidence: 0.5,
+    },
+    explore: {
+        label: "Explore more patterns",
+        description: "Look for less frequent combinations that may be worth reviewing.",
+        minSupport: 0.05,
+        minConfidence: 0.3,
+    },
+};
+
 const MarketBasketAnalytics = () => {
 
     const [data, setData] = useState(null);
@@ -179,14 +201,14 @@ const MarketBasketAnalytics = () => {
     const [fiscalYears, setFiscalYears] = useState([]);
     const [departments, setDepartments] = useState([]);
 
-    const [minSupport, setMinSupport] = useState(0.2);
-    const [minConfidence, setMinConfidence] = useState(0.5);
+    const [analysisPreset, setAnalysisPreset] = useState("balanced");
 
     const [appliedFilters, setAppliedFilters] = useState({
         fiscalYear: "",
         departmentId: "",
-        minSupport: 0.2,
-        minConfidence: 0.5,
+        analysisPreset: "balanced",
+        minSupport: ANALYSIS_PRESETS.balanced.minSupport,
+        minConfidence: ANALYSIS_PRESETS.balanced.minConfidence,
     });
 
     const fetchMarketBasket = async () => {
@@ -194,9 +216,10 @@ const MarketBasketAnalytics = () => {
             setLoading(true);
             setError("");
 
+            const selectedPreset = ANALYSIS_PRESETS[analysisPreset] || ANALYSIS_PRESETS.balanced;
             const params = {
-                min_support: minSupport,
-                min_confidence: minConfidence,
+                min_support: selectedPreset.minSupport,
+                min_confidence: selectedPreset.minConfidence,
             };
 
             if (fiscalYear) {
@@ -211,9 +234,10 @@ const MarketBasketAnalytics = () => {
             setAppliedFilters({
                 fiscalYear,
                 departmentId,
-                minSupport,
-                minConfidence
-            })
+                analysisPreset,
+                minSupport: selectedPreset.minSupport,
+                minConfidence: selectedPreset.minConfidence,
+            });
 
             setData(response.data);
         } catch (err) {
@@ -443,12 +467,8 @@ const MarketBasketAnalytics = () => {
                             <Pill>All Departments</Pill>
                         )}
 
-                        <Pill>
-                            Support: {pct(appliedFilters.minSupport)}
-                        </Pill>
-
-                        <Pill>
-                            Confidence: {pct(appliedFilters.minConfidence)}
+                        <Pill variant="crimson">
+                            {ANALYSIS_PRESETS[appliedFilters.analysisPreset]?.label || "Balanced analysis"}
                         </Pill>
 
                     </div>
@@ -488,15 +508,56 @@ const MarketBasketAnalytics = () => {
                     </div>
                 )}
 
-                {/* Filters */}
+                {/* Filters and guided analysis preset */}
                 <div className="border rounded mb-4 px-4 py-3" style={{ backgroundColor: "#ffffff" }}>
+                    <div className="mb-3">
+                        <div className="fw-bold mb-1" style={{ color: INK, fontFamily }}>
+                            Choose an analysis approach
+                        </div>
+                        <div className="text-muted" style={{ fontSize: "0.85rem", fontFamily }}>
+                            ProTrack selects the analysis settings for you. You do not need to configure statistical thresholds.
+                        </div>
+                    </div>
+
+                    <div className="row g-3 mb-4">
+                        {Object.entries(ANALYSIS_PRESETS).map(([key, preset]) => {
+                            const selected = analysisPreset === key;
+                            return (
+                                <div className="col-lg-4 col-md-6" key={key}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAnalysisPreset(key)}
+                                        aria-pressed={selected}
+                                        className="w-100 h-100 text-start"
+                                        style={{
+                                            border: selected ? `2px solid ${CRIMSON}` : `1px solid ${BORDER}`,
+                                            borderRadius: "10px",
+                                            padding: "14px 16px",
+                                            backgroundColor: selected ? "#FFF7F7" : "#FFFFFF",
+                                            color: INK,
+                                            cursor: "pointer",
+                                            fontFamily,
+                                        }}
+                                    >
+                                        <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <span className="fw-bold" style={{ fontSize: "0.92rem" }}>
+                                                {preset.label}
+                                            </span>
+                                            {selected && <Pill variant="crimson">Selected</Pill>}
+                                        </div>
+                                        <div style={{ fontSize: "0.82rem", color: MUTED, lineHeight: 1.5 }}>
+                                            {preset.description}
+                                        </div>
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
 
                     <div className="row g-3 align-items-end">
-
                         {/* Fiscal Year */}
-                        <div className="col-lg-3 col-md-6">
+                        <div className="col-lg-4 col-md-6">
                             <label style={styles.label}>Fiscal Year</label>
-
                             <select
                                 style={styles.field}
                                 value={fiscalYear}
@@ -512,9 +573,8 @@ const MarketBasketAnalytics = () => {
                         </div>
 
                         {/* Department */}
-                        <div className="col-lg-3 col-md-6">
+                        <div className="col-lg-4 col-md-6">
                             <label style={styles.label}>Department</label>
-
                             <select
                                 style={styles.field}
                                 value={departmentId}
@@ -529,44 +589,8 @@ const MarketBasketAnalytics = () => {
                             </select>
                         </div>
 
-                        {/* Minimum Support */}
-                        <div className="col-lg-2 col-md-6">
-                            <label style={styles.label}>Min. Support</label>
-
-                            <select
-                                style={styles.field}
-                                value={minSupport}
-                                onChange={(e) => setMinSupport(Number(e.target.value))}
-                            >
-                                <option value={0.1}>10%</option>
-                                <option value={0.2}>20%</option>
-                                <option value={0.3}>30%</option>
-                                <option value={0.4}>40%</option>
-                                <option value={0.5}>50%</option>
-                            </select>
-                        </div>
-
-                        {/* Minimum Confidence */}
-                        <div className="col-lg-2 col-md-6">
-                            <label style={styles.label}>Min. Confidence</label>
-
-                            <select
-                                style={styles.field}
-                                value={minConfidence}
-                                onChange={(e) => setMinConfidence(Number(e.target.value))}
-                            >
-                                <option value={0.3}>30%</option>
-                                <option value={0.4}>40%</option>
-                                <option value={0.5}>50%</option>
-                                <option value={0.6}>60%</option>
-                                <option value={0.7}>70%</option>
-                                <option value={0.8}>80%</option>
-                                <option value={0.9}>90%</option>
-                            </select>
-                        </div>
-
                         {/* Analyze */}
-                        <div className="col-lg-2 col-md-12">
+                        <div className="col-lg-4 col-md-12">
                             <button
                                 type="button"
                                 style={{ ...styles.primaryBtn, opacity: loading ? 0.65 : 1 }}
@@ -586,9 +610,7 @@ const MarketBasketAnalytics = () => {
                                 )}
                             </button>
                         </div>
-
                     </div>
-
                 </div>
 
                 {data && data.transaction_count === 0 && (
