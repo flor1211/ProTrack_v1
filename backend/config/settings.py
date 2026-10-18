@@ -155,7 +155,7 @@ USE_TZ = True
 #     "http://localhost:5173",
 # ]
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
 
 CORS_ALLOWED_ORIGINS = [
     "https://pro-track.tech",
