@@ -1368,6 +1368,12 @@ def all_purchase_requests(request):
         .filter(
             tenant=request.user.tenant,
         )
+        .select_related(
+            "department",
+            "created_by",
+            "approved_by",
+            "rejected_by",
+        )
         .order_by("-created_at")
     )
 
