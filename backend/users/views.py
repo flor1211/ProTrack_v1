@@ -39,9 +39,9 @@ from django.contrib.auth import get_user_model
 
 # -- Forgot Pass
 # from .resend_service import send_password_reset_email # resend
-from .brevo_service import send_password_reset_email # brevo
+# from .brevo_service import send_password_reset_email # brevo
 from .utils import generate_password_reset_code 
-# from .utils import send_password_reset_email #smtp
+from .utils import send_password_reset_email #smtp
 from django.core.mail import EmailMultiAlternatives
 
 # -- Google Auth
@@ -383,7 +383,7 @@ def forgot_password(request):
         send_password_reset_email(user, code)
 
     except User.DoesNotExist:
-    
+        print("User doesn't exist")
         pass
 
     return Response({

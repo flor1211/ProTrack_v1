@@ -35,10 +35,10 @@ const ForgotPassword = () => {
             // the real call and just simulate success. Once the backend works,
             // delete the mock block below and uncomment the real call.
             // ---- MOCK START ----
-            await new Promise((resolve) => setTimeout(resolve, 600));
+            // await new Promise((resolve) => setTimeout(resolve, 600));
             // ---- MOCK END ----
 
-            // await forgotPassword({ email });
+            await forgotPassword({ email });
 
             setSent(true);
         } catch (error) {

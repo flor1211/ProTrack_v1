@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
@@ -6,12 +6,29 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 
 import { getAllPurchaseRequests } from "../../../services/procurementService";
 
-/* ---------- Design tokens (matches Procurement Head PR List) ---------- */
+/* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- Status palette (same colors as the other pages) ---------- */
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555" },
+    SUBMITTED: { bg: "#E0F3F8", color: "#1E6F86" },
+    UNDER_REVIEW: { bg: "#FFF3CD", color: "#8A6D00" },
+    APPROVED: { bg: "#E6F4EA", color: "#1E7E34" },
+    BAC_RECOMMENDED: { bg: "#E6F4EA", color: "#1E7E34" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B" },
+};
+
+const getStatusColors = (status) =>
+    statusColors[status] || { bg: "#EAEAEA", color: "#555555" };
+
+const statusLabel = (status) => String(status || "-").replaceAll("_", " ");
+
+const statusOptions = ["ALL", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "BAC_RECOMMENDED"];
 
 const styles = {
     /* ---------- KPI cards ---------- */
@@ -46,9 +63,10 @@ const styles = {
         display: "flex",
         alignItems: "baseline",
         gap: "8px",
+        flexWrap: "wrap",
     },
     statValue: {
-        fontSize: "28px",
+        fontSize: "24px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
@@ -76,12 +94,11 @@ const styles = {
         display: "flex",
         alignItems: "center",
         gap: "12px",
-        flexWrap: "nowrap",
-        overflowX: "auto",
+        flexWrap: "wrap",
     },
     searchInputWrap: {
         position: "relative",
-        flex: "0 1 260px",
+        flex: "1 1 260px",
         maxWidth: "340px",
     },
     searchIcon: {
@@ -107,8 +124,7 @@ const styles = {
     },
     select: {
         height: "40px",
-        minWidth: "160px",
-        flexShrink: 0,
+        minWidth: "180px",
         borderRadius: "10px",
         border: "1px solid #E8E6E1",
         padding: "0 12px",
@@ -142,8 +158,11 @@ const styles = {
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
-    exportBtn: {
+    exportWrap: {
         marginLeft: "auto",
+        position: "relative",
+    },
+    exportBtn: {
         height: "40px",
         borderRadius: "6px",
         border: "none",
@@ -159,36 +178,34 @@ const styles = {
         whiteSpace: "nowrap",
         fontFamily,
     },
-
-    /* ---------- Panel header ---------- */
-    panelHeader: {
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "14px 20px",
-        backgroundColor: "#ffffff",
-        borderRadius: "0.375rem 0.375rem 0 0",
-        borderBottom: `1px solid ${BORDER}`,
-        flexWrap: "wrap",
-        gap: "12px",
+    exportMenu: {
+        position: "absolute",
+        right: 0,
+        top: "calc(100% + 6px)",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 20,
     },
-    panelTitle: {
-        fontWeight: 700,
-        color: CRIMSON,
-        margin: 0,
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
         fontFamily,
-    },
-
-    /* ---------- Row subtext ---------- */
-    rowSubtext: {
-        fontSize: "12px",
-        color: "#6B6B6B",
-        fontWeight: 500,
-        marginTop: "2px",
-        fontFamily,
+        cursor: "pointer",
     },
 };
 
+/* ---------- Icons ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
@@ -197,18 +214,17 @@ const IconClipboard = () => (
     </svg>
 );
 
-const IconWallet = () => (
+const IconPeso = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="13" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7" />
-        <circle cx="16.5" cy="14.5" r="1.3" fill="#8B0000" />
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round"/>
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
@@ -230,36 +246,402 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
-const badgeColors = {
-    success: { bg: "#E3F6E8", color: "#1E8E4C" },
-    danger: { bg: "#FCE6E6", color: "#C0392B" },
-    warning: { bg: "#FFF4DA", color: "#B8860B" },
-    info: { bg: "#E0F3F8", color: "#1E86A8" },
-    dark: { bg: "#F1F1F1", color: "#555555" },
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+);
+
+/* ---------- Formatting helpers ---------- */
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
 };
 
-const ITEMS_PER_PAGE = 6;
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
 
-// Simple CSV export helper (same as Head list)
-const exportToCSV = (rows, filename) => {
-    if (!rows.length) return;
+/* =====================================================================
+   Export helpers (no external libraries needed)
+   - Excel: builds a real, styled .xlsx file (an .xlsx is a ZIP of XML)
+   - PDF:   opens a styled print report -> choose "Save as PDF"
+   ===================================================================== */
+const escapeXml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
-    const headers = Object.keys(rows[0]);
-    const csvLines = [
-        headers.join(","),
-        ...rows.map((row) =>
-            headers
-                .map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`)
-                .join(",")
-        ),
-    ];
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
 
-    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* Date -> Excel serial. Date-only strings (YYYY-MM-DD) are read as-is so the day never shifts. */
+const toExcelSerial = (value) => {
+    if (typeof value === "string") {
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000 + 25569;
+        }
+    }
+
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000) + 25569;
+};
+
+/*
+   columns: [{ header, width, kind, display? }]
+     kind: "bold" | "text" | "center" | "integer" | "date" | "status"
+     status cells are { text, bg, color }
+*/
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    const lastRow = rows.length + 1;
+    const lastCol = colLetter(columns.length - 1);
+    const argb = (hex) => `FF${hex.replace("#", "").toUpperCase()}`;
+
+    const statusKeys = [];
+    rows.forEach((row) =>
+        columns.forEach((col, i) => {
+            if (col.kind === "status") {
+                const key = `${row[i].bg}|${row[i].color}`;
+                if (!statusKeys.includes(key)) statusKeys.push(key);
+            }
+        })
+    );
+
+    const BASE_XFS = 5; /* 0 default, 1 header, 2 text, 3 bold, 4 center, 5 date */
+    const statusXf = (cell) => BASE_XFS + 1 + statusKeys.indexOf(`${cell.bg}|${cell.color}`);
+
+    const statusFonts = statusKeys
+        .map((key) => `<font><b/><sz val="11"/><color rgb="${argb(key.split("|")[1])}"/><name val="Calibri"/></font>`)
+        .join("");
+    const statusFills = statusKeys
+        .map((key) => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(key.split("|")[0])}"/><bgColor indexed="64"/></patternFill></fill>`)
+        .join("");
+    const statusXfs = statusKeys
+        .map((_, i) => `<xf numFmtId="0" fontId="${3 + i}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`)
+        .join("");
+
+    const stylesXml = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts>
+<fonts count="${3 + statusKeys.length}">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+${statusFonts}
+</fonts>
+<fills count="${3 + statusKeys.length}">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+${statusFills}
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${BASE_XFS + 1 + statusKeys.length}">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+${statusXfs}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${colLetter(i)}1`, 1, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, rowIndex) => {
+            const r = rowIndex + 2;
+
+            const cells = columns
+                .map((col, i) => {
+                    const ref = `${colLetter(i)}${r}`;
+                    const value = row[i];
+
+                    switch (col.kind) {
+                        case "bold":
+                            return textCell(ref, 3, value ?? "-");
+                        case "center":
+                            return textCell(ref, 4, value ?? "-");
+                        case "integer":
+                            return typeof value === "number"
+                                ? numberCell(ref, 4, value)
+                                : textCell(ref, 4, value ?? "-");
+                        case "date": {
+                            const serial = value ? toExcelSerial(value) : null;
+                            return serial === null
+                                ? textCell(ref, 5, "-")
+                                : numberCell(ref, 5, serial);
+                        }
+                        case "status":
+                            return textCell(ref, statusXf(value), value.text);
+                        default:
+                            return textCell(ref, 2, value ?? "-");
+                    }
+                })
+                .join("");
+
+            return `<row r="${r}" ht="20" customHeight="1">${cells}</row>`;
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeXml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: stylesXml },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        XLSX_MIME
+    );
+};
+
+/* Opens the browser print dialog with a styled report (choose "Save as PDF") */
+const printReport = ({ title, columns, rows }) => {
+    const generated = new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+
+    const cellClass = (kind) =>
+        kind === "bold" ? "bold" : ["center", "integer", "date", "status"].includes(kind) ? "center" : "";
+
+    const bodyHtml = rows
+        .map(
+            (row) =>
+                `<tr>${columns
+                    .map((col, i) => {
+                        const value = row[i];
+
+                        if (col.kind === "status") {
+                            return `<td class="center"><span class="badge" style="background:${value.bg};color:${value.color}">${escapeXml(value.text)}</span></td>`;
+                        }
+
+                        const text = col.display ? col.display(value) : (value ?? "-");
+                        return `<td class="${cellClass(col.kind)}">${escapeXml(text)}</td>`;
+                    })
+                    .join("")}</tr>`
+        )
+        .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeXml(title)}</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: center; }
+    td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.bold { font-weight: 700; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>${escapeXml(title)}</h1>
+    <p class="meta">Generated ${escapeXml(generated)} &nbsp;|&nbsp; ${rows.length} record${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead><tr>${columns.map((col) => `<th>${escapeXml(col.header)}</th>`).join("")}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+
+    const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    iframe.contentWindow.onafterprint = cleanup;
+
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(cleanup, 60000);
+    }, 300);
+};
+
+const downloadBlob = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -270,14 +652,74 @@ const exportToCSV = (rows, filename) => {
     URL.revokeObjectURL(url);
 };
 
+/* Columns used by both the Excel and PDF exports */
+const exportColumns = [
+    { header: "PR Number", width: 22, kind: "bold" },
+    { header: "Department", width: 38, kind: "text" },
+    { header: "Purpose", width: 50, kind: "text" },
+    { header: "Total Amount", width: 22, kind: "center" },
+    { header: "Submitted", width: 20, kind: "date", display: formatDate },
+    { header: "Status", width: 22, kind: "status" },
+];
+
+/* ---------- Shared components ---------- */
+const StatCard = ({ icon, label, value, subtext }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={styles.statValue}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
+const StatusBadge = ({ status }) => {
+    const colors = getStatusColors(status);
+
+    return (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{
+                backgroundColor: colors.bg,
+                color: colors.color,
+                fontWeight: 600,
+                fontSize: "0.75rem",
+                whiteSpace: "nowrap",
+            }}
+        >
+            {statusLabel(status)}
+        </span>
+    );
+};
+
+const Th = ({ children, className = "", style = {} }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+    >
+        {children}
+    </th>
+);
+
 const PurchaseRequestList = () => {
     const [purchaseRequests, setPurchaseRequests] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
+
+    const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
-    const [searchQuery, setSearchQuery] = useState("");
     const [dateFrom, setDateFrom] = useState("");
     const [dateTo, setDateTo] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(true);
+
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+
+    const pageSize = 10;
 
     useEffect(() => {
         fetchPurchaseRequests();
@@ -285,135 +727,136 @@ const PurchaseRequestList = () => {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [statusFilter, searchQuery, dateFrom, dateTo]);
+    }, [search, statusFilter, dateFrom, dateTo]);
+
+    /* Close the export menu when clicking outside of it */
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const fetchPurchaseRequests = async () => {
         try {
             setLoading(true);
+            setErrorMessage("");
 
             const response = await getAllPurchaseRequests();
-            setPurchaseRequests(response.data.data);
-
+            setPurchaseRequests(response?.data?.data || []);
         } catch (error) {
             console.error("Error fetching Purchase Requests:", error);
+            setPurchaseRequests([]);
+            setErrorMessage(
+                error?.response?.data?.message ||
+                "Unable to load Purchase Requests. Please try again."
+            );
         } finally {
             setLoading(false);
         }
     };
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-PH", {
-            style: "currency",
-            currency: "PHP",
-        }).format(amount);
-    };
+    /* ---------- Filtering ---------- */
+    const filteredPRs = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
 
-    const formatDate = (date) => {
-        return new Date(date).toLocaleDateString("en-PH", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
+        return purchaseRequests.filter((pr) => {
+            const searchableText = [
+                pr.pr_number,
+                pr.department_name,
+                pr.purpose,
+                pr.status,
+                statusLabel(pr.status),
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+
+            const matchesSearch =
+                keyword.length === 0 || searchableText.includes(keyword);
+
+            const matchesStatus =
+                statusFilter === "ALL" || pr.status === statusFilter;
+
+            const submitted = pr.submitted_at ? new Date(pr.submitted_at) : null;
+
+            const from = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+            const to = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
+
+            const matchesFrom = !from || (submitted && submitted >= from);
+            const matchesTo = !to || (submitted && submitted <= to);
+
+            return matchesSearch && matchesStatus && matchesFrom && matchesTo;
         });
-    };
+    }, [purchaseRequests, search, statusFilter, dateFrom, dateTo]);
 
-    const statusFilteredRequests =
-        statusFilter === "ALL"
-            ? purchaseRequests
-            : purchaseRequests.filter(
-                (pr) => pr.status === statusFilter
-            );
+    /* ---------- KPI ---------- */
+    const kpis = useMemo(() => ({
+        total: filteredPRs.length,
+        totalAmount: filteredPRs.reduce((sum, pr) => sum + Number(pr.total_amount || 0), 0),
+        pending: filteredPRs.filter((pr) => pr.status === "SUBMITTED").length,
+    }), [filteredPRs]);
 
-    const searchFilteredRequests = statusFilteredRequests.filter((pr) => {
-        if (!searchQuery.trim()) return true;
-        const query = searchQuery.toLowerCase();
-        return (
-            pr.pr_number?.toLowerCase().includes(query) ||
-            pr.department_name?.toLowerCase().includes(query) ||
-            pr.purpose?.toLowerCase().includes(query)
-        );
-    });
+    /* ---------- Pagination ---------- */
+    const pageCount = Math.max(1, Math.ceil(filteredPRs.length / pageSize));
 
-    const filteredPurchaseRequests = searchFilteredRequests.filter((pr) => {
-        const submitted = pr.submitted_at ? new Date(pr.submitted_at) : null;
+    const safePage = Math.min(currentPage, pageCount);
 
-        const matchesFrom = !dateFrom || (submitted && submitted >= new Date(dateFrom));
-        const matchesTo = !dateTo || (submitted && submitted <= new Date(dateTo));
-
-        return matchesFrom && matchesTo;
-    });
-
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredPurchaseRequests.length / ITEMS_PER_PAGE)
-    );
-    const safePage = Math.min(currentPage, totalPages);
-    const paginatedPurchaseRequests = filteredPurchaseRequests.slice(
-        (safePage - 1) * ITEMS_PER_PAGE,
-        safePage * ITEMS_PER_PAGE
+    const visiblePRs = filteredPRs.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize
     );
 
-    const totalPRs = purchaseRequests.length;
+    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    const buildExportRows = () =>
+        filteredPRs.map((pr) => {
+            const colors = getStatusColors(pr.status);
 
-    const totalAmount = purchaseRequests.reduce(
-        (sum, pr) => sum + Number(pr.total_amount || 0),
-        0
-    );
+            return [
+                pr.pr_number || "-",
+                pr.department_name || "-",
+                pr.purpose || "-",
+                formatCurrency(pr.total_amount),
+                pr.submitted_at || null,
+                {
+                    text: statusLabel(pr.status).toUpperCase(),
+                    bg: colors.bg,
+                    color: colors.color,
+                },
+            ];
+        });
 
-    const pendingReview = purchaseRequests.filter(
-        (pr) => pr.status === "SUBMITTED"
-    ).length;
+    const handleExport = async (format) => {
+        setExportOpen(false);
 
-    const getStatusBadge = (status) => {
-        switch (status) {
-            case "SUBMITTED":
-                return "warning";
-            case "UNDER_REVIEW":
-                return "info";
-            case "APPROVED":
-                return "success";
-            case "REJECTED":
-                return "danger";
-            case "BAC_RECOMMENDED":
-                return "success";
-            default:
-                return "dark";
+        if (filteredPRs.length === 0) return;
+
+        try {
+            setExporting(true);
+
+            const rows = buildExportRows();
+
+            if (format === "excel") {
+                downloadBlob(
+                    buildXlsxBlob({ sheetName: "Purchase Requests", columns: exportColumns, rows }),
+                    `purchase-requests-${Date.now()}.xlsx`
+                );
+            } else {
+                printReport({ title: "Purchase Request Review", columns: exportColumns, rows });
+            }
+        } catch (error) {
+            console.error(error);
+            setErrorMessage("Unable to export the list. Please try again.");
+        } finally {
+            setExporting(false);
         }
     };
 
-    const renderStatusBadge = (status) => {
-        const variant = getStatusBadge(status);
-        const { bg, color } = badgeColors[variant];
-
-        return (
-            <span
-                className="badge rounded-pill px-3 py-2"
-                style={{
-                    backgroundColor: bg,
-                    color: color,
-                    fontWeight: 600,
-                    fontSize: "0.75rem",
-                    letterSpacing: "0.3px",
-                }}
-            >
-                {status.replaceAll("_", " ")}
-            </span>
-        );
-    };
-
-    const handleExport = () => {
-        const rows = filteredPurchaseRequests.map((pr) => ({
-            "PR Number": pr.pr_number,
-            "Department": pr.department_name,
-            "Purpose": pr.purpose,
-            "Total Amount": formatCurrency(pr.total_amount),
-            "Submitted Date": pr.submitted_at ? formatDate(pr.submitted_at) : "-",
-            "Status": pr.status,
-        }));
-        exportToCSV(rows, `purchase_requests_${Date.now()}.csv`);
-    };
-
     return (
-
         <ProcurementStaffLayout>
 
             <ProcurementPageHeader
@@ -422,45 +865,25 @@ const PurchaseRequestList = () => {
             />
 
             {/* KPI cards */}
-            <div style={styles.cardGrid}>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClipboard />
-                        <p style={styles.statLabel}>TOTAL PURCHASE REQUESTS</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{totalPRs}</p>
-                        <p style={styles.statSubtext}>All records</p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconWallet />
-                        <p style={styles.statLabel}>TOTAL AMOUNT</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>
-                            ₱{totalAmount.toLocaleString("en-PH", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                            })}
-                        </p>
-                    </div>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClock />
-                        <p style={styles.statLabel}>PENDING REVIEW</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{pendingReview}</p>
-                        <p style={styles.statSubtext}>Awaiting review</p>
-                    </div>
-                </div>
-
+            <div style={styles.cardGrid} className="pr-kpi-grid">
+                <StatCard
+                    icon={<IconClipboard />}
+                    label="TOTAL PURCHASE REQUESTS"
+                    value={kpis.total}
+                    subtext="All records"
+                />
+                <StatCard
+                    icon={<IconPeso />}
+                    label="TOTAL AMOUNT"
+                    value={formatCurrency(kpis.totalAmount)}
+                    subtext="Combined requested amount"
+                />
+                <StatCard
+                    icon={<IconClock />}
+                    label="PENDING REVIEW"
+                    value={kpis.pending}
+                    subtext="Awaiting review"
+                />
             </div>
 
             {/* Search / filters bar */}
@@ -472,9 +895,9 @@ const PurchaseRequestList = () => {
                     </span>
                     <input
                         type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by PR number, department, or purpose..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search PR number, department, purpose..."
                         style={styles.searchInput}
                     />
                 </div>
@@ -484,12 +907,11 @@ const PurchaseRequestList = () => {
                     onChange={(e) => setStatusFilter(e.target.value)}
                     style={styles.select}
                 >
-                    <option value="ALL">All Status</option>
-                    <option value="SUBMITTED">Submitted</option>
-                    <option value="UNDER_REVIEW">Under Review</option>
-                    <option value="APPROVED">Approved</option>
-                    <option value="REJECTED">Rejected</option>
-                    <option value="BAC_RECOMMENDED">BAC Recommended</option>
+                    {statusOptions.map((opt) => (
+                        <option key={opt} value={opt}>
+                            {opt === "ALL" ? "All Status" : statusLabel(opt).charAt(0) + statusLabel(opt).slice(1).toLowerCase()}
+                        </option>
+                    ))}
                 </select>
 
                 <div style={styles.dateFieldWrap}>
@@ -512,20 +934,77 @@ const PurchaseRequestList = () => {
                     />
                 </div>
 
-                <button
-                    style={styles.exportBtn}
-                    onClick={handleExport}
-                >
-                    <IconDownload />
-                    Export List
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: filteredPRs.length === 0 || exporting ? 0.6 : 1,
+                            cursor: filteredPRs.length === 0 || exporting ? "not-allowed" : "pointer",
+                        }}
+                        onClick={() => setExportOpen((open) => !open)}
+                        disabled={filteredPRs.length === 0 || exporting}
+                    >
+                        <IconDownload />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div style={styles.exportMenu}>
+                            <button
+                                type="button"
+                                className="pr-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="pr-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 
+            {errorMessage && (
+                <div
+                    className="alert"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {errorMessage}
+                    <button
+                        type="button"
+                        className="btn btn-sm ms-2"
+                        onClick={fetchPurchaseRequests}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
+            {/* Table */}
             <div className="border rounded">
 
-                <div style={styles.panelHeader}>
-                    <span style={styles.panelTitle}>Purchase Request List</span>
+                <div
+                    className="d-flex align-items-center px-3 py-3"
+                    style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+                >
+                    <span className="fw-bold" style={{ color: CRIMSON }}>Purchase Request List</span>
                 </div>
 
                 <div className="table-responsive">
@@ -534,27 +1013,15 @@ const PurchaseRequestList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: CRIMSON }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>PR Number</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Department</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", maxWidth: "220px" }}>Purpose</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap" }}>Total Amount</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingLeft: "24px" }}>Submitted Date</th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingRight: "10px" }}>Status</th>
-
-                                <th
-                                    width="100"
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000", whiteSpace: "nowrap", paddingLeft: "10px" }}
-                                >
-                                    Action
-                                </th>
+                                <Th className="ps-3">PR Number</Th>
+                                <Th>Department</Th>
+                                <Th>Purpose</Th>
+                                <Th className="text-center">Total Amount</Th>
+                                <Th className="text-center">Submitted</Th>
+                                <Th className="text-center">Status</Th>
+                                <Th className="text-center pe-3">Action</Th>
 
                             </tr>
 
@@ -562,104 +1029,65 @@ const PurchaseRequestList = () => {
 
                         <tbody>
 
-                            {
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="7" className="text-center py-5">
+                                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                                    </td>
+                                </tr>
+                            ) : visiblePRs.length === 0 ? (
+                                <tr>
+                                    <td colSpan="7" className="text-center py-4 text-muted">
+                                        No Purchase Requests found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                visiblePRs.map((pr) => (
+                                    <tr key={pr.id}>
 
-                                loading ?
+                                        <td className="ps-3 text-nowrap fw-bold">
+                                            {pr.pr_number || "-"}
+                                        </td>
 
-                                    (
+                                        <td>{pr.department_name || "-"}</td>
 
-                                        <tr>
+                                        <td style={{ minWidth: "200px", maxWidth: "280px", whiteSpace: "normal", wordBreak: "break-word" }}>
+                                            {pr.purpose || "-"}
+                                        </td>
 
-                                            <td
-                                                colSpan="7"
-                                                className="text-center py-5"
+                                        <td className="text-center text-nowrap fw-bold">
+                                            {formatCurrency(pr.total_amount)}
+                                        </td>
+
+                                        <td className="text-center text-nowrap">
+                                            {formatDate(pr.submitted_at)}
+                                        </td>
+
+                                        <td className="text-center">
+                                            <StatusBadge status={pr.status} />
+                                        </td>
+
+                                        <td className="text-center pe-3">
+                                            <Link
+                                                to={`/staff/pr/${pr.id}`}
+                                                className="btn btn-sm"
+                                                style={{
+                                                    backgroundColor: CRIMSON,
+                                                    color: "#fff",
+                                                    borderRadius: "6px",
+                                                    padding: "0.35rem 1.0rem",
+                                                    fontSize: "0.8rem",
+                                                    fontWeight: 600,
+                                                    whiteSpace: "nowrap",
+                                                }}
                                             >
+                                                REVIEW PR
+                                            </Link>
+                                        </td>
 
-                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
-
-                                            </td>
-
-                                        </tr>
-
-                                    )
-
-                                    :
-
-                                    paginatedPurchaseRequests.length === 0 ?
-
-                                        (
-                                            <tr>
-                                                <td colSpan="7" className="text-center py-4 text-muted">
-                                                    No submitted Purchase Requests found.
-                                                </td>
-                                            </tr>
-                                        )
-
-                                        :
-
-                                        paginatedPurchaseRequests.map((pr) => (
-
-                                            <tr key={pr.id}>
-
-                                                <td className="ps-3" style={{ whiteSpace: "nowrap" }}>
-                                                    <strong style={{ color: "#2B2B2B" }}>
-                                                        {pr.pr_number}
-                                                    </strong>
-                                                    <div style={styles.rowSubtext}>
-                                                        Purchase Request
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    {pr.department_name}
-                                                </td>
-
-                                                <td style={{ fontSize: "13px" }}>
-                                                    {pr.purpose}
-                                                </td>
-
-                                                <td className="text-end fw-semibold" style={{ whiteSpace: "nowrap" }}>
-                                                    {formatCurrency(pr.total_amount)}
-                                                </td>
-
-                                                <td style={{ whiteSpace: "nowrap", paddingLeft: "24px" }}>
-                                                    {pr.submitted_at
-                                                        ? formatDate(pr.submitted_at)
-                                                        : "-"}
-                                                </td>
-
-                                                <td className="text-center" style={{ paddingRight: "10px" }}>
-                                                    {renderStatusBadge(pr.status)}
-                                                </td>
-
-                                                <td className="text-center" style={{ paddingLeft: "10px" }}>
-
-                                                    <Link
-                                                        to={`/staff/pr/${pr.id}`}
-                                                        style={{
-                                                            backgroundColor: "#8B0000",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 0.9rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                            textDecoration: "none",
-                                                        }}
-                                                    >
-                                                        Review
-                                                    </Link>
-
-                                                </td>
-
-                                            </tr>
-
-                                        ))
-
-                            }
+                                    </tr>
+                                ))
+                            )}
 
                         </tbody>
 
@@ -669,9 +1097,10 @@ const PurchaseRequestList = () => {
 
             </div>
 
+            {/* Footer / pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <span className="small text-muted">
-                    Showing {filteredPurchaseRequests.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1}-{Math.min(safePage * ITEMS_PER_PAGE, filteredPurchaseRequests.length)} of {filteredPurchaseRequests.length} Purchase Requests
+                    Showing {filteredPRs.length === 0 ? 0 : (safePage - 1) * pageSize + 1}-{Math.min(safePage * pageSize, filteredPRs.length)} of {filteredPRs.length} Purchase Requests
                 </span>
                 <nav>
                     <ul className="pagination pagination-sm mb-0">
@@ -680,19 +1109,19 @@ const PurchaseRequestList = () => {
                                 ‹
                             </button>
                         </li>
-                        {Array.from({ length: totalPages }, (_, index) => (
+                        {Array.from({ length: pageCount }, (_, index) => (
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}
                                 </button>
                             </li>
                         ))}
-                        <li className={`page-item ${safePage === totalPages ? "disabled" : ""}`}>
-                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}>
+                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                            <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
                                 ›
                             </button>
                         </li>
@@ -700,6 +1129,23 @@ const PurchaseRequestList = () => {
                 </nav>
             </div>
 
+            <style>{`
+                .pr-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+
+                @media (max-width: 1100px) {
+                    .pr-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .pr-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </ProcurementStaffLayout>
     );
 };

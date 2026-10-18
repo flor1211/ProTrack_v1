@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
     Chart as ChartJS,
@@ -27,6 +27,8 @@ import PageHeader from "../../components/procurement/ProcurementPageHeader";
 
 import { getBACDashboard } from "../../services/dashboardService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -46,15 +48,53 @@ ChartJS.register(
 const CRIMSON = "#8B0000";
 const CRIMSON_DARK = "#6e0000";
 const MAROON_BRICK = "#A52A2A";
-const MAROON_FIREBRICK = "#B22222";
-const MAROON_ROSE = "#C97B7F";
-const MAROON_DEEP = "#4A0404";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* =========================================================
+   FORMAT HELPERS
+========================================================= */
+
+const fullCurrencyFormatter = new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    minimumFractionDigits: 2,
+});
+
+const formatCurrency = (value) =>
+    fullCurrencyFormatter.format(Number(value || 0));
+
+const getPercent = (part, total) =>
+    Number(total) > 0 ? (Number(part || 0) / Number(total)) * 100 : 0;
+
+const formatPercent = (pct) => {
+    if (!pct) return "0%";
+    if (pct < 0.1) return "<0.1%";
+    return `${Math.round(pct * 10) / 10}%`;
+};
+
+const formatStatus = (status) => {
+    if (!status) return "Unknown";
+
+    return status
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
 
 /* ============================================================
    RESPONSIVE STYLES (container queries, same pattern as Dept Dashboard)
@@ -89,9 +129,6 @@ const ResponsiveStyles = () => (
             .bac-chart-grid {
                 grid-template-columns: 1fr !important;
             }
-            .bac-status-grid {
-                grid-template-columns: 1fr !important;
-            }
             .bac-panel-header {
                 padding: 14px 16px !important;
             }
@@ -102,7 +139,7 @@ const ResponsiveStyles = () => (
 
         @container bac (max-width: 480px) {
             .bac-card-grid {
-                grid-template-columns: repeat(2, 1fr) !important;
+                grid-template-columns: 1fr !important;
                 gap: 10px !important;
             }
             .bac-stat-card {
@@ -157,21 +194,13 @@ const StatusBadge = ({ status, label }) => {
 const styles = {
     page: { fontFamily },
 
-    sectionTitle: {
-        fontSize: "16px",
-        fontWeight: 700,
-        color: CRIMSON,
-        margin: "28px 0 14px",
-        fontFamily,
-    },
-
     /* ---------- KPI cards (matches Dept Dashboard stat cards) ---------- */
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(5, 1fr)",
         gap: "16px",
         marginTop: "8px",
-        marginBottom: "8px",
+        marginBottom: "20px",
     },
     statCard: {
         borderRadius: "12px",
@@ -218,9 +247,8 @@ const styles = {
     /* ---------- Chart panels ---------- */
     chartGrid: {
         display: "grid",
-        gridTemplateColumns: "2fr 3fr",
+        gridTemplateColumns: "1fr 1fr",
         gap: "20px",
-        marginTop: "8px",
         marginBottom: "20px",
     },
     panel: {
@@ -232,6 +260,7 @@ const styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "12px",
         padding: "14px 20px",
         backgroundColor: "#ffffff",
         borderRadius: "12px 12px 0 0",
@@ -244,17 +273,31 @@ const styles = {
         fontFamily,
         fontSize: "15px",
     },
-    chartBody: {
+    panelMeta: {
+        fontSize: "12.5px",
+        fontWeight: 600,
+        color: MUTED,
+        fontFamily,
+        whiteSpace: "nowrap",
+    },
+    panelBody: {
         padding: "20px",
+    },
+    chartBox: {
+        position: "relative",
         height: "300px",
     },
-
-    /* ---------- Status details ---------- */
-    statusGrid: {
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "20px",
+    emptyState: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "260px",
+        color: MUTED,
+        fontSize: "13.5px",
+        fontFamily,
     },
+
+    /* ---------- Status details rows ---------- */
     statusRow: {
         display: "flex",
         alignItems: "center",
@@ -305,9 +348,156 @@ const styles = {
     },
 };
 
-const PAGE_SIZE = 10;
+/* =========================================================
+   SHARED CHART OPTIONS
+========================================================= */
+
+const tooltipBase = {
+    padding: 10,
+    cornerRadius: 8,
+    titleFont: { family: fontFamily, size: 12 },
+    bodyFont: { family: fontFamily, size: 12 },
+};
+
+/* Count-based bar options (whole numbers on the y-axis, room on top for labels). */
+const buildCountBarOptions = (noun, total) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 42 } },
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            ...tooltipBase,
+            callbacks: {
+                label: (context) =>
+                    ` ${context.parsed.y} ${noun}${context.parsed.y === 1 ? "" : "s"} • ${formatPercent(
+                        getPercent(context.parsed.y, total)
+                    )} of total`,
+            },
+        },
+    },
+    scales: {
+        x: {
+            ticks: {
+                font: { family: fontFamily, size: 12 },
+                color: "#374151",
+                maxRotation: 0,
+                minRotation: 0,
+                autoSkip: false,
+            },
+            grid: { display: false },
+        },
+        y: {
+            beginAtZero: true,
+            ticks: {
+                precision: 0,
+                font: { family: fontFamily, size: 11 },
+                color: MUTED,
+            },
+            grid: { color: "#f1efe9" },
+        },
+    },
+});
+
+/* Builds chart data + above-bar labels (count and share) from [{ status, count }]. */
+const buildCountChart = (items, datasetLabel, color) => {
+    const rows = (items || []).map((item) => ({
+        label: formatStatus(item.status),
+        value: Number(item.count || 0),
+    }));
+
+    const total = rows.reduce((sum, row) => sum + row.value, 0);
+
+    return {
+        rows,
+        total,
+        data: {
+            labels: rows.map((row) => row.label),
+            datasets: [
+                {
+                    label: datasetLabel,
+                    data: rows.map((row) => row.value),
+                    backgroundColor: color,
+                    borderRadius: 6,
+                    maxBarThickness: 56,
+                },
+            ],
+        },
+        labels: rows.map((row) => ({
+            primary: String(row.value),
+            secondary: formatPercent(getPercent(row.value, total)),
+        })),
+    };
+};
+
+/* Keeps the latest props available to plugins that are created only once. */
+const useLatest = (value) => {
+    const ref = useRef(value);
+    ref.current = value;
+    return ref;
+};
+
+/* =========================================================
+   CHART / PANEL COMPONENTS
+========================================================= */
+
+const Panel = ({ title, meta, children, bodyStyle, style }) => (
+    <div style={{ ...styles.panel, ...style }}>
+        <div className="bac-panel-header" style={styles.panelHeader}>
+            <h2 className="bac-panel-title" style={styles.panelTitle}>
+                {title}
+            </h2>
+
+            {meta && <span style={styles.panelMeta}>{meta}</span>}
+        </div>
+
+        <div style={{ ...styles.panelBody, ...bodyStyle }}>{children}</div>
+    </div>
+);
+
+/* Bar chart that prints the value and share above every bar (including zero bars). */
+const BarChartWithLabels = ({ data, options, labels }) => {
+    const labelsRef = useLatest(labels);
+
+    const plugin = useMemo(
+        () => ({
+            id: "barValueLabels",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                const meta = chart.getDatasetMeta(0);
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "alphabetic";
+
+                meta.data.forEach((bar, index) => {
+                    const entry = labelsRef.current[index];
+
+                    if (!entry) return;
+
+                    const top = bar.y - 8;
+
+                    ctx.font = `500 11px ${fontFamily}`;
+                    ctx.fillStyle = MUTED;
+                    ctx.fillText(entry.secondary, bar.x, top);
+
+                    ctx.font = `700 12px ${fontFamily}`;
+                    ctx.fillStyle = INK;
+                    ctx.fillText(entry.primary, bar.x, top - 15);
+                });
+
+                ctx.restore();
+            },
+        }),
+        [labelsRef]
+    );
+
+    return <Bar data={data} options={options} plugins={[plugin]} />;
+};
 
 /* ---------- Reusable pagination footer (matches Dept Dashboard's exactly) ---------- */
+const PAGE_SIZE = 10;
+
 const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
     const pageCount = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
     const safePage = Math.min(page, pageCount);
@@ -348,7 +538,38 @@ const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
     );
 };
 
+/* Simple label/value rows used by the Status Details panels. */
+const StatusRows = ({ data }) => {
+    const entries = Object.entries(data || {});
+
+    if (entries.length === 0) {
+        return (
+            <div style={{ ...styles.emptyState, minHeight: "120px" }}>
+                No data available.
+            </div>
+        );
+    }
+
+    return entries.map(([status, count], index) => (
+        <div
+            key={status}
+            style={{
+                ...styles.statusRow,
+                borderBottom: index === entries.length - 1 ? "none" : styles.statusRow.borderBottom,
+            }}
+        >
+            <span style={styles.statusRowLabel}>{formatStatus(status)}</span>
+            <span style={styles.statusRowValue}>{count}</span>
+        </div>
+    ));
+};
+
+const sumValues = (data) =>
+    Object.values(data || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+
 const Dashboard = () => {
+
+    const { showAlert } = useAlert();
 
     const [dashboard, setDashboard] = useState(null);
 
@@ -370,10 +591,17 @@ const Dashboard = () => {
         } catch (err) {
             console.error("Failed to load BAC member dashboard:", err);
 
-            setError(
+            const message =
                 err?.response?.data?.message ||
-                "Failed to load BAC member dashboard."
-            );
+                "Failed to load BAC member dashboard. Please try again.";
+
+            setError(message);
+
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message,
+            });
         } finally {
             setLoading(false);
         }
@@ -387,25 +615,6 @@ const Dashboard = () => {
         setActivityPage(1);
         setEvalPage(1);
     }, [dashboard]);
-
-    const formatStatus = (status) => {
-        if (!status) return "Unknown";
-
-        return status
-            .replaceAll("_", " ")
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase());
-    };
-
-    const formatDate = (date) => {
-        if (!date) return "-";
-
-        return new Date(date).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-        });
-    };
 
     if (loading && !dashboard) {
         return (
@@ -461,66 +670,33 @@ const Dashboard = () => {
         charts,
     } = dashboard;
 
-    // ============================================================
-    // PURCHASE REQUEST CHART (same chart, on-theme color)
-    // ============================================================
-    const purchaseRequestStatusChartData = {
-        labels: (charts.purchase_request_status || []).map((item) => formatStatus(item.status)),
-        datasets: [
-            {
-                label: "Purchase Requests",
-                data: (charts.purchase_request_status || []).map((item) => item.count),
-                backgroundColor: CRIMSON,
-                borderRadius: 6,
-                maxBarThickness: 42,
-            },
-        ],
-    };
+    /* =====================================================
+       PURCHASE REQUEST STATUS (count + % of all PRs)
+    ===================================================== */
 
-    // ============================================================
-    // QUOTATION CHART (same chart, on-theme color)
-    // ============================================================
-    const quotationStatusChartData = {
-        labels: (charts.quotation_status || []).map((item) => formatStatus(item.status)),
-        datasets: [
-            {
-                label: "Quotations",
-                data: (charts.quotation_status || []).map((item) => item.count),
-                backgroundColor: MAROON_BRICK,
-                borderRadius: 6,
-                maxBarThickness: 42,
-            },
-        ],
-    };
+    const prChart = buildCountChart(
+        charts.purchase_request_status,
+        "Purchase Requests",
+        CRIMSON
+    );
 
-    const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false },
-        },
-        scales: {
-            x: {
-                grid: { display: false },
-                ticks: {
-                    color: MUTED,
-                    font: { family: fontFamily, size: 11.5 },
-                    maxRotation: 0,
-                    minRotation: 0,
-                    autoSkip: false,
-                },
-            },
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    precision: 0,
-                    color: MUTED,
-                    font: { family: fontFamily, size: 11.5 },
-                },
-                grid: { color: "#f1efe9" },
-            },
-        },
-    };
+    const prChartOptions = buildCountBarOptions("purchase request", prChart.total);
+
+    /* =====================================================
+       QUOTATION STATUS (count + % of all quotations)
+    ===================================================== */
+
+    const quotationChart = buildCountChart(
+        charts.quotation_status,
+        "Quotations",
+        MAROON_BRICK
+    );
+
+    const quotationChartOptions = buildCountBarOptions("quotation", quotationChart.total);
+
+    /* =====================================================
+       KPI CARDS
+    ===================================================== */
 
     const summaryCards = [
         {
@@ -555,9 +731,10 @@ const Dashboard = () => {
         },
     ];
 
-    // ============================================================
-    // PAGINATION SLICES
-    // ============================================================
+    /* =====================================================
+       PAGINATION SLICES
+    ===================================================== */
+
     const activityList = recent_activity || [];
     const activityPageCount = Math.max(1, Math.ceil(activityList.length / PAGE_SIZE));
     const safeActivityPage = Math.min(activityPage, activityPageCount);
@@ -573,6 +750,9 @@ const Dashboard = () => {
         (safeEvalPage - 1) * PAGE_SIZE,
         safeEvalPage * PAGE_SIZE
     );
+
+    const prDetailsTotal = sumValues(purchase_requests);
+    const quotationDetailsTotal = sumValues(quotations);
 
     return (
         <BACMemberLayout>
@@ -610,96 +790,84 @@ const Dashboard = () => {
                         </div>
 
                         {/* =====================================================
-                            CHARTS — Purchase Request Status / Quotation Status
+                            STATUS CHARTS — Purchase Requests / Quotations
                         ===================================================== */}
 
-                        <h2 style={styles.sectionTitle}>Overview</h2>
-
                         <div className="bac-chart-grid" style={styles.chartGrid}>
-                            <div style={styles.panel}>
-                                <div className="bac-panel-header" style={styles.panelHeader}>
-                                    <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                        Purchase Request Status
-                                    </h2>
-                                </div>
-                                <div style={styles.chartBody}>
-                                    <Bar data={purchaseRequestStatusChartData} options={commonOptions} />
-                                </div>
-                            </div>
+                            <Panel
+                                title="Purchase Request Status"
+                                meta={
+                                    prChart.rows.length > 0
+                                        ? `Total: ${prChart.total}`
+                                        : undefined
+                                }
+                            >
+                                {prChart.rows.length > 0 ? (
+                                    <div style={styles.chartBox}>
+                                        <BarChartWithLabels
+                                            data={prChart.data}
+                                            options={prChartOptions}
+                                            labels={prChart.labels}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div style={styles.emptyState}>No purchase request data available.</div>
+                                )}
+                            </Panel>
 
-                            <div style={styles.panel}>
-                                <div className="bac-panel-header" style={styles.panelHeader}>
-                                    <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                        Quotation Status
-                                    </h2>
-                                </div>
-                                <div style={styles.chartBody}>
-                                    <Bar data={quotationStatusChartData} options={commonOptions} />
-                                </div>
-                            </div>
+                            <Panel
+                                title="Quotation Status"
+                                meta={
+                                    quotationChart.rows.length > 0
+                                        ? `Total: ${quotationChart.total}`
+                                        : undefined
+                                }
+                            >
+                                {quotationChart.rows.length > 0 ? (
+                                    <div style={styles.chartBox}>
+                                        <BarChartWithLabels
+                                            data={quotationChart.data}
+                                            options={quotationChartOptions}
+                                            labels={quotationChart.labels}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div style={styles.emptyState}>No quotation data available.</div>
+                                )}
+                            </Panel>
                         </div>
 
                         {/* =====================================================
                             STATUS DETAILS
                         ===================================================== */}
 
-                        <h2 style={styles.sectionTitle}>Status Details</h2>
+                        <div className="bac-chart-grid" style={styles.chartGrid}>
+                            <Panel
+                                title="Purchase Requests"
+                                meta={`Total: ${prDetailsTotal}`}
+                                bodyStyle={{ padding: 0 }}
+                            >
+                                <StatusRows data={purchase_requests} />
+                            </Panel>
 
-                        <div className="bac-status-grid" style={styles.statusGrid}>
-                            <div style={styles.panel}>
-                                <div className="bac-panel-header" style={styles.panelHeader}>
-                                    <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                        Purchase Requests
-                                    </h2>
-                                </div>
-
-                                {Object.entries(purchase_requests || {}).length === 0 ? (
-                                    <div style={{ textAlign: "center", color: MUTED, padding: "24px", fontFamily }}>
-                                        No data available.
-                                    </div>
-                                ) : (
-                                    Object.entries(purchase_requests || {}).map(([status, count]) => (
-                                        <div key={status} style={styles.statusRow}>
-                                            <span style={styles.statusRowLabel}>{formatStatus(status)}</span>
-                                            <span style={styles.statusRowValue}>{count}</span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-
-                            <div style={styles.panel}>
-                                <div className="bac-panel-header" style={styles.panelHeader}>
-                                    <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                        Quotations
-                                    </h2>
-                                </div>
-
-                                {Object.entries(quotations || {}).length === 0 ? (
-                                    <div style={{ textAlign: "center", color: MUTED, padding: "24px", fontFamily }}>
-                                        No data available.
-                                    </div>
-                                ) : (
-                                    Object.entries(quotations || {}).map(([status, count]) => (
-                                        <div key={status} style={styles.statusRow}>
-                                            <span style={styles.statusRowLabel}>{formatStatus(status)}</span>
-                                            <span style={styles.statusRowValue}>{count}</span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
+                            <Panel
+                                title="Quotations"
+                                meta={`Total: ${quotationDetailsTotal}`}
+                                bodyStyle={{ padding: 0 }}
+                            >
+                                <StatusRows data={quotations} />
+                            </Panel>
                         </div>
 
                         {/* =====================================================
                             RECENT BAC ACTIVITY
+                            (table sizing/format matches Purchase Request List)
                             Column order: Date, Module, Description, User, Status
                         ===================================================== */}
 
-                        <div className="border rounded" style={{ marginTop: "28px", marginBottom: "20px", borderColor: `${BORDER} !important` }}>
-
-                            <div className="bac-panel-header" style={styles.panelHeader}>
-                                <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                    Recent BAC Activity
-                                </h2>
+                        <div className="border rounded" style={{ marginBottom: "20px" }}>
+                            <div style={styles.panelHeader}>
+                                <span style={styles.panelTitle}>Recent BAC Activity</span>
                             </div>
 
                             <div className="table-responsive">
@@ -747,6 +915,7 @@ const Dashboard = () => {
                                                         <strong style={{ color: "#2B2B2B" }}>
                                                             {formatDate(activity.created_at)}
                                                         </strong>
+                                                        <div style={styles.rowSubtext}>BAC Activity</div>
                                                     </td>
 
                                                     <td className="text-center fw-semibold" style={{ fontFamily, color: INK }}>
@@ -787,14 +956,12 @@ const Dashboard = () => {
 
                         {/* =====================================================
                             EVALUATION QUEUE
+                            (table sizing/format matches Purchase Request List)
                         ===================================================== */}
 
-                        <div className="border rounded" style={{ marginTop: "28px" }}>
-
-                            <div className="bac-panel-header" style={styles.panelHeader}>
-                                <h2 className="bac-panel-title" style={styles.panelTitle}>
-                                    Evaluation Queue
-                                </h2>
+                        <div className="border rounded">
+                            <div style={styles.panelHeader}>
+                                <span style={styles.panelTitle}>Evaluation Queue</span>
                             </div>
 
                             <div className="table-responsive">
@@ -848,6 +1015,7 @@ const Dashboard = () => {
                                                         <strong style={{ color: "#2B2B2B" }}>
                                                             {item.quotation_number}
                                                         </strong>
+                                                        <div style={styles.rowSubtext}>Quotation</div>
                                                     </td>
 
                                                     <td style={{ fontFamily }}>{item.rfq_number}</td>
@@ -855,10 +1023,7 @@ const Dashboard = () => {
                                                     <td style={{ fontFamily }}>{item.supplier || "Unknown"}</td>
 
                                                     <td className="text-center fw-semibold" style={{ fontFamily }}>
-                                                        {Number(item.total_amount).toLocaleString("en-PH", {
-                                                            minimumFractionDigits: 2,
-                                                            maximumFractionDigits: 2,
-                                                        })}
+                                                        {formatCurrency(item.total_amount)}
                                                     </td>
 
                                                     <td className="text-center">

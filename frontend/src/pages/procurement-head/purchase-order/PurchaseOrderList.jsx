@@ -637,7 +637,7 @@ const PurchaseOrderList = () => {
 
                                 <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>RFQ</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
+                                {/* <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th> */}
 
                                 <th className="text-uppercase small fw-semibold py-3 text-center text-white" style={{ backgroundColor: "#8B0000" }}>Supplier</th>
 
@@ -686,9 +686,9 @@ const PurchaseOrderList = () => {
                                             {po.rfq_number}
                                         </td>
 
-                                        <td>
+                                        {/* <td>
                                             {po.department}
-                                        </td>
+                                        </td> */}
 
                                         <td className="text-center">
                                             {po.supplier}

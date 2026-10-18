@@ -81,9 +81,7 @@ def send_password_reset_email(user, code):
     )
 
     try:
-
         response = api_instance.send_transac_email(email)
-
         print(response)
 
     except ApiException as e:

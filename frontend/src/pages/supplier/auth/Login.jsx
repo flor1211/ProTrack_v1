@@ -305,7 +305,7 @@ const SupplierLogin = () => {
                                         marginBottom: "16px", letterSpacing: "0.02em",
                                         boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
                                         opacity: loading ? 0.8 : 1,
-                                        transition: "opacity 0.2s",
+                                        transition: "opacity 0.2s", 
                                     }}
                                     onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.9"; }}
                                     onMouseLeave={e => { if (!loading) e.currentTarget.style.opacity = "1"; }}
@@ -315,14 +315,14 @@ const SupplierLogin = () => {
                             </form>
 
                             {/* Divider */}
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                            {/* <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
                                 <hr style={{ flex: 1, border: "none", borderTop: "1px solid #f0f0f0" }} />
                                 <span style={{ fontSize: "10px", color: "#c4c4c4", fontWeight: 600, letterSpacing: "0.05em", whiteSpace: "nowrap" }}>OR LOGIN WITH</span>
                                 <hr style={{ flex: 1, border: "none", borderTop: "1px solid #f0f0f0" }} />
-                            </div>
+                            </div> */}
 
                             {/* Google Button */}
-                            <button
+                            {/* <button
                                 type="button"
                                 style={{
                                     width: "100%", padding: "9px", background: "#fff", color: "#374151",
@@ -341,7 +341,7 @@ const SupplierLogin = () => {
                                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
                                 </svg>
                                 Continue with Google
-                            </button>
+                            </button> */}
                         </div>
                     </div>
                 </div>

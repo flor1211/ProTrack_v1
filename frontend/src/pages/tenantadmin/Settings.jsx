@@ -11,22 +11,14 @@ import BudgetObjectModal from "../../components/tenantadmin/settings/BudgetObjec
 import ProcurementRuleModal from "../../components/tenantadmin/settings/ProcurementRuleModal";
 import ItemCategoryModal from "../../components/tenantadmin/settings/ItemCategoryModal";
 
-
 import {
-    Building2,
     Pencil,
     Camera,
-    MapPin,
     Globe2,
-    UserRound,
     Mail,
     ShieldCheck,
     AtSign,
-    FileText,
     Plus,
-    Tag,
-    WalletCards,
-    Gavel,
 } from "lucide-react";
 
 import {
@@ -57,17 +49,268 @@ import { getCurrentUser } from "../../services/authService";
 
 import { uploadTenantLogo } from '../../services/uploadService';
 
-const CRIMSON = "#7A1620";
-const CRIMSON_DARK = "#5E1018";
-const CRIMSON_LIGHT = "#FBE8EC";
-
-const BORDER = "#E8E1DF";
-const MUTED = "#77706D";
-const INK = "#292322";
+/* ---------- Design tokens ---------- */
+const CRIMSON = "#8B0000";
+const CRIMSON_DARK = "#6E0000";
+const INK = "#1A1A1A";
+const MUTED = "#8A8A8A";
+const BORDER = "#E5E1DC";
 const WHITE = "#FFFFFF";
 
-const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+/* Default institution brand color — this is DATA (saved to the tenant profile),
+   not the page theme, so it keeps its original value. */
+const DEFAULT_PRIMARY_COLOR = "#7A1620";
 
+/* Explicit font stack — matches Bootstrap's default so cards, tables,
+   and buttons all render the SAME typeface as the other pages. */
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/* ---------- Reusable pieces ---------- */
+const SectionCard = ({ title, action, fill = false, children }) => (
+    <div className={`border rounded bg-white ${fill ? "h-100" : "mb-4"}`}>
+        <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap px-3 py-3">
+            <span className="fw-bold" style={{ color: CRIMSON }}>{title}</span>
+            {action}
+        </div>
+
+        {children}
+    </div>
+);
+
+/* Red button, white text + icon */
+const ActionButton = ({ icon, onClick, children }) => (
+    <button
+        type="button"
+        className="settings-red-btn"
+        onClick={onClick}
+        style={{
+            height: "38px",
+            borderRadius: "6px",
+            border: "none",
+            padding: "0 16px",
+            fontSize: "14px",
+            fontWeight: 600,
+            color: "#FFFFFF",
+            backgroundColor: CRIMSON,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+            fontFamily,
+        }}
+    >
+        {icon}
+        {children}
+    </button>
+);
+
+const InfoField = ({ label, icon, cols = "col-md-6", valueColor = "#000000", children }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className="fw-bold d-flex align-items-center gap-2"
+            style={{ color: valueColor, wordBreak: "break-word" }}
+        >
+            {icon}
+            {children}
+        </div>
+    </div>
+);
+
+const Spinner = () => (
+    <div className="text-center py-5">
+        <div className="spinner-border" style={{ color: CRIMSON }} />
+    </div>
+);
+
+const ErrorBox = ({ children }) => (
+    <div
+        className="alert mx-3"
+        style={{
+            backgroundColor: "#FCE6E6",
+            border: "1px solid #F1C8C8",
+            color: "#A42B2B",
+            fontFamily,
+        }}
+    >
+        {children}
+    </div>
+);
+
+const Th = ({ children, className = "" }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+    >
+        {children}
+    </th>
+);
+
+/* Table section — same layout as the Fiscal Year pages:
+   [ card: title bar + crimson-header table ]  then the footer BELOW the card.
+   The header stays visible when empty; 10 rows per page. */
+const PAGE_SIZE = 10;
+
+const DataTableSection = ({
+    title,
+    action,
+    loading,
+    error,
+    columns,
+    rows,
+    emptyText,
+    renderRow,
+    label,
+}) => {
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const safePage = Math.min(currentPage, pageCount);
+    const visibleRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+    return (
+        <div className="mb-4">
+
+            <div className="border rounded bg-white">
+
+                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap px-3 py-3">
+                    <span className="fw-bold" style={{ color: CRIMSON }}>{title}</span>
+                    {action}
+                </div>
+
+                {loading ? (
+                    <Spinner />
+                ) : error ? (
+                    <ErrorBox>{error}</ErrorBox>
+                ) : (
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
+
+                            <thead>
+                                <tr style={{ backgroundColor: CRIMSON }}>
+                                    {columns.map((column, index) => (
+                                        <Th
+                                            key={column}
+                                            className={
+                                                index === 0
+                                                    ? "ps-3"
+                                                    : index === columns.length - 1
+                                                        ? "text-center pe-3"
+                                                        : ""
+                                            }
+                                        >
+                                            {column}
+                                        </Th>
+                                    ))}
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {visibleRows.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={columns.length} className="text-center py-4 text-muted">
+                                            {emptyText}
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    visibleRows.map(renderRow)
+                                )}
+                            </tbody>
+
+                        </table>
+                    </div>
+                )}
+
+            </div>
+
+            {/* Footer / pagination - below the card, same as FiscalYearList */}
+            {!loading && !error && (
+                <div className="d-flex justify-content-between align-items-center mt-3">
+                    <span className="small text-muted">
+                        Showing {rows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length} {label}
+                    </span>
+                    <nav>
+                        <ul className="pagination pagination-sm mb-0">
+                            <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
+                                <button
+                                    type="button"
+                                    className="page-link"
+                                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                                >
+                                    ‹
+                                </button>
+                            </li>
+                            {Array.from({ length: pageCount }, (_, index) => (
+                                <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
+                                    <button
+                                        type="button"
+                                        className="page-link"
+                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                        onClick={() => setCurrentPage(index + 1)}
+                                    >
+                                        {index + 1}
+                                    </button>
+                                </li>
+                            ))}
+                            <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
+                                <button
+                                    type="button"
+                                    className="page-link"
+                                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}
+                                >
+                                    ›
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            )}
+
+        </div>
+    );
+};
+
+const Pill = ({ on, onLabel, offLabel }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: on ? "#E6F4EA" : "#EAEAEA",
+            color: on ? "#1E7E34" : "#555555",
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {on ? onLabel : offLabel}
+    </span>
+);
+
+const EditButton = ({ onClick }) => (
+    <button
+        type="button"
+        className="btn btn-sm settings-red-btn d-inline-flex align-items-center gap-2"
+        onClick={onClick}
+        style={{
+            backgroundColor: CRIMSON,
+            color: "#fff",
+            borderRadius: "6px",
+            padding: "0.35rem 1.0rem",
+            fontSize: "0.8rem",
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+        }}
+    >
+        <Pencil size={13} />
+        EDIT
+    </button>
+);
 
 const Settings = () => {
 
@@ -382,7 +625,7 @@ const Settings = () => {
             const payload = {
                 organization_name: form.name?.trim() || "",
                 address: form.address?.trim() || "",
-                primary_color: form.primaryColor || CRIMSON,
+                primary_color: form.primaryColor || DEFAULT_PRIMARY_COLOR,
                 secondary_color: form.secondaryColor || WHITE,
             };
 
@@ -564,6 +807,9 @@ const Settings = () => {
         }
     };
 
+    const formatAmount = (value) =>
+        `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+
     return (
         <TenantAdminLayout>
             <style>
@@ -572,475 +818,12 @@ const Settings = () => {
                         font-family: ${fontFamily};
                     }
 
-                    .settings-profile-card {
-                        background: #ffffff;
-                        border: 1px solid ${BORDER};
-                        border-radius: 10px;
-                        overflow: hidden;
-                        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-                        margin-bottom: 16px;
-                        height: 100%;
+                    .settings-red-btn:hover {
+                        background-color: ${CRIMSON_DARK} !important;
                     }
 
-                    .settings-card-header {
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-                        padding: 20px 26px 16px;
-                    }
-
-                    .settings-card-title {
-                        display: flex;
-                        align-items: center;
-                        gap: 9px;
-                    }
-
-                    .settings-card-title h2 {
-                        margin: 0;
-                        color: ${CRIMSON};
-                        font-size: 16px;
-                        font-weight: 700;
-                    }
-
-                    .settings-card-icon {
-                        color: ${CRIMSON};
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                    }
-
-                    .settings-edit-button {
-                        height: 38px;
-                        padding: 0 16px;
-                        border: none;
-                        border-radius: 8px;
-                        background: ${CRIMSON};
-                        color: #ffffff;
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 7px;
-                        font-family: ${fontFamily};
-                        font-size: 13px;
-                        font-weight: 600;
-                        cursor: pointer;
-                        transition: all 0.15s ease;
-                    }
-
-                    .settings-edit-button:hover {
-                        background: ${CRIMSON_DARK};
-                    }
-
-                    .settings-summary {
-                        display: flex;
-                        align-items: center;
-                        gap: 17px;
-                        padding: 0 26px 22px;
-                    }
-
-                    .settings-logo-wrapper {
-                        position: relative;
-                        width: 80px;
-                        height: 80px;
-                        min-width: 80px;
-                    }
-
-                    .settings-institution-logo {
-                        width: 80px;
-                        height: 80px;
-                        border-radius: 50%;
-                        background: ${CRIMSON_LIGHT};
-                        border: 1px solid #EFDADD;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        overflow: hidden;
-                        box-sizing: border-box;
-                    }
-
-                    .settings-institution-logo img {
-                        width: 100%;
-                        height: 100%;
-                        object-fit: contain;
-                        display: block;
-                    }
-
-                    .settings-institution-initials {
-                        color: ${CRIMSON};
-                        font-size: 21px;
-                        font-weight: 800;
-                    }
-
-                    .settings-camera-button {
-                        position: absolute;
-                        right: -2px;
-                        bottom: -1px;
-                        width: 27px;
-                        height: 27px;
-                        border-radius: 50%;
-                        border: 2px solid #ffffff;
-                        background: ${CRIMSON};
-                        color: #ffffff;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        padding: 0;
-                        cursor: pointer;
-                    }
-
-                    .settings-summary-info {
-                        min-width: 0;
-                    }
-
-                    .settings-main-name {
-                        color: ${INK};
-                        font-size: 16px;
-                        font-weight: 700;
-                        line-height: 1.35;
-                        word-break: break-word;
-                    }
-
-                    .settings-secondary-text {
-                        color: ${MUTED};
-                        font-size: 13px;
-                        margin-top: 4px;
-                        word-break: break-word;
-                    }
-
-                    .settings-color-row {
-                        display: flex;
-                        align-items: center;
-                        gap: 7px;
-                        margin-top: 7px;
-                    }
-
-                    .settings-color-label {
-                        color: ${MUTED};
-                        font-size: 12.5px;
-                    }
-
-                    .settings-color-badge {
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        padding: 4px 9px;
-                        border-radius: 6px;
-                        color: #ffffff;
-                        font-size: 11.5px;
-                        font-weight: 700;
-                        font-family: monospace;
-                    }
-
-                    .settings-details {
-                        padding: 0 26px 16px;
-                    }
-
-                    .settings-detail-row {
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-                        gap: 30px;
-                        min-height: 45px;
-                        border-top: 1px solid ${BORDER};
-                    }
-
-                    .settings-detail-label {
-                        color: ${MUTED};
-                        font-size: 13.5px;
-                        flex-shrink: 0;
-                    }
-
-                    .settings-detail-value {
-                        color: ${INK};
-                        font-size: 13.5px;
-                        font-weight: 600;
-                        text-align: right;
-                        word-break: break-word;
-                    }
-
-                    .settings-detail-value.domain {
-                        color: ${CRIMSON};
-                    }
-
-                    /* Administrator Profile */
-
-                    .admin-profile-summary {
-                        display: flex;
-                        align-items: center;
-                        gap: 17px;
-                        padding: 0 26px 22px;
-                    }
-
-                    .admin-avatar {
-                        width: 80px;
-                        height: 80px;
-                        min-width: 80px;
-                        border-radius: 50%;
-                        background: ${CRIMSON};
-                        color: #ffffff;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-size: 22px;
-                        font-weight: 800;
-                        border: 4px solid ${CRIMSON_LIGHT};
-                        box-sizing: border-box;
-                    }
-
-                    .admin-name {
-                        color: ${INK};
-                        font-size: 16px;
-                        font-weight: 700;
-                        line-height: 1.35;
-                        word-break: break-word;
-                    }
-
-                    .admin-role {
-                        display: inline-flex;
-                        align-items: center;
-                        margin-top: 6px;
-                        padding: 4px 9px;
-                        border-radius: 6px;
-                        background: ${CRIMSON_LIGHT};
-                        color: ${CRIMSON};
-                        font-size: 11.5px;
-                        font-weight: 700;
-                    }
-
-                    .admin-details {
-                        padding: 0 26px 16px;
-                    }
-
-                    .admin-detail-content {
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-end;
-                        gap: 7px;
-                        color: ${INK};
-                        font-size: 13.5px;
-                        font-weight: 600;
-                        text-align: right;
-                        word-break: break-word;
-                    }
-
-                    .admin-detail-content svg {
-                        color: ${CRIMSON};
-                        flex-shrink: 0;
-                    }
-
-                    .settings-loading {
-                        min-height: 170px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        color: ${MUTED};
-                        font-size: 13.5px;
-                    }
-
-                    .settings-loading-content {
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                    }
-
-                    .settings-spinner {
-                        width: 18px;
-                        height: 18px;
-                        border: 2px solid ${CRIMSON_LIGHT};
-                        border-top-color: ${CRIMSON};
-                        border-radius: 50%;
-                        animation: settingsSpin 0.8s linear infinite;
-                    }
-
-                    .settings-error {
-                        margin: 0 26px 20px;
-                        padding: 13px 15px;
-                        border-radius: 9px;
-                        background: #FFF1F2;
-                        border: 1px solid #F2C7CC;
-                        color: #8B1E2B;
-                        font-size: 13px;
-                        line-height: 1.45;
-                    }
-
-                    .settings-not-available {
-                        color: ${MUTED};
-                        font-weight: 500;
-                    }
-
-                    .settings-table-wrapper {
-                        width: 100%;
-                        overflow-x: auto;
-                        padding: 0 26px 20px;
-                    }
-
-                    .settings-documents-table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        min-width: 850px;
-                        font-family: ${fontFamily};
-                    }
-
-                    .settings-documents-table th {
-                        padding: 11px 12px;
-                        background: #FAF8F7;
-                        border-top: 1px solid ${BORDER};
-                        border-bottom: 1px solid ${BORDER};
-                        color: ${MUTED};
-                        font-size: 11.5px;
-                        font-weight: 700;
-                        text-align: left;
-                        white-space: nowrap;
-                    }
-
-                    .settings-documents-table td {
-                        padding: 13px 12px;
-                        border-bottom: 1px solid ${BORDER};
-                        color: ${INK};
-                        font-size: 12.5px;
-                        vertical-align: middle;
-                    }
-
-                    .settings-documents-table tbody tr:last-child td {
-                        border-bottom: none;
-                    }
-
-                    .settings-documents-table tbody tr:hover {
-                        background: #FEFCFC;
-                    }
-
-                    .document-name {
-                        color: ${INK};
-                        font-weight: 700;
-                        white-space: nowrap;
-                    }
-
-                    .document-description {
-                        max-width: 240px;
-                        color: ${MUTED};
-                        line-height: 1.4;
-                    }
-
-                    .document-status {
-                        display: inline-flex;
-                        align-items: center;
-                        padding: 4px 8px;
-                        border-radius: 6px;
-                        font-size: 10.5px;
-                        font-weight: 700;
-                        white-space: nowrap;
-                    }
-
-                    .document-status.required {
-                        background: ${CRIMSON_LIGHT};
-                        color: ${CRIMSON};
-                    }
-
-                    .document-status.optional {
-                        background: #F3F3F3;
-                        color: ${MUTED};
-                    }
-
-                    .document-edit-button {
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 5px;
-                        height: 32px;
-                        padding: 0 10px;
-                        border: 1px solid ${BORDER};
-                        border-radius: 6px;
-                        background: ${WHITE};
-                        color: ${INK};
-                        font-size: 11.5px;
-                        font-weight: 600;
-                        cursor: pointer;
-                        transition: all 0.15s ease;
-                    }
-
-                    .document-edit-button:hover {
-                        border-color: ${CRIMSON};
-                        color: ${CRIMSON};
-                        background: ${CRIMSON_LIGHT};
-                    }
-
-                    .settings-table-empty {
-                        height: 100px;
-                        color: ${MUTED} !important;
-                        text-align: center !important;
-                    }
-
-                    .rule-amount-range {
-                        min-width: 150px;
-                        color: ${INK};
-                        font-size: 11.5px;
-                        white-space: nowrap;
-                    }
-
-                    .rule-priority {
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        min-width: 24px;
-                        height: 24px;
-                        padding: 0 6px;
-                        border-radius: 6px;
-                        background: #F3F3F3;
-                        color: ${INK};
-                        font-size: 11px;
-                        font-weight: 700;
-                    }
-
-                    @keyframes settingsSpin {
-                        to {
-                            transform: rotate(360deg);
-                        }
-                    }
-
-                    @media (max-width: 600px) {
-                        .settings-card-header {
-                            padding: 18px 18px 15px;
-                        }
-
-                        .settings-summary,
-                        .admin-profile-summary {
-                            padding: 0 18px 20px;
-                            align-items: flex-start;
-                        }
-
-                        .settings-details,
-                        .admin-details {
-                            padding: 0 18px 14px;
-                        }
-
-                        .settings-detail-row {
-                            align-items: flex-start;
-                            padding: 12px 0;
-                            gap: 15px;
-                        }
-
-                        .settings-detail-value,
-                        .admin-detail-content {
-                            text-align: right;
-                        }
-
-                        .settings-card-title h2 {
-                            font-size: 15px;
-                        }
-
-                        .settings-edit-button {
-                            height: 35px;
-                            padding: 0 12px;
-                        }
-
-                        .admin-profile-summary {
-                            flex-direction: row;
-                        }
-
-                        .settings-table-wrapper {
-                            padding-left: 18px;
-                            padding-right: 18px;
-                        }
+                    .settings-red-btn:disabled {
+                        opacity: 0.65;
                     }
                 `}
             </style>
@@ -1052,66 +835,74 @@ const Settings = () => {
                     subtitle="Manage your institution profile and procurement configuration"
                 />
 
-                <div className="row g-3 mb-3">
+                <div className="row g-4 mb-4">
+
+                    {/* Institutional Profile */}
                     <div className="col-lg-6">
-                        <div className="settings-profile-card">
-                            {/* Header */}
-
-                            <div className="settings-card-header">
-                                <div className="settings-card-title">
-                                    <div className="settings-card-icon">
-                                        <Building2
-                                            size={17}
-                                            strokeWidth={2}
-                                        />
-                                    </div>
-
-                                    <h2>
-                                        Institutional Profile
-                                    </h2>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="settings-edit-button"
+                        <SectionCard
+                            fill
+                            title="Institutional Profile"
+                            action={
+                                <ActionButton
+                                    icon={<Pencil size={14} />}
                                     onClick={() => setShowEditInstitution(true)}
                                 >
-                                    <Pencil size={14} />
                                     Edit
-                                </button>
-                            </div>
-
+                                </ActionButton>
+                            }
+                        >
                             {institutionLoading ? (
-                                <div className="settings-loading">
-                                    <div className="settings-loading-content">
-                                        <div className="settings-spinner" />
-                                        Loading institutional profile...
-                                    </div>
-                                </div>
+                                <Spinner />
                             ) : institutionError ? (
-                                <div className="settings-error">
-                                    {institutionError}
-                                </div>
+                                <ErrorBox>{institutionError}</ErrorBox>
                             ) : !institution ? (
-                                <div className="settings-error">
-                                    No institutional profile found.
-                                </div>
+                                <ErrorBox>No institutional profile found.</ErrorBox>
                             ) : (
                                 <>
-                                    {/* Institution Summary */}
+                                    <div className="d-flex align-items-center gap-3 px-4 pb-4 pt-1">
 
-                                    <div className="settings-summary">
-                                        <div className="settings-logo-wrapper">
-                                            <div className="settings-institution-logo">
+                                        <div
+                                            style={{
+                                                position: "relative",
+                                                width: 80,
+                                                height: 80,
+                                                minWidth: 80,
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    width: 80,
+                                                    height: 80,
+                                                    borderRadius: "50%",
+                                                    backgroundColor: "#FBEAEA",
+                                                    border: `1px solid ${BORDER}`,
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    overflow: "hidden",
+                                                    boxSizing: "border-box",
+                                                }}
+                                            >
                                                 {institution.logo_url ? (
                                                     <img
-                                                        src={
-                                                            institution.logo_url
-                                                        }
+                                                        src={institution.logo_url}
                                                         alt="Institution logo"
+                                                        style={{
+                                                            width: "100%",
+                                                            height: "100%",
+                                                            objectFit: "contain",
+                                                            display: "block",
+                                                        }}
                                                     />
                                                 ) : (
-                                                    <span className="settings-institution-initials">
+                                                    <span
+                                                        style={{
+                                                            color: CRIMSON,
+                                                            fontSize: "21px",
+                                                            fontWeight: 800,
+                                                            fontFamily,
+                                                        }}
+                                                    >
                                                         {getInstitutionInitials()}
                                                     </span>
                                                 )}
@@ -1119,52 +910,75 @@ const Settings = () => {
 
                                             <button
                                                 type="button"
-                                                className="settings-camera-button"
+                                                className="settings-red-btn"
                                                 title="Change institution logo"
                                                 onClick={() => {
                                                     console.log(
                                                         "Change institution logo"
                                                     );
                                                 }}
+                                                style={{
+                                                    position: "absolute",
+                                                    right: -2,
+                                                    bottom: -1,
+                                                    width: 27,
+                                                    height: 27,
+                                                    borderRadius: "50%",
+                                                    border: "2px solid #ffffff",
+                                                    backgroundColor: CRIMSON,
+                                                    color: "#ffffff",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    padding: 0,
+                                                    cursor: "pointer",
+                                                }}
                                             >
-                                                <Camera
-                                                    size={12}
-                                                />
+                                                <Camera size={12} />
                                             </button>
                                         </div>
 
-                                        <div className="settings-summary-info">
-                                            <div className="settings-main-name">
-                                                {
-                                                    institution.organization_name
-                                                }
+                                        <div style={{ minWidth: 0 }}>
+
+                                            <div
+                                                className="fw-bold"
+                                                style={{ color: INK, wordBreak: "break-word" }}
+                                            >
+                                                {institution.organization_name}
                                             </div>
 
-                                            <div className="settings-secondary-text">
+                                            <div
+                                                className="small"
+                                                style={{ color: MUTED, wordBreak: "break-word" }}
+                                            >
                                                 {institution.subdomain ||
                                                     "No subdomain configured"}
                                             </div>
 
-                                            <div className="settings-color-row">
-                                                <span className="settings-color-label">
+                                            <div className="d-flex align-items-center gap-2 flex-wrap mt-2">
+
+                                                <span className="small" style={{ color: MUTED }}>
                                                     Primary colors:
                                                 </span>
 
                                                 <span
-                                                    className="settings-color-badge"
+                                                    className="badge"
                                                     style={{
-                                                        backgroundColor: institution.primary_color || CRIMSON,
+                                                        backgroundColor: institution.primary_color || DEFAULT_PRIMARY_COLOR,
+                                                        color: "#FFFFFF",
+                                                        fontFamily: "monospace",
+                                                        fontSize: "0.72rem",
                                                     }}
                                                 >
-                                                    {(institution.primary_color || CRIMSON).toUpperCase()}
+                                                    {(institution.primary_color || DEFAULT_PRIMARY_COLOR).toUpperCase()}
                                                 </span>
 
-                                                <span className="settings-color-label">
+                                                <span className="small" style={{ color: MUTED }}>
                                                     Secondary colors:
                                                 </span>
 
                                                 <span
-                                                    className="settings-color-badge"
+                                                    className="badge"
                                                     style={{
                                                         backgroundColor: institution.secondary_color || "#FFFFFF",
                                                         color:
@@ -1175,982 +989,422 @@ const Settings = () => {
                                                             institution.secondary_color === "#FFFFFF"
                                                                 ? "1px solid #dee2e6"
                                                                 : "none",
+                                                        fontFamily: "monospace",
+                                                        fontSize: "0.72rem",
                                                     }}
                                                 >
                                                     {(
                                                         institution.secondary_color || "#FFFFFF"
                                                     ).toUpperCase()}
                                                 </span>
+
                                             </div>
+
                                         </div>
+
                                     </div>
 
-                                    {/* Institution Details */}
+                                    <div className="px-4 pb-4">
+                                        <div className="row g-4">
 
-                                    <div className="settings-details">
-                                        {/* Address */}
+                                            <InfoField label="Address" cols="col-12">
+                                                {institution.address || "Not provided"}
+                                            </InfoField>
 
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Address
-                                            </span>
-
-                                            <span className="settings-detail-value">
-                                                {institution.address ||
-                                                    "Not provided"}
-                                            </span>
-                                        </div>
-
-                                        {/* System Name */}
-
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                System name
-                                            </span>
-
-                                            <span className="settings-detail-value">
+                                            <InfoField label="System name">
                                                 ProTrack
-                                            </span>
-                                        </div>
+                                            </InfoField>
 
-                                        {/* Tenant Domain */}
+                                            <InfoField label="Tenant domain" valueColor={CRIMSON}>
+                                                {institution.subdomain || "Not configured"}
+                                            </InfoField>
 
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Tenant domain
-                                            </span>
-
-                                            <span className="settings-detail-value domain">
-                                                {institution.subdomain ||
-                                                    "Not configured"}
-                                            </span>
                                         </div>
                                     </div>
                                 </>
                             )}
-                        </div>
+                        </SectionCard>
                     </div>
 
+                    {/* Tenant Administrator Profile */}
                     <div className="col-lg-6">
-
-                        <div className="settings-profile-card">
-                            {/* Header */}
-
-                            <div className="settings-card-header">
-                                <div className="settings-card-title">
-                                    <div className="settings-card-icon">
-                                        <UserRound
-                                            size={17}
-                                            strokeWidth={2}
-                                        />
-                                    </div>
-
-                                    <h2>
-                                        Tenant Administrator Profile
-                                    </h2>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    className="settings-edit-button"
+                        <SectionCard
+                            fill
+                            title="Tenant Administrator Profile"
+                            action={
+                                <ActionButton
+                                    icon={<Pencil size={14} />}
                                     onClick={() => setShowEditAdmin(true)}
                                 >
-                                    <Pencil
-                                        size={14}
-                                    />
-
                                     Edit Profile
-                                </button>
-                            </div>
-
+                                </ActionButton>
+                            }
+                        >
                             {adminLoading ? (
-                                <div className="settings-loading">
-                                    <div className="settings-loading-content">
-                                        <div className="settings-spinner" />
-                                        Loading administrator profile...
-                                    </div>
-                                </div>
+                                <Spinner />
                             ) : adminError ? (
-                                <div className="settings-error">
-                                    {adminError}
-                                </div>
+                                <ErrorBox>{adminError}</ErrorBox>
                             ) : !adminProfile ? (
-                                <div className="settings-error">
-                                    Administrator profile not found.
-                                </div>
+                                <ErrorBox>Administrator profile not found.</ErrorBox>
                             ) : (
                                 <>
-                                    {/* Administrator Summary */}
+                                    <div className="d-flex align-items-center gap-3 px-4 pb-4 pt-1">
 
-                                    <div className="admin-profile-summary">
-                                        <div className="admin-avatar">
+                                        <div
+                                            style={{
+                                                width: 80,
+                                                height: 80,
+                                                minWidth: 80,
+                                                borderRadius: "50%",
+                                                backgroundColor: CRIMSON,
+                                                color: "#FFFFFF",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                fontSize: "22px",
+                                                fontWeight: 800,
+                                                border: "4px solid #FBEAEA",
+                                                boxSizing: "border-box",
+                                                fontFamily,
+                                            }}
+                                        >
                                             {getAdminInitials()}
                                         </div>
 
                                         <div>
-                                            <div className="admin-name">
+                                            <div
+                                                className="fw-bold"
+                                                style={{ color: INK, wordBreak: "break-word" }}
+                                            >
                                                 {getAdminDisplayName()}
                                             </div>
 
-                                            <div className="admin-role">
-                                                <ShieldCheck
-                                                    size={12}
-                                                    style={{
-                                                        marginRight: 5,
-                                                    }}
-                                                />
-
-                                                {formatRole(
-                                                    adminProfile.role
-                                                )}
-                                            </div>
+                                            <span
+                                                className="badge rounded-pill px-3 py-2 mt-2 d-inline-flex align-items-center gap-1"
+                                                style={{
+                                                    backgroundColor: "#FBEAEA",
+                                                    color: CRIMSON,
+                                                    fontWeight: 600,
+                                                    fontSize: "0.75rem",
+                                                }}
+                                            >
+                                                <ShieldCheck size={12} />
+                                                {formatRole(adminProfile.role)}
+                                            </span>
                                         </div>
+
                                     </div>
 
-                                    {/* Administrator Details */}
+                                    <div className="px-4 pb-4">
+                                        <div className="row g-4">
 
-                                    <div className="admin-details">
-                                        {/* Email */}
+                                            <InfoField
+                                                label="Email address"
+                                                icon={<Mail size={14} color={CRIMSON} />}
+                                            >
+                                                {adminProfile.email || "Not provided"}
+                                            </InfoField>
 
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Email address
-                                            </span>
+                                            <InfoField
+                                                label="Username"
+                                                icon={<AtSign size={14} color={CRIMSON} />}
+                                            >
+                                                {adminProfile.username || "Not provided"}
+                                            </InfoField>
 
-                                            <span className="admin-detail-content">
-                                                <Mail
-                                                    size={14}
-                                                />
+                                            <InfoField
+                                                label="Role"
+                                                icon={<ShieldCheck size={14} color={CRIMSON} />}
+                                            >
+                                                {formatRole(adminProfile.role)}
+                                            </InfoField>
 
-                                                {adminProfile.email ||
-                                                    "Not provided"}
-                                            </span>
-                                        </div>
+                                            <InfoField
+                                                label="Tenant"
+                                                icon={<Globe2 size={14} color={CRIMSON} />}
+                                            >
+                                                {adminProfile.tenant_subdomain || "Not assigned"}
+                                            </InfoField>
 
-                                        {/* Username */}
-
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Username
-                                            </span>
-
-                                            <span className="admin-detail-content">
-                                                <AtSign
-                                                    size={14}
-                                                />
-
-                                                {adminProfile.username ||
-                                                    "Not provided"}
-                                            </span>
-                                        </div>
-
-                                        {/* Role */}
-
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Role
-                                            </span>
-
-                                            <span className="admin-detail-content">
-                                                <ShieldCheck
-                                                    size={14}
-                                                />
-
-                                                {formatRole(
-                                                    adminProfile.role
-                                                )}
-                                            </span>
-                                        </div>
-
-                                        {/* Tenant */}
-
-                                        <div className="settings-detail-row">
-                                            <span className="settings-detail-label">
-                                                Tenant
-                                            </span>
-
-                                            <span className="admin-detail-content">
-                                                <Globe2
-                                                    size={14}
-                                                />
-
-                                                {adminProfile.tenant_subdomain ||
-                                                    "Not assigned"}
-                                            </span>
                                         </div>
                                     </div>
                                 </>
                             )}
-                        </div>
+                        </SectionCard>
                     </div>
 
                 </div>
 
-                <div className="settings-profile-card">
-
-                    {/* Header */}
-                    <div className="settings-card-header">
-                        <div className="settings-card-title">
-                            <div className="settings-card-icon">
-                                <FileText
-                                    size={17}
-                                    strokeWidth={2}
-                                />
-                            </div>
-
-                            <h2>
-                                Required Documents
-                            </h2>
-                        </div>
-
-                        <button
-                            type="button"
-                            className="settings-edit-button"
+                {/* Required Documents */}
+                <DataTableSection
+                    title="Required Documents"
+                    action={
+                        <ActionButton
+                            icon={<Plus size={14} />}
                             onClick={() => {
                                 setEditingDocument(null);
                                 setShowDocumentModal(true);
                             }}
                         >
-                            <Plus size={14} />
                             Add Document
-                        </button>
-                    </div>
+                        </ActionButton>
+                    }
+                    loading={documentsLoading}
+                    error={documentsError}
+                            columns={["Document", "Description", "Document No.", "Required?", "Status", "Action"]}
+                            rows={documentRequirements}
+                            emptyText="No document requirements configured."
+                            label="documents"
+                            renderRow={(document) => (
+                                <tr key={document.id}>
 
-                    {documentsLoading ? (
-                        <div className="settings-loading">
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading document requirements...
-                            </div>
-                        </div>
-                    ) : documentsError ? (
-                        <div className="settings-error">
-                            {documentsError}
-                        </div>
-                    ) : (
-                        <div className="settings-table-wrapper">
+                                    <td className="ps-3 fw-semibold text-nowrap">
+                                        {document.name}
+                                    </td>
 
-                            <table className="settings-documents-table">
+                                    <td style={{ maxWidth: "260px", color: MUTED }}>
+                                        {document.description || "-"}
+                                    </td>
 
-                                <thead>
-                                    <tr>
-                                        <th>Document</th>
-                                        <th>Description</th>
-                                        <th>Document No.</th>
-                                        <th>Required?</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
+                                    <td>
+                                        {document.document_number_label || "-"}
+                                    </td>
 
-                                <tbody>
+                                    <td>
+                                        <Pill on={document.is_required} onLabel="Yes" offLabel="Optional" />
+                                    </td>
 
-                                    {documentRequirements.length === 0 ? (
-                                        <tr>
-                                            <td
-                                                colSpan="6"
-                                                className="settings-table-empty"
-                                            >
-                                                No document requirements configured.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        documentRequirements.map(
-                                            (document) => (
-                                                <tr key={document.id}>
+                                    <td>
+                                        <Pill on={document.is_active} onLabel="Active" offLabel="Not Active" />
+                                    </td>
 
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {document.name}
-                                                        </div>
-                                                    </td>
+                                    <td className="text-center pe-3">
+                                        <EditButton
+                                            onClick={() => {
+                                                setEditingDocument(document);
+                                                setShowDocumentModal(true);
+                                            }}
+                                        />
+                                    </td>
 
-                                                    <td>
-                                                        <div className="document-description">
-                                                            {document.description ||
-                                                                "-"}
-                                                        </div>
-                                                    </td>
+                                </tr>
+                            )}
+                        />
 
-                                                    <td>
-                                                        {document.document_number_label ||
-                                                            "-"}
-                                                    </td>
-
-                                                    <td>
-                                                        <span
-                                                            className={
-                                                                document.is_required
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {document.is_required
-                                                                ? "Yes"
-                                                                : "Optional"}
-                                                        </span>
-                                                    </td>
-
-                                                    <td>
-                                                        <span
-                                                            className={
-                                                                document.is_active
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {document.is_active
-                                                                ? "Active"
-                                                                : "Not Active"}
-                                                        </span>
-                                                    </td>
-
-
-
-                                                    <td>
-                                                        <button
-                                                            type="button"
-                                                            className="document-edit-button"
-                                                            onClick={() => {
-                                                                setEditingDocument(document);
-                                                                setShowDocumentModal(true);
-                                                            }}
-                                                        >
-                                                            <Pencil
-                                                                size={14}
-                                                            />
-                                                            Edit
-                                                        </button>
-                                                    </td>
-
-                                                </tr>
-                                            )
-                                        )
-                                    )}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-                    )}
-
-                </div>
-
-                <div className="settings-profile-card">
-
-                    <div className="settings-card-header">
-
-                        <div className="settings-card-title">
-
-                            <div className="settings-card-icon">
-                                <Tag
-                                    size={17}
-                                    strokeWidth={2}
-                                />
-                            </div>
-
-                            <h2>
-                                Item Categories
-                            </h2>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            className="settings-edit-button"
+                {/* Item Categories */}
+                <DataTableSection
+                    title="Item Categories"
+                    action={
+                        <ActionButton
+                            icon={<Plus size={14} />}
                             onClick={() => {
                                 setEditingItemCategory(null);
                                 setShowItemCategoryModal(true);
                             }}
                         >
-                            <Plus size={14} />
                             Add Item Category
-                        </button>
+                        </ActionButton>
+                    }
+                    loading={itemCategoriesLoading}
+                    error={itemCategoriesError}
+                            columns={["Procurement Category", "Item Category", "Description", "Status", "Action"]}
+                            rows={itemCategories}
+                            emptyText="No item categories configured."
+                            label="item categories"
+                            renderRow={(itemCategory) => (
+                                <tr key={itemCategory.id}>
 
-                    </div>
+                                    <td className="ps-3 fw-semibold">
+                                        {itemCategory.procurement_category_name || "-"}
+                                    </td>
 
-                    {itemCategoriesLoading ? (
+                                    <td className="fw-semibold">
+                                        {itemCategory.name}
+                                    </td>
 
-                        <div className="settings-loading">
+                                    <td style={{ maxWidth: "260px", color: MUTED }}>
+                                        {itemCategory.description || "-"}
+                                    </td>
 
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading item categories...
-                            </div>
+                                    <td>
+                                        <Pill on={itemCategory.active} onLabel="Active" offLabel="Inactive" />
+                                    </td>
 
-                        </div>
+                                    <td className="text-center pe-3">
+                                        <EditButton
+                                            onClick={() => {
+                                                setEditingItemCategory(itemCategory);
+                                                setShowItemCategoryModal(true);
+                                            }}
+                                        />
+                                    </td>
 
-                    ) : itemCategoriesError ? (
+                                </tr>
+                            )}
+                        />
 
-                        <div className="settings-error">
-                            {itemCategoriesError}
-                        </div>
-
-                    ) : (
-
-                        <div className="settings-table-wrapper">
-
-                            <table className="settings-documents-table">
-
-                                <thead>
-
-                                    <tr>
-                                        <th>Procurement Category</th>
-                                        <th>Item Category</th>
-                                        <th>Description</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    {itemCategories.length === 0 ? (
-
-                                        <tr>
-
-                                            <td
-                                                colSpan="5"
-                                                className="settings-table-empty"
-                                            >
-                                                No item categories configured.
-                                            </td>
-
-                                        </tr>
-
-                                    ) : (
-
-                                        itemCategories.map(
-                                            (itemCategory) => (
-
-                                                <tr key={itemCategory.id}>
-
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {
-                                                                itemCategory.procurement_category_name ||
-                                                                "-"
-                                                            }
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {itemCategory.name}
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div className="document-description">
-                                                            {
-                                                                itemCategory.description ||
-                                                                "-"
-                                                            }
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                itemCategory.active
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {itemCategory.active
-                                                                ? "Active"
-                                                                : "Inactive"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <button
-                                                            type="button"
-                                                            className="document-edit-button"
-                                                            onClick={() => {
-                                                                setEditingItemCategory(
-                                                                    itemCategory
-                                                                );
-
-                                                                setShowItemCategoryModal(
-                                                                    true
-                                                                );
-                                                            }}
-                                                        >
-                                                            <Pencil
-                                                                size={14}
-                                                            />
-                                                            Edit
-                                                        </button>
-
-                                                    </td>
-
-                                                </tr>
-
-                                            )
-                                        )
-
-                                    )}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    )}
-
-                </div>
-
-                <div className="settings-profile-card">
-
-                    <div className="settings-card-header">
-
-                        <div className="settings-card-title">
-
-                            <div className="settings-card-icon">
-                                <WalletCards
-                                    size={17}
-                                    strokeWidth={2}
-                                />
-                            </div>
-
-                            <h2>
-                                Budget Objects
-                            </h2>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            className="settings-edit-button"
+                {/* Budget Objects */}
+                <DataTableSection
+                    title="Budget Objects"
+                    action={
+                        <ActionButton
+                            icon={<Plus size={14} />}
                             onClick={() => {
                                 setEditingBudgetObject(null);
                                 setShowBudgetModal(true);
                             }}
                         >
-                            <Plus size={14} />
                             Add Budget Object
-                        </button>
+                        </ActionButton>
+                    }
+                    loading={budgetObjectsLoading}
+                    error={budgetObjectsError}
+                            columns={["Code", "Name", "Description", "Status", "Action"]}
+                            rows={budgetObjects}
+                            emptyText="No budget objects configured."
+                            label="budget objects"
+                            renderRow={(budgetObject) => (
+                                <tr key={budgetObject.id}>
 
-                    </div>
+                                    <td className="ps-3 fw-semibold">
+                                        {budgetObject.code}
+                                    </td>
 
-                    {budgetObjectsLoading ? (
+                                    <td className="fw-semibold">
+                                        {budgetObject.name}
+                                    </td>
 
-                        <div className="settings-loading">
+                                    <td style={{ maxWidth: "260px", color: MUTED }}>
+                                        {budgetObject.description || "-"}
+                                    </td>
 
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading budget objects...
-                            </div>
+                                    <td>
+                                        <Pill on={budgetObject.active} onLabel="Active" offLabel="Inactive" />
+                                    </td>
 
-                        </div>
+                                    <td className="text-center pe-3">
+                                        <EditButton
+                                            onClick={() => {
+                                                setEditingBudgetObject(budgetObject);
+                                                setShowBudgetModal(true);
+                                            }}
+                                        />
+                                    </td>
 
-                    ) : budgetObjectsError ? (
+                                </tr>
+                            )}
+                        />
 
-                        <div className="settings-error">
-                            {budgetObjectsError}
-                        </div>
-
-                    ) : (
-
-                        <div className="settings-table-wrapper">
-
-                            <table className="settings-documents-table">
-
-                                <thead>
-
-                                    <tr>
-                                        <th>Code</th>
-                                        <th>Name</th>
-                                        <th>Description</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    {budgetObjects.length === 0 ? (
-
-                                        <tr>
-
-                                            <td
-                                                colSpan="5"
-                                                className="settings-table-empty"
-                                            >
-                                                No budget objects configured.
-                                            </td>
-
-                                        </tr>
-
-                                    ) : (
-
-                                        budgetObjects.map(
-                                            (budgetObject) => (
-
-                                                <tr key={budgetObject.id}>
-
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {budgetObject.code}
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {budgetObject.name}
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-                                                        <div className="document-description">
-                                                            {budgetObject.description || "-"}
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                budgetObject.active
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {budgetObject.active
-                                                                ? "Active"
-                                                                : "Inactive"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <button
-                                                            type="button"
-                                                            className="document-edit-button"
-                                                            onClick={() => {
-                                                                setEditingBudgetObject(
-                                                                    budgetObject
-                                                                );
-
-                                                                setShowBudgetModal(
-                                                                    true
-                                                                );
-                                                            }}
-                                                        >
-                                                            <Pencil
-                                                                size={14}
-                                                            />
-                                                            Edit
-                                                        </button>
-
-                                                    </td>
-
-                                                </tr>
-
-                                            )
-                                        )
-
-                                    )}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    )}
-
-                </div>
-
-                <div className="settings-profile-card">
-
-                    <div className="settings-card-header">
-
-                        <div className="settings-card-title">
-
-                            <div className="settings-card-icon">
-                                <Gavel
-                                    size={17}
-                                    strokeWidth={2}
-                                />
-                            </div>
-
-                            <h2>
-                                Procurement Rules
-                            </h2>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            className="settings-edit-button"
+                {/* Procurement Rules */}
+                <DataTableSection
+                    title="Procurement Rules"
+                    action={
+                        <ActionButton
+                            icon={<Plus size={14} />}
                             onClick={() => {
                                 setEditingRule(null);
                                 setShowRuleModal(true);
                             }}
                         >
-                            <Plus size={14} />
                             Add Rule
-                        </button>
+                        </ActionButton>
+                    }
+                    loading={rulesLoading}
+                    error={rulesError}
+                            columns={[
+                                "Category",
+                                "Procurement Method",
+                                "Amount Range",
+                                "BAC",
+                                "Posting",
+                                "Bid Security",
+                                "Priority",
+                                "Status",
+                                "Action",
+                            ]}
+                            rows={procurementRules}
+                            emptyText="No procurement rules configured."
+                            label="procurement rules"
+                            renderRow={(rule) => (
+                                <tr key={rule.id}>
 
-                    </div>
+                                    <td className="ps-3 fw-semibold">
+                                        {rule.procurement_category_name || "-"}
+                                    </td>
 
-                    {rulesLoading ? (
+                                    <td>
+                                        <div className="fw-semibold">
+                                            {rule.procurement_method || "-"}
+                                        </div>
 
-                        <div className="settings-loading">
+                                        <div
+                                            className="small fw-bold text-uppercase"
+                                            style={{ color: CRIMSON, letterSpacing: "0.25px", fontSize: "0.68rem" }}
+                                        >
+                                            {rule.rule_type_display ||
+                                                (rule.rule_type === "AMOUNT_AND_CONDITION"
+                                                    ? "Amount + Conditions"
+                                                    : "Amount Based")}
+                                        </div>
 
-                            <div className="settings-loading-content">
-                                <div className="settings-spinner" />
-                                Loading procurement rules...
-                            </div>
-
-                        </div>
-
-                    ) : rulesError ? (
-
-                        <div className="settings-error">
-                            {rulesError}
-                        </div>
-
-                    ) : (
-
-                        <div className="settings-table-wrapper">
-
-                            <table className="settings-documents-table">
-
-                                <thead>
-
-                                    <tr>
-                                        <th>Category</th>
-                                        <th>Procurement Method</th>
-                                        <th>Amount Range</th>
-                                        <th>BAC</th>
-                                        <th>Posting</th>
-                                        <th>Bid Security</th>
-                                        <th>Priority</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    {procurementRules.length === 0 ? (
-
-                                        <tr>
-
-                                            <td
-                                                colSpan="9"
-                                                className="settings-table-empty"
+                                        {rule.legal_reference && (
+                                            <div
+                                                className="small"
+                                                style={{ color: MUTED, fontSize: "0.7rem", lineHeight: 1.35 }}
                                             >
-                                                No procurement rules configured.
-                                            </td>
+                                                {rule.legal_reference}
+                                            </div>
+                                        )}
+                                    </td>
 
-                                        </tr>
+                                    <td className="text-nowrap">
+                                        {formatAmount(rule.minimum_amount)}
+                                        {" - "}
+                                        {formatAmount(rule.maximum_amount)}
+                                    </td>
 
-                                    ) : (
+                                    <td>
+                                        <Pill on={rule.requires_bac} onLabel="Required" offLabel="No" />
+                                    </td>
 
-                                        procurementRules.map(
-                                            (rule) => (
+                                    <td>
+                                        <Pill on={rule.require_public_posting} onLabel="Required" offLabel="No" />
+                                    </td>
 
-                                                <tr key={rule.id}>
+                                    <td>
+                                        <Pill on={rule.requires_bid_security} onLabel="Required" offLabel="No" />
+                                    </td>
 
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {
-                                                                rule.procurement_category_name ||
-                                                                "-"
-                                                            }
-                                                        </div>
-                                                    </td>
+                                    <td>
+                                        <span
+                                            className="badge rounded-pill px-3 py-2"
+                                            style={{
+                                                backgroundColor: "#EAEAEA",
+                                                color: "#555555",
+                                                fontWeight: 600,
+                                                fontSize: "0.75rem",
+                                            }}
+                                        >
+                                            {rule.priority}
+                                        </span>
+                                    </td>
 
-                                                    <td>
-                                                        <div className="document-name">
-                                                            {
-                                                                rule.procurement_method ||
-                                                                "-"
-                                                            }
-                                                        </div>
+                                    <td>
+                                        <Pill on={rule.active} onLabel="Active" offLabel="Inactive" />
+                                    </td>
 
-                                                        <div
-                                                            style={{
-                                                                marginTop: "3px",
-                                                                fontSize: "10px",
-                                                                fontWeight: 700,
-                                                                color: CRIMSON,
-                                                                textTransform: "uppercase",
-                                                                letterSpacing: "0.25px",
-                                                            }}
-                                                        >
-                                                            {
-                                                                rule.rule_type_display ||
-                                                                (rule.rule_type === "AMOUNT_AND_CONDITION"
-                                                                    ? "Amount + Conditions"
-                                                                    : "Amount Based")
-                                                            }
-                                                        </div>
+                                    <td className="text-center pe-3">
+                                        <EditButton
+                                            onClick={() => {
+                                                setEditingRule(rule);
+                                                setShowRuleModal(true);
+                                            }}
+                                        />
+                                    </td>
 
-                                                        {rule.legal_reference && (
-                                                            <div
-                                                                style={{
-                                                                    marginTop: "3px",
-                                                                    fontSize: "10px",
-                                                                    color: MUTED,
-                                                                    lineHeight: 1.35,
-                                                                }}
-                                                            >
-                                                                {rule.legal_reference}
-                                                            </div>
-                                                        )}
-                                                    </td>
-
-                                                    <td>
-                                                        <div className="rule-amount-range">
-                                                            ₱
-                                                            {Number(
-                                                                rule.minimum_amount
-                                                            ).toLocaleString(
-                                                                "en-PH",
-                                                                {
-                                                                    minimumFractionDigits: 2,
-                                                                }
-                                                            )}
-
-                                                            {" - "}
-
-                                                            ₱
-                                                            {Number(
-                                                                rule.maximum_amount
-                                                            ).toLocaleString(
-                                                                "en-PH",
-                                                                {
-                                                                    minimumFractionDigits: 2,
-                                                                }
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                rule.requires_bac
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {rule.requires_bac
-                                                                ? "Required"
-                                                                : "No"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                rule.require_public_posting
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {rule.require_public_posting
-                                                                ? "Required"
-                                                                : "No"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                rule.requires_bid_security
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {rule.requires_bid_security
-                                                                ? "Required"
-                                                                : "No"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-                                                        <span className="rule-priority">
-                                                            {rule.priority}
-                                                        </span>
-                                                    </td>
-
-                                                    <td>
-
-                                                        <span
-                                                            className={
-                                                                rule.active
-                                                                    ? "document-status required"
-                                                                    : "document-status optional"
-                                                            }
-                                                        >
-                                                            {rule.active
-                                                                ? "Active"
-                                                                : "Inactive"}
-                                                        </span>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <button
-                                                            type="button"
-                                                            className="document-edit-button"
-                                                            onClick={() => {
-
-                                                                setEditingRule(
-                                                                    rule
-                                                                );
-
-                                                                setShowRuleModal(
-                                                                    true
-                                                                );
-
-                                                            }}
-                                                        >
-                                                            <Pencil
-                                                                size={14}
-                                                            />
-                                                            Edit
-                                                        </button>
-
-                                                    </td>
-
-                                                </tr>
-
-                                            )
-                                        )
-
-                                    )}
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
-
-                    )}
-
-                </div>
+                                </tr>
+                            )}
+                        />
 
             </div>
 
@@ -2160,7 +1414,7 @@ const Settings = () => {
                     name: institution?.organization_name || "",
                     address: institution?.address || "",
                     domain: institution?.subdomain || "",
-                    primaryColor: institution?.primary_color || CRIMSON,
+                    primaryColor: institution?.primary_color || DEFAULT_PRIMARY_COLOR,
                     secondaryColor: institution?.secondary_color || WHITE,
                     logoUrl: institution?.logo_url || "",
                 }}

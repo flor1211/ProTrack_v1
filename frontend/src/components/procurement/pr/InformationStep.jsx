@@ -234,6 +234,7 @@ const InformationStep = ({
                             <label style={fieldLabelStyle}>
                                 Approved APP
                                 <span style={{ color: CRIMSON, marginLeft: "4px" }}>*</span>
+
                             </label>
 
                             <input
@@ -248,6 +249,7 @@ const InformationStep = ({
 
                             <div style={hintStyle}>
                                 Only approved APPs are available for selection.
+
                             </div>
 
                         </div>

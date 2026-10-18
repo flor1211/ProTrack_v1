@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import ProcurementStaffLayout from '../../layouts/ProcurementStaffLayout';
 import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
@@ -16,16 +16,18 @@ import {
     getAuditLogFilters,
 } from '../../services/auditLogService';
 
+/* ---------- Design tokens (same as the RFQ pages) ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-
+/* Explicit font stack — matches Bootstrap's default so table, inputs,
+   selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const styles = {
 
-    /* ---------- KPI cards (aligned to PPMP standard) ---------- */
+    /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
@@ -61,10 +63,11 @@ const styles = {
         display: "flex",
         alignItems: "baseline",
         gap: "8px",
+        flexWrap: "wrap",
     },
 
     statValue: {
-        fontSize: "22px",
+        fontSize: "28px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
@@ -78,7 +81,7 @@ const styles = {
         gap: "4px",
         fontSize: "12.5px",
         color: MUTED,
-        margin: "4px 0 0",
+        margin: 0,
         fontFamily,
     },
 
@@ -88,70 +91,71 @@ const styles = {
         borderRadius: "14px",
         boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
         border: "1px solid #F0F0F0",
-        padding: "12px 16px",
+        padding: "16px 20px",
         marginBottom: "16px",
         display: "flex",
         alignItems: "center",
-        gap: "8px",
+        gap: "12px",
         flexWrap: "nowrap",
         overflowX: "auto",
     },
 
     searchInputWrap: {
         position: "relative",
-        flex: "1 1 160px",
-        minWidth: "140px",
-        maxWidth: "220px",
-    },
-
-    searchInput: {
-        width: "100%",
-        boxSizing: "border-box",
-        height: "36px",
-        borderRadius: "8px",
-        border: "1px solid #E8E6E1",
-        padding: "0 10px 0 32px",
-        fontSize: "13px",
-        color: "#3A3A3A",
-        outline: "none",
-        backgroundColor: "#FFFFFF",
-        fontFamily,
+        flex: "1 1 200px",
+        minWidth: "160px",
+        maxWidth: "280px",
     },
 
     searchIcon: {
         position: "absolute",
-        left: "12px",
+        left: "14px",
         top: "50%",
         transform: "translateY(-50%)",
         color: "#9A9A9A",
         pointerEvents: "none",
     },
 
-    select: {
-        height: "36px",
-        minWidth: "110px",
-        maxWidth: "130px",
-        borderRadius: "8px",
+    searchInput: {
+        width: "100%",
+        boxSizing: "border-box",
+        height: "40px",
+        borderRadius: "10px",
         border: "1px solid #E8E6E1",
-        padding: "0 8px",
-        fontSize: "13px",
+        padding: "0 14px 0 36px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        outline: "none",
+        backgroundColor: "#FFFFFF",
+        fontFamily,
+    },
+
+    select: {
+        height: "40px",
+        width: "auto",
+        minWidth: "130px",
+        maxWidth: "160px",
+        flexShrink: 0,
+        borderRadius: "10px",
+        border: "1px solid #E8E6E1",
+        padding: "0 12px",
+        fontSize: "14px",
         color: "#3A3A3A",
         outline: "none",
         backgroundColor: "#FFFFFF",
         fontFamily,
         cursor: "pointer",
-        flexShrink: 0,
     },
 
     dateFieldWrap: {
         display: "flex",
         alignItems: "center",
-        gap: "4px",
+        gap: "6px",
         flexShrink: 0,
     },
 
     dateLabel: {
-        fontSize: "12px",
+        fontSize: "13px",
         color: MUTED,
         fontWeight: 600,
         whiteSpace: "nowrap",
@@ -159,74 +163,100 @@ const styles = {
     },
 
     dateInput: {
-        height: "36px",
-        width: "130px",
-        borderRadius: "8px",
+        height: "40px",
+        width: "150px",
+        borderRadius: "10px",
         border: "1px solid #E8E6E1",
-        padding: "0 8px",
-        fontSize: "13px",
+        padding: "0 12px",
+        fontSize: "14px",
         color: "#3A3A3A",
         outline: "none",
         backgroundColor: "#FFFFFF",
         fontFamily,
     },
 
-    exportBtn: {
+    /* Every action button: red background, white text / icon */
+    exportWrap: {
         marginLeft: "auto",
-        height: "36px",
+        flexShrink: 0,
+        position: "relative",
+    },
+
+    exportBtn: {
+        height: "40px",
         borderRadius: "6px",
         border: "none",
-        padding: "0 16px",
-        fontSize: "14px",
+        padding: "0 18px",
+        fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
-        gap: "6px",
+        gap: "8px",
         cursor: "pointer",
         whiteSpace: "nowrap",
-        flexShrink: 0,
         fontFamily,
+    },
+
+    /* Fixed so the dropdown is not clipped by the scrolling filter bar */
+    exportMenu: {
+        position: "fixed",
+        minWidth: "210px",
+        backgroundColor: "#FFFFFF",
+        border: `1px solid ${BORDER}`,
+        borderRadius: "10px",
+        boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+        padding: "6px",
+        zIndex: 1050,
+    },
+
+    exportMenuItem: {
+        display: "block",
+        width: "100%",
+        textAlign: "left",
+        background: "none",
+        border: "none",
+        borderRadius: "6px",
+        padding: "9px 12px",
+        fontSize: "14px",
+        color: "#3A3A3A",
+        fontFamily,
+        cursor: "pointer",
     },
 
     tableHeader: {
         backgroundColor: CRIMSON,
     },
 
-    moduleBadge: {
-        backgroundColor: "#F9E6E6",
-        color: CRIMSON,
-        fontWeight: 700,
-        fontSize: "0.72rem",
-        letterSpacing: "0.02em",
-    },
-
+    /* Default pill (same size / weight as the RFQ status pills) */
     actionBadge: {
-        backgroundColor: "#F3F4F6",
-        color: "#374151",
+        backgroundColor: "#EAEAEA",
+        color: "#555555",
         fontWeight: 600,
-        fontSize: "0.72rem",
+        fontSize: "0.75rem",
+        whiteSpace: "nowrap",
     },
 
 };
 
+/* ---------- Icons (inline SVG, same style as the RFQ pages) ---------- */
 const IconActivity = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M4 6h16M4 12h16M4 18h10" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
         <circle cx="20" cy="18" r="1.4" fill={CRIMSON} />
     </svg>
 );
 
 const IconClock = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
-        <path d="M12 7v5l3.5 2" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M12 7v5l3.5 2" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconAI = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path
             d="M12 2c.5 4 1.3 6.7 2.6 8.4C15.9 12.1 18.2 13 22 13.5c-3.8.5-6.1 1.4-7.4 3.1C13.3 18.3 12.5 21 12 25c-.5-4-1.3-6.7-2.6-8.4C8.1 14.9 5.8 14 2 13.5c3.8-.5 6.1-1.4 7.4-3.1C10.7 8.7 11.5 6 12 2z"
             fill={CRIMSON}
@@ -235,7 +265,7 @@ const IconAI = () => (
 );
 
 const IconDocument = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <rect x="5" y="4" width="14" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
         <path d="M9 4V3.5A1.5 1.5 0 0110.5 2h3A1.5 1.5 0 0115 3.5V4" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
         <path d="M9 13.5l2 2 4-4.5" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -256,6 +286,406 @@ const IconExport = () => (
     </svg>
 );
 
+const IconChevron = () => (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+/* =====================================================================
+   Export helpers (no external libraries needed)
+   - CSV: opens cleanly in Excel (UTF-8 with BOM)
+   - PDF: opens a styled print report -> choose "Save as PDF"
+   ===================================================================== */
+const escapeHtml = (value) =>
+    String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+const buildCsvBlob = (headers, rows) => {
+    const csv = [headers, ...rows]
+        .map((row) =>
+            row
+                .map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`)
+                .join(",")
+        )
+        .join("\r\n");
+
+    return new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+};
+
+/* ---------- Styled Excel (.xlsx) — an .xlsx is a ZIP of XML ---------- */
+const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+const crc32 = (bytes) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+        c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+};
+
+/* Minimal ZIP writer (stored, no compression) */
+const buildZip = (files, mimeType) => {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach(({ name, content }) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x21, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, data);
+
+        const entry = new Uint8Array(46 + nameBytes.length);
+        const ev = new DataView(entry.buffer);
+        ev.setUint32(0, 0x02014b50, true);
+        ev.setUint16(4, 20, true);
+        ev.setUint16(6, 20, true);
+        ev.setUint16(8, 0x0800, true);
+        ev.setUint16(10, 0, true);
+        ev.setUint16(12, 0, true);
+        ev.setUint16(14, 0x21, true);
+        ev.setUint32(16, crc, true);
+        ev.setUint32(20, data.length, true);
+        ev.setUint32(24, data.length, true);
+        ev.setUint16(28, nameBytes.length, true);
+        ev.setUint32(42, offset, true);
+        entry.set(nameBytes, 46);
+        central.push(entry);
+
+        offset += local.length + data.length;
+    });
+
+    const centralSize = central.reduce((total, entry) => total + entry.length, 0);
+    const end = new Uint8Array(22);
+    const endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, offset, true);
+
+    return new Blob([...chunks, ...central, end], { type: mimeType });
+};
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const SHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/* Date -> Excel serial (local time, with the time of day as the fraction) */
+const toExcelDateTime = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return (date.getTime() - date.getTimezoneOffset() * 60000) / 86400000 + 25569;
+};
+
+/*
+   columns: [{ header, width, kind }]
+     kind: "datetime" | "text" | "wrap" | "status"
+     status cells are { text, bg, color }
+*/
+const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const colLetter = (i) => String.fromCharCode(65 + i);
+    const lastRow = rows.length + 1;
+    const lastCol = colLetter(columns.length - 1);
+    const argb = (hex) => `FF${hex.replace("#", "").toUpperCase()}`;
+
+    /* One extra font + fill + cell style per distinct status color pair */
+    const statusKeys = [];
+    rows.forEach((row) =>
+        columns.forEach((col, i) => {
+            if (col.kind === "status") {
+                const key = `${row[i].bg}|${row[i].color}`;
+                if (!statusKeys.includes(key)) statusKeys.push(key);
+            }
+        })
+    );
+
+    const BASE_XFS = 4; /* 0 default, 1 header, 2 text, 3 datetime, 4 wrapped text */
+    const statusXf = (cell) => BASE_XFS + 1 + statusKeys.indexOf(`${cell.bg}|${cell.color}`);
+
+    const statusFonts = statusKeys
+        .map((key) => `<font><b/><sz val="11"/><color rgb="${argb(key.split("|")[1])}"/><name val="Calibri"/></font>`)
+        .join("");
+    const statusFills = statusKeys
+        .map((key) => `<fill><patternFill patternType="solid"><fgColor rgb="${argb(key.split("|")[0])}"/><bgColor indexed="64"/></patternFill></fill>`)
+        .join("");
+    const statusXfs = statusKeys
+        .map((_, i) => `<xf numFmtId="0" fontId="${3 + i}" fillId="${3 + i}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`)
+        .join("");
+
+    const stylesXml = `${XML_HEAD}
+<styleSheet xmlns="${SHEET_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="mmm dd, yyyy h:mm AM/PM"/></numFmts>
+<fonts count="${3 + statusKeys.length}">
+<font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><name val="Calibri"/></font>
+${statusFonts}
+</fonts>
+<fills count="${3 + statusKeys.length}">
+<fill><patternFill patternType="none"/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+${statusFills}
+</fills>
+<borders count="2">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border>
+<left style="thin"><color rgb="FFBFBFBF"/></left>
+<right style="thin"><color rgb="FFBFBFBF"/></right>
+<top style="thin"><color rgb="FFBFBFBF"/></top>
+<bottom style="thin"><color rgb="FFBFBFBF"/></bottom>
+<diagonal/>
+</border>
+</borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="${BASE_XFS + 1 + statusKeys.length}">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+${statusXfs}
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+    const textCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeHtml(value)}</t></is></c>`;
+    const numberCell = (ref, style, value) =>
+        `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+
+    const headerXml =
+        `<row r="1" ht="30" customHeight="1">` +
+        columns.map((col, i) => textCell(`${colLetter(i)}1`, 1, col.header)).join("") +
+        `</row>`;
+
+    const bodyXml = rows
+        .map((row, rowIndex) => {
+            const r = rowIndex + 2;
+
+            const cells = columns
+                .map((col, i) => {
+                    const ref = `${colLetter(i)}${r}`;
+                    const value = row[i];
+
+                    switch (col.kind) {
+                        case "datetime": {
+                            const serial = value ? toExcelDateTime(value) : null;
+                            return serial === null
+                                ? textCell(ref, 2, "-")
+                                : numberCell(ref, 3, serial);
+                        }
+                        case "wrap":
+                            return textCell(ref, 4, value ?? "-");
+                        case "status":
+                            return textCell(ref, statusXf(value), value.text);
+                        default:
+                            return textCell(ref, 2, value ?? "-");
+                    }
+                })
+                .join("");
+
+            return `<row r="${r}">${cells}</row>`;
+        })
+        .join("");
+
+    const sheetXml = `${XML_HEAD}
+<worksheet xmlns="${SHEET_NS}">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${columns.map((col, i) => `<col min="${i + 1}" max="${i + 1}" width="${col.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${headerXml}${bodyXml}</sheetData>
+<autoFilter ref="A1:${lastCol}${lastRow}"/>
+</worksheet>`;
+
+    const workbookXml = `${XML_HEAD}
+<workbook xmlns="${SHEET_NS}" xmlns:r="${REL_NS}">
+<sheets><sheet name="${escapeHtml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escapeHtml(sheetName)}'!$A$1:$${lastCol}$${lastRow}</definedName></definedNames>
+</workbook>`;
+
+    const workbookRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+<Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    const rootRels = `${XML_HEAD}
+<Relationships xmlns="${PKG_REL_NS}">
+<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+    const contentTypes = `${XML_HEAD}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+    return buildZip(
+        [
+            { name: "[Content_Types].xml", content: contentTypes },
+            { name: "_rels/.rels", content: rootRels },
+            { name: "xl/workbook.xml", content: workbookXml },
+            { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
+            { name: "xl/styles.xml", content: stylesXml },
+            { name: "xl/worksheets/sheet1.xml", content: sheetXml },
+        ],
+        XLSX_MIME
+    );
+};
+
+/* Excel columns (the Excel file also carries the Record ID) */
+const xlsxColumns = [
+    { header: "Date & Time", width: 26, kind: "datetime" },
+    { header: "User", width: 28, kind: "text" },
+    { header: "Role", width: 26, kind: "text" },
+    { header: "Module", width: 30, kind: "text" },
+    { header: "Action", width: 28, kind: "status" },
+    { header: "Description", width: 80, kind: "wrap" },
+    { header: "Record ID", width: 40, kind: "text" },
+];
+
+/* Columns used by both the CSV and PDF exports.
+   kind: "bold" | "text" | "status"  (status cells are { text, bg, color }) */
+const exportColumns = [
+    { header: "Date & Time", kind: "bold" },
+    { header: "User", kind: "text" },
+    { header: "Role", kind: "text" },
+    { header: "Module", kind: "text" },
+    { header: "Action", kind: "status" },
+    { header: "Description", kind: "text" },
+];
+
+/* Opens the browser print dialog with a styled report (choose "Save as PDF") */
+const printReport = ({ title, columns, rows }) => {
+    const generated = new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+
+    const bodyHtml = rows
+        .map(
+            (row) =>
+                `<tr>${columns
+                    .map((col, i) => {
+                        const value = row[i];
+
+                        if (col.kind === "status") {
+                            return `<td><span class="badge" style="background:${value.bg};color:${value.color}">${escapeHtml(value.text)}</span></td>`;
+                        }
+
+                        return `<td class="${col.kind === "bold" ? "bold" : ""}">${escapeHtml(value ?? "-")}</td>`;
+                    })
+                    .join("")}</tr>`
+        )
+        .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(title)}</title>
+<style>
+    @page { size: A4 landscape; margin: 14mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    thead { display: table-header-group; }
+    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: left; }
+    td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
+    tr { page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background: #FAF8F6; }
+    td.bold { font-weight: 700; white-space: nowrap; }
+    td.center { text-align: center; }
+    .badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+    <h1>${escapeHtml(title)}</h1>
+    <p class="meta">Generated ${escapeHtml(generated)} &nbsp;|&nbsp; ${rows.length} record${rows.length === 1 ? "" : "s"}</p>
+    <table>
+        <thead><tr>${columns.map((col) => `<th>${escapeHtml(col.header)}</th>`).join("")}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+    </table>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow.document;
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+
+    const cleanup = () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    iframe.contentWindow.onafterprint = cleanup;
+
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(cleanup, 60000);
+    }, 300);
+};
+
+/* ---------- Formatters ---------- */
 const formatModule = (module) => {
     if (!module) return "-";
 
@@ -281,6 +711,48 @@ const formatDateTime = (date) => {
         minute: "2-digit",
     });
 };
+
+/* ---------- Shared components ---------- */
+const StatCard = ({ icon, label, value, subtext }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={styles.statValue}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
+/* Same label / value look as the RFQ InfoField */
+const InfoField = ({ label, children, cols = "col-md-6", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const Th = ({ children, className = "" }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white text-nowrap ${className}`}
+        style={styles.tableHeader}
+    >
+        {children}
+    </th>
+);
 
 const AuditLogs = () => {
 
@@ -319,6 +791,12 @@ const AuditLogs = () => {
     const [debouncedSearch, setDebouncedSearch] = useState("");
 
     const [currentPage, setCurrentPage] = useState(1);
+
+    const [exportOpen, setExportOpen] = useState(false);
+    const [exportMenuPos, setExportMenuPos] = useState({ top: 0, right: 0 });
+    const [exporting, setExporting] = useState(false);
+    const exportMenuRef = useRef(null);
+    const exportMenuListRef = useRef(null);
 
     const pageSize = 10;
 
@@ -413,6 +891,148 @@ const AuditLogs = () => {
         return () => clearTimeout(timer);
     }, [search]);
 
+    /* Close the export menu when clicking outside of it, scrolling or resizing */
+    useEffect(() => {
+        if (!exportOpen) return undefined;
+
+        const handleClickOutside = (event) => {
+            const insideButton = exportMenuRef.current?.contains(event.target);
+            const insideMenu = exportMenuListRef.current?.contains(event.target);
+
+            if (!insideButton && !insideMenu) setExportOpen(false);
+        };
+
+        const close = () => setExportOpen(false);
+
+        document.addEventListener("mousedown", handleClickOutside);
+        window.addEventListener("resize", close);
+        window.addEventListener("scroll", close, true);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            window.removeEventListener("resize", close);
+            window.removeEventListener("scroll", close, true);
+        };
+    }, [exportOpen]);
+
+    const toggleExportMenu = () => {
+        if (!exportOpen && exportMenuRef.current) {
+            const rect = exportMenuRef.current.getBoundingClientRect();
+
+            setExportMenuPos({
+                top: rect.bottom + 6,
+                right: Math.max(window.innerWidth - rect.right, 8),
+            });
+        }
+
+        setExportOpen((open) => !open);
+    };
+
+    /* ---------- Export (CSV / PDF) — exports every record matching the current filters ---------- */
+    const fetchAllLogs = async () => {
+        const baseParams = {};
+
+        if (debouncedSearch) baseParams.search = debouncedSearch;
+        if (moduleFilter !== "ALL") baseParams.module = moduleFilter;
+        if (actionFilter !== "ALL") baseParams.action = actionFilter;
+        if (roleFilter !== "ALL") baseParams.role = roleFilter;
+        if (dateFrom) baseParams.date_from = dateFrom;
+        if (dateTo) baseParams.date_to = dateTo;
+
+        const all = [];
+        let page = 1;
+        let pages = 1;
+
+        do {
+            const response = await getAuditLogs({ ...baseParams, page, page_size: 200 });
+            const data = response.data;
+
+            all.push(...(data?.data || []));
+            pages = data?.total_pages || 1;
+            page += 1;
+        } while (page <= pages && page <= 500);
+
+        return all;
+    };
+
+    const handleExport = async (format) => {
+        setExportOpen(false);
+
+        if (totalCount === 0) return;
+
+        try {
+            setExporting(true);
+            setError("");
+
+            const items = await fetchAllLogs();
+
+            if (items.length === 0) {
+                setError("There are no audit logs to export.");
+                return;
+            }
+
+            const statusCell = (action) => {
+                const colors = getActionStyle(action);
+
+                return {
+                    text: formatAction(action),
+                    bg: colors.backgroundColor || "#EAEAEA",
+                    color: colors.color || "#555555",
+                };
+            };
+
+            const roleOf = (log) => (log.role ? formatModule(log.role) : "-");
+
+            if (format === "excel") {
+                const rows = items.map((log) => [
+                    log.created_at,
+                    log.user || "System",
+                    roleOf(log),
+                    formatModule(log.module),
+                    statusCell(log.action),
+                    log.description || "-",
+                    log.record_id || "-",
+                ]);
+
+                downloadBlob(
+                    buildXlsxBlob({ sheetName: "Audit Logs", columns: xlsxColumns, rows }),
+                    `audit-logs-${Date.now()}.xlsx`
+                );
+            } else if (format === "csv") {
+                const rows = items.map((log) => [
+                    formatDateTime(log.created_at),
+                    log.user || "System",
+                    roleOf(log),
+                    formatModule(log.module),
+                    formatAction(log.action),
+                    log.description || "",
+                    log.record_id || "",
+                ]);
+
+                downloadBlob(
+                    buildCsvBlob(xlsxColumns.map((col) => col.header), rows),
+                    `audit-logs-${Date.now()}.csv`
+                );
+            } else {
+                const rows = items.map((log) => [
+                    formatDateTime(log.created_at),
+                    log.user || "System",
+                    roleOf(log),
+                    formatModule(log.module),
+                    statusCell(log.action),
+                    log.description || "-",
+                ]);
+
+                printReport({ title: "Audit Logs", columns: exportColumns, rows });
+            }
+        } catch (err) {
+            console.error("Failed to export audit logs:", err);
+            setError("Unable to export the audit logs. Please try again.");
+        } finally {
+            setExporting(false);
+        }
+    };
+
     const firstResult = totalCount === 0 ? 0 : (currentPage - 1) * pageSize + 1;
     const lastResult = Math.min(currentPage * pageSize, totalCount);
 
@@ -427,17 +1047,18 @@ const AuditLogs = () => {
         setCurrentPage(1);
     };
 
+    /* Pill colors — RFQ palette for the shared meanings, same soft tone for the rest */
     const getActionStyle = (action) => {
         const normalized = action?.toUpperCase();
 
         // Green — approvals
         if (normalized?.includes("APPROVED") || normalized === "AWARDED") {
-            return { backgroundColor: "#DCFCE7", color: "#16A34A" };
+            return { backgroundColor: "#E6F4EA", color: "#1E7E34" };
         }
 
         // Teal — accepted / completed
         if (normalized === "ACCEPTED" || normalized === "COMPLETED" || normalized === "DELIVERED") {
-            return { backgroundColor: "#CCFBF1", color: "#0D9488" };
+            return { backgroundColor: "#D9F2EE", color: "#0D7A70" };
         }
 
         // Red — rejections / negative outcomes
@@ -447,12 +1068,12 @@ const AuditLogs = () => {
             normalized === "DELETED" ||
             normalized === "CANCELLED"
         ) {
-            return { backgroundColor: "#FEE2E2", color: "#DC2626" };
+            return { backgroundColor: "#FCE6E6", color: "#C0392B" };
         }
 
         // Yellow — submissions / pending states
         if (normalized?.includes("SUBMITTED") || normalized === "PUBLISHED" || normalized === "PENDING") {
-            return { backgroundColor: "#FEF3C7", color: "#B45309" };
+            return { backgroundColor: "#FFF3CD", color: "#8A6D00" };
         }
 
         // Light blue — creation-type actions
@@ -462,7 +1083,7 @@ const AuditLogs = () => {
             normalized === "CREATED" ||
             normalized === "ADDED"
         ) {
-            return { backgroundColor: "#DBEAFE", color: "#2563EB" };
+            return { backgroundColor: "#E0F3F8", color: "#1E6F86" };
         }
 
         // Light purple — review / modification actions
@@ -472,81 +1093,69 @@ const AuditLogs = () => {
             normalized === "MODIFIED" ||
             normalized === "REVIEWED"
         ) {
-            return { backgroundColor: "#EDE9FE", color: "#7C3AED" };
+            return { backgroundColor: "#EDE9FE", color: "#6D3FC4" };
         }
 
         // Cyan — closed / archived
         if (normalized === "CLOSED" || normalized === "ARCHIVED" || normalized === "FINALIZED") {
-            return { backgroundColor: "#CFFAFE", color: "#0E7490" };
+            return { backgroundColor: "#D7F1F7", color: "#0E6F86" };
         }
 
         // Orange — returned / revised / resubmitted
         if (normalized === "RETURNED" || normalized === "REVISED" || normalized === "RESUBMITTED") {
-            return { backgroundColor: "#FFEDD5", color: "#C2410C" };
+            return { backgroundColor: "#FDE9D7", color: "#9A4B0E" };
         }
 
         // Pink — flagged / escalated
         if (normalized === "FLAGGED" || normalized === "ESCALATED") {
-            return { backgroundColor: "#FCE7F3", color: "#BE185D" };
+            return { backgroundColor: "#FCE7F3", color: "#B0245F" };
         }
 
-        return styles.actionBadge;
+        return {};
     };
 
+    const ActionPill = ({ action }) => (
+        <span
+            className="badge rounded-pill px-3 py-2"
+            style={{ ...styles.actionBadge, ...getActionStyle(action) }}
+        >
+            {formatAction(action)}
+        </span>
+    );
+
     const content = (
-        <div className="container-fluid p-0">
+        <div className="container-fluid p-0" style={{ fontFamily }}>
             <PageHeader
                 title="Audit Logs"
                 subtitle="Track important activities and changes across the procurement system."
             />
 
             {/* KPI cards */}
-            <div style={styles.cardGrid}>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconActivity />
-                        <p style={styles.statLabel}>TOTAL ACTIVITIES</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{summary.total_activities}</p>
-                    </div>
-                    <p style={styles.statSubtext}>Recorded system activities</p>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconClock />
-                        <p style={styles.statLabel}>TODAY'S ACTIVITIES</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{summary.today_activities}</p>
-                    </div>
-                    <p style={styles.statSubtext}>Activities recorded today</p>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconAI />
-                        <p style={styles.statLabel}>AI ACTIVITIES</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{summary.ai_activities}</p>
-                    </div>
-                    <p style={styles.statSubtext}>AI and compliance activity</p>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconDocument />
-                        <p style={styles.statLabel}>PROCUREMENT ACTIONS</p>
-                    </div>
-                    <div style={styles.statValueRow}>
-                        <p style={styles.statValue}>{summary.procurement_actions}</p>
-                    </div>
-                    <p style={styles.statSubtext}>Procurement-related activity</p>
-                </div>
-
+            <div style={styles.cardGrid} className="audit-kpi-grid">
+                <StatCard
+                    icon={<IconActivity />}
+                    label="TOTAL ACTIVITIES"
+                    value={summary.total_activities}
+                    subtext="Recorded activities"
+                />
+                <StatCard
+                    icon={<IconClock />}
+                    label="TODAY'S ACTIVITIES"
+                    value={summary.today_activities}
+                    subtext="Recorded today"
+                />
+                <StatCard
+                    icon={<IconAI />}
+                    label="AI ACTIVITIES"
+                    value={summary.ai_activities}
+                    subtext="AI and compliance"
+                />
+                <StatCard
+                    icon={<IconDocument />}
+                    label="PROCUREMENT ACTIONS"
+                    value={summary.procurement_actions}
+                    subtext="Procurement-related"
+                />
             </div>
 
             {/* Search / filter bar */}
@@ -560,7 +1169,7 @@ const AuditLogs = () => {
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search user, action, description, or record ID..."
+                        placeholder="Search user, action, description..."
                         style={styles.searchInput}
                     />
                 </div>
@@ -606,153 +1215,188 @@ const AuditLogs = () => {
                     />
                 </div>
 
-                <button type="button" style={styles.exportBtn}>
-                    <IconExport />
-                    Export
-                </button>
+                <div ref={exportMenuRef} style={styles.exportWrap}>
+                    <button
+                        type="button"
+                        style={{
+                            ...styles.exportBtn,
+                            opacity: totalCount === 0 || exporting ? 0.6 : 1,
+                            cursor: totalCount === 0 || exporting ? "not-allowed" : "pointer",
+                        }}
+                        onClick={toggleExportMenu}
+                        disabled={totalCount === 0 || exporting}
+                    >
+                        <IconExport />
+                        {exporting ? "Exporting..." : "Export List"}
+                        <IconChevron />
+                    </button>
+
+                    {exportOpen && (
+                        <div
+                            ref={exportMenuListRef}
+                            style={{ ...styles.exportMenu, top: exportMenuPos.top, right: exportMenuPos.right }}
+                        >
+                            <button
+                                type="button"
+                                className="audit-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("excel")}
+                            >
+                                Export as Excel (.xlsx)
+                            </button>
+                            <button
+                                type="button"
+                                className="audit-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("pdf")}
+                            >
+                                Export as PDF (.pdf)
+                            </button>
+                            <button
+                                type="button"
+                                className="audit-export-item"
+                                style={styles.exportMenuItem}
+                                onClick={() => handleExport("csv")}
+                            >
+                                Export as CSV (.csv)
+                            </button>
+                        </div>
+                    )}
+                </div>
 
             </div>
 
             {error && (
-                <div className="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
-                    <span>{error}</span>
+                <div
+                    className="alert"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
+                    {error}
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger"
+                        className="btn btn-sm ms-2"
                         onClick={() => {
                             fetchAuditLogs();
                             fetchSummary();
                             fetchFilterOptions();
                         }}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
                     >
                         Retry
                     </button>
                 </div>
             )}
 
+            {/* Table */}
             <div className="border rounded">
+
                 <div
-                    className="d-flex align-items-center justify-content-between px-3 py-3"
+                    className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <div>
-                        <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>System Activity</span>
-                    </div>
+                    <span className="fw-bold" style={{ color: CRIMSON }}>System Activity</span>
                 </div>
 
-                {loading ? (
-                    <div className="text-center py-5">
-                        <div className="spinner-border" style={{ color: CRIMSON }} />
-                        <p className="text-muted small mt-3 mb-0">Loading audit logs...</p>
-                    </div>
-                ) : (
-                    <div className="table-responsive">
-                        <table className="table align-middle mb-0" style={{ fontFamily }}>
-                            <thead>
-                                <tr style={styles.tableHeader}>
-                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={styles.tableHeader}>
-                                        Date &amp; Time
-                                    </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={styles.tableHeader}>
-                                        User
-                                    </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={styles.tableHeader}>
-                                        Role
-                                    </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={styles.tableHeader}>
-                                        Module
-                                    </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={styles.tableHeader}>
-                                        Action
-                                    </th>
-                                    <th className="text-uppercase small fw-semibold py-3 pe-3 text-white" style={styles.tableHeader}>
-                                        Description
-                                    </th>
+                <div className="table-responsive">
+
+                    <table className="table align-middle mb-0">
+
+                        <thead>
+
+                            <tr style={styles.tableHeader}>
+
+                                <Th className="ps-3">Date &amp; Time</Th>
+                                <Th>User</Th>
+                                <Th>Role</Th>
+                                <Th>Module</Th>
+                                <Th>Action</Th>
+                                <Th className="pe-3">Description</Th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="text-center py-5">
+                                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                                    </td>
                                 </tr>
-                            </thead>
-
-                            <tbody>
-                                {logs.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={6} className="text-center py-5">
-                                            <div className="fw-semibold mb-1" style={{ color: INK }}>
-                                                No audit activity found
-                                            </div>
-                                            <div className="text-muted small mb-3">
-                                                No records match the current search and filters.
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm"
-                                                style={{
-                                                    backgroundColor: CRIMSON,
-                                                    color: "#FFFFFF",
-                                                    border: "none",
-                                                    borderRadius: "8px",
-                                                    padding: "7px 14px",
-                                                }}
-                                                onClick={clearAllFilters}
-                                            >
-                                                Clear Filters
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    logs.map((log) => (
-                                        <tr
-                                            key={log.id}
-                                            onClick={() => setSelectedLog(log)}
-                                            style={{ cursor: "pointer" }}
-                                            title="View audit log details"
+                            ) : logs.length === 0 ? (
+                                <tr>
+                                    <td colSpan="6" className="text-center py-5 text-muted">
+                                        <div className="fw-bold" style={{ color: "#3A3A3A" }}>
+                                            No audit activity found
+                                        </div>
+                                        <div className="small mb-3">
+                                            No records match the current search and filters.
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm"
+                                            onClick={clearAllFilters}
+                                            style={{
+                                                backgroundColor: CRIMSON,
+                                                color: "#fff",
+                                                borderRadius: "6px",
+                                                padding: "0.35rem 1.0rem",
+                                                fontSize: "0.8rem",
+                                                fontWeight: 600,
+                                                whiteSpace: "nowrap",
+                                            }}
                                         >
-                                            <td className="ps-3">
-                                                <div className="fw-semibold" style={{ color: INK, fontSize: "0.85rem" }}>
-                                                    {formatDateTime(log.created_at)}
-                                                </div>
-                                            </td>
+                                            CLEAR FILTERS
+                                        </button>
+                                    </td>
+                                </tr>
+                            ) : (
+                                logs.map((log) => (
+                                    <tr
+                                        key={log.id}
+                                        onClick={() => setSelectedLog(log)}
+                                        style={{ cursor: "pointer" }}
+                                        title="View audit log details"
+                                    >
 
-                                            <td>
-                                                <div className="fw-semibold" style={{ color: INK, fontSize: "0.85rem" }}>
-                                                    {log.user || "System"}
-                                                </div>
-                                            </td>
+                                        <td className="ps-3 text-nowrap fw-bold">
+                                            {formatDateTime(log.created_at)}
+                                        </td>
 
-                                            <td>
-                                                <div className="fw-semibold" style={{ color: INK, fontSize: "0.85rem" }}>
-                                                    {log.role ? formatModule(log.role) : "-"}
-                                                </div>
-                                            </td>
+                                        <td>{log.user || "System"}</td>
 
-                                            <td>
-                                                <div className="fw-semibold" style={{ color: INK, fontSize: "0.85rem" }}>
-                                                    {formatModule(log.module)}
-                                                </div>
-                                            </td>
+                                        <td>{log.role ? formatModule(log.role) : "-"}</td>
 
-                                            <td>
-                                                <span
-                                                    className="badge rounded-pill px-3 py-2"
-                                                    style={{ ...styles.actionBadge, ...getActionStyle(log.action) }}
-                                                >
-                                                    {formatAction(log.action)}
-                                                </span>
-                                            </td>
+                                        <td>{formatModule(log.module)}</td>
 
-                                            <td className="pe-3">
-                                                <div style={{ fontSize: "0.83rem", color: "#555", maxWidth: "420px" }}>
-                                                    {log.description || "—"}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                                        <td>
+                                            <ActionPill action={log.action} />
+                                        </td>
+
+                                        <td className="pe-3" style={{ maxWidth: "420px" }}>
+                                            {log.description || "—"}
+                                        </td>
+
+                                    </tr>
+                                ))
+                            )}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
             </div>
 
-            {/* Pagination — full page list, aligned to PPMP standard */}
+            {/* Footer / pagination */}
             <div className="d-flex justify-content-between align-items-center mt-3">
                 <span className="small text-muted">
                     {totalCount === 0
@@ -792,17 +1436,18 @@ const AuditLogs = () => {
                 </nav>
             </div>
 
-            {/* Modal */}
+            {/* Details modal */}
             {selectedLog && (
                 <div
                     className="modal fade show d-block"
                     tabIndex="-1"
                     role="dialog"
-                    style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}
+                    style={{ backgroundColor: "rgba(0, 0, 0, 0.45)", fontFamily }}
                     onClick={() => setSelectedLog(null)}
                 >
                     <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-content border-0 shadow">
+
                             <div className="modal-header">
                                 <div>
                                     <h5 className="modal-title fw-bold mb-1" style={{ color: CRIMSON }}>
@@ -815,44 +1460,30 @@ const AuditLogs = () => {
 
                             <div className="modal-body">
                                 <div className="row g-4">
-                                    <div className="col-md-6">
-                                        <label className="small text-muted fw-semibold">USER</label>
-                                        <div className="mt-1">{selectedLog.user || "System"}</div>
-                                    </div>
 
-                                    <div className="col-md-6">
-                                        <label className="small text-muted fw-semibold">ROLE</label>
-                                        <div className="mt-1">{formatModule(selectedLog.role)}</div>
-                                    </div>
+                                    <InfoField label="User">
+                                        {selectedLog.user || "System"}
+                                    </InfoField>
 
-                                    <div className="col-md-6">
-                                        <label className="small text-muted fw-semibold">MODULE</label>
-                                        <div className="mt-1 fw-semibold" style={{ color: INK }}>
-                                            {formatModule(selectedLog.module)}
-                                        </div>
-                                    </div>
+                                    <InfoField label="Role">
+                                        {selectedLog.role ? formatModule(selectedLog.role) : "-"}
+                                    </InfoField>
 
-                                    <div className="col-md-6">
-                                        <label className="small text-muted fw-semibold">ACTION</label>
-                                        <div className="mt-1">
-                                            <span
-                                                className="badge rounded-pill px-3 py-2"
-                                                style={{ ...styles.actionBadge, ...getActionStyle(selectedLog.action) }}
-                                            >
-                                                {formatAction(selectedLog.action)}
-                                            </span>
-                                        </div>
-                                    </div>
+                                    <InfoField label="Module">
+                                        {formatModule(selectedLog.module)}
+                                    </InfoField>
 
-                                    <div className="col-12">
-                                        <label className="small text-muted fw-semibold">DATE &amp; TIME</label>
-                                        <div className="mt-1">{formatDateTime(selectedLog.created_at)}</div>
-                                    </div>
+                                    <InfoField label="Action">
+                                        <ActionPill action={selectedLog.action} />
+                                    </InfoField>
 
-                                    <div className="col-12">
-                                        <label className="small text-muted fw-semibold">RECORD ID</label>
+                                    <InfoField label="Date & Time" cols="col-12">
+                                        {formatDateTime(selectedLog.created_at)}
+                                    </InfoField>
+
+                                    <InfoField label="Record ID" cols="col-12" plain>
                                         <div
-                                            className="mt-1 p-2 rounded"
+                                            className="p-2 rounded"
                                             style={{
                                                 backgroundColor: "#F7F7F7",
                                                 fontFamily: "monospace",
@@ -862,29 +1493,60 @@ const AuditLogs = () => {
                                         >
                                             {selectedLog.record_id || "—"}
                                         </div>
-                                    </div>
+                                    </InfoField>
 
-                                    <div className="col-12">
-                                        <label className="small text-muted fw-semibold">DESCRIPTION</label>
+                                    <InfoField label="Description" cols="col-12" plain>
                                         <div
-                                            className="mt-1 p-3 rounded"
+                                            className="p-3 rounded"
                                             style={{ backgroundColor: "#FAFAFA", border: "1px solid #EEEEEE", lineHeight: 1.6 }}
                                         >
                                             {selectedLog.description || "No description provided."}
                                         </div>
-                                    </div>
+                                    </InfoField>
+
                                 </div>
                             </div>
 
                             <div className="modal-footer">
-                                <button type="button" className="btn btn-outline-secondary" onClick={() => setSelectedLog(null)}>
-                                    Close
+                                <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() => setSelectedLog(null)}
+                                    style={{
+                                        backgroundColor: CRIMSON,
+                                        color: "#fff",
+                                        borderRadius: "6px",
+                                        padding: "0.35rem 1.0rem",
+                                        fontSize: "0.8rem",
+                                        fontWeight: 600,
+                                    }}
+                                >
+                                    CLOSE
                                 </button>
                             </div>
+
                         </div>
                     </div>
                 </div>
             )}
+
+            <style>{`
+                .audit-export-item:hover {
+                    background-color: #F7F2F2 !important;
+                }
+
+                @media (max-width: 1100px) {
+                    .audit-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .audit-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </div>
     );
 

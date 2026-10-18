@@ -87,19 +87,23 @@ const IconPdf = () => (
     </svg>
 );
 
-/* ---------- Status badge helper (pastel pill, same pattern as EvaluationDetails) ---------- */
+/* ---------- Status badge helper (same palette as EvaluationDetails) ---------- */
 const quotationStatusBadge = (status) => {
     switch (status) {
         case "SUBMITTED":
-            return { label: "Submitted", bg: "#E3F0FF", color: "#1560BD" };
+            return { label: "Submitted", bg: "#E0F3F8", color: "#1E6F86" };
         case "UNDER_EVALUATION":
             return { label: "Under Evaluation", bg: "#FFF3CD", color: "#8A6D00" };
         case "RECOMMENDED":
-            return { label: "Recommended", bg: "#E6F4EA", color: "#1E7E34" };
+            return { label: "Recommended", bg: "#FDE9D7", color: "#9A4B0E" };
         case "AWARDED":
             return { label: "Awarded", bg: "#E6F4EA", color: "#1E7E34" };
+        case "NOT_AWARDED":
+            return { label: "Not Awarded", bg: "#EAEAEA", color: "#555555" };
         case "NOT_RECOMMENDED":
-            return { label: "Not Recommended", bg: "#EAEAEA", color: "#555555" };
+            return { label: "Not Recommended", bg: "#FCE6E6", color: "#C0392B" };
+        case "REJECTED":
+            return { label: "Rejected", bg: "#FCE6E6", color: "#C0392B" };
         default:
             return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
     }
@@ -109,6 +113,7 @@ const ViewQuotationModal = ({
     show,
     onClose,
     quotation,
+    onViewDocument,
 }) => {
 
     if (!show || !quotation) return null;
@@ -117,10 +122,12 @@ const ViewQuotationModal = ({
         return new Intl.NumberFormat("en-PH", {
             style: "currency",
             currency: "PHP",
-        }).format(amount);
+        }).format(Number(amount || 0));
     };
 
     const formatDate = (date) => {
+        if (!date) return "-";
+
         return new Date(date).toLocaleDateString("en-PH", {
             year: "numeric",
             month: "long",
@@ -129,6 +136,16 @@ const ViewQuotationModal = ({
     };
 
     const statusBadge = quotationStatusBadge(quotation.status);
+    const quotationItems = quotation.items || [];
+
+    const handleViewDocument = () => {
+        if (typeof onViewDocument === "function") {
+            onViewDocument(quotation);
+        } else if (quotation.file_url) {
+            /* Fallback: if the parent doesn't handle it, open the file in a new tab */
+            window.open(quotation.file_url, "_blank", "noopener,noreferrer");
+        }
+    };
 
     return (
         <div
@@ -280,15 +297,14 @@ const ViewQuotationModal = ({
 
                             <div style={styles.sectionBody}>
 
-                                <a
-                                    href={quotation.file_url}
-                                    target="_blank"
-                                    rel="noreferrer"
+                                <button
+                                    type="button"
+                                    onClick={handleViewDocument}
                                     style={styles.outlineBtn}
                                 >
                                     <IconPdf />
                                     View Uploaded Quotation
-                                </a>
+                                </button>
 
                             </div>
 
@@ -326,45 +342,57 @@ const ViewQuotationModal = ({
 
                                     <tbody>
 
-                                        {quotation.items.map((item) => (
+                                        {quotationItems.length === 0 ? (
 
-                                            <tr key={item.id}>
-
-                                                <td className="ps-3">
-
-                                                    <div className="fw-semibold">
-                                                        {item.item_name}
-                                                    </div>
-
-                                                    <div className="small text-muted">
-                                                        {item.specifications}
-                                                    </div>
-
+                                            <tr>
+                                                <td colSpan="5" className="text-center py-4 text-muted">
+                                                    No quotation items found.
                                                 </td>
-
-                                                <td className="text-center">
-                                                    {item.quantity}
-                                                </td>
-
-                                                <td className="text-center">
-                                                    {item.unit}
-                                                </td>
-
-                                                <td className="text-center">
-                                                    {formatCurrency(
-                                                        item.unit_price
-                                                    )}
-                                                </td>
-
-                                                <td className="text-center fw-semibold pe-3">
-                                                    {formatCurrency(
-                                                        item.line_total
-                                                    )}
-                                                </td>
-
                                             </tr>
 
-                                        ))}
+                                        ) : (
+
+                                            quotationItems.map((item, index) => (
+
+                                                <tr key={item.id ?? index}>
+
+                                                    <td className="ps-3">
+
+                                                        <div className="fw-semibold">
+                                                            {item.item_name}
+                                                        </div>
+
+                                                        <div className="small text-muted">
+                                                            {item.specifications}
+                                                        </div>
+
+                                                    </td>
+
+                                                    <td className="text-center">
+                                                        {item.quantity}
+                                                    </td>
+
+                                                    <td className="text-center">
+                                                        {item.unit}
+                                                    </td>
+
+                                                    <td className="text-center">
+                                                        {formatCurrency(
+                                                            item.unit_price
+                                                        )}
+                                                    </td>
+
+                                                    <td className="text-center fw-semibold pe-3">
+                                                        {formatCurrency(
+                                                            item.line_total
+                                                        )}
+                                                    </td>
+
+                                                </tr>
+
+                                            ))
+
+                                        )}
 
                                     </tbody>
 

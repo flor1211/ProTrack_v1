@@ -954,11 +954,19 @@ const PPMPList = () => {
                             <tr style={{ backgroundColor: "#8B0000" }}>
 
                                 <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>
+                                    PPMP Number
+                                </th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
                                     Fiscal Year
                                 </th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
-                                    Department Budget
+                                    PPMP Type
+                                </th>
+
+                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                    Source of Funds
                                 </th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
@@ -966,16 +974,12 @@ const PPMPList = () => {
                                 </th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
-                                    Remaining Budget
-                                </th>
-
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
                                     Date Created
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                {/* <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
                                     Status
-                                </th>
+                                </th> */}
 
                                 <th
                                     width="150"
@@ -1000,7 +1004,7 @@ const PPMPList = () => {
                                         <tr>
 
                                             <td
-                                                colSpan="7"
+                                                colSpan="8"
                                                 className="text-center py-5"
                                             >
 
@@ -1024,7 +1028,7 @@ const PPMPList = () => {
                                             <tr>
 
                                                 <td
-                                                    colSpan="7"
+                                                    colSpan="8"
                                                     className="text-center py-4 text-muted"
                                                 >
 
@@ -1087,6 +1091,30 @@ const PPMPList = () => {
                                                         ppmp.created_at
                                                     ).toLocaleDateString()}
                                                 </td>
+
+                                                {/* <td className="text-center">
+                                                    <span
+                                                        className="badge rounded-pill px-3 py-2"
+                                                        style={{
+                                                            backgroundColor:
+                                                                ppmp.status === "APPROVED"
+                                                                    ? "#E6F4EA"
+                                                                    : ppmp.status === "REJECTED"
+                                                                        ? "#FDECEC"
+                                                                        : "#FFF3CD",
+                                                            color:
+                                                                ppmp.status === "APPROVED"
+                                                                    ? "#1E7E34"
+                                                                    : ppmp.status === "REJECTED"
+                                                                        ? "#B42318"
+                                                                        : "#8A6D00",
+                                                            fontWeight: 600,
+                                                            fontSize: "0.75rem",
+                                                        }}
+                                                    >
+                                                        {ppmp.status || "DRAFT"}
+                                                    </span>
+                                                </td> */}
 
                                                 <td
                                                     className="text-center"

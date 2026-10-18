@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Chart as ChartJS,
     CategoryScale,
@@ -24,6 +24,8 @@ import PageHeader from "../../components/procurement/ProcurementPageHeader";
 
 import { getStaffDashboard } from "../../services/dashboardService";
 
+import { useAlert } from "../../contexts/useAlert";
+
 ChartJS.register(
     CategoryScale,
     LinearScale,
@@ -37,7 +39,7 @@ ChartJS.register(
 
 /* ============================================================
    THEME TOKENS
-   Matches the Procurement Head Dashboard's palette/sizing so
+   Matches the Department Dashboard's palette/sizing so
    every dashboard reads as one product.
 ============================================================ */
 const CRIMSON = "#8B0000";
@@ -63,17 +65,57 @@ const CHART_PALETTE = [
     MAROON_DEEP,
 ];
 
+/* =========================================================
+   FORMAT HELPERS
+========================================================= */
+
+const getPercent = (part, total) =>
+    Number(total) > 0 ? (Number(part || 0) / Number(total)) * 100 : 0;
+
+const formatPercent = (pct) => {
+    if (!pct) return "0%";
+    if (pct < 0.1) return "<0.1%";
+    return `${Math.round(pct * 10) / 10}%`;
+};
+
+const formatStatus = (status) => {
+    if (!status) return "Unknown";
+
+    return status
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const formatDate = (date) => {
+    if (!date) return "-";
+
+    return new Date(date).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+const sumValues = (data) =>
+    Object.values(data || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+
 /* ============================================================
    RESPONSIVE STYLES
    Container queries so the layout reacts to the rendered width
-   of the dashboard content area, consistent with the Procurement
-   Head Dashboard's approach.
+   of the dashboard content area, same approach as Dept Dashboard.
 ============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
         .psd-container {
             container-type: inline-size;
             container-name: psd;
+        }
+
+        @container psd (max-width: 1100px) {
+            .psd-card-grid {
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
         }
 
         @container psd (max-width: 900px) {
@@ -99,14 +141,11 @@ const ResponsiveStyles = () => (
             .psd-panel-title {
                 font-size: 15px !important;
             }
-            .psd-details-grid {
-                grid-template-columns: 1fr !important;
-            }
         }
 
         @container psd (max-width: 480px) {
             .psd-card-grid {
-                grid-template-columns: repeat(2, 1fr) !important;
+                grid-template-columns: 1fr !important;
                 gap: 10px !important;
             }
             .psd-stat-card {
@@ -120,7 +159,7 @@ const ResponsiveStyles = () => (
     `}</style>
 );
 
-/* ---------- Badge colors (matches Procurement Head Dashboard's badge system) ---------- */
+/* ---------- Badge colors (matches Dept Dashboard's badge system) ---------- */
 const badgeColors = {
     secondary: { bg: "#F1F1F1", color: "#6B6B6B" },
     warning: { bg: "#FFF4DA", color: "#B8860B" },
@@ -162,6 +201,7 @@ const StatusBadge = ({ status, label }) => {
                 fontWeight: 600,
                 fontSize: "0.75rem",
                 letterSpacing: "0.3px",
+                fontFamily,
             }}
         >
             {label}
@@ -239,6 +279,7 @@ const styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "12px",
         padding: "14px 20px",
         backgroundColor: "#ffffff",
         borderRadius: "12px 12px 0 0",
@@ -251,39 +292,42 @@ const styles = {
         fontFamily,
         fontSize: "15px",
     },
+    panelMeta: {
+        fontSize: "12.5px",
+        fontWeight: 600,
+        color: MUTED,
+        fontFamily,
+        whiteSpace: "nowrap",
+    },
     panelBody: {
         padding: "20px",
+    },
+    chartBox: {
+        position: "relative",
         height: "300px",
+    },
+    wideChartBox: {
+        position: "relative",
+        height: "360px",
     },
     emptyState: {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        height: "100%",
+        minHeight: "260px",
         color: MUTED,
         fontSize: "13.5px",
         fontFamily,
     },
-
-    /* ---------- Full-width chart panel (department activity) ---------- */
-    wideChartPanel: {
-        borderRadius: "12px",
-        border: `1px solid ${BORDER}`,
-        backgroundColor: "#ffffff",
-        marginBottom: "20px",
-    },
-    wideChartBody: {
-        padding: "20px",
-        height: "360px",
+    progressTrack: {
+        height: "6px",
+        borderRadius: "999px",
+        backgroundColor: "#F1EFE9",
+        marginTop: "8px",
+        overflow: "hidden",
     },
 
-    /* ---------- Status detail panels ---------- */
-    detailsGrid: {
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr",
-        gap: "20px",
-        marginBottom: "20px",
-    },
+    /* ---------- Status detail rows ---------- */
     detailRow: {
         display: "flex",
         alignItems: "center",
@@ -335,9 +379,323 @@ const styles = {
     },
 };
 
+/* =========================================================
+   SHARED CHART OPTIONS
+========================================================= */
+
+const tooltipBase = {
+    padding: 10,
+    cornerRadius: 8,
+    titleFont: { family: fontFamily, size: 12 },
+    bodyFont: { family: fontFamily, size: 12 },
+};
+
+/* Grouped bar options: legend at the bottom, whole numbers, room on top for labels. */
+const groupedBarOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 24 } },
+    plugins: {
+        legend: {
+            display: true,
+            position: "bottom",
+            labels: {
+                font: { family: fontFamily, size: 12 },
+                color: "#374151",
+                boxWidth: 12,
+                padding: 14,
+            },
+        },
+        tooltip: {
+            ...tooltipBase,
+            callbacks: {
+                label: (context) => ` ${context.dataset.label}: ${context.parsed.y}`,
+            },
+        },
+    },
+    scales: {
+        x: {
+            ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
+            grid: { display: false },
+        },
+        y: {
+            beginAtZero: true,
+            ticks: {
+                precision: 0,
+                font: { family: fontFamily, size: 11 },
+                color: MUTED,
+            },
+            grid: { color: "#f1efe9" },
+        },
+    },
+};
+
+/* Keeps the latest props available to plugins that are created only once. */
+const useLatest = (value) => {
+    const ref = useRef(value);
+    ref.current = value;
+    return ref;
+};
+
+/* =========================================================
+   CHART COMPONENTS
+========================================================= */
+
+const Panel = ({ title, meta, children, bodyStyle, style }) => (
+    <div style={{ ...styles.panel, ...style }}>
+        <div className="psd-panel-header" style={styles.panelHeader}>
+            <h2 className="psd-panel-title" style={styles.panelTitle}>
+                {title}
+            </h2>
+
+            {meta && <span style={styles.panelMeta}>{meta}</span>}
+        </div>
+
+        <div style={{ ...styles.panelBody, ...bodyStyle }}>{children}</div>
+    </div>
+);
+
+/* Grouped bar chart that prints the value above every bar (including zero bars). */
+const GroupedBarChartWithLabels = ({ data, options }) => {
+    const plugin = useMemo(
+        () => ({
+            id: "groupedBarValueLabels",
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "alphabetic";
+                ctx.font = `700 12px ${fontFamily}`;
+                ctx.fillStyle = INK;
+
+                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                    if (!chart.isDatasetVisible(datasetIndex)) return;
+
+                    const meta = chart.getDatasetMeta(datasetIndex);
+
+                    meta.data.forEach((bar, index) => {
+                        ctx.fillText(String(dataset.data[index] ?? 0), bar.x, bar.y - 6);
+                    });
+                });
+
+                ctx.restore();
+            },
+        }),
+        []
+    );
+
+    return <Bar data={data} options={options} plugins={[plugin]} />;
+};
+
+/* Doughnut with the total in the center and a legend showing count + percentage. */
+const DonutWithLegend = ({ entries, centerLabel }) => {
+    const total = entries.reduce((sum, entry) => sum + entry.value, 0);
+
+    const centerRef = useLatest({ total, centerLabel });
+
+    const plugin = useMemo(
+        () => ({
+            id: "donutCenterText",
+            afterDraw(chart) {
+                const arc = chart.getDatasetMeta(0).data[0];
+
+                if (!arc) return;
+
+                const { ctx } = chart;
+                const { total: centerTotal, centerLabel: label } =
+                    centerRef.current;
+
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                ctx.font = `800 26px ${fontFamily}`;
+                ctx.fillStyle = INK;
+                ctx.fillText(String(centerTotal), arc.x, arc.y - 8);
+
+                ctx.font = `600 11px ${fontFamily}`;
+                ctx.fillStyle = MUTED;
+                ctx.fillText(label.toUpperCase(), arc.x, arc.y + 14);
+
+                ctx.restore();
+            },
+        }),
+        [centerRef]
+    );
+
+    const data = {
+        labels: entries.map((entry) => entry.label),
+        datasets: [
+            {
+                data: entries.map((entry) => entry.value),
+                backgroundColor: entries.map((entry) => entry.color),
+                borderWidth: 2,
+                borderColor: "#ffffff",
+            },
+        ],
+    };
+
+    const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                ...tooltipBase,
+                callbacks: {
+                    label: (context) =>
+                        ` ${context.label}: ${context.parsed} (${formatPercent(
+                            getPercent(context.parsed, total)
+                        )})`,
+                },
+            },
+        },
+    };
+
+    return (
+        <div
+            style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "28px",
+                minHeight: "260px",
+            }}
+        >
+            <div
+                style={{
+                    position: "relative",
+                    width: "220px",
+                    height: "220px",
+                    flexShrink: 0,
+                }}
+            >
+                <Doughnut data={data} options={options} plugins={[plugin]} />
+            </div>
+
+            <div style={{ flex: 1, minWidth: "190px" }}>
+                {entries.map((entry) => {
+                    const pct = getPercent(entry.value, total);
+
+                    return (
+                        <div key={entry.label} style={{ marginBottom: "14px" }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        width: "10px",
+                                        height: "10px",
+                                        borderRadius: "3px",
+                                        backgroundColor: entry.color,
+                                        flexShrink: 0,
+                                    }}
+                                />
+
+                                <span
+                                    style={{
+                                        flex: 1,
+                                        fontSize: "13.5px",
+                                        fontWeight: 600,
+                                        color: "#374151",
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.label}
+                                </span>
+
+                                <span
+                                    style={{
+                                        fontSize: "14px",
+                                        fontWeight: 700,
+                                        color: INK,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {entry.value}
+                                </span>
+
+                                <span
+                                    style={{
+                                        minWidth: "48px",
+                                        textAlign: "right",
+                                        fontSize: "12.5px",
+                                        fontWeight: 600,
+                                        color: MUTED,
+                                        fontFamily,
+                                    }}
+                                >
+                                    {formatPercent(pct)}
+                                </span>
+                            </div>
+
+                            <div style={styles.progressTrack}>
+                                <div
+                                    style={{
+                                        width: `${pct}%`,
+                                        height: "100%",
+                                        backgroundColor: entry.color,
+                                        borderRadius: "999px",
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
+/* Turns [{ status, count }] into donut entries with on-theme colors. */
+const buildDonutEntries = (rows) =>
+    (rows || []).map((item, index) => ({
+        label: formatStatus(item.status),
+        value: Number(item.count || 0),
+        color: CHART_PALETTE[index % CHART_PALETTE.length],
+    }));
+
+/* Label/value rows used by the Status Details panels. */
+const DetailRows = ({ data }) => {
+    const entries = Object.entries(data || {});
+
+    if (entries.length === 0) {
+        return (
+            <div style={{ ...styles.emptyState, minHeight: "120px" }}>
+                No data available.
+            </div>
+        );
+    }
+
+    return entries.map(([status, count], index) => (
+        <div
+            key={status}
+            style={{
+                ...styles.detailRow,
+                borderBottom:
+                    index === entries.length - 1
+                        ? "none"
+                        : styles.detailRow.borderBottom,
+            }}
+        >
+            <StatusBadge status={status} label={formatStatus(status)} />
+            <span style={styles.detailCount}>{count}</span>
+        </div>
+    ));
+};
+
 const RECENT_PAGE_SIZE = 10;
 
 const Dashboard = () => {
+
+    const { showAlert } = useAlert();
 
     const [dashboard, setDashboard] = useState(null);
 
@@ -361,10 +719,17 @@ const Dashboard = () => {
                 err
             );
 
-            setError(
+            const message =
                 err?.response?.data?.message ||
-                "Failed to load procurement staff dashboard."
-            );
+                "Failed to load procurement staff dashboard. Please try again.";
+
+            setError(message);
+
+            showAlert({
+                type: "failed",
+                title: "An error occurred",
+                message,
+            });
         } finally {
             setLoading(false);
         }
@@ -377,36 +742,6 @@ const Dashboard = () => {
     useEffect(() => {
         setActivityPage(1);
     }, [dashboard]);
-
-    const formatStatus = (status) => {
-
-        if (!status) {
-            return "Unknown";
-        }
-
-        return status
-            .replaceAll("_", " ")
-            .toLowerCase()
-            .replace(/\b\w/g, (char) =>
-                char.toUpperCase()
-            );
-    };
-
-    const formatDate = (date) => {
-
-        if (!date) {
-            return "-";
-        }
-
-        return new Date(date).toLocaleDateString(
-            "en-PH",
-            {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-            }
-        );
-    };
 
     if (loading && !dashboard) {
 
@@ -472,24 +807,9 @@ const Dashboard = () => {
         charts,
     } = dashboard;
 
-    const buildDoughnutData = (rows, label) => ({
-        labels: (rows || []).map((item) => formatStatus(item.status)),
-        datasets: [
-            {
-                label,
-                data: (rows || []).map((item) => item.count),
-                backgroundColor: CHART_PALETTE,
-                borderWidth: 2,
-                borderColor: "#ffffff",
-            },
-        ],
-    });
-
-    const ppmpStatusChartData = buildDoughnutData(charts.ppmp_status, "PPMPs");
-    const purchaseRequestStatusChartData = buildDoughnutData(charts.purchase_request_status, "Purchase Requests");
-    const rfqStatusChartData = buildDoughnutData(charts.rfq_status, "RFQs");
-    const quotationStatusChartData = buildDoughnutData(charts.quotation_status, "Quotations");
-    const purchaseOrderStatusChartData = buildDoughnutData(charts.purchase_order_status, "Purchase Orders");
+    /* =====================================================
+       DEPARTMENT PROCUREMENT ACTIVITY (value on every bar)
+    ===================================================== */
 
     const departmentActivity = charts.department_activity || [];
 
@@ -500,51 +820,65 @@ const Dashboard = () => {
                 label: "PPMPs",
                 data: departmentActivity.map((item) => item.ppmp_count),
                 backgroundColor: CRIMSON,
-                borderRadius: 4,
+                borderRadius: 6,
                 maxBarThickness: 36,
             },
             {
                 label: "Purchase Requests",
                 data: departmentActivity.map((item) => item.purchase_request_count),
                 backgroundColor: MAROON_ROSE,
-                borderRadius: 4,
+                borderRadius: 6,
                 maxBarThickness: 36,
             },
         ],
     };
 
-    const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
+    /* =====================================================
+       STATUS DONUTS (count + % of all records)
+    ===================================================== */
 
-        plugins: {
-            legend: {
-                display: true,
-                position: "bottom",
-                labels: {
-                    font: { family: fontFamily, size: 12 },
-                    color: "#374151",
-                    boxWidth: 12,
-                    padding: 14,
-                },
-            },
+    /*
+        Ordered so the grid (2 columns) lays out as:
+          Row 1: Purchase Request Status | RFQ Status
+          Row 2: Quotation Status        | PPMP Status
+          Row 3: Purchase Order Status   (last odd one out)
+    */
+    const chartPanels = [
+        {
+            title: "Purchase Request Status",
+            meta: "Count and share of all purchase requests",
+            centerLabel: "Total PRs",
+            entries: buildDonutEntries(charts.purchase_request_status),
         },
-    };
+        {
+            title: "RFQ Status",
+            meta: "Count and share of all RFQs",
+            centerLabel: "Total RFQs",
+            entries: buildDonutEntries(charts.rfq_status),
+        },
+        {
+            title: "Quotation Status",
+            meta: "Count and share of all quotations",
+            centerLabel: "Total Quotations",
+            entries: buildDonutEntries(charts.quotation_status),
+        },
+        {
+            title: "Purchase Order Status",
+            meta: "Count and share of all purchase orders",
+            centerLabel: "Total POs",
+            entries: buildDonutEntries(charts.purchase_order_status),
+        },
+        {
+            title: "PPMP Status",
+            meta: "Count and share of all PPMPs",
+            centerLabel: "Total PPMPs",
+            entries: buildDonutEntries(charts.ppmp_status),
+        },
+    ];
 
-    const barOptions = {
-        ...commonOptions,
-        scales: {
-            x: {
-                grid: { display: false },
-                ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
-            },
-            y: {
-                beginAtZero: true,
-                grid: { color: BORDER },
-                ticks: { font: { family: fontFamily, size: 12 }, color: "#374151" },
-            },
-        },
-    };
+    /* =====================================================
+       KPI CARDS
+    ===================================================== */
 
     const summaryCards = [
         {
@@ -579,20 +913,6 @@ const Dashboard = () => {
         },
     ];
 
-    /*
-        Ordered so the grid (2 columns) lays out as:
-          Row 1: Purchase Request Status | RFQ Status
-          Row 2: Quotation Status        | PPMP Status
-          Row 3: Purchase Order Status   (last odd one out)
-    */
-    const chartPanels = [
-        { title: "Purchase Request Status", data: purchaseRequestStatusChartData, rows: charts.purchase_request_status },
-        { title: "RFQ Status", data: rfqStatusChartData, rows: charts.rfq_status },
-        { title: "Quotation Status", data: quotationStatusChartData, rows: charts.quotation_status },
-        { title: "PPMP Status", data: ppmpStatusChartData, rows: charts.ppmp_status },
-        { title: "Purchase Order Status", data: purchaseOrderStatusChartData, rows: charts.purchase_order_status },
-    ];
-
     const detailPanels = [
         { title: "PPMP", data: ppmp },
         { title: "Purchase Requests", data: purchase_requests },
@@ -600,6 +920,10 @@ const Dashboard = () => {
         { title: "Quotations", data: quotations },
         { title: "Purchase Orders", data: purchase_orders },
     ];
+
+    /* =====================================================
+       PAGINATION SLICE
+    ===================================================== */
 
     const recentActivity = recent_activity || [];
     const activityPageCount = Math.max(1, Math.ceil(recentActivity.length / RECENT_PAGE_SIZE));
@@ -617,6 +941,7 @@ const Dashboard = () => {
 
                     <PageHeader
                         title="Procurement Staff Dashboard"
+                        subtitle="Here's a summary of your Procurement Staff review activity for today."
                     />
 
                     <div style={{ marginTop: "20px" }}>
@@ -635,33 +960,9 @@ const Dashboard = () => {
 
                                     <div style={styles.statValueRow}>
                                         <p className="psd-stat-value" style={styles.statValue}>
-                                            {value}
+                                            {value ?? 0}
                                         </p>
                                         <p style={styles.statSubtext}>{subtext}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* =====================================================
-                            STATUS CHARTS
-                        ===================================================== */}
-
-                        <div className="psd-chart-grid" style={styles.chartGrid}>
-                            {chartPanels.map(({ title, data, rows }) => (
-                                <div key={title} style={styles.panel}>
-                                    <div className="psd-panel-header" style={styles.panelHeader}>
-                                        <h2 className="psd-panel-title" style={styles.panelTitle}>
-                                            {title}
-                                        </h2>
-                                    </div>
-
-                                    <div style={styles.panelBody}>
-                                        {rows?.length > 0 ? (
-                                            <Doughnut data={data} options={commonOptions} />
-                                        ) : (
-                                            <div style={styles.emptyState}>No data available.</div>
-                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -671,69 +972,62 @@ const Dashboard = () => {
                             DEPARTMENT PROCUREMENT ACTIVITY
                         ===================================================== */}
 
-                        <div style={styles.wideChartPanel}>
-                            <div className="psd-panel-header" style={styles.panelHeader}>
-                                <h2 className="psd-panel-title" style={styles.panelTitle}>
-                                    Department Procurement Activity
-                                </h2>
-                            </div>
+                        <Panel
+                            title="Department Procurement Activity"
+                            meta="PPMPs and purchase requests per department"
+                            style={{ marginBottom: "20px" }}
+                        >
+                            {departmentActivity.length > 0 ? (
+                                <div style={styles.wideChartBox}>
+                                    <GroupedBarChartWithLabels
+                                        data={departmentActivityChartData}
+                                        options={groupedBarOptions}
+                                    />
+                                </div>
+                            ) : (
+                                <div style={styles.emptyState}>No department activity available.</div>
+                            )}
+                        </Panel>
 
-                            <div style={styles.wideChartBody}>
-                                {departmentActivity.length > 0 ? (
-                                    <Bar data={departmentActivityChartData} options={barOptions} />
-                                ) : (
-                                    <div style={styles.emptyState}>No department activity available.</div>
-                                )}
-                            </div>
+                        {/* =====================================================
+                            STATUS CHARTS
+                        ===================================================== */}
+
+                        <div className="psd-chart-grid" style={styles.chartGrid}>
+                            {chartPanels.map(({ title, meta, centerLabel, entries }) => (
+                                <Panel key={title} title={title} meta={meta}>
+                                    {entries.length > 0 ? (
+                                        <DonutWithLegend
+                                            entries={entries}
+                                            centerLabel={centerLabel}
+                                        />
+                                    ) : (
+                                        <div style={styles.emptyState}>No data available.</div>
+                                    )}
+                                </Panel>
+                            ))}
                         </div>
 
                         {/* =====================================================
                             STATUS DETAILS
                         ===================================================== */}
 
-                        <div className="psd-details-grid" style={styles.detailsGrid}>
-                            {detailPanels.map(({ title, data }) => {
-                                const entries = Object.entries(data || {});
-
-                                return (
-                                    <div key={title} style={styles.panel}>
-                                        <div className="psd-panel-header" style={styles.panelHeader}>
-                                            <h2 className="psd-panel-title" style={styles.panelTitle}>
-                                                {title}
-                                            </h2>
-                                        </div>
-
-                                        {entries.length > 0 ? (
-                                            entries.map(([status, count], index) => (
-                                                <div
-                                                    key={status}
-                                                    style={{
-                                                        ...styles.detailRow,
-                                                        borderBottom:
-                                                            index === entries.length - 1
-                                                                ? "none"
-                                                                : styles.detailRow.borderBottom,
-                                                    }}
-                                                >
-                                                    <StatusBadge
-                                                        status={status}
-                                                        label={formatStatus(status)}
-                                                    />
-                                                    <span style={styles.detailCount}>{count}</span>
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div style={{ ...styles.emptyState, height: "auto", padding: "20px" }}>
-                                                No data available.
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                        <div className="psd-chart-grid" style={styles.chartGrid}>
+                            {detailPanels.map(({ title, data }) => (
+                                <Panel
+                                    key={title}
+                                    title={title}
+                                    meta={`Total: ${sumValues(data)}`}
+                                    bodyStyle={{ padding: 0 }}
+                                >
+                                    <DetailRows data={data} />
+                                </Panel>
+                            ))}
                         </div>
 
                         {/* =====================================================
                             RECENT ACTIVITY
+                            (table sizing/format matches Purchase Request List)
                         ===================================================== */}
 
                         <div className="border rounded">

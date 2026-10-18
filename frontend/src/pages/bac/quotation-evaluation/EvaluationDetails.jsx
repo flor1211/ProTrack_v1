@@ -13,20 +13,25 @@ import {
     recommendSupplier,
 } from "../../../services/quotationEvaluationService";
 
+/* Route of the BAC evaluation list page (EvaluationList). Change here if your route differs. */
+const BAC_EVALUATION_LIST_ROUTE = "/bac/evaluation";
+
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
-   selects, and buttons all render the SAME typeface as PPMPManagementList. */
+const GREEN = "#1E7E34";
+const RED = "#C0392B";
+/* Explicit font stack — matches Bootstrap's default so cards, tables,
+   and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
 const styles = {
     /* ---------- KPI cards ---------- */
     cardGrid: {
         display: "grid",
-        gridTemplateColumns: "repeat(3, 1fr)",
+        gridTemplateColumns: "repeat(4, 1fr)",
         gap: "16px",
         marginTop: "8px",
         marginBottom: "16px",
@@ -55,9 +60,10 @@ const styles = {
         display: "flex",
         alignItems: "baseline",
         gap: "8px",
+        flexWrap: "wrap",
     },
     statValue: {
-        fontSize: "28px",
+        fontSize: "24px",
         fontWeight: 800,
         color: INK,
         lineHeight: 1.1,
@@ -65,105 +71,47 @@ const styles = {
         fontFamily,
     },
     statSubtext: {
+        display: "flex",
+        alignItems: "center",
+        gap: "4px",
         fontSize: "12.5px",
         color: MUTED,
-        margin: "6px 0 0 0",
-        fontFamily,
-    },
-
-    /* ---------- Header info card ---------- */
-    headerCard: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        border: `1px solid ${BORDER}`,
-        padding: "20px 22px",
-        marginBottom: "16px",
-    },
-    infoLabel: {
-        fontSize: "11px",
-        fontWeight: 700,
-        letterSpacing: "0.05em",
-        color: MUTED,
-        textTransform: "uppercase",
-        margin: "0 0 4px 0",
-        fontFamily,
-    },
-    infoValue: {
-        fontSize: "14.5px",
-        fontWeight: 700,
-        color: INK,
         margin: 0,
-        fontFamily,
-    },
-
-    /* ---------- Tabs ---------- */
-    tabBar: {
-        display: "flex",
-        gap: "4px",
-        borderBottom: `2px solid ${BORDER}`,
-        marginBottom: "16px",
-        flexWrap: "wrap",
-    },
-    tabBtn: (active) => ({
-        border: "none",
-        background: "none",
-        padding: "10px 16px",
-        fontSize: "14px",
-        fontWeight: 600,
-        fontFamily,
-        color: active ? CRIMSON : MUTED,
-        borderBottom: active ? `2px solid ${CRIMSON}` : "2px solid transparent",
-        marginBottom: "-2px",
-        cursor: "pointer",
-    }),
-
-    /* ---------- Section card (Overview info blocks) ---------- */
-    sectionCard: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: "14px",
-        border: `1px solid ${BORDER}`,
-        marginBottom: "16px",
-        overflow: "hidden",
-    },
-    sectionHeader: {
-        padding: "14px 20px",
-        borderBottom: `1px solid ${BORDER}`,
-        fontWeight: 700,
-        color: CRIMSON,
-        fontFamily,
-        fontSize: "15px",
-    },
-    sectionBody: {
-        padding: "20px",
-    },
-
-    actionBtn: {
-        border: "none",
-        borderRadius: "6px",
-        padding: "0.35rem 1.0rem",
-        fontSize: "0.8rem",
-        fontWeight: 600,
-        color: "#FFFFFF",
-        backgroundColor: CRIMSON,
-        whiteSpace: "nowrap",
-        cursor: "pointer",
-        fontFamily,
-    },
-    actionBtnDisabled: {
-        border: "none",
-        borderRadius: "6px",
-        padding: "0.35rem 1.0rem",
-        fontSize: "0.8rem",
-        fontWeight: 600,
-        color: "#8A8A8A",
-        backgroundColor: "#EAEAEA",
-        whiteSpace: "nowrap",
-        cursor: "not-allowed",
         fontFamily,
     },
 };
 
-/* ---------- Icons ---------- */
+/* ---------- Status palettes (same colors as the other BAC pages) ---------- */
+const statusColors = {
+    DRAFT: { bg: "#EAEAEA", color: "#555555", label: "Draft" },
+    PUBLISHED: { bg: "#E0F3F8", color: "#1E6F86", label: "Published" },
+    CLOSED: { bg: "#FFF3CD", color: "#8A6D00", label: "Closed" },
+    UNDER_EVALUATION: { bg: "#E0F3F8", color: "#1E6F86", label: "Under Evaluation" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E", label: "Recommended" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Awarded" },
+    CANCELLED: { bg: "#FCE6E6", color: "#C0392B", label: "Cancelled" },
+};
+
+const quotationStatusColors = {
+    SUBMITTED: { bg: "#E0F3F8", color: "#1E6F86", label: "Submitted" },
+    UNDER_EVALUATION: { bg: "#FFF3CD", color: "#8A6D00", label: "Under Evaluation" },
+    RECOMMENDED: { bg: "#FDE9D7", color: "#9A4B0E", label: "Recommended" },
+    AWARDED: { bg: "#E6F4EA", color: "#1E7E34", label: "Awarded" },
+    NOT_AWARDED: { bg: "#EAEAEA", color: "#555555", label: "Not Awarded" },
+    NOT_RECOMMENDED: { bg: "#FCE6E6", color: "#C0392B", label: "Not Recommended" },
+    REJECTED: { bg: "#FCE6E6", color: "#C0392B", label: "Rejected" },
+};
+
+const getPillConfig = (map, status) =>
+    map[status] || {
+        bg: "#EAEAEA",
+        color: "#555555",
+        label: String(status || "Unknown")
+            .replaceAll("_", " ")
+            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    };
+
+/* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const BackButton = ({ onClick }) => (
     <button
         type="button"
@@ -182,88 +130,558 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     </button>
 );
 
 const IconBuildings = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
     </svg>
 );
 
 const IconEnvelope = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M4 6.5l8 6 8-6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M4 6.5l8 6 8-6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconFileText = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 9h8M8 13h8M8 17h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M8 9h8M8 13h8M8 17h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
-const IconEye = () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx="12" cy="12" r="3" stroke="#FFFFFF" strokeWidth="1.8" />
+const IconTrendUp = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 17l6-6 4 4 8-8" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M15 7h6v6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
-const IconSearch = () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="11" cy="11" r="7" stroke="#FFFFFF" strokeWidth="2" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+const IconInfo = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
+        <path d="M12 11v5" stroke="#8B0000" strokeWidth="1.9" strokeLinecap="round"/>
+        <circle cx="12" cy="7.8" r="1.1" fill="#8B0000"/>
     </svg>
 );
 
-/* ---------- Badge helpers (pastel pills, same pattern as FiscalYear pages) ---------- */
-const rfqStatusBadge = (status) => {
-    switch (status) {
-        case "DRAFT":
-            return { label: "Draft", bg: "#EAEAEA", color: "#555555" };
-        case "PUBLISHED":
-            return { label: "Published", bg: "#E3F0FF", color: "#1560BD" };
-        case "CLOSED":
-            return { label: "Closed", bg: "#FFF3CD", color: "#8A6D00" };
-        case "UNDER_EVALUATION":
-            return { label: "Under Evaluation", bg: "#FDE9D9", color: "#B15C00" };
-        case "RECOMMENDED":
-            return { label: "Recommended", bg: "#E6F4EA", color: "#1E7E34" };
-        case "AWARDED":
-            return { label: "Awarded", bg: "#E6F4EA", color: "#1E7E34" };
-        case "CANCELLED":
-            return { label: "Cancelled", bg: "#FDEAEA", color: "#B00020" };
-        default:
-            return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
-    }
+const IconClose = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 6l12 12M18 6L6 18" stroke="#555555" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+);
+
+/* ---------- Helpers ---------- */
+const formatCurrency = (amount) =>
+    Number(amount || 0).toLocaleString("en-PH", {
+        style: "currency",
+        currency: "PHP",
+    });
+
+/* Letter month, same as the other pages */
+const formatDate = (date, includeTime = false) => {
+    if (!date) return "-";
+
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+
+    return parsed.toLocaleString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+    });
 };
 
-const quotationStatusBadge = (status) => {
-    switch (status) {
-        case "SUBMITTED":
-            return { label: "Submitted", bg: "#E3F0FF", color: "#1560BD" };
-        case "UNDER_EVALUATION":
-            return { label: "Under Evaluation", bg: "#FFF3CD", color: "#8A6D00" };
-        case "RECOMMENDED":
-            return { label: "Recommended", bg: "#E6F4EA", color: "#1E7E34" };
-        case "AWARDED":
-            return { label: "Awarded", bg: "#E6F4EA", color: "#1E7E34" };
-        case "NOT_RECOMMENDED":
-            return { label: "Not Recommended", bg: "#EAEAEA", color: "#555555" };
-        default:
-            return { label: status ? status.replaceAll("_", " ") : "-", bg: "#EAEAEA", color: "#555555" };
+/*
+ * URL of the uploaded quotation file. Checks the common field names —
+ * if your API uses a different one, add it to this list.
+ */
+const getQuotationDocumentUrl = (quotation) =>
+    quotation?.document_url ??
+    quotation?.file_url ??
+    quotation?.quotation_file_url ??
+    quotation?.quotation_document_url ??
+    quotation?.attachment_url ??
+    quotation?.document ??
+    quotation?.file ??
+    null;
+
+const isImageUrl = (url) => /\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(String(url || ""));
+
+/* ---------- Shared components ---------- */
+const StatusBadge = ({ config }) => (
+    <span
+        className="badge rounded-pill px-3 py-2"
+        style={{
+            backgroundColor: config.bg,
+            color: config.color,
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            whiteSpace: "nowrap",
+        }}
+    >
+        {config.label}
+    </span>
+);
+
+const StatCard = ({ icon, label, value, subtext }) => (
+    <div style={styles.statCard}>
+        <div style={styles.statHeader}>
+            {icon}
+            <p style={styles.statLabel}>{label}</p>
+        </div>
+        <div style={styles.statValueRow}>
+            <p style={styles.statValue}>{value}</p>
+            <p style={styles.statSubtext}>{subtext}</p>
+        </div>
+    </div>
+);
+
+const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
+    <div className={cols}>
+        <div
+            className="text-uppercase small fw-bold mb-1"
+            style={{ letterSpacing: "0.5px", color: MUTED }}
+        >
+            {label}
+        </div>
+
+        <div
+            className={plain ? "" : "fw-bold"}
+            style={{ color: "#000000", lineHeight: 1.6 }}
+        >
+            {children}
+        </div>
+    </div>
+);
+
+const Th = ({ children, className = "", style = {} }) => (
+    <th
+        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
+        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+    >
+        {children}
+    </th>
+);
+
+/* Crimson button with white text — used for table action buttons */
+const ActionButton = ({ children, onClick, disabled = false }) => (
+    <button
+        type="button"
+        className="btn btn-sm"
+        onClick={onClick}
+        disabled={disabled}
+        style={{
+            backgroundColor: CRIMSON,
+            border: `1px solid ${CRIMSON}`,
+            color: "#fff",
+            borderRadius: "6px",
+            padding: "0.35rem 1.0rem",
+            fontSize: "0.8rem",
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+            opacity: disabled ? 0.55 : 1,
+            cursor: disabled ? "not-allowed" : "pointer",
+        }}
+    >
+        {children}
+    </button>
+);
+
+/* Text-only recommendation state (no box): green = recommend, red = not recommended */
+const RecommendText = ({ label, tone, onClick, disabled = false }) => {
+    const color = tone === "green" ? GREEN : tone === "red" ? RED : MUTED;
+    const isAction = typeof onClick === "function";
+
+    const style = {
+        fontSize: "0.8rem",
+        fontWeight: 700,
+        letterSpacing: "0.02em",
+        color,
+        whiteSpace: "nowrap",
+        fontFamily,
+    };
+
+    if (!isAction) {
+        return <span style={style}>{label}</span>;
     }
+
+    return (
+        <button
+            type="button"
+            className={disabled ? "" : "bac-recommend-text"}
+            onClick={onClick}
+            disabled={disabled}
+            style={{
+                ...style,
+                background: "none",
+                border: "none",
+                padding: "0.35rem 0.5rem",
+                opacity: disabled ? 0.45 : 1,
+                cursor: disabled ? "not-allowed" : "pointer",
+            }}
+        >
+            {label}
+        </button>
+    );
+};
+
+/* Footer note shown at the bottom of a table card */
+const NoteCallout = ({ title, children }) => (
+    <div
+        style={{
+            padding: "16px 20px",
+            backgroundColor: "#FFFFFF",
+            borderTop: `1px solid ${BORDER}`,
+            borderRadius: "0 0 0.375rem 0.375rem",
+        }}
+    >
+        <div
+            style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "12px",
+                backgroundColor: "#FBF5F5",
+                border: "1px solid #F0DCDC",
+                borderLeft: `4px solid ${CRIMSON}`,
+                borderRadius: "10px",
+                padding: "12px 16px",
+                fontFamily,
+            }}
+        >
+            <span
+                style={{
+                    width: "30px",
+                    height: "30px",
+                    borderRadius: "50%",
+                    backgroundColor: "#F6E3E3",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                }}
+            >
+                <IconInfo />
+            </span>
+
+            <div>
+                <div style={{ fontSize: "13px", fontWeight: 700, color: CRIMSON, marginBottom: "2px" }}>
+                    {title}
+                </div>
+                <div style={{ fontSize: "13px", color: "#5A5A5A", lineHeight: 1.6 }}>
+                    {children}
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+const PageTitle = ({ onBack }) => (
+    <div className="d-flex align-items-center gap-3 mb-4">
+        <BackButton onClick={onBack} />
+        <div>
+            <h4 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: "#1F2329", fontFamily }}>
+                Quotation Evaluation Details
+            </h4>
+            <p className="mb-0 text-muted" style={{ fontSize: "0.88rem", fontFamily }}>
+                Review supplier offers, compare quoted products, then prepare the BAC recommendation.
+            </p>
+        </div>
+    </div>
+);
+
+const TableCard = ({ title, aside, children }) => (
+    <div className="border rounded mb-4">
+        <div
+            className="d-flex justify-content-between align-items-center px-3 py-3"
+            style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
+        >
+            <span className="fw-bold" style={{ color: CRIMSON }}>{title}</span>
+            {aside && (
+                <small style={{ color: MUTED, fontWeight: 600, fontFamily }}>{aside}</small>
+            )}
+        </div>
+
+        {children}
+    </div>
+);
+
+/* ---------- Document viewer modal (same layout as the Document Review modal) ---------- */
+const ModalLabel = ({ children }) => (
+    <div
+        style={{
+            fontSize: "11px",
+            fontWeight: 700,
+            letterSpacing: "0.05em",
+            color: MUTED,
+            textTransform: "uppercase",
+            marginBottom: "3px",
+            fontFamily,
+        }}
+    >
+        {children}
+    </div>
+);
+
+const ModalValue = ({ children }) => (
+    <div style={{ fontSize: "15px", fontWeight: 600, color: INK, lineHeight: 1.4, fontFamily }}>
+        {children}
+    </div>
+);
+
+const QuotationDocumentModal = ({ show, quotation, onClose }) => {
+    useEffect(() => {
+        if (!show) return undefined;
+
+        const handleKey = (event) => {
+            if (event.key === "Escape") onClose();
+        };
+
+        document.addEventListener("keydown", handleKey);
+        return () => document.removeEventListener("keydown", handleKey);
+    }, [show, onClose]);
+
+    if (!show || !quotation) return null;
+
+    const documentUrl = getQuotationDocumentUrl(quotation);
+    const statusConfig = getPillConfig(quotationStatusColors, quotation.status);
+    const documentNumber =
+        quotation.quotation_number ||
+        quotation.reference_number ||
+        quotation.quotation_id ||
+        quotation.id ||
+        "-";
+
+    return (
+        <div
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) onClose();
+            }}
+            style={{
+                position: "fixed",
+                inset: 0,
+                backgroundColor: "rgba(0,0,0,0.5)",
+                zIndex: 2000,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "20px",
+            }}
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                style={{
+                    backgroundColor: "#FFFFFF",
+                    borderRadius: "16px",
+                    width: "100%",
+                    maxWidth: "1100px",
+                    maxHeight: "94vh",
+                    display: "flex",
+                    flexDirection: "column",
+                    padding: "24px 28px 20px",
+                    boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
+                    fontFamily,
+                }}
+            >
+                {/* Header */}
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        paddingBottom: "14px",
+                        borderBottom: `1px solid ${BORDER}`,
+                        marginBottom: "18px",
+                    }}
+                >
+                    <div>
+                        <h5 style={{ margin: 0, fontWeight: 700, color: CRIMSON, fontSize: "1.1rem" }}>
+                            Document Review
+                        </h5>
+                        <div style={{ fontSize: "0.85rem", color: "#6B6B6B", marginTop: "2px" }}>
+                            Quotation Document
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        style={{
+                            background: "none",
+                            border: "none",
+                            padding: "6px",
+                            cursor: "pointer",
+                            lineHeight: 0,
+                        }}
+                    >
+                        <IconClose />
+                    </button>
+                </div>
+
+                {/* Body: viewer + details */}
+                <div
+                    className="bac-doc-body"
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 1fr) 270px",
+                        gap: "24px",
+                        flex: 1,
+                        minHeight: 0,
+                    }}
+                >
+                    <div
+                        style={{
+                            backgroundColor: "#323639",
+                            borderRadius: "10px",
+                            overflow: "hidden",
+                            height: "62vh",
+                            minHeight: "380px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                        }}
+                    >
+                        {!documentUrl ? (
+                            <div style={{ color: "#E5E5E5", textAlign: "center", padding: "24px" }}>
+                                <div style={{ fontWeight: 700, marginBottom: "4px" }}>
+                                    No uploaded document found
+                                </div>
+                                <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>
+                                    This supplier has not attached a quotation file.
+                                </div>
+                            </div>
+                        ) : isImageUrl(documentUrl) ? (
+                            <img
+                                src={documentUrl}
+                                alt="Uploaded quotation"
+                                style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                            />
+                        ) : (
+                            <iframe
+                                title="Uploaded quotation"
+                                src={documentUrl}
+                                style={{ width: "100%", height: "100%", border: "none" }}
+                            />
+                        )}
+                    </div>
+
+                    <div style={{ overflowY: "auto", paddingRight: "4px" }}>
+                        <div style={{ marginBottom: "18px" }}>
+                            <ModalLabel>Supplier</ModalLabel>
+                            <ModalValue>{quotation.company_name || "-"}</ModalValue>
+                        </div>
+
+                        <div style={{ marginBottom: "18px" }}>
+                            <ModalLabel>Requirement</ModalLabel>
+                            <ModalValue>Quotation Document</ModalValue>
+                        </div>
+
+                        <div style={{ marginBottom: "18px" }}>
+                            <ModalLabel>Document #</ModalLabel>
+                            <ModalValue>{documentNumber}</ModalValue>
+                        </div>
+
+                        <div style={{ marginBottom: "18px" }}>
+                            <ModalLabel>Total Amount</ModalLabel>
+                            <ModalValue>{formatCurrency(quotation.total_amount)}</ModalValue>
+                        </div>
+
+                        <div style={{ marginBottom: "18px" }}>
+                            <ModalLabel>Status</ModalLabel>
+                            <StatusBadge config={statusConfig} />
+                        </div>
+
+                        <div>
+                            <ModalLabel>Uploaded</ModalLabel>
+                            <ModalValue>{formatDate(quotation.submitted_at, true)}</ModalValue>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Footer */}
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: "12px",
+                        marginTop: "20px",
+                    }}
+                >
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        style={{
+                            backgroundColor: "#FFFFFF",
+                            color: CRIMSON,
+                            border: `1px solid ${CRIMSON}`,
+                            borderRadius: "8px",
+                            padding: "9px 32px",
+                            fontSize: "14px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            fontFamily,
+                        }}
+                    >
+                        Close
+                    </button>
+
+                    {documentUrl ? (
+                        <a
+                            href={documentUrl}
+                            download
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                                backgroundColor: CRIMSON,
+                                color: "#FFFFFF",
+                                border: `1px solid ${CRIMSON}`,
+                                borderRadius: "8px",
+                                padding: "9px 28px",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                textDecoration: "none",
+                                fontFamily,
+                            }}
+                        >
+                            Download
+                        </a>
+                    ) : (
+                        <button
+                            type="button"
+                            disabled
+                            style={{
+                                backgroundColor: CRIMSON,
+                                color: "#FFFFFF",
+                                border: `1px solid ${CRIMSON}`,
+                                borderRadius: "8px",
+                                padding: "9px 28px",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                opacity: 0.55,
+                                cursor: "not-allowed",
+                                fontFamily,
+                            }}
+                        >
+                            Download
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
 };
 
 const EvaluationDetails = () => {
-
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -276,11 +694,16 @@ const EvaluationDetails = () => {
     const [selectedQuotation, setSelectedQuotation] = useState(null);
     const [loadingQuotation, setLoadingQuotation] = useState(false);
 
+    const [showDocumentModal, setShowDocumentModal] = useState(false);
+    const [documentQuotation, setDocumentQuotation] = useState(null);
+
     const [comparison, setComparison] = useState(null);
     const [loadingComparison, setLoadingComparison] = useState(false);
 
     const [showRecommendModal, setShowRecommendModal] = useState(false);
     const [recommending, setRecommending] = useState(false);
+
+    const goBack = () => navigate(BAC_EVALUATION_LIST_ROUTE);
 
     useEffect(() => {
         fetchRFQ();
@@ -291,6 +714,7 @@ const EvaluationDetails = () => {
         if (activeTab === "comparison" && comparison === null) {
             fetchComparison();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, comparison]);
 
     const fetchRFQ = async () => {
@@ -345,6 +769,18 @@ const EvaluationDetails = () => {
         }
     };
 
+    /* Called by ViewQuotationModal's "View Uploaded Quotation" button */
+    const handleViewDocument = (quotation) => {
+        const isEvent = quotation && typeof quotation === "object" && "target" in quotation;
+        setDocumentQuotation(!quotation || isEvent ? selectedQuotation : quotation);
+        setShowDocumentModal(true);
+    };
+
+    const handleCloseDocument = () => {
+        setShowDocumentModal(false);
+        setDocumentQuotation(null);
+    };
+
     const handleRecommendSupplier = async (data) => {
         if (!rfq?.id || recommending) return;
 
@@ -355,7 +791,7 @@ const EvaluationDetails = () => {
 
             setShowRecommendModal(false);
             setSelectedQuotation(null);
-            navigate("/bac/evaluation", { replace: true });
+            navigate(BAC_EVALUATION_LIST_ROUTE, { replace: true });
         } catch (err) {
             console.error(err);
             setError(
@@ -367,37 +803,9 @@ const EvaluationDetails = () => {
         }
     };
 
-    const formatDate = (date, withTime = false) => {
-        if (!date) return "-";
-
-        return new Intl.DateTimeFormat("en-PH", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            ...(withTime
-                ? {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                }
-                : {}),
-        }).format(new Date(date));
-    };
-
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-PH", {
-            style: "currency",
-            currency: "PHP",
-            minimumFractionDigits: 2,
-        }).format(Number(amount || 0));
-    };
-
-    const getQuotationBadge = (status) => quotationStatusBadge(status);
-    const headerBadge = rfq ? rfqStatusBadge(rfq.status) : rfqStatusBadge("");
     const alreadyRecommended = rfq?.status === "RECOMMENDED";
 
-    const normalizedProcurementMethod = String(
-        rfq?.procurement_method || ""
-    )
+    const normalizedProcurementMethod = String(rfq?.procurement_method || "")
         .trim()
         .toUpperCase()
         .replaceAll("-", "_")
@@ -455,41 +863,34 @@ const EvaluationDetails = () => {
                     quotation,
                     item:
                         quotation.items?.find(
-                            (item) =>
-                                String(item.pr_item_id) ===
-                                String(prItemId)
+                            (item) => String(item.pr_item_id) === String(prItemId)
                         ) || null,
                 })),
             };
         })
         : [];
 
+    /* Table width grows only as needed: item column + qty column + one column per supplier */
+    const comparisonSupplierCount = comparison?.quotations?.length || 0;
+    const comparisonMinWidth = 300 + 100 + comparisonSupplierCount * 270;
+
+    /* Visual division between suppliers: a clear divider line + soft alternating tint */
+    const supplierDivider = `2px solid ${BORDER}`;
+
+    const supplierCellStyle = (index) => ({
+        borderLeft: supplierDivider,
+        backgroundColor: index % 2 === 0 ? "#FFFFFF" : "#FCFAF9",
+    });
+
     if (loading) {
         return (
             <BACLayout>
-                <div className="d-flex align-items-center gap-3 mb-4">
-                    <BackButton onClick={() => navigate("/bac/evaluation")} />
-                    <div>
-                        <h4
-                            className="mb-0 fw-bold"
-                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
-                        >
-                            Quotation Evaluation Details
-                        </h4>
-                        <p
-                            className="mb-0 text-muted"
-                            style={{ fontSize: "0.88rem", fontFamily }}
-                        >
-                            Review submitted quotations and evaluate supplier offers.
-                        </p>
-                    </div>
-                </div>
+                <PageTitle onBack={goBack} />
 
-                <div className="text-center py-5">
-                    <div className="spinner-border" style={{ color: CRIMSON }} />
-                    <p className="mt-3 mb-0 text-muted" style={{ fontFamily }}>
-                        Loading evaluation details...
-                    </p>
+                <div className="border rounded">
+                    <div className="text-center py-5">
+                        <div className="spinner-border" style={{ color: CRIMSON }} />
+                    </div>
                 </div>
             </BACLayout>
         );
@@ -498,420 +899,388 @@ const EvaluationDetails = () => {
     if (!rfq) {
         return (
             <BACLayout>
-                <div className="d-flex align-items-center gap-3 mb-4">
-                    <BackButton onClick={() => navigate("/bac/evaluation")} />
-                    <div>
-                        <h4
-                            className="mb-0 fw-bold"
-                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
-                        >
-                            Quotation Evaluation Details
-                        </h4>
-                        <p
-                            className="mb-0 text-muted"
-                            style={{ fontSize: "0.88rem", fontFamily }}
-                        >
-                            Review submitted quotations and evaluate supplier offers.
-                        </p>
-                    </div>
-                </div>
+                <PageTitle onBack={goBack} />
 
-                <div className="alert alert-danger" style={{ fontFamily }}>
+                <div
+                    className="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
+                >
                     {error || "Evaluation record not found."}
                 </div>
             </BACLayout>
         );
     }
 
+    const currentStatus = getPillConfig(statusColors, rfq.status);
+
+    const tabs = [
+        ["overview", "Overview"],
+        ["items", `Procurement Items (${items.length})`],
+        ["quotations", `Submitted Quotations (${quotations.length})`],
+        ["comparison", "Comparison"],
+        ["recommendation", "Recommendation"],
+    ];
+
+    /* Only show the highest quote in red when there is something to compare it against */
+    const highestColor = quotations.length > 1 ? RED : INK;
+
     return (
         <BACLayout>
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap" style={{ gap: "12px" }}>
-                <div className="d-flex align-items-center gap-3">
-                    <BackButton onClick={() => navigate("/bac/evaluation")} />
-                    <div>
-                        <h4
-                            className="mb-0 fw-bold"
-                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
-                        >
-                            Quotation Evaluation Details
-                        </h4>
-                        <p
-                            className="mb-0 text-muted"
-                            style={{ fontSize: "0.88rem", fontFamily }}
-                        >
-                            Review supplier offers, compare quoted products and specifications,
-                            then prepare the BAC recommendation.
-                        </p>
-                    </div>
-                </div>
 
-                <span
-                    className="badge rounded-pill px-3 py-2"
-                    style={{
-                        backgroundColor: headerBadge.bg,
-                        color: headerBadge.color,
-                        fontWeight: 700,
-                        fontSize: "0.76rem",
-                        fontFamily,
-                    }}
-                >
-                    {headerBadge.label}
-                </span>
-            </div>
+            <PageTitle onBack={goBack} />
 
             {error && (
                 <div
-                    className="alert alert-danger d-flex justify-content-between align-items-center"
-                    style={{ fontFamily }}
+                    className="alert d-flex justify-content-between align-items-center"
+                    role="alert"
+                    style={{
+                        backgroundColor: "#FCE6E6",
+                        border: "1px solid #F1C8C8",
+                        color: "#A42B2B",
+                        fontFamily,
+                    }}
                 >
                     <span>{error}</span>
                     <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger"
+                        className="btn btn-sm ms-2"
                         onClick={() => setError("")}
+                        style={{ border: "1px solid currentColor", color: "#A42B2B" }}
                     >
                         Dismiss
                     </button>
                 </div>
             )}
 
-            {/* ========================= */}
-            {/* RFQ SUMMARY */}
-            {/* ========================= */}
-            <div style={styles.headerCard}>
-                <div className="row g-4 align-items-end">
-                    <div className="col-lg-7">
-                        <p style={styles.infoLabel}>RFQ</p>
+            {/* Summary card (RFQ number, status, title) */}
+            <div
+                style={{
+                    ...styles.statCard,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "16px",
+                    flexWrap: "wrap",
+                    marginBottom: "16px",
+                }}
+            >
+                <div>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
                         <h3
-                            className="mb-2"
-                            style={{
-                                fontFamily,
-                                color: INK,
-                                fontSize: "1.5rem",
-                                fontWeight: 800,
-                            }}
+                            className="mb-0 fw-bold"
+                            style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
                             {rfq.rfq_number}
                         </h3>
-                        <p
-                            className="mb-0"
-                            style={{
-                                color: MUTED,
-                                fontSize: "14px",
-                                fontFamily,
-                                lineHeight: 1.6,
-                            }}
-                        >
-                            {rfq.title}
-                        </p>
-                        <div
-                            style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "7px",
-                                marginTop: "10px",
-                                padding: "6px 10px",
-                                borderRadius: "999px",
-                                backgroundColor: isDirectContracting
-                                    ? "#FDEDEE"
-                                    : "#F5F5F5",
-                                color: isDirectContracting ? CRIMSON : INK,
-                                fontSize: "11.5px",
-                                fontWeight: 750,
-                                fontFamily,
-                            }}
-                        >
-                            Procurement Method: {procurementMethodLabel}
-                        </div>
+                        <StatusBadge config={currentStatus} />
                     </div>
 
-                    <div className="col-sm-6 col-lg-2">
-                        <p style={styles.infoLabel}>Closing Date</p>
-                        <p style={{ ...styles.infoValue, fontWeight: 600 }}>
-                            {formatDate(rfq.closing_date, true)}
-                        </p>
-                    </div>
-
-                    <div className="col-sm-6 col-lg-3">
-                        <p style={styles.infoLabel}>Purchase Request</p>
-                        <p style={{ ...styles.infoValue, fontWeight: 600 }}>
-                            {rfq.purchase_request?.pr_number || "-"}
-                        </p>
-                        <small className="text-muted" style={{ fontFamily }}>
-                            {rfq.purchase_request?.department_name || "-"}
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            {/* ========================= */}
-            {/* KPI CARDS */}
-            {/* ========================= */}
-            <div style={styles.cardGrid}>
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconBuildings />
-                        <p style={styles.statLabel}>INVITED SUPPLIERS</p>
-                    </div>
-                    <p style={styles.statValue}>{rfq.summary?.supplier_count ?? 0}</p>
-                    <p style={styles.statSubtext}>Suppliers invited to this RFQ</p>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconEnvelope />
-                        <p style={styles.statLabel}>QUOTATIONS RECEIVED</p>
-                    </div>
-                    <p style={styles.statValue}>{quotations.length}</p>
-                    <p style={styles.statSubtext}>Submitted quotations available for evaluation</p>
-                </div>
-
-                <div style={styles.statCard}>
-                    <div style={styles.statHeader}>
-                        <IconFileText />
-                        <p style={styles.statLabel}>LOWEST QUOTATION</p>
-                    </div>
-                    <p style={{ ...styles.statValue, fontSize: "24px" }}>
-                        {lowestQuotation
-                            ? formatCurrency(lowestQuotation.total_amount)
-                            : "₱ 0.00"}
-                    </p>
-                    <p style={styles.statSubtext}>
-                        {lowestQuotation?.company_name || "No quotation submitted"}
+                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
+                        {rfq.title || "Request for Quotation"}
                     </p>
                 </div>
             </div>
 
-            {/* ========================= */}
-            {/* TABS */}
-            {/* ========================= */}
-            <div style={styles.tabBar}>
-                {[
-                    ["overview", "Overview"],
-                    ["items", `Procurement Items (${items.length})`],
-                    ["quotations", `Submitted Quotations (${quotations.length})`],
-                    ["comparison", "Comparison"],
-                    ["recommendation", "Recommendation"],
-                ].map(([key, label]) => (
+            {/* KPI cards */}
+            <div style={styles.cardGrid} className="bac-eval-kpi-grid">
+                <StatCard
+                    icon={<IconBuildings />}
+                    label="INVITED SUPPLIERS"
+                    value={rfq.summary?.supplier_count ?? 0}
+                    subtext="Suppliers invited"
+                />
+                <StatCard
+                    icon={<IconEnvelope />}
+                    label="QUOTATIONS RECEIVED"
+                    value={quotations.length}
+                    subtext="For evaluation"
+                />
+                <StatCard
+                    icon={<IconFileText />}
+                    label="LOWEST QUOTATION"
+                    value={lowestQuotation ? formatCurrency(lowestQuotation.total_amount) : formatCurrency(0)}
+                    subtext={lowestQuotation?.company_name || "No quotation yet"}
+                />
+                <StatCard
+                    icon={<IconTrendUp />}
+                    label="HIGHEST QUOTATION"
+                    value={highestQuotation ? formatCurrency(highestQuotation.total_amount) : formatCurrency(0)}
+                    subtext={highestQuotation?.company_name || "No quotation yet"}
+                />
+            </div>
+
+            {/* Tabs */}
+            <div
+                style={{
+                    display: "flex",
+                    gap: "4px",
+                    borderBottom: `1px solid ${BORDER}`,
+                    marginBottom: "16px",
+                    flexWrap: "wrap",
+                }}
+            >
+                {tabs.map(([key, label]) => (
                     <button
                         key={key}
                         type="button"
-                        style={styles.tabBtn(activeTab === key)}
                         onClick={() => setActiveTab(key)}
+                        style={{
+                            background: "none",
+                            border: "none",
+                            borderBottom:
+                                activeTab === key
+                                    ? `2px solid ${CRIMSON}`
+                                    : "2px solid transparent",
+                            padding: "10px 16px",
+                            fontSize: "14px",
+                            fontWeight: 600,
+                            color: activeTab === key ? CRIMSON : "#6B6B6B",
+                            cursor: "pointer",
+                            fontFamily,
+                            marginBottom: "-1px",
+                        }}
                     >
                         {label}
                     </button>
                 ))}
             </div>
 
-            {/* ========================= */}
-            {/* OVERVIEW */}
-            {/* ========================= */}
+            {/* Overview */}
             {activeTab === "overview" && (
                 <>
-                    <div style={styles.sectionCard}>
-                        <div style={styles.sectionHeader}>Evaluation Overview</div>
-                        <div style={styles.sectionBody}>
-                            <div className="row g-4">
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>RFQ Number</p>
-                                    <p style={styles.infoValue}>{rfq.rfq_number}</p>
-                                </div>
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>Status</p>
-                                    <span
-                                        className="badge rounded-pill px-3 py-2"
-                                        style={{
-                                            backgroundColor: headerBadge.bg,
-                                            color: headerBadge.color,
-                                            fontWeight: 700,
-                                            fontSize: "0.75rem",
-                                        }}
-                                    >
-                                        {headerBadge.label}
-                                    </span>
-                                </div>
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>Procurement Method</p>
-                                    <p
-                                        style={{
-                                            ...styles.infoValue,
-                                            color: isDirectContracting ? CRIMSON : INK,
-                                        }}
-                                    >
-                                        {procurementMethodLabel}
-                                    </p>
-                                </div>
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>Supplier Requirement</p>
-                                    <p style={{ ...styles.infoValue, fontWeight: 600 }}>
-                                        {isDirectContracting
-                                            ? "Exactly one supplier"
-                                            : isSVP
-                                                ? "Multiple suppliers permitted"
-                                                : "Based on procurement method"}
-                                    </p>
-                                </div>
-                                <div className="col-md-12">
-                                    <p style={styles.infoLabel}>RFQ Description</p>
-                                    <p style={{ ...styles.infoValue, fontWeight: 500, lineHeight: 1.7 }}>
-                                        {rfq.description || "-"}
-                                    </p>
-                                </div>
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>PR Purpose</p>
-                                    <p style={{ ...styles.infoValue, fontWeight: 500, lineHeight: 1.7 }}>
-                                        {rfq.purchase_request?.purpose || "-"}
-                                    </p>
-                                </div>
-                                <div className="col-md-6">
-                                    <p style={styles.infoLabel}>PR Estimated Amount</p>
-                                    <p style={styles.infoValue}>
-                                        {formatCurrency(rfq.purchase_request?.total_amount)}
-                                    </p>
-                                </div>
-                            </div>
+                    <div className="border rounded mb-4">
+
+                        <div
+                            className="d-flex align-items-center gap-2 px-3 py-3"
+                            style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+                        >
+                            <span className="fw-bold">Evaluation Overview</span>
                         </div>
+
+                        <div className="px-4 pb-3 pt-2">
+
+                            <div className="row g-4">
+
+                                <InfoField label="Procurement Method" cols="col-md-4">
+                                    {procurementMethodLabel}
+                                </InfoField>
+
+                                <InfoField label="Closing Date" cols="col-md-4">
+                                    {formatDate(rfq.closing_date, true)}
+                                </InfoField>
+
+                                <InfoField label="Purchase Request" cols="col-md-4">
+                                    <div>{rfq.purchase_request?.pr_number || "-"}</div>
+                                    <div className="small text-muted fw-normal">
+                                        {rfq.purchase_request?.department_name ||
+                                            rfq.purchase_request?.department ||
+                                            "-"}
+                                    </div>
+                                </InfoField>
+
+                                <InfoField label="Supplier Requirement" cols="col-md-4">
+                                    {isDirectContracting
+                                        ? "Exactly one supplier"
+                                        : isSVP
+                                            ? "Multiple suppliers permitted"
+                                            : "Based on procurement method"}
+                                </InfoField>
+
+                                <InfoField label="PR Estimated Amount" cols="col-md-4">
+                                    {formatCurrency(rfq.purchase_request?.total_amount)}
+                                </InfoField>
+
+                            </div>
+
+                        </div>
+
                     </div>
 
-                    <div style={styles.sectionCard}>
-                        <div style={styles.sectionHeader}>Evaluation Summary</div>
-                        <div style={styles.sectionBody}>
+                    <div className="border rounded mb-4">
+
+                        <div
+                            className="d-flex align-items-center gap-2 px-3 py-3"
+                            style={{ backgroundColor: "#ffffff", color: CRIMSON, borderRadius: "0.375rem 0.375rem 0 0" }}
+                        >
+                            <span className="fw-bold">Evaluation Summary</span>
+                        </div>
+
+                        <div className="px-4 pb-4 pt-2">
+
                             {quotations.length === 0 ? (
-                                <div className="text-center py-4 text-muted" style={{ fontFamily }}>
+                                <div className="text-center py-4 text-muted">
                                     No supplier quotations have been submitted yet.
                                 </div>
                             ) : (
                                 <div className="row g-3">
+
                                     <div className="col-md-4">
                                         <div className="border rounded p-3 h-100">
-                                            <div className="small text-muted mb-1">Suppliers</div>
-                                            <div className="fs-4 fw-bold" style={{ color: INK }}>
+                                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                                Suppliers
+                                            </div>
+                                            <div className="fw-bold" style={{ color: INK, fontSize: "1.25rem" }}>
                                                 {quotations.length}
                                             </div>
+                                            <div className="small text-muted">Submitted a quotation</div>
                                         </div>
                                     </div>
+
                                     <div className="col-md-4">
                                         <div className="border rounded p-3 h-100">
-                                            <div className="small text-muted mb-1">Lowest Quote</div>
-                                            <div className="fw-bold" style={{ color: CRIMSON, fontSize: "1.15rem" }}>
-                                                {lowestQuotation
-                                                    ? formatCurrency(lowestQuotation.total_amount)
-                                                    : "-"}
+                                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                                Lowest Quote
+                                            </div>
+                                            <div className="fw-bold" style={{ color: GREEN, fontSize: "1.25rem" }}>
+                                                {lowestQuotation ? formatCurrency(lowestQuotation.total_amount) : "-"}
+                                            </div>
+                                            <div className="small text-muted">
+                                                {lowestQuotation?.company_name || "-"}
                                             </div>
                                         </div>
                                     </div>
+
                                     <div className="col-md-4">
                                         <div className="border rounded p-3 h-100">
-                                            <div className="small text-muted mb-1">Highest Quote</div>
-                                            <div className="fw-bold" style={{ color: INK, fontSize: "1.15rem" }}>
-                                                {highestQuotation
-                                                    ? formatCurrency(highestQuotation.total_amount)
-                                                    : "-"}
+                                            <div className="text-uppercase small fw-bold mb-1" style={{ letterSpacing: "0.5px", color: MUTED }}>
+                                                Highest Quote
+                                            </div>
+                                            <div className="fw-bold" style={{ color: highestColor, fontSize: "1.25rem" }}>
+                                                {highestQuotation ? formatCurrency(highestQuotation.total_amount) : "-"}
+                                            </div>
+                                            <div className="small text-muted">
+                                                {highestQuotation?.company_name || "-"}
                                             </div>
                                         </div>
                                     </div>
+
                                 </div>
                             )}
+
                         </div>
+
                     </div>
                 </>
             )}
 
-            {/* ========================= */}
-            {/* PROCUREMENT ITEMS */}
-            {/* ========================= */}
+            {/* Items */}
             {activeTab === "items" && (
-                <div style={styles.sectionCard}>
-                    <div className="d-flex justify-content-between align-items-center" style={styles.sectionHeader}>
-                        <span>Procurement Items</span>
-                        <small style={{ color: MUTED, fontWeight: 600 }}>
-                            {items.length} item{items.length === 1 ? "" : "s"}
-                        </small>
-                    </div>
-
+                <TableCard
+                    title="Procurement Items"
+                    aside={`${items.length} item${items.length === 1 ? "" : "s"}`}
+                >
                     <div className="table-responsive">
                         <table className="table align-middle mb-0">
+
                             <thead>
+
                                 <tr style={{ backgroundColor: CRIMSON }}>
-                                    <th className="text-white small py-3 ps-3">#</th>
-                                    <th className="text-white small py-3">Item</th>
-                                    <th className="text-white small py-3">Requested Specification</th>
-                                    <th className="text-white small py-3 text-center">Qty</th>
-                                    <th className="text-white small py-3 text-center">Unit</th>
-                                    <th className="text-white small py-3 text-center pe-3">Estimated Unit Cost</th>
+
+                                    <Th className="ps-3">#</Th>
+                                    <Th>Item</Th>
+                                    <Th>Requested Specification</Th>
+                                    <Th className="text-center">Qty</Th>
+                                    <Th className="text-center">Unit</Th>
+                                    <Th className="text-end pe-3">Estimated Unit Cost</Th>
+
                                 </tr>
+
                             </thead>
+
                             <tbody>
-                                {items.map((item, index) => (
-                                    <tr key={item.id}>
-                                        <td className="ps-3">{index + 1}</td>
-                                        <td className="fw-semibold">{item.item_name}</td>
-                                        <td style={{ minWidth: "280px", whiteSpace: "normal" }}>
-                                            {item.specification || "-"}
-                                        </td>
-                                        <td className="text-center">{item.quantity}</td>
-                                        <td className="text-center">{item.unit}</td>
-                                        <td className="text-center fw-semibold pe-3">
-                                            {formatCurrency(item.unit_cost)}
+
+                                {items.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="6" className="text-center py-4 text-muted">
+                                            No procurement items found.
                                         </td>
                                     </tr>
-                                ))}
+                                ) : (
+                                    items.map((item, index) => (
+                                        <tr key={item.id ?? index}>
+
+                                            <td className="ps-3">{index + 1}</td>
+
+                                            <td className="fw-semibold">{item.item_name || "-"}</td>
+
+                                            <td style={{ minWidth: "280px", whiteSpace: "normal" }}>
+                                                {item.specification || "-"}
+                                            </td>
+
+                                            <td className="text-center">{item.quantity ?? "-"}</td>
+
+                                            <td className="text-center">{item.unit || "-"}</td>
+
+                                            <td className="text-end text-nowrap fw-bold pe-3">
+                                                {formatCurrency(item.unit_cost)}
+                                            </td>
+
+                                        </tr>
+                                    ))
+                                )}
+
                             </tbody>
+
                         </table>
                     </div>
-                </div>
+                </TableCard>
             )}
 
-            {/* ========================= */}
-            {/* SUBMITTED QUOTATIONS */}
-            {/* ========================= */}
+            {/* Submitted quotations */}
             {activeTab === "quotations" && (
-                <div style={styles.sectionCard}>
-                    <div className="d-flex justify-content-between align-items-center" style={styles.sectionHeader}>
-                        <span>Submitted Quotations</span>
-                        <small style={{ color: MUTED, fontWeight: 600 }}>
-                            Review each supplier's complete offer before recommending.
-                        </small>
-                    </div>
+                <TableCard
+                    title="Submitted Quotations"
+                    aside="Review each supplier's complete offer before recommending."
+                >
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
 
-                    {quotations.length === 0 ? (
-                        <div className="text-center py-5">
-                            <h6 className="fw-bold mb-1" style={{ color: INK }}>
-                                No quotations submitted.
-                            </h6>
-                            <p className="text-muted small mb-0" style={{ fontFamily }}>
-                                BAC can begin evaluation once supplier quotations are received and the RFQ is closed.
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead>
-                                    <tr style={{ backgroundColor: CRIMSON }}>
-                                        <th className="text-white small py-3 ps-3">Supplier</th>
-                                        <th className="text-white small py-3">Contact</th>
-                                        <th className="text-white small py-3 text-center">Total Amount</th>
-                                        <th className="text-white small py-3 text-center">Submitted</th>
-                                        <th className="text-white small py-3 text-center">Status</th>
-                                        <th className="text-white small py-3 text-center pe-3">Action</th>
+                            <thead>
+
+                                <tr style={{ backgroundColor: CRIMSON }}>
+
+                                    <Th className="ps-3">Supplier</Th>
+                                    <Th>Contact</Th>
+                                    <Th className="text-end">Total Amount</Th>
+                                    <Th className="text-center">Submitted</Th>
+                                    <Th className="text-center">Status</Th>
+                                    <Th className="text-center pe-3">Action</Th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {quotations.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="6" className="text-center py-4 text-muted">
+                                            No quotations submitted. BAC can begin evaluation once supplier quotations are received and the RFQ is closed.
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {quotations.map((quotation) => {
-                                        const qBadge = getQuotationBadge(quotation.status);
-                                        const isLowest = lowestQuotation?.quotation_id === quotation.quotation_id;
+                                ) : (
+                                    quotations.map((quotation, index) => {
+                                        const isLowest =
+                                            lowestQuotation?.quotation_id === quotation.quotation_id;
 
                                         return (
-                                            <tr key={quotation.quotation_id}>
-                                                <td className="ps-3 fw-semibold">
-                                                    <div>{quotation.company_name}</div>
-                                                    {isLowest && (
+                                            <tr key={quotation.quotation_id ?? index}>
+
+                                                <td className="ps-3">
+                                                    <div className="fw-semibold">
+                                                        {quotation.company_name || "Unnamed Supplier"}
+                                                    </div>
+                                                    {isLowest && quotations.length > 1 && (
                                                         <span
                                                             className="badge rounded-pill mt-1"
                                                             style={{
                                                                 backgroundColor: "#E6F4EA",
-                                                                color: "#1E7E34",
+                                                                color: GREEN,
                                                                 fontSize: "0.68rem",
                                                             }}
                                                         >
@@ -919,301 +1288,331 @@ const EvaluationDetails = () => {
                                                         </span>
                                                     )}
                                                 </td>
+
                                                 <td>
                                                     <div>{quotation.contact_person || "-"}</div>
-                                                    <small className="text-muted">{quotation.email || "-"}</small>
+                                                    <div className="small text-muted">{quotation.email || "-"}</div>
                                                 </td>
-                                                <td className="text-center fw-bold">
+
+                                                <td className="text-end text-nowrap fw-bold">
                                                     {formatCurrency(quotation.total_amount)}
                                                 </td>
-                                                <td className="text-center">
+
+                                                <td className="text-center text-nowrap">
                                                     {formatDate(quotation.submitted_at)}
                                                 </td>
+
                                                 <td className="text-center">
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: qBadge.bg,
-                                                            color: qBadge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.72rem",
-                                                        }}
-                                                    >
-                                                        {qBadge.label}
-                                                    </span>
+                                                    <StatusBadge
+                                                        config={getPillConfig(quotationStatusColors, quotation.status)}
+                                                    />
                                                 </td>
+
                                                 <td className="text-center pe-3">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm"
+                                                    <ActionButton
                                                         onClick={() => handleViewQuotation(quotation.quotation_id)}
                                                         disabled={loadingQuotation}
-                                                        style={{
-                                                            backgroundColor: CRIMSON,
-                                                            color: "#FFFFFF",
-                                                            borderRadius: "6px",
-                                                            padding: "0.4rem 0.85rem",
-                                                            fontSize: "0.78rem",
-                                                            fontWeight: 600,
-                                                        }}
                                                     >
-                                                        View Quotation
-                                                    </button>
+                                                        VIEW QUOTATION
+                                                    </ActionButton>
                                                 </td>
+
                                             </tr>
                                         );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
+                                    })
+                                )}
+
+                            </tbody>
+
+                        </table>
+                    </div>
+                </TableCard>
             )}
 
-            {/* ========================= */}
-            {/* COMPARISON */}
-            {/* ========================= */}
+            {/* Comparison */}
             {activeTab === "comparison" && (
-                <div style={styles.sectionCard}>
-                    <div style={styles.sectionHeader}>
-                        Supplier Quotation Comparison
-                    </div>
-
-                    <div style={{ padding: "14px 20px", backgroundColor: "#FAFAFA", borderBottom: `1px solid ${BORDER}` }}>
-                        <p className="mb-0 small text-muted" style={{ fontFamily, lineHeight: 1.6 }}>
-                            Compare the institution's requested item and specification against each supplier's
-                            actual quoted product, specification, and price.
-                        </p>
-                    </div>
+                <TableCard title="Supplier Quotation Comparison">
 
                     {loadingComparison ? (
                         <div className="text-center py-5">
                             <div className="spinner-border" style={{ color: CRIMSON }} />
-                            <p className="mt-3 mb-0 text-muted" style={{ fontFamily }}>
-                                Preparing comparison...
-                            </p>
                         </div>
                     ) : !comparison || comparisonRows.length === 0 ? (
-                        <div className="text-center py-5 text-muted" style={{ fontFamily }}>
+                        <div className="text-center py-4 text-muted">
                             No comparison data is available.
                         </div>
                     ) : (
                         <div className="table-responsive">
-                            <table className="table align-middle mb-0" style={{ minWidth: "1180px" }}>
+                            <table
+                                className="table align-middle mb-0"
+                                style={{ width: "100%", minWidth: `${comparisonMinWidth}px` }}
+                            >
+
                                 <thead>
+
                                     <tr style={{ backgroundColor: CRIMSON }}>
-                                        <th className="text-white small py-3 ps-3" style={{ minWidth: "220px" }}>
+
+                                        <Th className="ps-3" style={{ minWidth: "300px" }}>
                                             Requested Item
-                                        </th>
-                                        <th className="text-white small py-3" style={{ minWidth: "280px" }}>
-                                            Requested Specification
-                                        </th>
-                                        <th className="text-white small py-3 text-center" style={{ minWidth: "100px" }}>
+                                        </Th>
+
+                                        <Th className="text-center" style={{ minWidth: "100px" }}>
                                             Qty / Unit
-                                        </th>
+                                        </Th>
+
                                         {comparison.quotations.map((quotation) => (
-                                            <th
+                                            <Th
                                                 key={quotation.id}
-                                                className="text-white small py-3"
-                                                style={{ minWidth: "330px" }}
+                                                className="px-3"
+                                                style={{
+                                                    minWidth: "270px",
+                                                    whiteSpace: "normal",
+                                                    borderLeft: "2px solid rgba(255,255,255,0.45)",
+                                                }}
                                             >
                                                 <div>{quotation.company_name}</div>
-                                                <small style={{ opacity: 0.8, fontWeight: 500 }}>
+                                                <div
+                                                    className="text-capitalize"
+                                                    style={{ opacity: 0.85, fontWeight: 500, fontSize: "0.75rem" }}
+                                                >
                                                     {formatCurrency(quotation.total_amount)} total
-                                                </small>
-                                            </th>
+                                                </div>
+                                            </Th>
                                         ))}
+
                                     </tr>
+
                                 </thead>
+
                                 <tbody>
+
                                     {comparisonRows.map((row) => (
                                         <tr key={row.pr_item_id}>
-                                            <td className="ps-3 fw-semibold" style={{ verticalAlign: "top" }}>
-                                                {row.requested_item || "-"}
+
+                                            <td className="ps-3" style={{ verticalAlign: "top", whiteSpace: "normal" }}>
+                                                <div className="fw-semibold" style={{ color: INK }}>
+                                                    {row.requested_item || "-"}
+                                                </div>
+                                                <div className="small mt-1" style={{ color: MUTED, lineHeight: 1.5 }}>
+                                                    {row.requested_specification || "-"}
+                                                </div>
                                             </td>
-                                            <td style={{ whiteSpace: "normal", verticalAlign: "top" }}>
-                                                {row.requested_specification || "-"}
+
+                                            <td className="text-center text-nowrap" style={{ verticalAlign: "top" }}>
+                                                {Number(row.quantity ?? 0)} {row.unit}
                                             </td>
-                                            <td className="text-center" style={{ verticalAlign: "top", whiteSpace: "nowrap" }}>
-                                                {row.quantity} {row.unit}
-                                            </td>
-                                            {row.quotations.map(({ quotation, item }) => (
-                                                <td key={quotation.id} style={{ verticalAlign: "top", whiteSpace: "normal" }}>
+
+                                            {row.quotations.map(({ quotation, item }, index) => (
+                                                <td
+                                                    key={quotation.id}
+                                                    className="px-3"
+                                                    style={{
+                                                        verticalAlign: "top",
+                                                        whiteSpace: "normal",
+                                                        ...supplierCellStyle(index),
+                                                    }}
+                                                >
                                                     {item ? (
                                                         <div>
                                                             <div className="fw-bold" style={{ color: INK }}>
                                                                 {item.item_name || "-"}
                                                             </div>
+
                                                             <div className="small mt-1" style={{ color: MUTED, lineHeight: 1.5 }}>
                                                                 {item.specifications || "No supplier specification provided"}
                                                             </div>
-                                                            <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+
+                                                            <div className="d-flex justify-content-between align-items-center gap-3 mt-2 pt-2 border-top">
                                                                 <span className="small text-muted">Unit Price</span>
-                                                                <strong style={{ color: CRIMSON }}>
+                                                                <strong className="text-nowrap" style={{ color: CRIMSON }}>
                                                                     {formatCurrency(item.unit_price)}
                                                                 </strong>
                                                             </div>
-                                                            <div className="d-flex justify-content-between align-items-center mt-1">
+
+                                                            <div className="d-flex justify-content-between align-items-center gap-3 mt-1">
                                                                 <span className="small text-muted">Line Total</span>
-                                                                <span className="fw-semibold">
+                                                                <span className="fw-semibold text-nowrap">
                                                                     {formatCurrency(item.line_total)}
                                                                 </span>
                                                             </div>
                                                         </div>
                                                     ) : (
-                                                        <span className="badge rounded-pill" style={{ backgroundColor: "#FDEAEA", color: "#B00020" }}>
-                                                            Item not quoted
-                                                        </span>
+                                                        <StatusBadge
+                                                            config={{ bg: "#FCE6E6", color: "#C0392B", label: "Item not quoted" }}
+                                                        />
                                                     )}
                                                 </td>
                                             ))}
+
                                         </tr>
                                     ))}
+
                                 </tbody>
+
                                 <tfoot>
-                                    <tr>
-                                        <th colSpan={3} className="text-end py-3" style={{ color: CRIMSON }}>
+
+                                    <tr style={{ borderTop: `2px solid ${BORDER}` }}>
+
+                                        <td colSpan={2} className="text-end fw-bold py-3 pe-3" style={{ color: CRIMSON }}>
                                             Grand Total
-                                        </th>
-                                        {comparison.quotations.map((quotation) => (
-                                            <th key={quotation.id} className="py-3" style={{ color: CRIMSON }}>
+                                        </td>
+
+                                        {comparison.quotations.map((quotation, index) => (
+                                            <td
+                                                key={quotation.id}
+                                                className="fw-bold py-3 px-3 text-end text-nowrap"
+                                                style={{
+                                                    color: CRIMSON,
+                                                    fontSize: "1.05rem",
+                                                    ...supplierCellStyle(index),
+                                                }}
+                                            >
                                                 {formatCurrency(quotation.total_amount)}
-                                            </th>
+                                            </td>
                                         ))}
+
                                     </tr>
+
                                 </tfoot>
+
                             </table>
                         </div>
                     )}
-                </div>
+
+                    <NoteCallout title="How to read this comparison">
+                        Compare the institution's requested item and specification against each supplier's
+                        actual quoted product, specification, and price.
+                    </NoteCallout>
+
+                </TableCard>
             )}
 
-            {/* ========================= */}
-            {/* RECOMMENDATION */}
-            {/* ========================= */}
+            {/* Recommendation */}
             {activeTab === "recommendation" && (
-                <div style={styles.sectionCard}>
-                    <div className="d-flex justify-content-between align-items-center" style={styles.sectionHeader}>
-                        <span>Supplier Recommendation</span>
-                        {alreadyRecommended && (
-                            <span
-                                className="badge rounded-pill px-3 py-2"
-                                style={{ backgroundColor: "#E6F4EA", color: "#1E7E34" }}
-                            >
-                                Recommendation Submitted
-                            </span>
-                        )}
-                    </div>
+                <TableCard
+                    title="Supplier Recommendation"
+                    aside={
+                        alreadyRecommended && (
+                            <StatusBadge
+                                config={{ bg: "#E6F4EA", color: "#1E7E34", label: "Recommendation Submitted" }}
+                            />
+                        )
+                    }
+                >
 
-                    <div style={{ padding: "14px 20px", backgroundColor: "#FAFAFA", borderBottom: `1px solid ${BORDER}` }}>
-                        <p className="mb-0 small text-muted" style={{ fontFamily, lineHeight: 1.6 }}>
-                            {isDirectContracting
-                                ? "Review the single submitted quotation for this Direct Contracting request, then submit the BAC recommendation to the Procurement Head."
-                                : "Select the quotation the BAC will recommend to the Procurement Head. Review the supplier's complete quotation before submitting the recommendation."}
-                        </p>
-                    </div>
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
 
-                    {quotations.length === 0 ? (
-                        <div className="text-center py-5">
-                            <h6 className="fw-bold mb-1" style={{ color: INK }}>
-                                No supplier can be recommended yet.
-                            </h6>
-                            <p className="text-muted small mb-0" style={{ fontFamily }}>
-                                {isDirectContracting
-                                    ? "The selected Direct Contracting supplier has not submitted a quotation yet."
-                                    : "There are no submitted quotations for this RFQ."}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <table className="table align-middle mb-0">
-                                <thead>
-                                    <tr style={{ backgroundColor: CRIMSON }}>
-                                        <th className="text-white small py-3 ps-3">Supplier</th>
-                                        <th className="text-white small py-3 text-center">Quoted Total</th>
-                                        <th className="text-white small py-3 text-center">Quotation Status</th>
-                                        <th className="text-white small py-3 text-center">Review</th>
-                                        <th className="text-white small py-3 text-center pe-3">Recommendation</th>
+                            <thead>
+
+                                <tr style={{ backgroundColor: CRIMSON }}>
+
+                                    <Th className="ps-3">Supplier</Th>
+                                    <Th className="text-end">Quoted Total</Th>
+                                    <Th className="text-center">Quotation Status</Th>
+                                    <Th className="text-center">Review</Th>
+                                    <Th className="text-center pe-3">Recommendation</Th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {quotations.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="5" className="text-center py-4 text-muted">
+                                            {isDirectContracting
+                                                ? "The selected Direct Contracting supplier has not submitted a quotation yet."
+                                                : "No supplier can be recommended yet. There are no submitted quotations for this RFQ."}
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {quotations.map((quotation) => {
-                                        const qBadge = getQuotationBadge(quotation.status);
+                                ) : (
+                                    quotations.map((quotation, index) => {
                                         const canRecommend =
                                             !alreadyRecommended &&
                                             ["SUBMITTED", "UNDER_EVALUATION"].includes(quotation.status) &&
                                             (!isDirectContracting || quotations.length === 1);
 
                                         return (
-                                            <tr key={quotation.quotation_id}>
+                                            <tr key={quotation.quotation_id ?? index}>
+
                                                 <td className="ps-3 fw-semibold">
-                                                    {quotation.company_name}
+                                                    {quotation.company_name || "Unnamed Supplier"}
                                                 </td>
-                                                <td className="text-center fw-bold">
+
+                                                <td className="text-end text-nowrap fw-bold">
                                                     {formatCurrency(quotation.total_amount)}
                                                 </td>
+
                                                 <td className="text-center">
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: qBadge.bg,
-                                                            color: qBadge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.72rem",
-                                                        }}
-                                                    >
-                                                        {qBadge.label}
-                                                    </span>
+                                                    <StatusBadge
+                                                        config={getPillConfig(quotationStatusColors, quotation.status)}
+                                                    />
                                                 </td>
+
                                                 <td className="text-center">
-                                                    <button
-                                                        type="button"
-                                                        className="btn btn-sm btn-outline-danger"
+                                                    <ActionButton
                                                         onClick={() => handleViewQuotation(quotation.quotation_id)}
                                                         disabled={loadingQuotation}
-                                                        style={{ fontWeight: 600, fontFamily }}
                                                     >
-                                                        View Details
-                                                    </button>
+                                                        VIEW DETAILS
+                                                    </ActionButton>
                                                 </td>
+
                                                 <td className="text-center pe-3">
-                                                    <button
-                                                        type="button"
-                                                        style={canRecommend ? styles.actionBtn : styles.actionBtnDisabled}
-                                                        disabled={!canRecommend || recommending}
-                                                        onClick={() => {
-                                                            setSelectedQuotation(quotation);
-                                                            setShowRecommendModal(true);
-                                                        }}
-                                                    >
-                                                        {alreadyRecommended
-                                                            ? "Recommendation Submitted"
-                                                            : quotation.status === "RECOMMENDED"
-                                                                ? "Recommended"
-                                                                : quotation.status === "NOT_RECOMMENDED"
-                                                                    ? "Not Recommended"
-                                                                    : isDirectContracting
-                                                                        ? "Recommend Selected Supplier"
-                                                                        : "Recommend"}
-                                                    </button>
+                                                    {quotation.status === "NOT_RECOMMENDED" ? (
+                                                        <RecommendText label="NOT RECOMMENDED" tone="red" />
+                                                    ) : quotation.status === "RECOMMENDED" ? (
+                                                        <RecommendText label="RECOMMENDED" tone="green" />
+                                                    ) : alreadyRecommended ? (
+                                                        <RecommendText label="RECOMMENDATION SUBMITTED" tone="muted" />
+                                                    ) : (
+                                                        <RecommendText
+                                                            label="RECOMMEND"
+                                                            tone="green"
+                                                            disabled={!canRecommend || recommending}
+                                                            onClick={() => {
+                                                                setSelectedQuotation(quotation);
+                                                                setShowRecommendModal(true);
+                                                            }}
+                                                        />
+                                                    )}
                                                 </td>
+
                                             </tr>
                                         );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
+                                    })
+                                )}
+
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    <NoteCallout title="Before you recommend">
+                        {isDirectContracting
+                            ? "Review the single submitted quotation for this Direct Contracting request, then submit the BAC recommendation to the Procurement Head."
+                            : "Select the quotation the BAC will recommend to the Procurement Head. Review the supplier's complete quotation before submitting the recommendation."}
+                    </NoteCallout>
+
+                </TableCard>
             )}
 
             <ViewQuotationModal
                 show={showQuotationModal}
                 quotation={selectedQuotation}
+                onViewDocument={handleViewDocument}
                 onClose={() => {
                     setShowQuotationModal(false);
                     setSelectedQuotation(null);
                 }}
+            />
+
+            <QuotationDocumentModal
+                show={showDocumentModal}
+                quotation={documentQuotation}
+                onClose={handleCloseDocument}
             />
 
             <RecommendSupplierModal
@@ -1227,6 +1626,30 @@ const EvaluationDetails = () => {
                 }}
                 onSubmit={handleRecommendSupplier}
             />
+
+            <style>{`
+                .bac-recommend-text:hover {
+                    text-decoration: underline;
+                }
+
+                @media (max-width: 900px) {
+                    .bac-doc-body {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+
+                @media (max-width: 1100px) {
+                    .bac-eval-kpi-grid {
+                        grid-template-columns: repeat(2, 1fr) !important;
+                    }
+                }
+
+                @media (max-width: 600px) {
+                    .bac-eval-kpi-grid {
+                        grid-template-columns: 1fr !important;
+                    }
+                }
+            `}</style>
         </BACLayout>
     );
 };

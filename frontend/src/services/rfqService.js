@@ -28,6 +28,15 @@ export const getVerifiedSuppliers = (rfqId) => {
     return api.get(`/rfq/${rfqId}/verified-suppliers/`);
 };
 
+export const getDirectAcquisitionSuppliers = async () => {
+    const response = await api.get(
+        "/rfq/direct-acquisition/suppliers/"
+    );
+
+    return response.data;
+};
+
+
 export const inviteSuppliers = (rfqId, supplierIds) => {
     return api.post(
         `/rfq/${rfqId}/invite-suppliers/`,
