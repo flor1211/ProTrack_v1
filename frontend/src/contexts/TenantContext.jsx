@@ -21,9 +21,7 @@ export const TenantProvider = ({ children }) => {
             }
 
             // Production
-            // Example:
-            // bsu-lipa.protrack.com
-            else if (hostname.endsWith(".protrack.com")) {
+            else if (hostname.endsWith(".pro-track.tech")) {
                 tenantSubdomain = hostname.split(".")[0];
             }
 
