@@ -28,7 +28,6 @@ api.interceptors.request.use((config) => {
 });
 
 // Response Interceptor
-
 api.interceptors.response.use(
 
     (response) => response,
@@ -37,7 +36,11 @@ api.interceptors.response.use(
 
         const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        if (
+            error.response?.status === 401 &&
+            originalRequest &&
+            !originalRequest._retry
+        ) {
 
             originalRequest._retry = true;
 

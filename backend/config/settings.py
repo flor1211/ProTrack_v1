@@ -35,10 +35,11 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
     '192.168.1.3',
     '.localhost',
+    "pro-track.tech",
+    ".pro-track.tech",
 ]
 
 # Application definition
-
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -156,6 +157,15 @@ USE_TZ = True
 
 CORS_ALLOW_ALL_ORIGINS = True
 
+CORS_ALLOWED_ORIGINS = [
+    "https://pro-track.tech",
+]
+
+# Permit tenant subdomains where needed.
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://[a-zA-Z0-9-]+\.pro-track\.tech$",
+]
+
 CORS_ALLOW_HEADERS = list(default_headers) + [
     'x-tenant',
 ]
@@ -163,8 +173,13 @@ CORS_ALLOW_HEADERS = list(default_headers) + [
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://protrack_v1.onrender.com"
+    "https://protrack_v1.onrender.com",
+    "https://pro-track.tech",
+    "https://*.pro-track.tech",
 ]
+
+# Trust the HTTPS scheme forwarded by the reverse proxy.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 AUTH_USER_MODEL = 'users.User'
 
