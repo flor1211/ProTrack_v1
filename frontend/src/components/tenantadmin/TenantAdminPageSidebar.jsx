@@ -33,7 +33,8 @@ const TenantAdminSidebar = ({ user, isOpen = true }) => {
             items: [
                 { label: "User Management", path: "/tenant/users", icon: FaUsers, },
                 { label: "Fiscal Years", path: "/tenant/fy", icon: FaCalendarAlt, },
-                { label: "Departments and Budgets", path: "/tenant/budgets", icon: FaWallet, },
+                { label: "Departments", path: "/tenant/departments", icon: FaWallet, },
+                { label: "Departments Budgets", path: "/tenant/budgets", icon: FaWallet, },
             ],
         },
 

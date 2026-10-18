@@ -355,37 +355,6 @@ const RFQDetails = () => {
     const isPublished = rfq?.status === "PUBLISHED";
 
     /* ---------- Handlers ---------- */
-    const handlePublish = async () => {
-        try {
-            setPublishing(true);
-            setError("");
-
-            await publishRFQ(id);
-            setShowPublishModal(false);
-            await fetchRFQ();
-        } catch (err) {
-            console.error(err);
-            alert(err?.response?.data?.message || "Failed to publish RFQ.");
-        } finally {
-            setPublishing(false);
-        }
-    };
-
-    const handleCloseRFQ = async () => {
-        try {
-            setClosing(true);
-            setError("");
-
-            await closeRFQ(id);
-            setShowCloseModal(false);
-            await fetchRFQ();
-        } catch (err) {
-            console.error(err);
-            alert(err?.response?.data?.message || "Unable to close RFQ.");
-        } finally {
-            setClosing(false);
-        }
-    };
 
     const handleViewQuotation = async (quotationId) => {
         if (!quotationId) return;
@@ -497,36 +466,6 @@ const RFQDetails = () => {
                     <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
                         {rfq.title || "Request for Quotation"}
                     </p>
-                </div>
-
-                <div className="d-flex gap-2 flex-wrap">
-                    {isDraft && (
-                        <button
-                            type="button"
-                            style={{
-                                ...styles.primaryBtn,
-                                opacity: publishing ? 0.65 : 1,
-                            }}
-                            onClick={() => setShowPublishModal(true)}
-                            disabled={publishing}
-                        >
-                            Publish RFQ
-                        </button>
-                    )}
-
-                    {isPublished && (
-                        <button
-                            type="button"
-                            style={{
-                                ...styles.primaryBtn,
-                                opacity: closing ? 0.65 : 1,
-                            }}
-                            onClick={() => setShowCloseModal(true)}
-                            disabled={closing}
-                        >
-                            Close RFQ
-                        </button>
-                    )}
                 </div>
             </div>
 
@@ -790,7 +729,7 @@ const RFQDetails = () => {
                 <TableCard
                     title="Invited Suppliers"
                     right={
-                        isPublished && (
+                        isDraft && (
                             <button
                                 type="button"
                                 className="btn btn-sm"
@@ -953,27 +892,11 @@ const RFQDetails = () => {
                 </TableCard>
             )}
 
-            <PublishRFQModal
-                show={showPublishModal}
-                onClose={() => setShowPublishModal(false)}
-                onConfirm={handlePublish}
-                loading={publishing}
-                rfqNumber={rfq.rfq_number}
-            />
-
             <InviteSuppliersModal
                 show={showInviteModal}
                 onClose={() => setShowInviteModal(false)}
                 rfqId={id}
                 onSuccess={fetchRFQ}
-            />
-
-            <CloseRFQModal
-                show={showCloseModal}
-                onClose={() => setShowCloseModal(false)}
-                onConfirm={handleCloseRFQ}
-                loading={closing}
-                rfqNumber={rfq.rfq_number}
             />
 
             <ViewQuotationModal

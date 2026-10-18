@@ -719,7 +719,7 @@ def rfq_details_procurement(request, rfq_id):
 
 
 @api_view(["GET"])
-@permission_classes([IsProcurementStaff])
+@permission_classes([CanManageRFQ])
 def verified_suppliers(request, rfq_id):
 
     try:
@@ -1801,7 +1801,7 @@ def evaluation_rfq_details(request, rfq_id):
     })
 
 @api_view(["GET"])
-@permission_classes([IsBACMember])
+@permission_classes([CanManageRFQ])
 def quotation_details(request, quotation_id):
 
     try:
