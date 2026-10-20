@@ -1,8 +1,14 @@
+import uuid
+import logging
+
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Avg
 from django.db.models import Count
 from django.db import transaction
+from django.utils.html import escape
+from django.core.mail import EmailMultiAlternatives
+
 
 from auditlogs.utils import create_audit_log
 
@@ -16,6 +22,7 @@ from rest_framework.decorators import (
 from users.models import User
 
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 
 from purchaseorders.models import PurchaseOrder
 from rfq.models import RFQ, RFQSupplier, Quotation
@@ -45,11 +52,10 @@ from .permissions import (
 )
 
 from .services import (
-    update_supplier_verification,
-    calculate_rating
+    update_supplier_verification
 )
 
-from django.core.mail import EmailMultiAlternatives
+
 
 @api_view(['POST'])
 @permission_classes([IsTenantAdmin])
@@ -333,132 +339,249 @@ def supplier_dashboard(request):
 @api_view(['POST'])
 @permission_classes([CanManageSuppliers])
 def invite_supplier(request):
-
-    serializer = InviteSupplierSerializer(
-        data = request.data
-    )
-
+    serializer = InviteSupplierSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
     data = serializer.validated_data
+    tenant = request.user.tenant
 
-    if User.objects.filter(email = data['email']).exists():
-        
-        return Response(
-            {'success': False,
-             'message': 'Supplier already exists'}
-            , status = 400 
+    if not tenant:
+        return Response({
+            "success": False,
+            "message": "Your account is not associated with an institution."
+        }, status=400)
+
+    existing_user = User.objects.filter(
+        email__iexact=data["email"]
+    ).first()
+
+    now = timezone.now()
+
+    # Allow re-invitation only for an expired, inactive supplier account.
+    if existing_user:
+        can_reinvite = (
+            existing_user.tenant_id == tenant.id
+            and existing_user.role == "SUPPLIER"
+            and existing_user.is_invited
+            and not existing_user.is_active
+            and (
+                not existing_user.invitation_token
+                or not existing_user.invitation_expires_at
+                or now >= existing_user.invitation_expires_at
+            )
         )
 
-    user = User.objects.create(
-        tenant = request.user.tenant,
-        username = data['email'],
-        email = data['email'],
-        role = 'SUPPLIER',
-        first_name = data['first_name'],
-        last_name = data['last_name'],
-        is_invited = True,
-        is_verified = False,
-        is_active = False
-    )
+        if not can_reinvite:
+            return Response({
+                "success": False,
+                "message": "A user account is already associated with this email address."
+            }, status=400)
 
-    fullname = f"{data.get('first_name', '')} {data.get('last_name', '')}".strip()
+    try:
+        with transaction.atomic():
+            if existing_user:
+                user = existing_user
+                user.username = data["email"]
+                user.email = data["email"]
+                user.first_name = data["first_name"]
+                user.last_name = data["last_name"]
+                user.invitation_token = uuid.uuid4()
+                user.invitation_expires_at = now + timedelta(hours=24)
 
-    profile = SupplierProfile.objects.create(
-        tenant = request.user.tenant,
-        user = user,
-        company_name = data['company_name'],
-        contact_person = fullname,
-        email = data['email']
-    )
-    
-    invitation_link = (
-        f"https://{request.user.tenant.subdomain}"
-        f".pro-track.tech/supplier/activate/"
-        f"{user.invitation_token}"
-    )
+                user.save(update_fields=[
+                    "username",
+                    "email",
+                    "first_name",
+                    "last_name",
+                    "invitation_token",
+                    "invitation_expires_at",
+                ])
 
-    email = EmailMultiAlternatives(
+                profile, _ = SupplierProfile.objects.get_or_create(
+                    tenant=tenant,
+                    user=user,
+                    defaults={
+                        "company_name": data["company_name"],
+                        "contact_person": (
+                            f"{data['first_name']} {data['last_name']}"
+                        ).strip(),
+                        "email": data["email"],
+                    },
+                )
 
-        subject='Supplier Invitation - ProTrack',
-        body=(
-            f'You have been invited as a supplier.\n\n'
-            f'Activate your account:\n'
-            f'{invitation_link}'
-        ),
-        from_email=None,
-        to=[user.email]
+                profile.company_name = data["company_name"]
+                profile.contact_person = (
+                    f"{data['first_name']} {data['last_name']}"
+                ).strip()
+                profile.email = data["email"]
+                profile.save(update_fields=[
+                    "company_name",
+                    "contact_person",
+                    "email",
+                ])
 
-    )
+            else:
+                user = User.objects.create(
+                    tenant=tenant,
+                    username=data["email"],
+                    email=data["email"],
+                    role="SUPPLIER",
+                    first_name=data["first_name"],
+                    last_name=data["last_name"],
+                    is_invited=True,
+                    is_verified=False,
+                    is_active=False,
+                    invitation_expires_at=now + timedelta(hours=24),
+                )
 
-    email.attach_alternative(
+                profile = SupplierProfile.objects.create(
+                    tenant=tenant,
+                    user=user,
+                    company_name=data["company_name"],
+                    contact_person=(
+                        f"{data['first_name']} {data['last_name']}"
+                    ).strip(),
+                    email=data["email"],
+                )
 
-        f"""
-        <h2>Welcome to ProTrack</h2>
+            invitation_link = (
+                f"https://{tenant.subdomain}"
+                f".pro-track.tech/supplier/activate/"
+                f"{user.invitation_token}"
+            )
 
-        <p>
-            You have been invited as a supplier for
-            <strong>{request.user.tenant.organization_name}</strong>.
-        </p>
+            safe_tenant_name = escape(tenant.organization_name)
+            safe_invitation_link = escape(invitation_link)
 
-        <p>
-            Click the button below to activate your account.
-        </p>
+            email = EmailMultiAlternatives(
+                subject="Supplier Invitation - ProTrack",
+                body=(
+                    f"You have been invited as a supplier for "
+                    f"{tenant.organization_name}.\n\n"
+                    "This invitation link expires in 24 hours.\n\n"
+                    f"Activate your account: {invitation_link}\n\n"
+                    "Once activated, you can create your password "
+                    "and complete your supplier accreditation."
+                ),
+                from_email=None,
+                to=[user.email],
+            )
 
-        <p>
-            <a href="{invitation_link}">
-                Activate Account
-            </a>
-        </p>
+            email.attach_alternative(
+                f"""
+                <div style="font-family: Arial, sans-serif; max-width: 600px;
+                            margin: auto; color: #333;">
+                    <h2 style="color: #7a1620;">Welcome to ProTrack</h2>
 
-        <p>
-            Or copy the link below:
-        </p>
+                    <p>
+                        You have been invited as a supplier for
+                        <strong>{safe_tenant_name}</strong>.
+                    </p>
 
-        <p>
-            {invitation_link}
-        </p>
+                    <p>
+                        Click the button below to activate your account
+                        and create your password. This invitation link
+                        expires in <strong>24 hours</strong>.
+                    </p>
 
-        <p>
-            Once activated, you can create your password
-            and complete your supplier accreditation.
-        </p>
-        """,
+                    <p style="text-align: center; margin: 28px 0;">
+                        <a href="{safe_invitation_link}"
+                           style="background: #7a1620; color: #fff;
+                                  padding: 12px 22px; text-decoration: none;
+                                  border-radius: 6px; display: inline-block;">
+                            Activate Account
+                        </a>
+                    </p>
 
-        "text/html"
+                    <p>
+                        If the button doesn't work, copy and paste this
+                        link into your browser:
+                    </p>
 
-    )
+                    <p style="word-break: break-all;">
+                        {safe_invitation_link}
+                    </p>
 
-    email.send()
+                    <p>
+                        Once activated, you can complete your supplier
+                        accreditation.
+                    </p>
+
+                    <p>Regards,<br />ProTrack Team</p>
+                </div>
+                """,
+                "text/html",
+            )
+
+            sent_count = email.send(fail_silently=False)
+
+            if sent_count != 1:
+                raise RuntimeError(
+                    "Supplier invitation email was not accepted "
+                    "by the email backend."
+                )
+
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Failed to create supplier invitation or send invitation email."
+        )
+
+        return Response({
+            "success": False,
+            "message": (
+                "The supplier invitation email could not be sent. "
+                "Please try again later."
+            ),
+        }, status=503)
 
     return Response({
-        'success': True,
+        "success": True,
+        "message": "Supplier invitation sent successfully.",
         "user_id": str(user.id),
         "supplier_profile_id": str(profile.id),
-        "invitation_token": str(user.invitation_token),
-        "invitation_link": invitation_link
+        "invitation_link": invitation_link,
     })
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def invitation_details(request, token):
-
     try:
         user = User.objects.select_related(
-            'supplier_profile',
-            'tenant'
+            "supplier_profile",
+            "tenant",
         ).get(
-            invitation_token = token,
-            is_invited = True
+            invitation_token=token,
+            is_invited=True,
+            role="SUPPLIER",
         )
 
     except User.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Invalid invitation link'
-            }, status = 404
-        )
-    
+        return Response({
+            "success": False,
+            "message": "Invalid or already used invitation link.",
+        }, status=404)
+
+    # Check whether the invitation has expired.
+    if (
+        not user.invitation_expires_at
+        or timezone.now() >= user.invitation_expires_at
+    ):
+        user.invitation_token = None
+        user.invitation_expires_at = None
+
+        user.save(update_fields=[
+            "invitation_token",
+            "invitation_expires_at",
+        ])
+
+        return Response({
+            "success": False,
+            "message": (
+                "This invitation link has expired. "
+                "Please contact the institution to request a new invitation."
+            ),
+        }, status=400)
+
     profile = user.supplier_profile
 
     return Response({
@@ -467,8 +590,10 @@ def invitation_details(request, token):
             "company_name": profile.company_name,
             "contact_person": profile.contact_person,
             "email": profile.email,
-            "organization_name": user.tenant.organization_name
-        }
+            "organization_name": (
+                user.tenant.organization_name if user.tenant else None
+            ),
+        },
     })
 
 @api_view(['GET'])

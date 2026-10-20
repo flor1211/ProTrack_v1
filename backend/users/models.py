@@ -37,6 +37,8 @@ class User(AbstractUser):
         blank = True
     )
 
+    invitation_expires_at = models.DateTimeField(null=True, blank=True)
+
     is_invited = models.BooleanField(default = False)
 
     password_reset_token = models.UUIDField(null=True, blank=True)

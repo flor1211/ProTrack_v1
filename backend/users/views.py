@@ -42,8 +42,8 @@ from django.contrib.auth import get_user_model
 # from .resend_service import send_password_reset_email # resend
 # from .brevo_service import send_password_reset_email # brevo
 from .utils import generate_password_reset_code 
-from .utils import send_password_reset_email #smtp
-from django.core.mail import EmailMultiAlternatives
+from .utils import send_password_reset_email
+from .utils import send_user_invitation_email
 
 # -- Google Auth
 from google.oauth2 import id_token
@@ -784,6 +784,7 @@ def update_profile(request):
     )
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def activate_account(request):
 
     serializer = ActivateAccountSerializer(data = request.data)
@@ -795,7 +796,8 @@ def activate_account(request):
     try:
         user = User.objects.get(
             invitation_token = token,
-            is_invited = True
+            is_invited = True,
+            is_active = False
         )
     
     except User.DoesNotExist:
@@ -803,16 +805,38 @@ def activate_account(request):
             {
                 'success': False,
                 'message': 'Invalid invitation token'
-            },
-            status = 404
+            }, status = 404
         )
-    
-    user.set_password(password)
 
+    # Check whether the invitation has expired.
+    if (
+        not user.invitation_expires_at
+        or timezone.now() >= user.invitation_expires_at
+    ):
+        user.invitation_token = None
+        user.invitation_expires_at = None
+        user.save(update_fields=[
+            'invitation_token',
+            'invitation_expires_at'
+        ])
+
+        return Response(
+            {
+                'success': False,
+                'message': 'This invitation link has expired. Please ask your Tenant Admin to send a new invitation.'
+            }, status=400
+        )
+
+    # Activate
+    user.set_password(password)
     user.is_invited = False
     user.is_verified = True
     user.is_active = True
     user.activated_at = timezone.now()
+
+    # Invalidate the invitation after successful activation.
+    user.invitation_token = None
+    user.invitation_expires_at = None
 
     user.save()
 
@@ -829,19 +853,60 @@ def invite_user(request):
     serializer.is_valid(raise_exception = True)
 
     data = serializer.validated_data
+    tenant = request.user.tenant
+
+    if not tenant:
+        return Response(
+            {
+                "success": False,
+                "message": "Your account is not associated with a tenant."
+            }, status=400
+        )
+
+    # Prevent duplicate usernames and email addresses.
+    if User.objects.filter(username__iexact=data["username"]).exists():
+        return Response(
+            {
+                "success": False,
+                "message": "This username is already in use."
+            }, status=400
+        )
+
+    if User.objects.filter(email__iexact=data["email"]).exists():
+        return Response(
+            {
+                "success": False,
+                "message": "This email address is already associated with an account."
+            }, status=400
+        )
 
     department = None
 
-    if data.get('department_id'):
+    if data.get("department_id"):
+        try:
+            department = Department.objects.get(
+                id=data["department_id"],
+                tenant=tenant
+            )
+        except Department.DoesNotExist:
+            return Response(
+                {
+                    "success": False,
+                    "message": "The selected department was not found in your institution."
+                }, status=400
+            )
 
-        department = Department.objects.get(
-            id = data['department_id'],
-            tenant = request.user.tenant
+    # Department Heads must have a department.
+    if data["role"] == "DEPARTMENT_HEAD" and not department:
+        return Response(
+            {
+                "success": False,
+                "message": "Please select a department for the Department Head."
+            }, status=400
         )
 
     user = User.objects.create(
-        
-        tenant = request.user.tenant,
+        tenant = tenant,
         department = department,
 
         first_name = data ['first_name'],
@@ -851,22 +916,48 @@ def invite_user(request):
         username = data['username'],
 
         role = data['role'],
-
+    
         is_invited = True,
         is_verified = False,
         is_active = False,
+
+        invitation_expires_at=timezone.now() + timedelta(hours=24),
     )
 
     invitation_link = (
-        f"https://{request.user.tenant.subdomain}"
+        f"https://{tenant.subdomain}"
         f".pro-track.tech/activate/"
         f"{user.invitation_token}"
     )
 
+    try:
+        send_user_invitation_email(
+            user=user,
+            invitation_link=invitation_link,
+            tenant_name=tenant.organization_name,
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Failed to send user invitation email."
+        )
+
+        # Don't leave an unusable pending account when email delivery fails
+        user.delete()
+
+        return Response(
+            {
+                "success": False,
+                "message": "The invitation email could not be sent. Please try again later."
+            }, status=503
+        )
+
+
     return Response({
         "success": True,
         "user_id": str(user.id),
-        "invitation_token": str(user.invitation_token),
+        "message": "User invitation sent successfully.",
         "invitation_link": invitation_link
     })
 
