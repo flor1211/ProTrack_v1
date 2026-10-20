@@ -15,37 +15,20 @@ from django.core.mail import EmailMultiAlternatives
 
 def generate_password_reset_code(user):
 
-    # Token based
-    # user.password_reset_token = uuid.uuid4()
-    # user.password_reset_expires_at = timezone.now() + timedelta(hours=1)
-
-    # reset_link = (
-    #     f"https://"
-    #     f"{user.tenant.subdomain}"
-    #     f".protrack.vercel.app"
-    #     f"/reset-password/"
-    #     f"{user.password_reset_token}"
-    # )
-
-    # reset_link = (
-    #     f"https://localhost:5173"
-    #     f"/reset-password/"
-    #     f"{user.password_reset_token}"
-    # )
-
-    # Code based
-
     code = f"{random.randint(0, 999999):06d}"
 
     user.password_reset_code = make_password(code)
     user.password_reset_code_expires_at = (timezone.now() + timedelta(minutes=10))
+    user.password_reset_attempts = 0
+
     user.save(
         update_fields=[
             "password_reset_code",
             "password_reset_code_expires_at",
+            "password_reset_attempts",
         ]
     )
-
+    
     return code
 
 ## using SMTP -- currently not using (bawal sa free tier ng Render)
@@ -124,6 +107,5 @@ def send_password_reset_email(user, code):
         print("Email sent successfully!")
     
     except Exception as e:
-        print("EMAIL ERROR:", e)
-        traceback.print_exc()
+        raise
 

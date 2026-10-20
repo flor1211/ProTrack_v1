@@ -69,28 +69,27 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     code = serializers.CharField(
         min_length=6,
-        max_length=6
+        max_length=6,
+        trim_whitespace=True,
     )
 
     password = serializers.CharField(
         min_length=8,
-        write_only=True
+        write_only=True,
+        trim_whitespace=False,
     )
 
     confirm_password = serializers.CharField(
         min_length=8,
-        write_only=True
+        write_only=True,
+        trim_whitespace=False,
     )
 
     def validate(self, attrs):
-
         if attrs["password"] != attrs["confirm_password"]:
-
-            raise serializers.ValidationError(
-                {
-                    "confirm_password": "Passwords do not match."
-                }
-            )
+            raise serializers.ValidationError({
+                "confirm_password": "Passwords do not match."
+            })
 
         return attrs 
     

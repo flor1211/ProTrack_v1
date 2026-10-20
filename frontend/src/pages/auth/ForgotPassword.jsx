@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { forgotPassword, verifyCode } from "../../services/authService";
+import { forgotPassword, resendResetCode, verifyCode } from "../../services/authService";
 import AlertModal from "./AlertModal";
 
 const ForgotPassword = () => {
@@ -30,13 +30,6 @@ const ForgotPassword = () => {
 
         try {
             setLoading(true);
-
-            // TEMPORARY: backend for this endpoint isn't ready yet, so we skip
-            // the real call and just simulate success. Once the backend works,
-            // delete the mock block below and uncomment the real call.
-            // ---- MOCK START ----
-            // await new Promise((resolve) => setTimeout(resolve, 600));
-            // ---- MOCK END ----
 
             await forgotPassword({ email });
 
@@ -76,7 +69,7 @@ const ForgotPassword = () => {
     const handleVerify = async () => {
         const code = digits.join("");
 
-        if (code.length !== 6) {
+        if (!/^\d{6}$/.test(code)) {
             setModal({
                 open: true,
                 type: "error",
@@ -89,22 +82,19 @@ const ForgotPassword = () => {
         try {
             setVerifying(true);
 
-            // TEMPORARY: backend for this endpoint isn't ready yet, so we skip
-            // the real call and just simulate success. Once the backend works,
-            // delete the mock block below and uncomment the real call.
-            // ---- MOCK START ----
-            await new Promise((resolve) => setTimeout(resolve, 600));
-            // ---- MOCK END ----
+            await verifyCode({ email, code });
 
-            // await verifyCode({ email, code });
-
-            navigate("/reset-password", { state: { email, code } });
+            navigate("/reset-password", {
+                state: { email, code },
+            });
         } catch (error) {
             setModal({
                 open: true,
                 type: "error",
                 title: "Verification Failed",
-                message: error.response?.data?.message || "That code is invalid or has expired.",
+                message:
+                    error.response?.data?.message ||
+                    "That code is invalid or has expired.",
             });
         } finally {
             setVerifying(false);
@@ -112,28 +102,33 @@ const ForgotPassword = () => {
     };
 
     const handleResend = async () => {
-        setDigits(["", "", "", "", "", ""]);
-
         try {
             setLoading(true);
 
-            // TEMPORARY: mocked, see handleSendCode above.
-            // ---- MOCK START ----
-            await new Promise((resolve) => setTimeout(resolve, 600));
-            // ---- MOCK END ----
+            await resendResetCode({ email });
 
-            // await forgotPassword({ email });
+            setDigits(["", "", "", "", "", ""]);
+
+            setModal({
+                open: true,
+                type: "success",
+                title: "Code Sent",
+                message: "If your account is eligible, a new reset code has been sent to your email.",
+            });
         } catch (error) {
             setModal({
                 open: true,
                 type: "error",
-                title: "Something Went Wrong",
-                message: error.response?.data?.message || "We couldn't resend the code. Please try again.",
+                title: "Unable to Resend Code",
+                message:
+                    error.response?.data?.message ||
+                    "We couldn't resend the code. Please try again.",
             });
         } finally {
             setLoading(false);
         }
     };
+
 
     return (
         <div style={{ height: "100vh", display: "flex", fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: "hidden" }}>

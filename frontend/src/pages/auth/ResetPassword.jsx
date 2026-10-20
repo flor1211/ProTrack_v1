@@ -18,13 +18,12 @@ const ResetPassword = () => {
     const [loading, setLoading] = useState(false);
     const [modal, setModal] = useState({ open: false, type: "error", title: "", message: "" });
 
-    // If someone lands here directly without going through the code-verification
-    // step (e.g. refresh, back button, direct URL), send them back to start over.
     useEffect(() => {
         if (!email || !code) {
             navigate("/forgot-password", { replace: true });
         }
     }, [email, code, navigate]);
+
 
     const meetsLength = password.length >= 8;
     const meetsNumber = /\d/.test(password);
@@ -37,6 +36,17 @@ const ResetPassword = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!email || !code) {
+            setModal({
+                open: true,
+                type: "error",
+                title: "Session Expired",
+                message: "Please request a new reset code and try again.",
+            });
+            navigate("/forgot-password", { replace: true });
+            return;
+        }
 
         if (!password || !confirmPassword) {
             setModal({
@@ -71,22 +81,33 @@ const ResetPassword = () => {
         try {
             setLoading(true);
 
-            // TEMPORARY: backend for this endpoint isn't ready yet, so we skip
-            // the real call and just simulate success. Once the backend works,
-            // delete the mock block below and uncomment the real call.
-            // ---- MOCK START ----
-            await new Promise((resolve) => setTimeout(resolve, 600));
-            // ---- MOCK END ----
+            await resetPassword({
+                email,
+                code,
+                password,
+                confirm_password: confirmPassword,
+            });
 
-            // await resetPassword({ email, code, password });
-
-            navigate("/password-reset-success");
+            navigate("/password-reset-success", { replace: true });
         } catch (error) {
+            const responseData = error.response?.data;
+            const backendMessage =
+                responseData?.message ||
+                responseData?.detail ||
+                (typeof responseData === "string" ? responseData : null) ||
+                (responseData && typeof responseData === "object"
+                    ? Object.values(responseData)
+                        .flat()
+                        .find((value) => typeof value === "string")
+                    : null);
+
             setModal({
                 open: true,
                 type: "error",
                 title: "Reset Failed",
-                message: error.response?.data?.message || "Something went wrong. Please try again.",
+                message:
+                    backendMessage ||
+                    "We couldn't reset your password. The code may be invalid or expired. Please try again.",
             });
         } finally {
             setLoading(false);

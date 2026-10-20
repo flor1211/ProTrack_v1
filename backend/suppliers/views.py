@@ -371,8 +371,12 @@ def invite_supplier(request):
         contact_person = fullname,
         email = data['email']
     )
-
-    invitation_link = f"http://bsu-lipa.protrack.localhost:5173/supplier/activate/{user.invitation_token}"
+    
+    invitation_link = (
+        f"https://{request.user.tenant.subdomain}"
+        f".pro-track.tech/supplier/activate/"
+        f"{user.invitation_token}"
+    )
 
     email = EmailMultiAlternatives(
 

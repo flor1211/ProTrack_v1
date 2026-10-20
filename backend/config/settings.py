@@ -158,12 +158,19 @@ USE_TZ = True
 CORS_ALLOW_ALL_ORIGINS = False
 
 CORS_ALLOWED_ORIGINS = [
+    # Prod
     "https://pro-track.tech",
+
+    # Local development
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://bsu-lipa.protrack.localhost:5173",
 ]
 
 # Permit tenant subdomains where needed.
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://[a-zA-Z0-9-]+\.pro-track\.tech$",
+    r"^https://[a-zA-Z0-9-]+\.protrack\.localhost$",
 ]
 
 CORS_ALLOW_HEADERS = list(default_headers) + [
