@@ -3,6 +3,7 @@ from threading import Thread
 
 from django.utils import timezone
 from datetime import timedelta
+from django.db.models import F
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import (make_password, check_password)
@@ -55,6 +56,8 @@ from .serializers import GoogleLoginSerializer
 User = get_user_model()
 
 from suppliers.models import SupplierProfile
+
+MAX_PASSWORD_RESET_ATTEMPTS = 3
 
 @api_view(['POST'])
 def google_login(request):
@@ -370,97 +373,142 @@ def forgot_password(request):
     serializer = ForgotPasswordSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     email = serializer.validated_data['email']
+    user = User.objects.filter(email__iexact=email).first()
+
+    # Use a generic response when the account doesn't exist or
+    # is not eligible for this password-reset flow.
+    generic_response = {
+        'success': True,
+        'message': (
+            'If an eligible account exists for this email, '
+            'password-reset instructions will be sent.'
+        )
+    }
+
+    if not user or user.role == "SUPPLIER":
+        return Response(generic_response, status=200)
+
+    code = generate_password_reset_code(user)
 
     try:
-
-        user = User.objects.get(email=email)
-        if user.role == "SUPPLIER":
-            return Response({
-                'success': True
-            })
-        
-        code = generate_password_reset_code(user)
         send_password_reset_email(user, code)
+    except Exception:
+        # Do not expose SMTP credentials or internal error details.
+        # Log the failure server-side for debugging.
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to send password-reset email."
+        )
 
-    except User.DoesNotExist:
-        print("User doesn't exist")
-        pass
+        return Response(
+            {
+                'success': False,
+                'message': 'Unable to send password-reset instructions right now. Please try again later.'
+            }, status=503
+        )
 
-    return Response({
-        'success': True,
-        'message': 'Verificaion code sent successfully'
-    })
+    return Response(generic_response, status=200)
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def resend_reset_code(request):
-
-    serializer = ForgotPasswordSerializer(data = request.data)
+    serializer = ForgotPasswordSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
     email = serializer.validated_data['email']
+    user = User.objects.filter(email__iexact=email).first()
+
+    generic_response = {
+        'success': True,
+        'message': (
+            'If an eligible account exists for this email, '
+            'a new verification code will be sent.'
+        )
+    }
+
+    if not user or user.role == "SUPPLIER":
+        return Response(generic_response, status=200)
+
+    code = generate_password_reset_code(user)
 
     try:
-
-        user = User.objects.get(email = email)
-
-        print("Generating code...")
-        code = generate_password_reset_code(user)
         send_password_reset_email(user, code)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to resend password-reset email."
+        )
 
-        # Thread(
-        #     target=send_password_reset_email,
-        #     args=(user, code),
-        #     daemon=False,
-        # ).start()
-        print("Returning response...")
+        return Response(
+            {
+                'success': False,
+                'message': 'Unable to send a new verification code right now. Please try again later.'
+            }, status=503
+        )
 
-    except User.DoesNotExist:
-        pass
-
-    return Response({
-        "success": True,
-        "message": "Verification code resent successfully"
-    })
+    return Response(generic_response, status=200)
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def verify_reset_code(request):
 
+    serializer = ForgotPasswordSerializer(data = request.data)
+    serializer.is_valid(raise_exception=True)
+
+    email = serializer.validated_data['email']
+    code = request.data.get('code')
+
+    if not isinstance(code, str) or len(code) != 6 or not code.isdigit():
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid or expired verification code.'
+            }, status=400
+        )
+
     try:
-
-        user = User.objects.get(
-            email = request.data["email"]
-        )
-
+        user = User.objects.get(email__iexact=email)
     except User.DoesNotExist:
-
         return Response(
             {
                 'success': False,
-                'message':'Invalid code'
-            }, status = 400
+                'message': 'Invalid or expired verification code.'
+            }, status=400
         )
-    
-    if user.password_reset_code_expires_at < timezone.now():
 
+    if user.password_reset_attempts >= MAX_PASSWORD_RESET_ATTEMPTS:
         return Response(
             {
                 'success': False,
-                'message': 'Code expired'
-            }, status = 400
-        )
+                'message': 'Too many attempts. Request a new verification code.'
+            }, status=429
+        )    
     
+    if (
+        not user.password_reset_code
+        or not user.password_reset_code_expires_at
+        or user.password_reset_code_expires_at <= timezone.now()
+    ):
+        return Response(
+            {
+                'success': False,
+                'message': 'Invalid or expired verification code.'
+            }, status=400
+        )
+        
     if not check_password(request.data['code'], user.password_reset_code):
+       
+        User.objects.filter(pk=user.pk).update(
+            password_reset_attempts=F('password_reset_attempts') + 1
+        )
 
         return Response(
             {
                 'success': False,
-                'message': 'Invalid verification code'
-            }, status = 400
+                'message': 'Invalid or expired verification code.'
+            }, status=400
         )
     
-
     return Response({
         'success': True,
         'message': 'Code verified'
@@ -469,33 +517,44 @@ def verify_reset_code(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def supplier_forgot_password(request):
-
     serializer = ForgotPasswordSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
 
     email = serializer.validated_data['email']
+    user = User.objects.filter(email__iexact=email).first()
+
+    generic_response = {
+        'success': True,
+        'message': (
+            'If an eligible supplier account exists for this email, '
+            'password-reset instructions will be sent.'
+        )
+    }
+
+    if not user or user.role != "SUPPLIER":
+        return Response(generic_response, status=200)
+
+    code = generate_password_reset_code(user)
 
     try:
-
-        user = User.objects.get(email=email)
-
-        if user.role != "SUPPLIER":
-            return Response({
-                'success': True
-            })
-
-        code = generate_password_reset_code(user)
         send_password_reset_email(user, code)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to send supplier password-reset email."
+        )
 
-    except User.DoesNotExist:
-        
-        pass
+        return Response(
+            {
+                'success': False,
+                'message': (
+                    'Unable to send password-reset instructions right now. '
+                    'Please try again later.'
+                )
+            }, status=503
+        )
 
-    return Response({
-        'success': True,
-        'message': "Verification code sent successfully"
-    })
+    return Response(generic_response, status=200)
 
 
 @api_view(['POST'])
@@ -505,62 +564,76 @@ def reset_password(request):
     serializer = ResetPasswordSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
-    # token = serializer.validated_data['token']
-
     email = serializer.validated_data['email']
     code = serializer.validated_data['code']
     password = serializer.validated_data['password']
 
     try:
-
-        user = User.objects.get(email = email)
+        user = User.objects.get(email__iexact=email)
 
     except User.DoesNotExist:
-
         return Response(
             {
                 'success': False,
-                'message': 'Invalid req uest'
-            }, status = 400
+                'message': 'Invalid or expired verification code.'
+            }, status=400
         )
-    
-    if not check_password(code, user.password_reset_code):
+
+    if user.password_reset_attempts >= MAX_PASSWORD_RESET_ATTEMPTS:
+        return Response(
+            {
+                'success': False,
+                'message': 'Too many attempts. Request a new verification code.'
+            }, status=429
+        )
+        
+    if (
+        not user.password_reset_code
+        or not user.password_reset_code_expires_at
+        or user.password_reset_code_expires_at <= timezone.now()
+        or not check_password(code, user.password_reset_code)
+    ):
         return Response(
             {
                 "success": False,
-                "message": "Invalid verification code"
-            },
-            status=400
+                "message": "Invalid or expired verification code."
+            }, status=400
         )
-    
-    if (user.password_reset_code_expires_at < timezone.now()):
+
+    if not check_password(code, user.password_reset_code):
+        User.objects.filter(pk=user.pk).update(
+            password_reset_attempts=F('password_reset_attempts') + 1
+        )
 
         return Response(
             {
                 'success': False,
-                'message': 'Password reset session expired.'
-            }, status = 400
+                'message': 'Invalid or expired verification code.'
+            }, status=400
         )
 
-    print("--------------")
-    print(email)
-    print(password)
-
     user.set_password(password)
-    
-    print(user.password)
-    print("--------------")
-    
-    # user.password_reset_token = None
-    # user.password_reset_expires_at = None
     user.password_reset_code = None
     user.password_reset_code_expires_at = None
-    user.save()
+    user.password_reset_attempts = 0
+
+    user.password_reset_token = None
+    user.password_reset_expires_at = None
+
+    user.save(update_fields=[
+        'password',
+        'password_reset_code',
+        'password_reset_code_expires_at',
+        'password_reset_attempts',
+        'password_reset_token',
+        'password_reset_expires_at',
+    ])
 
     return Response({
         'success': True,
-        'message': 'Password reset successfully'
+        'message': 'Password reset successfully.'
     })
+
 
 @api_view(["PATCH"])
 @permission_classes([IsAuthenticated])
@@ -786,7 +859,7 @@ def invite_user(request):
 
     invitation_link = (
         f"https://{request.user.tenant.subdomain}"
-        f".protrack.vercel.app/activate/"
+        f".pro-track.tech/activate/"
         f"{user.invitation_token}"
     )
 

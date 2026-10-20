@@ -12,26 +12,34 @@ const SupplierForgotPassword = () => {
 
     const [loading, setLoading] = useState(false);
 
-    const handleSubmit = async () => {
+
+    const handleSubmit = async (e) => {
+        e?.preventDefault();
+
+        if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            alert("Please enter a valid email address.");
+            return;
+        }
 
         try {
             setLoading(true);
 
-            await supplierforgotPassword({ email, code: otp.join(""), });
+            await supplierforgotPassword({
+                email: email.trim(),
+            });
 
+            setOtp(["", "", "", "", "", ""]);
             setSent(true);
-
         } catch (error) {
-
-            alert(error.response?.data?.message || "Something went wrong");
-
+            alert(
+                error.response?.data?.message ||
+                "We couldn't process your request. Please try again."
+            );
         } finally {
-
-            setLoading(false)
-
+            setLoading(false);
         }
+    };
 
-    }
 
     const handleVerify = async () => {
         try {
@@ -331,8 +339,27 @@ const SupplierForgotPassword = () => {
                                     <span style={{ fontSize: "12px", color: "#9ca3af" }}>Didn't receive it? </span>
                                     <button
                                         type="button"
-                                        onClick={() => setSent(false)}
+                                        onClick={async () => {
+                                            try {
+                                                setLoading(true);
+
+                                                await supplierforgotPassword({
+                                                    email: email.trim(),
+                                                });
+
+                                                setOtp(["", "", "", "", "", ""]);
+                                                alert("If your account is eligible, a new reset code has been sent.");
+                                            } catch (error) {
+                                                alert(
+                                                    error.response?.data?.message ||
+                                                    "We couldn't resend the code. Please try again."
+                                                );
+                                            } finally {
+                                                setLoading(false);
+                                            }
+                                        }}
                                         style={{ fontSize: "12px", color: "#8B0000", fontWeight: 600, background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                                        disabled={loading}
                                     >
                                         Resend Code
                                     </button>

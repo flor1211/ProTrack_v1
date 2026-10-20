@@ -14,7 +14,7 @@ export const loginUser = async (credentials) => {
     }
 
     // Prod
-    else if (hostname.endsWith(".protrack.com")) {
+    else if (hostname.endsWith(".pro-track.tech")) {
         tenantSubdomain = hostname.split(".")[0];
     }
 
@@ -93,24 +93,23 @@ export const supplierforgotPassword = async (data) => {
 
 }
 
-export const verifyCode = async (data) => {
+export const resendResetCode = async (data) => {
+    const response = await api.post("/auth/resend-reset-code/", data);
 
-    const response = await api.post(
-        "/auth/verify-reset-code/", data
-    );
+    return response.data;
+};
+
+export const verifyCode = async (data) => {
+    const response = await api.post("/auth/verify-reset-code/", data);
 
     return response.data;
 
 }
 
 export const resetPassword = async (data) => {
-
-    const response = await api.post(
-        "/auth/reset-password/", data
-    );
+    const response = await api.post("/auth/reset-password/", data);
 
     return response.data;
-
 }
 
 export const getInvitation = async (token) => {

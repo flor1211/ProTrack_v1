@@ -28,33 +28,50 @@ const SupplierResetPassword = () => {
     const strengthColor = ["#ef4444", "#f97316", "#eab308", "#22c55e"][strength - 1] || "#e5e7eb";
 
     const handleSubmit = async () => {
-
-        try {
-
-            setLoading(true);
-            console.log(email, code, newPassword, confirmPassword);
-
-
-            await resetPassword({ email, code, password: newPassword, confirm_password: confirmPassword, });
-
-            navigate("/supplier/password-reset-success");
-
-        } catch (error) {
-
-            console.log(error);
-
-            if (error.response) {
-                console.log(error.response.data);
-                console.log(error.response.status);
-            }
-
-            alert(error.response?.data?.message || "Something went wrong");
-
-        } finally {
-            setLoading(false)
+        if (!email || !code) {
+            alert("Your reset session is missing or expired. Please request a new reset code.");
+            navigate("/supplier/forgot-password", { replace: true });
+            return;
         }
 
-    }
+        if (!newPassword || !confirmPassword) {
+            alert("Please fill in both password fields.");
+            return;
+        }
+
+        if (newPassword.length < 8) {
+            alert("Your password must contain at least 8 characters.");
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            alert("Passwords do not match.");
+            return;
+        }
+
+        try {
+            setLoading(true);
+
+            await resetPassword({
+                email,
+                code,
+                password: newPassword,
+                confirm_password: confirmPassword,
+            });
+
+            navigate("/supplier/password-reset-success", {
+                replace: true,
+            });
+        } catch (error) {
+            alert(
+                error.response?.data?.message ||
+                error.response?.data?.detail ||
+                "We couldn't reset your password. Please check your reset code and try again."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div style={{ height: "100vh", display: "flex", fontFamily: "'Inter', 'Segoe UI', sans-serif", overflow: "hidden" }}>
