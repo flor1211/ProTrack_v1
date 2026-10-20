@@ -179,14 +179,17 @@ class UploadSupplierDocumentSerializer(serializers.Serializer):
 
 class UpdateSupplierDocumentSerializer(serializers.Serializer):
 
-    document_number = serializers.CharField()
+    document_number = serializers.CharField(
+        required=False,
+        allow_blank=True
+    )
 
     expiration_date = serializers.DateField(
         required=False,
         allow_null=True
     )
 
-    file_url = serializers.URLField()
+    file_url = serializers.URLField(required=False)
 
 # Procurement
 

@@ -2,6 +2,7 @@ import uuid
     
 from datetime import date, timedelta
 
+from django.utils import timezone
 from django.db import models
 
 class SupplierProfile(models.Model):
@@ -176,7 +177,8 @@ class SupplierDocument(models.Model):
     STATUS_CHOICES = [
         ('PENDING', 'Pending'),
         ('APPROVED', 'Approved'),
-        ('REJECTED', 'Rejected')
+        ('REJECTED', 'Rejected'),
+        ('EXPIRED', 'Expired'),
     ]
 
     id = models.UUIDField(
@@ -233,7 +235,7 @@ class SupplierDocument(models.Model):
         if not self.expiration_date:
             return False
 
-        return self.expiration_date < date.today()
+        return self.expiration_date < timezone.localdate()
 
     @property
     def is_expiring_soon(self):

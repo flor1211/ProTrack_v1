@@ -12,6 +12,20 @@ const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 
+const formatDateOnly = (dateValue) => {
+    if (!dateValue) return "No expiration date";
+    const match = String(dateValue).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const parsed = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
 const fontFamily =
     "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
@@ -321,6 +335,53 @@ const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated 
                             <div style={styles.field}>
                                 <label style={styles.label}>Document #</label>
                                 <div style={styles.value}>{document.document_number}</div>
+                            </div>
+
+                            <div style={{
+                                ...styles.field,
+                                padding: "10px 12px",
+                                borderRadius: "8px",
+                                border: `1px solid ${document.is_expired || document.status === "EXPIRED"
+                                        ? "#e8b4b4"
+                                        : BORDER
+                                    }`,
+                                backgroundColor:
+                                    document.is_expired || document.status === "EXPIRED"
+                                        ? "#fff5f5"
+                                        : "#faf9f7",
+                            }}>
+                                <label style={styles.label}>Expiration Date</label>
+                                <div style={{
+                                    ...styles.value,
+                                    color:
+                                        document.is_expired || document.status === "EXPIRED"
+                                            ? CRIMSON_DARK
+                                            : INK,
+                                }}>
+                                    {formatDateOnly(document.expiration_date)}
+                                </div>
+                                {(document.is_expired || document.status === "EXPIRED") && (
+                                    <div style={{
+                                        marginTop: "5px",
+                                        fontSize: "11.5px",
+                                        color: CRIMSON_DARK,
+                                        lineHeight: 1.4,
+                                    }}>
+                                        This document has expired.
+                                    </div>
+                                )}
+                                {document.is_expiring_soon &&
+                                    !document.is_expired &&
+                                    document.status !== "EXPIRED" && (
+                                        <div style={{
+                                            marginTop: "5px",
+                                            fontSize: "11.5px",
+                                            color: "#9a6700",
+                                            lineHeight: 1.4,
+                                        }}>
+                                            This document expires soon.
+                                        </div>
+                                    )}
                             </div>
 
                             <div style={styles.field}>
