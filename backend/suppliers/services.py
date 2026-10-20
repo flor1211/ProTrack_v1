@@ -1,9 +1,14 @@
+from django.db.models import Q
+from django.utils import timezone
+
 from .models import (
     SupplierDocumentRequirement,
     SupplierDocument
 )
 
 def update_supplier_verification(supplier_profile):
+
+    today = timezone.localdate()
 
     required_requirements = (
         SupplierDocumentRequirement.objects.filter(
@@ -21,6 +26,10 @@ def update_supplier_verification(supplier_profile):
             requirement__in = required_requirements,
             status = 'APPROVED'
         )
+        .filter(
+            Q(expiration_date__isnull=True)
+            | Q(expiration_date__gte=today)
+        )
         .values('requirement')
         .distinct()
         .count()
@@ -31,7 +40,9 @@ def update_supplier_verification(supplier_profile):
     else:
         supplier_profile.verification_status = ('PENDING')
 
-    supplier_profile.save()
+    supplier_profile.save(
+        update_fields=["verification_status"]
+    )
 
 
 def calculate_rating(score):

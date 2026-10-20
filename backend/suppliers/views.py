@@ -741,6 +741,10 @@ def supplier_documents(request, supplier_id):
             'file_url': document.file_url,
             'status': document.status,
             'remarks': document.remarks,
+            'expiration_date': document.expiration_date,
+            'is_expired': document.is_expired,
+            'is_expiring_soon': document.is_expiring_soon,
+            'days_until_expiration': document.days_until_expiration,
             'uploaded_at': document.uploaded_at,
             'reviewed_at': document.reviewed_at,
             'reviewed_by': (
@@ -773,7 +777,6 @@ def supplier_document_details(request, supplier_id, document_id):
             )
         )
     except SupplierDocument.DoesNotExist:
-
         return Response(
             {
                 'success': False,
@@ -789,6 +792,10 @@ def supplier_document_details(request, supplier_id, document_id):
             'supplier_name': document.supplier.company_name,
             'requirement_name': document.requirement.name,
             'document_number': document.document_number,
+            'expiration_date': document.expiration_date,
+            'is_expired': document.is_expired,
+            'is_expiring_soon': document.is_expiring_soon,
+            'days_until_expiration': document.days_until_expiration,
             'verification_status': document.supplier.verification_status,
             'file_url': document.file_url,
             'status': document.status,
@@ -798,7 +805,6 @@ def supplier_document_details(request, supplier_id, document_id):
             'reviewed_by': (
                 f"{document.reviewed_by.first_name} "
                 f"{document.reviewed_by.last_name}"
-
                 if document.reviewed_by else None
             )
         }
@@ -1007,13 +1013,10 @@ def upload_document(request):
 def update_document(request, document_id):
 
     serializer = UpdateSupplierDocumentSerializer(data=request.data)
-
     serializer.is_valid(raise_exception=True)
 
     try:
-
         profile = SupplierProfile.objects.get(user=request.user)
-
         document = SupplierDocument.objects.get(id=document_id,supplier=profile)
 
     except SupplierDocument.DoesNotExist:
@@ -1056,12 +1059,26 @@ def update_document(request, document_id):
         description=(
             f'Updated document '
             f'{document.requirement.name}'
+            f'Status reset to PENDING for re-review.'
         )
     )
 
     return Response({
         'success': True,
-        'message': 'Document updated successfully'
+        'message': 'Document updated successfully',
+        'data': {
+            'id': str(document.id),
+            'document_number': document.document_number,
+            'expiration_date': document.expiration_date,
+            'file_url': document.file_url,
+            'status': document.status,
+            'remarks': document.remarks,
+            'reviewed_at': document.reviewed_at,
+            'reviewed_by': (
+                str(document.reviewed_by)
+                if document.reviewed_by else None
+            )
+        }
     })
 
 
@@ -1126,6 +1143,10 @@ def document_details(request, document_id):
             'id': str(document.id),
             'requirement_name': document.requirement.name,
             'document_number': document.document_number,
+            'expiration_date': document.expiration_date,
+            'is_expired': document.is_expired,
+            'is_expiring_soon': document.is_expiring_soon,
+            'days_until_expiration': document.days_until_expiration,
             'file_url': document.file_url,
             'remarks': document.remarks,
             'status': document.status,
@@ -1145,21 +1166,45 @@ def document_details(request, document_id):
 @api_view(['PATCH'])
 @permission_classes([CanManageSuppliers])
 def approve_document(request, document_id):
+    today = timezone.localdate()
 
     try:
-
         document = (
-            SupplierDocument.objects.select_related('supplier')
-            .get(id = document_id)
+            SupplierDocument.objects
+            .select_related("supplier", "requirement")
+            .get(
+                id=document_id,
+                supplier__tenant=request.user.tenant,
+            )
         )
 
     except SupplierDocument.DoesNotExist:
-
         return Response(
             {
                 'success': False,
                 'message': 'Document not found'
             }, status = 404
+        )
+
+        # Prevent approval of an expired document.
+    if (
+        document.expiration_date
+        and document.expiration_date < today
+    ):
+        document.status = "EXPIRED"
+        document.save(update_fields=["status"])
+
+        update_supplier_verification(document.supplier)
+
+        return Response(
+            {
+                "success": False,
+                "message": (
+                    "This document has expired and cannot be approved. "
+                    "Please request an updated document from the supplier."
+                ),
+                "status": "EXPIRED",
+            }, status=400,
         )
 
     document.status = 'APPROVED'
@@ -1207,14 +1252,12 @@ def reject_document(request, document_id):
     remarks = request.data.get('remarks', '')
 
     try:
-
         document = (
             SupplierDocument.objects.select_related('supplier')
             .get(id = document_id)
         )
 
     except SupplierDocument.DoesNotExist:
-
         return Response(
             {
                 'success': False,

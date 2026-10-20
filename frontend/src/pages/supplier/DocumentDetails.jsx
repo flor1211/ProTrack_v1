@@ -25,6 +25,37 @@ const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helve
 ============================================================ */
 const ResponsiveStyles = () => (
     <style>{`
+        @keyframes dd-shimmer {
+            0% { background-position: -700px 0; }
+            100% { background-position: 700px 0; }
+        }
+        @keyframes dd-pulse {
+            0%, 100% { opacity: 0.65; }
+            50% { opacity: 1; }
+        }
+        .dd-skeleton {
+            background: linear-gradient(90deg, #f2efec 25%, #faf8f6 37%, #f2efec 63%);
+            background-size: 1400px 100%;
+            animation: dd-shimmer 1.35s ease-in-out infinite;
+            border-radius: 8px;
+        }
+        .dd-loading-card {
+            border: 1px solid #e8e6e1;
+            border-radius: 14px;
+            background: #fff;
+            overflow: hidden;
+        }
+        .dd-loading-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+            animation: dd-pulse 1.5s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .dd-skeleton, .dd-loading-label {
+                animation: none;
+            }
+        }
         .docdetails-container {
             container-type: inline-size;
             container-name: docdetails;
@@ -72,7 +103,34 @@ const ResponsiveStyles = () => (
 const statusStyles = {
     APPROVED: { bg: "#dcf0e3", color: "#145c30", dot: "#1f8a4c", label: "APPROVED" },
     REJECTED: { bg: "#f4dede", color: CRIMSON_DARK, dot: "#c0392b", label: "REJECTED" },
+    EXPIRED: { bg: "#f4dede", color: CRIMSON_DARK, dot: "#c0392b", label: "EXPIRED" },
     PENDING: { bg: "#fef3cd", color: "#7a5c0a", dot: "#c99a1f", label: "PENDING REVIEW" },
+};
+
+const getLocalDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
+
+const isDocumentExpired = (doc) =>
+    doc?.status === "EXPIRED" ||
+    Boolean(doc?.expiration_date && doc.expiration_date < getLocalDateString());
+
+const formatDateOnly = (date) => {
+    if (!date) return "No expiration date";
+    const match = String(date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
 };
 
 const styles = {
@@ -323,6 +381,68 @@ const HoverButton = ({ style, variant = "outline", children, type = "button", ..
     );
 };
 
+const DocumentDetailsLoading = () => (
+    <SupplierLayout>
+        <ResponsiveStyles />
+        <div className="docdetails-container" style={{ fontFamily, width: "100%" }}>
+            <div style={{ ...styles.page, maxWidth: "1440px", margin: "0 auto" }}>
+                <div className="dd-top-bar" style={styles.topBar}>
+                    <div style={styles.topLeft}>
+                        <div className="dd-skeleton" style={{ width: 36, height: 36, borderRadius: 8 }} />
+                        <div style={{ flex: 1 }}>
+                            <div className="dd-skeleton" style={{ width: 190, height: 25, marginBottom: 9 }} />
+                            <div className="dd-skeleton" style={{ width: 240, maxWidth: "70%", height: 13 }} />
+                        </div>
+                    </div>
+                    <div className="dd-top-actions" style={styles.topActions}>
+                        <div className="dd-skeleton" style={{ width: 150, height: 38 }} />
+                        <div className="dd-skeleton" style={{ width: 175, height: 38 }} />
+                    </div>
+                </div>
+
+                <div className="dd-main-grid" style={styles.mainGrid}>
+                    <section className="dd-loading-card" style={{ padding: 24 }}>
+                        <div className="dd-skeleton" style={{ width: 180, height: 18, marginBottom: 28 }} />
+                        <div className="dd-skeleton" style={{ width: 90, height: 11, marginBottom: 9 }} />
+                        <div className="dd-skeleton" style={{ width: "82%", height: 17, marginBottom: 24 }} />
+                        <div style={{ height: 1, background: BORDER, marginBottom: 22 }} />
+                        <div className="dd-skeleton" style={{ width: 115, height: 11, marginBottom: 9 }} />
+                        <div className="dd-skeleton" style={{ width: "65%", height: 17, marginBottom: 25 }} />
+                        <div className="dd-skeleton" style={{ width: 85, height: 30, borderRadius: 20, marginBottom: 24 }} />
+                        <div className="dd-skeleton" style={{ width: "100%", height: 78, marginBottom: 22 }} />
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                            <div>
+                                <div className="dd-skeleton" style={{ width: 75, height: 11, marginBottom: 9 }} />
+                                <div className="dd-skeleton" style={{ width: "90%", height: 15 }} />
+                            </div>
+                            <div>
+                                <div className="dd-skeleton" style={{ width: 80, height: 11, marginBottom: 9 }} />
+                                <div className="dd-skeleton" style={{ width: "75%", height: 15 }} />
+                            </div>
+                        </div>
+                    </section>
+
+                    <section className="dd-loading-card">
+                        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 20px", borderBottom: `1px solid ${BORDER}` }}>
+                            <div className="dd-skeleton" style={{ width: 38, height: 38, borderRadius: 8 }} />
+                            <div style={{ flex: 1 }}>
+                                <div className="dd-skeleton" style={{ width: "45%", height: 15, marginBottom: 8 }} />
+                                <div className="dd-skeleton" style={{ width: "25%", height: 11 }} />
+                            </div>
+                        </div>
+                        <div style={{ padding: 20 }}>
+                            <div className="dd-skeleton" style={{ width: "100%", height: 540, borderRadius: 8 }} />
+                        </div>
+                    </section>
+                </div>
+                <p className="dd-loading-label" style={{ textAlign: "center", margin: "18px 0 0" }}>
+                    Loading your document details…
+                </p>
+            </div>
+        </div>
+    </SupplierLayout>
+);
+
 const DocumentDetails = () => {
 
     const { id } = useParams();
@@ -345,45 +465,53 @@ const DocumentDetails = () => {
         }
     };
 
-    const handleUpdateDocument = async ({ documentNumber, expirationDate, file }) => {
+    const handleUpdateDocument = async ({
+        documentNumber,
+        expirationDate,
+        file
+    }) => {
         try {
-            console.log("Uploading document...");
-            const fileUrl = await uploadFile(file, "supplier_documents");
-            await updateDocument(
-                document.id,
-                {
-                    document_number: documentNumber,
-                    expiration_date: expirationDate,
-                    file_url: fileUrl
-                }
-            );
+            const payload = {
+                document_number: documentNumber,
+                expiration_date: expirationDate,
+            };
+
+            // Upload a replacement only when a new file is selected.
+            if (file) {
+                const fileUrl = await uploadFile(
+                    file,
+                    "supplier_documents"
+                );
+                payload.file_url = fileUrl;
+            }
+
+            await updateDocument(document.id, payload);
+
             showAlert({
                 type: "success",
                 title: "Success",
-                message: "Document updated successfully"
-            })
+                message: "Document updated and submitted for review."
+            });
 
             await loadDocument();
         } catch (error) {
             console.error(error);
-            alert(error.response?.data?.message || "Upload failed");
+            alert(
+                error.response?.data?.message ||
+                "Failed to update document."
+            );
         }
     };
 
     if (!document) {
-        return (
-            <SupplierLayout>
-                <div className="text-center py-5">
-                    <div className="spinner-border text-primary" role="status" />
-                    <p className="mt-3">Loading document...</p>
-                </div>
-            </SupplierLayout>
-        );
+        return <DocumentDetailsLoading />;
     }
 
-    const isPdf = document.file_url.toLowerCase().includes(".pdf");
-    const fileName = decodeURIComponent(document.file_url.split("/").pop()).replace(/\s/g, "");
-    const s = statusStyles[document.status] || statusStyles.PENDING;
+    const isExpired = isDocumentExpired(document);
+    const effectiveStatus = isExpired ? "EXPIRED" : document.status;
+    const isPdf = (document.file_url || "").toLowerCase().includes(".pdf");
+    const fileName = decodeURIComponent((document.file_url || "").split("/").pop() || "Document").replace(/\s/g, "");
+    const s = statusStyles[effectiveStatus] || statusStyles.PENDING;
 
     return (
         <SupplierLayout>
@@ -403,14 +531,14 @@ const DocumentDetails = () => {
                             </div>
                         </div>
                         <div className="dd-top-actions" style={styles.topActions}>
-                            {document.status !== "PENDING" && (
+                            {(document.status !== "PENDING" || isDocumentExpired(document)) && (
                                 <HoverButton
                                     style={styles.updateBtn}
                                     variant="outline"
                                     onClick={() => setUpdateOpen(true)}
                                 >
                                     <Pencil size={14} />
-                                    {document.status === "REJECTED" ? "Resubmit Document" : "Update Document"}
+                                    {document.status === "REJECTED" ? "Resubmit Document" : isDocumentExpired(document) ? "Renew Expired Document" : "Update Document"}
                                 </HoverButton>
                             )}
                             <a
@@ -452,6 +580,28 @@ const DocumentDetails = () => {
                                     <span style={{ ...styles.statusDot, backgroundColor: s.dot }} />
                                     {s.label}
                                 </span>
+                            </div>
+
+                            <div style={{
+                                borderRadius: "8px",
+                                border: `1px solid ${isExpired ? "#e8b4b4" : BORDER}`,
+                                backgroundColor: isExpired ? "#fff5f5" : "#faf9f7",
+                                padding: "12px 14px",
+                                marginBottom: "16px",
+                            }}>
+                                <p style={styles.fieldLabel}>Expiration Date</p>
+                                <p style={{
+                                    ...styles.fieldValue,
+                                    margin: 0,
+                                    color: isExpired ? CRIMSON_DARK : INK,
+                                }}>
+                                    {formatDateOnly(document.expiration_date)}
+                                </p>
+                                {isExpired && (
+                                    <p style={{ color: CRIMSON_DARK, fontSize: "12px", margin: "6px 0 0" }}>
+                                        This document has expired. Please submit an updated document.
+                                    </p>
+                                )}
                             </div>
 
                             <div style={styles.datesRow}>

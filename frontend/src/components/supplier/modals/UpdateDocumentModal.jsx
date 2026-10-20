@@ -30,6 +30,7 @@ const HoverButton = ({ style, variant = "outline", children, type = "button", ..
 
 const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
     const [documentNumber, setDocumentNumber] = useState(doc?.document_number || "");
+    const [expirationDate, setExpirationDate] = useState(doc?.expiration_date || "");
     const [file, setFile] = useState(null);
     const [dragOver, setDragOver] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -50,14 +51,19 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
     };
 
     const handleSubmit = async () => {
-        if (!file) {
-            alert("Please select a file");
+        if (!documentNumber.trim()) {
+            alert("Please enter the document number.");
+            return;
+        }
+
+        if (!expirationDate) {
+            alert("Please enter the document expiration date.");
             return;
         }
 
         try {
             setSaving(true);
-            await onSubmit({ documentNumber, file });
+            await onSubmit({ documentNumber, expirationDate, file });
             setSaving(false);
             setSuccess(true);
             setTimeout(() => {
@@ -117,10 +123,29 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                     />
                 </div>
 
-                {/* New File */}
+                {/* Expiration Date */}
+                <div style={{ marginBottom: "14px" }}>
+                    <label style={{ display: "block", fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: MUTED, marginBottom: "6px", textTransform: "uppercase" }}>
+                        Expiration Date
+                    </label>
+                    <input
+                        type="date"
+                        value={expirationDate}
+                        onChange={(e) => setExpirationDate(e.target.value)}
+                        min={new Date().toLocaleDateString("en-CA")}
+                        style={{
+                            width: "100%", height: "38px", borderRadius: "8px",
+                            border: `1px solid ${BORDER}`, padding: "0 10px",
+                            fontSize: "14px", color: INK, outline: "none",
+                            fontFamily, boxSizing: "border-box",
+                        }}
+                    />
+                </div>
+
+                {/* Optional Replacement File */}
                 <div style={{ marginBottom: "18px" }}>
                     <label style={{ display: "block", fontSize: "11px", fontWeight: 700, letterSpacing: "0.05em", color: MUTED, marginBottom: "6px", textTransform: "uppercase" }}>
-                        New PDF File
+                        Replacement PDF File (Optional)
                     </label>
                     {!file ? (
                         <div
@@ -148,7 +173,7 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                                 Tap to upload or drag and drop
                             </p>
                             <p style={{ margin: 0, fontSize: "12px", color: MUTED }}>
-                                PDF only (Max 5MB)
+                                Upload a replacement PDF if needed (Max 5MB). Leave blank to keep the current file.
                             </p>
                             <input
                                 ref={fileInputRef}
@@ -194,7 +219,7 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                         borderRadius: "8px", padding: "10px 12px",
                         fontSize: "13px", color: "#145c30", marginBottom: "14px",
                     }}>
-                        ✓ Document updated successfully.
+                        ✓ Document updated successfully. Status is now pending review.
                     </div>
                 )}
 

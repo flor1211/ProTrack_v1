@@ -58,7 +58,37 @@ const statusStyles = {
     COMPLIANT: { bg: "#dcf0e3", color: "#145c30" },
     PENDING: { bg: "#fef3cd", color: "#7a5c0a" },
     REJECTED: { bg: "#f4dede", color: CRIMSON_DARK },
+    EXPIRED: { bg: "#f4dede", color: CRIMSON_DARK },
     MISSING: { bg: "#f0f0f0", color: MUTED },
+};
+
+const getLocalDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
+
+const isDocumentExpired = (document) =>
+    document?.status === "EXPIRED" ||
+    Boolean(
+        document?.expiration_date &&
+        document.expiration_date < getLocalDateString()
+    );
+
+const formatDateOnly = (date) => {
+    if (!date) return "No expiration date";
+    const match = String(date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return parsed.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
 };
 
 const styles = {
@@ -335,7 +365,8 @@ const RequirementCard = ({ requirement, uploaded, onOpenUpload }) => {
 
     let status = "MISSING";
     if (uploaded) {
-        if (uploaded.status === "APPROVED") status = "COMPLIANT";
+        if (isDocumentExpired(uploaded)) status = "EXPIRED";
+        else if (uploaded.status === "APPROVED") status = "COMPLIANT";
         else if (uploaded.status === "REJECTED") status = "REJECTED";
         else status = "PENDING";
     }
@@ -391,6 +422,25 @@ const RequirementCard = ({ requirement, uploaded, onOpenUpload }) => {
                     </HoverButton>
                 )}
             </div>
+
+            {uploaded && (
+                <div style={{
+                    marginTop: "12px",
+                    paddingTop: "10px",
+                    borderTop: `1px solid ${BORDER}`,
+                    fontSize: "12px",
+                    color: isDocumentExpired(uploaded) ? CRIMSON_DARK : MUTED,
+                    fontWeight: isDocumentExpired(uploaded) ? 700 : 500,
+                }}>
+                    <span style={{ fontWeight: 700 }}>Expiration Date: </span>
+                    {formatDateOnly(uploaded.expiration_date)}
+                    {isDocumentExpired(uploaded) && (
+                        <span style={{ display: "block", marginTop: "4px" }}>
+                            This document has expired. Please submit an updated document.
+                        </span>
+                    )}
+                </div>
+            )}
         </div>
     );
 };
@@ -469,7 +519,7 @@ const Requirements = () => {
 
     const compliantCount = requirements.filter((r) => {
         const uploaded = documents.find((doc) => doc.requirement === r.id);
-        return uploaded && uploaded.status === "APPROVED";
+        return uploaded && uploaded.status === "APPROVED" && !isDocumentExpired(uploaded);
     }).length;
 
     const compliancePct = requirements.length

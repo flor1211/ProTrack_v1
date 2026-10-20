@@ -65,9 +65,29 @@ const getComplianceVariant = (status) => {
 
 const getDocStatusVariant = (status) => {
     if (status === "APPROVED") return "success";
-    if (status === "REJECTED") return "danger";
+    if (status === "EXPIRED" || status === "REJECTED") return "danger";
     return "warning";
 };
+
+
+const getLocalDateString = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+};
+
+const isDocumentExpired = (document) =>
+    document?.status === "EXPIRED" ||
+    Boolean(
+        document?.expiration_date &&
+        document.expiration_date < getLocalDateString()
+    );
+
+const getEffectiveDocumentStatus = (document) =>
+    isDocumentExpired(document) ? "EXPIRED" : document?.status;
+
 
 /* ---------- Helpers ---------- */
 /* Letter month, same as the other pages */
@@ -78,6 +98,23 @@ const formatDate = (date) => {
     if (Number.isNaN(parsed.getTime())) return "-";
 
     return parsed.toLocaleString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+const formatDateOnly = (date) => {
+    if (!date) return "No expiration date";
+
+    // Parse YYYY-MM-DD as a local date to avoid timezone day shifts.
+    const match = String(date).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(date);
+
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return parsed.toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -534,11 +571,12 @@ const SupplierDetails = () => {
                     <table className="table align-middle mb-0">
 
                         <colgroup>
-                            <col style={{ width: "22%" }} />
                             <col style={{ width: "20%" }} />
                             <col style={{ width: "18%" }} />
-                            <col style={{ width: "18%" }} />
-                            <col style={{ width: "22%" }} />
+                            <col style={{ width: "17%" }} />
+                            <col style={{ width: "17%" }} />
+                            <col style={{ width: "15%" }} />
+                            <col style={{ width: "13%" }} />
                         </colgroup>
 
                         <thead>
@@ -548,6 +586,7 @@ const SupplierDetails = () => {
                                 <Th className="ps-3">Requirement</Th>
                                 <Th>Document Number</Th>
                                 <Th className="text-center">Status</Th>
+                                <Th className="text-center">Expires On</Th>
                                 <Th className="text-center">Uploaded</Th>
                                 <Th className="text-center pe-3">Action</Th>
 
@@ -560,7 +599,7 @@ const SupplierDetails = () => {
                             {documents.length === 0 ? (
 
                                 <tr>
-                                    <td colSpan="5" className="text-center py-4 text-muted">
+                                    <td colSpan="6" className="text-center py-4 text-muted">
                                         No documents uploaded. This supplier has not uploaded any documents yet.
                                     </td>
                                 </tr>
@@ -580,16 +619,32 @@ const SupplierDetails = () => {
                                         </td>
 
                                         <td className="text-center">
-                                            <StatusBadge
-                                                label={
-                                                    document.status === "APPROVED"
-                                                        ? "Approved"
-                                                        : document.status === "REJECTED"
-                                                            ? "Rejected"
-                                                            : "Pending Review"
-                                                }
-                                                variant={getDocStatusVariant(document.status)}
-                                            />
+                                            {(() => {
+                                                const effectiveStatus = getEffectiveDocumentStatus(document);
+                                                return (
+                                                    <StatusBadge
+                                                        label={
+                                                            effectiveStatus === "APPROVED"
+                                                                ? "Approved"
+                                                                : effectiveStatus === "REJECTED"
+                                                                    ? "Rejected"
+                                                                    : effectiveStatus === "EXPIRED"
+                                                                        ? "Expired"
+                                                                        : "Pending Review"
+                                                        }
+                                                        variant={getDocStatusVariant(effectiveStatus)}
+                                                    />
+                                                );
+                                            })()}
+                                        </td>
+
+                                        <td className="text-center text-nowrap">
+                                            <span style={{
+                                                color: isDocumentExpired(document) ? "#C0392B" : INK,
+                                                fontWeight: isDocumentExpired(document) ? 700 : 500,
+                                            }}>
+                                                {formatDateOnly(document.expiration_date)}
+                                            </span>
                                         </td>
 
                                         <td className="text-center text-nowrap">
