@@ -31,7 +31,7 @@ def generate_password_reset_code(user):
     
     return code
 
-## using SMTP -- currently not using (bawal sa free tier ng Render)
+## using @pro-track.tech na
 def send_password_reset_email(user, code):
     print("=== EMAIL THREAD STARTED ===")
 
@@ -109,3 +109,61 @@ def send_password_reset_email(user, code):
     except Exception as e:
         raise
 
+def send_user_invitation_email(user, invitation_link, tenant_name):
+    from django.utils.html import escape
+
+    subject = f"You're invited to join {tenant_name} on ProTrack"
+
+    body = (
+        f"Hello {user.first_name},\n\n"
+        f"You have been invited to join {tenant_name} "
+        f"on ProTrack as {user.get_role_display() if hasattr(user, 'get_role_display') else user.role}.\n\n"
+        f"To activate your account, open this invitation link:\n"
+        f"{invitation_link}\n\n"
+        "This invitation link expires in 24 hours. Please activate your account before it expires.\n\n"
+        "Follow the instructions to set your password and activate your account.\n\n"        "If you were not expecting this invitation, you may ignore this email.\n\n"
+        "ProTrack"
+    )
+
+    html_content = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; color: #333;">
+        <h2 style="color: #b91c1c;">ProTrack Invitation</h2>
+
+        <p>Hello {escape(user.first_name)},</p>
+
+        <p>
+            You have been invited to join
+            <strong>{escape(tenant_name)}</strong> on ProTrack
+            as <strong>{escape(user.role)}</strong>.
+        </p>
+
+        <p>Click the button below to activate your account and set your password. This invitation link expires in <strong>24 hours</strong>.</p>
+        
+        <p style="text-align: center; margin: 28px 0;">
+            <a href="{escape(invitation_link)}"
+               style="background: #b91c1c; color: #fff; padding: 12px 22px;
+                      text-decoration: none; border-radius: 6px; display: inline-block;">
+                Accept Invitation
+            </a>
+        </p>
+
+        <p>If the button doesn't work, copy and paste this link into your browser:</p>
+        <p style="word-break: break-all;">{escape(invitation_link)}</p>
+
+        <p>If you weren't expecting this invitation, you may ignore this email.</p>
+
+        <p>Regards,<br />ProTrack</p>
+    </div>
+    """
+
+    email = EmailMultiAlternatives(
+        subject=subject,
+        body=body,
+        from_email=None,
+        to=[user.email],
+    )
+    email.attach_alternative(html_content, "text/html")
+    email.send(fail_silently=False)
+
+
+    

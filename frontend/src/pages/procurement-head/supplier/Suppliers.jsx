@@ -217,23 +217,23 @@ const styles = {
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconShieldCheck = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -255,14 +255,14 @@ const IconSearch = () => (
 
 const IconPlus = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round"/>
+        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
 );
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -356,14 +356,16 @@ const Suppliers = () => {
 
             const response = await inviteSupplier(formData);
 
-            alert("Invitation sent successfully");
+            alert(response?.message || "Invitation sent successfully");
 
             await loadSuppliers();
+            return true;
 
         } catch (error) {
 
             console.error(error);
-            alert(error.response?.data?.message || "Failed to invite supplier")
+            alert(error.response?.data?.message || "Failed to invite supplier");
+            return false;
 
         }
 

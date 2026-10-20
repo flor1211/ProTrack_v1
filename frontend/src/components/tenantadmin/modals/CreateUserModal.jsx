@@ -229,7 +229,7 @@ const CreateUserModal = ({ show, onClose, onCreated }) => {
                             fontFamily,
                         }}
                     >
-                        User Created Successfully
+                        Invitation Sent Successfully
                     </p>
 
                     <p
@@ -242,7 +242,7 @@ const CreateUserModal = ({ show, onClose, onCreated }) => {
                             fontFamily,
                         }}
                     >
-                        The user account has been created and is ready for activation.
+                        An invitation email has been sent to the user. They must activate their account within 24 hours.
                     </p>
                 </div>
 
@@ -268,7 +268,7 @@ const CreateUserModal = ({ show, onClose, onCreated }) => {
                                     fontFamily,
                                 }}
                             >
-                                Send this link to the user so they can activate their account.
+                                This invitation link expires in 24 hours. You can copy it if you need to share it with the user.
                             </p>
 
                             <HoverButton

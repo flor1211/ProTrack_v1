@@ -191,7 +191,10 @@ const InviteSupplierModal = ({ onSubmit }) => {
         setLoading(true);
 
         try {
-            await onSubmit(form);
+            const result = await onSubmit(form);
+
+            // Keep the modal open when the invitation request fails.
+            if (result === false) return;
 
             const modalElement = document.getElementById("inviteSupplierModal");
 

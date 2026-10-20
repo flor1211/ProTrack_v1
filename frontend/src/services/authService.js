@@ -113,22 +113,12 @@ export const resetPassword = async (data) => {
 }
 
 export const getInvitation = async (token) => {
-
-    const response = await api.get(
-        `/suppliers/invitation/${token}/`
-    );
-
+    const response = await api.get(`/suppliers/invitation/${token}/`);
     return response.data;
-
 }
 
 
 export const activateAccount = async (token, password, confirm_password) => {
-
-    const response = await api.post(
-        "/auth/activate/", { token, password, confirm_password }
-    )
-
+    const response = await api.post("/auth/activate/", { token, password, confirm_password })
     return response.data;
-
 }

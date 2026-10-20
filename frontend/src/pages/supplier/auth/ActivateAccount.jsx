@@ -69,14 +69,13 @@ const ActivateAccount = () => {
         } catch (error) {
             alert(
                 error.response?.data?.message ||
-                "Invalid invitation."
+                "Invalid or expired invitation."
             );
             navigate("/supplier/login");
         } finally {
             setLoading(false);
         }
     };
-
 
     const handleSubmit = async (e) => {
 

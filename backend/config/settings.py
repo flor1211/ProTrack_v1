@@ -165,6 +165,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://bsu-lipa.protrack.localhost:5173",
+    "http://nu-lipa.protrack.localhost:5173",
 ]
 
 # Permit tenant subdomains where needed.

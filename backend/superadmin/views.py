@@ -1,10 +1,21 @@
+import logging
+
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 
 from .permissions import IsSuperAdmin, CanManageUser
+
+from .utils import (
+    send_tenant_admin_invitation_email,
+    send_user_status_email
+)
 
 from tenants.models import Tenant
 from users.models import User
@@ -28,12 +39,8 @@ from .serializers import (
 @permission_classes([IsSuperAdmin])
 def create_tenant(request):
 
-    serializer = CreateTenantSerializer(
-        data = request.data
-    )
-
+    serializer = CreateTenantSerializer(data = request.data)
     serializer.is_valid(raise_exception=True)
-
     data = serializer.validated_data
 
     if Tenant.objects.filter(subdomain=data['subdomain']).exists():
@@ -54,49 +61,76 @@ def create_tenant(request):
             'message': 'Email already exists'
         }, status = 400)
     
+    try:
+        with transaction.atomic():
 
-    with transaction.atomic():
+            tenant = Tenant.objects.create(
+                organization_name = data['organization_name'],
+                subdomain = data['subdomain'],
+                address = data['address'],
+                logo_url = data.get('logo_url'),
+                primary_color = data.get('primary_color', '#0d6efd'),
+                secondary_color = data.get('secondary_color', '#FFFFFF')
+            )
 
-        tenant = Tenant.objects.create(
-            organization_name = data['organization_name'],
-            subdomain = data['subdomain'],
-            address = data['address'],
-            logo_url = data.get('logo_url'),
-            primary_color = data.get('primary_color', '#0d6efd'),
-            secondary_color = data.get('secondary_color', '#FFFFFF')
-        )
+            user = User.objects.create(
+                tenant=tenant,
+                username=data['admin_username'],
+                email=data['admin_email'],
+                first_name=data['admin_first_name'],
+                last_name=data['admin_last_name'],
+                role='TENANT_ADMIN',
+                is_invited= True,
+                is_active= False,
+                is_verified= False,
+                invitation_expires_at=timezone.now() + timedelta(hours=24)
+            )
 
-        tenant_admin = User.objects.create(
-            tenant=tenant,
-            username=data['admin_username'],
-            email=data['admin_email'],
-            first_name=data['admin_first_name'],
-            last_name=data['admin_last_name'],
-            role='TENANT_ADMIN',
-            is_invited= True
+            invitation_link = (
+                f"https://{tenant.subdomain}"
+                f".pro-track.tech/activate/"
+                f"{user.invitation_token}"
+            )
+
+            send_tenant_admin_invitation_email(
+                user=user,
+                tenant=tenant,
+                invitation_link=invitation_link,
+            )
+            
+            return Response({
+                'success': True,
+                'message': 'Tenant created successfully. The Tenant Admin invitation email was sent.',
+                'data': {
+                    'tenant': {
+                        'id': str(tenant.id),
+                        'organization_name': tenant.organization_name,
+                        'subdomain': tenant.subdomain,
+                        'address': tenant.address,
+                    },
+                    'admin': {
+                        'id': str(user.id),
+                        'email': user.email,
+                    }             
+                }
+
+            })
+    
+    except Exception:
+
+        # Log the full exception server-side if logging is configured.
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to create tenant or send Tenant Admin invitation."
         )
 
         return Response({
-            'success': True,
-            'message': 'Tenant created successfully',
-            'data': {
-                'tenant': {
-                    'id': str(tenant.id),
-                    'organization_name': tenant.organization_name,
-                    'subdomain': tenant.subdomain,
-                    'address': tenant.address,
-                },
-                'admin': {
-                    'id': str(tenant_admin.id),
-                    'email': tenant_admin.email,
-                    'invitation_token': str(
-                        tenant_admin.invitation_token
-                    )
-                }                
-            }
-
-        })
-
+            'success': False,
+            'message': (
+                'Tenant creation failed because the invitation '
+                'could not be completed. Please try again.'
+            )
+        }, status=500)
 
 @api_view(['GET'])
 @permission_classes([IsSuperAdmin])
@@ -308,8 +342,10 @@ def update_user(request, user_id):
 @permission_classes([CanManageUser])
 def update_user_status(request, user_id):
 
+    logger = logging.getLogger(__name__)
+
     try:
-        user = User.objects.get(id=user_id)
+        user = User.objects.select_related("tenant").get(id=user_id)
 
     except User.DoesNotExist:
         return Response({
@@ -327,22 +363,47 @@ def update_user_status(request, user_id):
     user.is_active = not user.is_active
     user.save(update_fields=["is_active"])
 
+    activated = user.is_active
+    notification_sent = False
+
+    # Notify the user after the status change has been saved.
+    try:
+        send_user_status_email(
+            user=user,
+            activated=activated,
+            actor_role=request.user.role,
+        )
+        notification_sent = True
+
+    except Exception:
+        logger.exception(
+            "Failed to send account status email to user %s.",
+            user.id,
+        )
+
+    if activated:
+        message = "User activated successfully."
+    else:
+        message = "User deactivated successfully."
+
+    if not notification_sent:
+        message += (
+            " However, the email notification could not be sent."
+        )
+        
     return Response({
         "success": True,
-        "message": (
-            "User activated successfully."
-            if user.is_active
-            else "User deactivated successfully."
-        ),
+        "message": message,
         "data": {
             "id": str(user.id),
             "is_active": user.is_active,
-        }
+        },
+        "notification_sent": notification_sent,
     })
 
-from django.db.models import Count
-from django.utils import timezone
-from dateutil.relativedelta import relativedelta
+# from django.db.models import Count
+# from django.utils import timezone
+# from dateutil.relativedelta import relativedelta
 
 @api_view(['GET'])
 @permission_classes([IsSuperAdmin])
