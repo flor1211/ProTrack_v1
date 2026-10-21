@@ -12,6 +12,9 @@ import {
     Search,
     Wallet,
     Users,
+    FileDown,
+    LoaderCircle,
+    Plus,
 } from "lucide-react";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
@@ -27,6 +30,9 @@ import {
     recordUnsolicitedOriginalOffer,
     recordUnsolicitedCompetingOffer,
     recordUnsolicitedMatchingOutcome,
+
+    downloadPurchaseRequestPdf,
+    downloadPurchaseRequestDocx
 } from "../../../services/procurementService";
 import {
     generateDirectProcurementSTIPurchaseOrder,
@@ -319,6 +325,34 @@ const PRReview = () => {
     const [unsolicitedAwardBasis, setUnsolicitedAwardBasis] = useState("");
     const [unsolicitedError, setUnsolicitedError] = useState("");
     const [unsolicitedSaving, setUnsolicitedSaving] = useState(false);
+
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const handleDownloadPdf = async () => {
+        try {
+            setDownloadingPdf(true);
+            await downloadPurchaseRequestPdf(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Order PDF.");
+        } finally {
+            setDownloadingPdf(false);
+        }
+    };
+
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
+
+    const handleDownloadDocx = async () => {
+        try {
+            setDownloadingDocx(true);
+            await downloadPurchaseRequestDocx(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Request docx.");
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
 
     useEffect(() => {
         loadPurchaseRequest();
@@ -913,85 +947,247 @@ const PRReview = () => {
             )}
 
             {/* PR HEADER */}
-            <div style={{ ...cardStyle, marginBottom: "16px" }}>
+
+            <div
+                style={{
+                    ...cardStyle,
+                    marginBottom: "20px",
+                    overflow: "hidden",
+                }}
+            >
                 <div
                     style={{
-                        padding: "18px",
+                        padding: "22px 24px",
                         display: "flex",
                         justifyContent: "space-between",
-                        gap: "16px",
-                        alignItems: "flex-start",
+                        alignItems: "center",
+                        gap: "20px",
                         flexWrap: "wrap",
                     }}
                 >
-                    <div>
+                    {/* Left: Purchase Request information */}
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "14px",
+                            minWidth: 0,
+                            flex: "1 1 280px",
+                        }}
+                    >
+                        <div
+                            style={{
+                                width: "48px",
+                                height: "48px",
+                                minWidth: "48px",
+                                borderRadius: "12px",
+                                backgroundColor: `${CRIMSON}12`,
+                                border: `1px solid ${CRIMSON}25`,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: CRIMSON,
+                            }}
+                        >
+                            <FileText size={23} />
+                        </div>
+
+                        <div style={{ minWidth: 0 }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "10px",
+                                    flexWrap: "wrap",
+                                }}
+                            >
+                                <h3
+                                    style={{
+                                        margin: 0,
+                                        fontSize: "22px",
+                                        lineHeight: 1.3,
+                                        fontWeight: 750,
+                                        color: INK,
+                                        fontFamily,
+                                        overflowWrap: "anywhere",
+                                    }}
+                                >
+                                    {purchaseRequest?.pr_number || "Purchase Request"}
+                                </h3>
+
+                                {statusPill(purchaseRequest?.status)}
+                            </div>
+
+                            <div
+                                style={{
+                                    marginTop: "5px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    color: MUTED,
+                                    fontSize: "13px",
+                                    fontFamily,
+                                }}
+                            >
+                                <span>Purchase Request</span>
+                                {purchaseRequest?.created_at && (
+                                    <>
+                                        <span>·</span>
+                                        <span>
+                                            {new Date(
+                                                purchaseRequest.created_at
+                                            ).toLocaleDateString("en-PH", {
+                                                year: "numeric",
+                                                month: "short",
+                                                day: "numeric",
+                                            })}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Right: Export and workflow actions */}
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "flex-end",
+                            gap: "10px",
+                            flexWrap: "wrap",
+                            flex: "0 1 auto",
+                        }}
+                    >
+                        {/* Export actions */}
                         <div
                             style={{
                                 display: "flex",
                                 alignItems: "center",
-                                gap: "10px",
+                                gap: "8px",
                                 flexWrap: "wrap",
                             }}
                         >
-                            <h3
+                            <button
+                                type="button"
                                 style={{
-                                    margin: 0,
-                                    fontSize: "22px",
-                                    fontWeight: 700,
-                                    color: INK,
-                                    fontFamily,
+                                    ...primaryButton,
+                                    backgroundColor: "#FFFFFF",
+                                    color: CRIMSON,
+                                    border: `1px solid ${CRIMSON}50`,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "8px",
+                                    opacity: downloadingPdf ? 0.65 : 1,
+                                    cursor: downloadingPdf ? "wait" : "pointer",
                                 }}
+                                onClick={handleDownloadPdf}
+                                disabled={downloadingPdf || downloadingDocx}
+                                title="Download Purchase Request as PDF"
                             >
-                                {purchaseRequest?.pr_number}
-                            </h3>
+                                {downloadingPdf ? (
+                                    <LoaderCircle
+                                        size={15}
+                                        style={{ animation: "spin 1s linear infinite" }}
+                                    />
+                                ) : (
+                                    <FileDown size={15} />
+                                )}
+                                {downloadingPdf ? "Preparing PDF..." : "Export PDF"}
+                            </button>
 
-                            {statusPill(purchaseRequest?.status)}
+                            <button
+                                type="button"
+                                style={{
+                                    ...primaryButton,
+                                    backgroundColor: "#FFFFFF",
+                                    color: INK,
+                                    border: "1px solid #D1D5DB",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "8px",
+                                    opacity: downloadingDocx ? 0.65 : 1,
+                                    cursor: downloadingDocx ? "wait" : "pointer",
+                                }}
+                                onClick={handleDownloadDocx}
+                                disabled={downloadingPdf || downloadingDocx}
+                                title="Download editable Word document"
+                            >
+                                {downloadingDocx ? (
+                                    <LoaderCircle
+                                        size={15}
+                                        style={{ animation: "spin 1s linear infinite" }}
+                                    />
+                                ) : (
+                                    <FileText size={15} />
+                                )}
+                                {downloadingDocx ? "Preparing Word..." : "Export Word"}
+                            </button>
                         </div>
 
+                        {/* Divider */}
+                        {(purchaseRequest?.status === "SUBMITTED" || canCreateRFQ) && (
+                            <div
+                                style={{
+                                    width: "1px",
+                                    height: "30px",
+                                    backgroundColor: "#E5E7EB",
+                                    margin: "0 2px",
+                                }}
+                            />
+                        )}
+
+                        {/* Workflow actions */}
                         <div
                             style={{
-                                marginTop: "5px",
-                                color: MUTED,
-                                fontSize: "13px",
-                                fontFamily,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                                flexWrap: "wrap",
                             }}
                         >
-                            Purchase Request
+                            {purchaseRequest?.status === "SUBMITTED" && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowReviewModal(true)}
+                                    style={{
+                                        ...primaryButton,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: "8px",
+                                    }}
+                                >
+                                    <Search size={15} />
+                                    Review Request
+                                </button>
+                            )}
+
+                            {canCreateRFQ && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        navigate(`/staff/rfq/create/${id}`)
+                                    }
+                                    style={{
+                                        ...primaryButton,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: "8px",
+                                    }}
+                                >
+                                    <Plus size={15} />
+                                    Create RFQ Draft
+                                </button>
+                            )}
                         </div>
-                    </div>
-
-                    <div
-                        style={{
-                            display: "flex",
-                            gap: "8px",
-                            flexWrap: "wrap",
-                        }}
-                    >
-                        {purchaseRequest?.status === "SUBMITTED" && (
-                            <button
-                                type="button"
-                                onClick={() => setShowReviewModal(true)}
-                                style={primaryButton}
-                            >
-                                <Search size={14} />
-                                Review Request
-                            </button>
-                        )}
-
-                        {canCreateRFQ && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    navigate(`/staff/rfq/create/${id}`)
-                                }
-                                style={primaryButton}
-                            >
-                                Create RFQ Draft
-                            </button>
-                        )}
                     </div>
                 </div>
             </div>
+
 
             <div
                 style={{

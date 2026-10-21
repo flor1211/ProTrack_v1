@@ -61,12 +61,21 @@ export const getPurchaseOrderDetails = async (poId) => {
     return response.data;
 };
 
-export const issuePurchaseOrder = async (poId) => {
+
+export const issuePurchaseOrder = async (poId, details) => {
     const response = await api.patch(
-        `/purchase-orders/${poId}/issue/`
+        `/purchase-orders/${poId}/issue/`,
+        {
+            delivery_term: details.delivery_term,
+            delivery_date: details.delivery_date,
+            payment_terms: details.payment_terms,
+            delivery_address: details.delivery_address,
+        }
     );
+
     return response.data;
 };
+
 
 
 export const getMyPurchaseOrders = async () => {
@@ -102,4 +111,53 @@ export const uploadPurchaseOrderDocument = async (id, data) => {
         `/purchase-orders/${id}/documents/upload/`,
         data
     );
+};
+
+
+export const downloadPurchaseOrderPdf = async (poId) => {
+    const response = await api.get(
+        `/purchase-orders/${poId}/download-pdf/`,
+        {
+            responseType: "blob",
+        }
+    );
+
+    const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], { type: "application/pdf" })
+    );
+
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = `Purchase-Order-${poId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
+};
+
+export const downloadPurchaseOrderDocx = async (poId) => {
+    const response = await api.get(
+        `/purchase-orders/${poId}/download-docx/`,
+        {
+            responseType: "blob",
+        }
+    );
+
+    const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        })
+    );
+
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = `Purchase-Order-${poId}.docx`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
 };

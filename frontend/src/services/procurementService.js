@@ -168,3 +168,53 @@ export const getAwardedRFQDetails = async (id) => {
     return response.data;
 };
 
+
+
+
+export const downloadPurchaseRequestPdf = async (prId) => {
+    const response = await api.get(
+        `/procurement/pr/${prId}/download-pdf/`,
+        {
+            responseType: "blob",
+        }
+    );
+
+    const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], { type: "application/pdf" })
+    );
+
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = `Purchase-Request-${prId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
+};
+
+export const downloadPurchaseRequestDocx = async (prId) => {
+    const response = await api.get(
+        `/procurement/pr/${prId}/download-docx/`,
+        {
+            responseType: "blob",
+        }
+    );
+
+    const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        })
+    );
+
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = `Purchase-Request-${prId}.docx`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(blobUrl);
+};

@@ -57,6 +57,9 @@ from .views import (
     record_unsolicited_matching_outcome,
     approve_unsolicited_offer_award,
 
+    download_purchase_request_pdf,
+    download_purchase_request_docx,
+
 )
 
 urlpatterns = [
@@ -112,4 +115,6 @@ urlpatterns = [
     path('<uuid:pr_id>/procurement-activity/unsolicited-offer/matching/', record_unsolicited_matching_outcome),
     path('<uuid:pr_id>/procurement-activity/unsolicited-offer/award/approve/', approve_unsolicited_offer_award),
 
+    path("pr/<uuid:pr_id>/download-pdf/", download_purchase_request_pdf),
+    path("pr/<uuid:pr_id>/download-docx/", download_purchase_request_docx),
 ]

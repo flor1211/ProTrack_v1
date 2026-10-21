@@ -2,6 +2,7 @@ from django.db import transaction
 from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 from django.db.models import Prefetch
+from rest_framework.permissions import IsAuthenticated
 
 from auditlogs.utils import create_audit_log
 
@@ -71,6 +72,36 @@ from .permissions import (
 from compliance.analysis_service import (
     analyze_product_request,
 )
+
+from io import BytesIO
+from decimal import Decimal, InvalidOperation
+from xml.sax.saxutils import escape
+
+from django.http import HttpResponse
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_RIGHT
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import (
+    Flowable,
+    Image,
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+from docx import Document
+from docx.enum.table import (
+    WD_CELL_VERTICAL_ALIGNMENT,
+    WD_ROW_HEIGHT_RULE,
+    WD_TABLE_ALIGNMENT,
+)
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, Twips
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
@@ -3113,3 +3144,1007 @@ def approve_unsolicited_offer_award(request, pr_id):
     activity.save(update_fields=["status", "updated_at"])
     create_audit_log(tenant=request.user.tenant, user=request.user, module="PROCUREMENT_ACTIVITY", action="UNSOLICITED_OFFER_AWARD_APPROVED", record_id=activity.id, description=f"Unsolicited offer award approved for PR {activity.purchase_request.pr_number} to {activity.unsolicited_award_supplier.company_name}.")
     return Response({"success": True, "message": "Unsolicited Offer award approved. A draft Purchase Order can now be generated.", "data": {"status": activity.status, "supplier_id": str(activity.unsolicited_award_supplier_id), "supplier_name": activity.unsolicited_award_supplier.company_name, "agreed_amount": str(activity.unsolicited_award_amount)}})
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def download_purchase_request_pdf(request, pr_id):
+    """
+    Export a Purchase Request using the BatStateU-FO-PRO-02
+    Purchase Request Form, Revision 04.
+
+    The layout (page size, margins, column widths, row heights, fonts) is
+    copied from the official .doc template.
+    """
+
+    try:
+        pr = (
+            PurchaseRequest.objects
+            .select_related(
+                "tenant",
+                "department",
+                "app",
+                "created_by",
+                "reviewed_by",
+                "approved_by",
+                "rejected_by",
+            )
+            .prefetch_related("items")
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+            )
+        )
+
+    except PurchaseRequest.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Request not found.",
+            }, status=404,
+        )
+
+    # Limit access to the tenant's authorized personnel.
+    allowed_roles = {
+        "SUPER_ADMIN",
+        "TENANT_ADMIN",
+        "DEPARTMENT_HEAD",
+        "PROCUREMENT_HEAD",
+        "PROCUREMENT_STAFF",
+    }
+
+    if not (
+        request.user.is_superuser
+        or request.user.role in allowed_roles
+    ):
+        return Response(
+            {
+                "success": False,
+                "message": "You are not authorized to export this PR.",
+            },
+            status=403,
+        )
+
+    tenant = pr.tenant
+    department = pr.department
+    items = list(pr.items.all())
+
+    # ---------------------------------------------------------
+    # Styles: the form uses Times, 11 pt for labels/values,
+    # 10 pt for the item rows and the document-control row.
+    # ---------------------------------------------------------
+    styles = getSampleStyleSheet()
+
+    def add_style(name, **kw):
+        base = dict(
+            fontName="Times-Roman",
+            fontSize=11,
+            leading=12.65,
+            spaceBefore=0,
+            spaceAfter=0,
+        )
+        base.update(kw)
+        styles.add(ParagraphStyle(name=name, parent=styles["Normal"], **base))
+
+    add_style("PRCell")
+    add_style("PRCellBold", fontName="Times-Bold")
+    add_style("PRCenter", alignment=TA_CENTER)
+    add_style("PRCenterBold", fontName="Times-Bold", alignment=TA_CENTER)
+    add_style("PRRightBold", fontName="Times-Bold", alignment=TA_RIGHT)
+    add_style("PRJustify", alignment=TA_JUSTIFY)
+    add_style("PRSmall", fontSize=10, leading=11.5)
+    add_style("PRSmallCenter", fontSize=10, leading=11.5, alignment=TA_CENTER)
+    add_style("PRItem", fontSize=10, leading=11.5)
+
+    def para(value="", style="PRCell"):
+        return Paragraph(
+            escape(str(value if value is not None else "")),
+            styles[style],
+        )
+
+    def peso(value):
+        try:
+            amount = Decimal(str(value or 0))
+        except (InvalidOperation, TypeError, ValueError):
+            amount = Decimal("0")
+
+        return f"{amount:,.2f}"
+
+    def display_date(value):
+        return value.strftime("%B %d, %Y") if value else ""
+
+    def text_h(flowable, width, hpad=11.0, vpad=0.5):
+        """Height a Paragraph needs in a cell, so rows grow with long text."""
+        _, h = flowable.wrap(max(width - hpad, 10), 10000)
+        return h + vpad
+
+    # ---------------------------------------------------------
+    # Page geometry, copied from the template
+    #   page 8.5 x 13 in (long bond); table is 9,902 twips (495.1 pt) wide
+    #   and sits centred in the text area: left edge 55.5 pt.
+    # ---------------------------------------------------------
+    def tw(twips):
+        return twips / 20.0
+
+    PAGE = (8.5 * 72, 13 * 72)
+    W = tw(9902)
+    LEFT = 55.5
+    LINE = 0.75
+    PAD = 5.5
+    SHADE = colors.Color(0.867, 0.851, 0.765)  # template's DDD9C3
+
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=PAGE,
+        leftMargin=LEFT,
+        rightMargin=PAGE[0] - LEFT - W,
+        topMargin=45,
+        bottomMargin=36,
+        title=f"Purchase Request {pr.pr_number}",
+        author=getattr(tenant, "organization_name", None) or "ProTrack",
+    )
+
+    def base_style(extra=None):
+        cmds = [
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), PAD),
+            ("RIGHTPADDING", (0, 0), (-1, -1), PAD),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]
+        return TableStyle(cmds + (extra or []))
+
+    story = []
+
+    # ---------------------------------------------------------
+    # 1. Document-control header
+    # ---------------------------------------------------------
+    logo_cell = para(
+        getattr(tenant, "organization_name", "") or "",
+        "PRSmallCenter",
+    )
+
+    logo_url = str(getattr(tenant, "logo_url", None) or "").strip()
+
+    if logo_url.startswith(("https://", "http://")):
+        try:
+            import requests
+
+            response = requests.get(
+                logo_url,
+                timeout=(4, 12),
+                allow_redirects=True,
+                headers={"User-Agent": "Mozilla/5.0 ProTrack-PDF/1.0"},
+            )
+            response.raise_for_status()
+
+            logo_bytes = response.content
+
+            if logo_bytes and len(logo_bytes) <= 5_000_000:
+                logo_cell = Image(
+                    BytesIO(logo_bytes),
+                    width=40,
+                    height=40,
+                    kind="proportional",
+                    hAlign="CENTER",
+                )
+
+        except Exception:
+            # The export must still work if the logo is unavailable.
+            pass
+
+    control = Table(
+        [[
+            logo_cell,
+            para("Reference No.: BatStateU-FO-PRO-02", "PRSmall"),
+            para("Effectivity Date: May 18, 2022", "PRSmall"),
+            para("Revision No.: 04", "PRSmall"),
+        ]],
+        colWidths=[tw(1319), tw(3871), tw(2928), tw(1784)],
+        rowHeights=[46.75],
+    )
+    control.setStyle(base_style([("GRID", (0, 0), (-1, -1), LINE, colors.black)]))
+    story.append(control)
+
+    # ---------------------------------------------------------
+    # 2. Form title
+    # ---------------------------------------------------------
+    title_table = Table(
+        [[para("PURCHASE REQUEST FORM", "PRCenterBold")]],
+        colWidths=[W],
+        rowHeights=[31],
+    )
+    title_table.setStyle(base_style([("BOX", (0, 0), (-1, -1), LINE, colors.black)]))
+    story.append(title_table)
+
+    # ---------------------------------------------------------
+    # 3. Agency, department, project and PR details
+    #    The agency label and agency name span the first two rows.
+    # ---------------------------------------------------------
+    agency_name = getattr(tenant, "organization_name", None) or ""
+    department_name = getattr(department, "name", "") or ""
+
+    # These fields do not exist on the supplied PurchaseRequest model.
+    # Do not substitute the purpose for a separate project-name field.
+
+    project_name = ""
+
+    # Get the PPMP associated with the PR's items.
+    first_item = next(
+        (item for item in items if item.ppmp_item_id),
+        None,
+    )
+
+    if first_item and first_item.ppmp_item:
+        project_name = (first_item.ppmp_item.ppmp.project_description or "")
+
+    project_location = ""
+
+    iw = [tw(1319), tw(4588), tw(2211), tw(1784)]
+    info_rows = [
+        [Paragraph("Agency/<br/>Procuring<br/>Entity:", styles["PRCell"]), para(agency_name, "PRCenterBold"),
+         para("Date:"), para(display_date(pr.created_at), "PRJustify")],
+        ["", "", para("Name of Project:"), para(project_name, "PRJustify")],
+        [Paragraph("Department/<br/>Office:", styles["PRCell"]), para(department_name),
+         para("Project Location:"), para(project_location, "PRJustify")],
+        [para("Section:"), para(department_name),
+         para("PR No:"), para(pr.pr_number, "PRJustify")],
+    ]
+    info_min = [25.5, 26, 25.5, 23]
+    info_heights = []
+    for index, row in enumerate(info_rows):
+        height = info_min[index]
+        for col in (2, 3):
+            height = max(height, text_h(row[col], iw[col]))
+        if index >= 2:
+            height = max(height, text_h(row[0], iw[0]), text_h(row[1], iw[1]))
+        info_heights.append(height)
+
+    info_table = Table(info_rows, colWidths=iw, rowHeights=info_heights)
+    info_table.setStyle(base_style([
+        ("GRID", (0, 0), (-1, -1), LINE, colors.black),
+        ("SPAN", (0, 0), (0, 1)),
+        ("SPAN", (1, 0), (1, 1)),
+        ("RIGHTPADDING", (0, 0), (0, -1), 2),  # "Department/" must fit on one line
+    ]))
+    story.append(info_table)
+
+    # ---------------------------------------------------------
+    # 4. Items table
+    #    UNIT | ITEM DESCRIPTION with Specifications | QTY | UNIT COST | TOTAL COST
+    # ---------------------------------------------------------
+    item_widths = [tw(1319), tw(4588), tw(722), tw(1489), tw(1784)]
+
+    item_rows = [[
+        para("UNIT", "PRCenterBold"),
+        Paragraph("ITEM DESCRIPTION<br/>with Specifications", styles["PRCenterBold"]),
+        para("QTY", "PRCenterBold"),
+        para("UNIT COST", "PRCenterBold"),
+        para("TOTAL COST", "PRCenterBold"),
+    ]]
+    item_heights = [25.5]
+
+    for item in items:
+        quantity = Decimal(str(item.quantity or 0))
+        unit_cost = Decimal(str(item.unit_cost or 0))
+        line_total = quantity * unit_cost
+
+        description = str(item.item_name or "")
+        specification = str(item.specification or "")
+
+        if specification:
+            description += "\n" + specification
+
+        description_paragraph = Paragraph(
+            escape(description).replace("\n", "<br/>"),
+            styles["PRItem"],
+        )
+
+        item_rows.append([
+            para(item.unit or "", "PRItem"),
+            description_paragraph,
+            para(f"{quantity:,.0f}", "PRItem"),
+            para(peso(unit_cost), "PRItem"),
+            para(peso(line_total), "PRItem"),
+        ])
+        item_heights.append(max(22.7, text_h(description_paragraph, item_widths[1], vpad=1.5)))
+
+    # The template has 8 item rows; keep at least that many blank rows.
+    while len(item_rows) < 9:
+        item_rows.append([para("", "PRItem") for _ in range(5)])
+        item_heights.append(22.7)
+
+    items_table = Table(
+        item_rows,
+        colWidths=item_widths,
+        rowHeights=item_heights,
+        repeatRows=1,
+    )
+    items_table.setStyle(base_style([
+        ("GRID", (0, 0), (-1, -1), LINE, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), SHADE),
+    ]))
+    story.append(items_table)
+
+    # ---------------------------------------------------------
+    # 5. Total cost:  TOTAL COST | Php | amount
+    # ---------------------------------------------------------
+    total_table = Table(
+        [[
+            para("TOTAL COST", "PRRightBold"),
+            para("Php", "PRRightBold"),
+            para(peso(pr.total_amount)),
+        ]],
+        colWidths=[tw(6629), tw(1489), tw(1784)],
+        rowHeights=[24.7],
+    )
+    total_table.setStyle(base_style([("GRID", (0, 0), (-1, -1), LINE, colors.black)]))
+
+    # ---------------------------------------------------------
+    # 6. Purpose (shaded band)
+    # ---------------------------------------------------------
+    purpose_paragraph = para(f"Purpose: {pr.purpose}", "PRCellBold")
+    purpose_table = Table(
+        [[purpose_paragraph]],
+        colWidths=[W],
+        rowHeights=[max(44, text_h(purpose_paragraph, W, vpad=4))],
+    )
+    purpose_table.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), LINE, colors.black),
+        ("BACKGROUND", (0, 0), (-1, -1), SHADE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), PAD),
+        ("RIGHTPADDING", (0, 0), (-1, -1), PAD),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+
+    # ---------------------------------------------------------
+    # 7. Signature and approval blocks (2 columns x 3 rows)
+    #    Each entry is (top offset in pt, text, style). Offsets were
+    #    measured from the template; lines with no offset flow on.
+    # ---------------------------------------------------------
+    sig_left_w = tw(4919)
+    sig_right_w = tw(4983)
+    LINE_H = 12.65
+
+    class CheckboxLine(Flowable):
+        """'[ ] Included in the APP   [ ] Complete Specifications', centred,
+        with drawn square boxes (built-in PDF fonts have no checkbox glyph)."""
+
+        parts = ["Included in the APP", "Complete Specifications"]
+        box = 10.5
+        gap = 4
+        between = 14
+
+        def wrap(self, avail_width, avail_height):
+            self.avail_width = avail_width
+            return avail_width, LINE_H
+
+        def draw(self):
+            canv = self.canv
+            font = ("Times-Roman", 11)
+            widths = [canv.stringWidth(t, *font) for t in self.parts]
+            total = sum(widths) + 2 * (self.box + self.gap) + self.between
+            x = (self.avail_width - total) / 2.0
+            canv.setFont(*font)
+            canv.setLineWidth(1.2)
+            for text, text_w in zip(self.parts, widths):
+                canv.rect(x, 1.8, self.box, self.box, stroke=1, fill=0)
+                canv.drawString(x + self.box + self.gap, 3.2, text)
+                x += self.box + self.gap + text_w + self.between
+
+    def block(entries, width):
+        flow = []
+        cursor = 0.0
+        for offset, markup, style in entries:
+            if isinstance(markup, Flowable):
+                p = markup
+            else:
+                p = Paragraph(markup, styles[style])
+            _, h = p.wrap(width - 2 * PAD, 1000)
+            if offset is not None and offset > cursor:
+                flow.append(Spacer(1, offset - cursor))
+                cursor = offset
+            flow.append(p)
+            cursor += h
+        return flow
+
+    created_by_name = getattr(pr.created_by, "get_full_name", lambda: "")() or "NAME"
+
+    prepared_block = block([
+        (0, "Prepared/Requested by:", "PRCell"),
+        (50.9, f"{escape(created_by_name)}", "PRCenterBold"),
+        (None, "End User", "PRCenter"),
+        (88.9, "Date Signed:", "PRCell"),
+    ], sig_left_w)
+
+    funds_block = block([
+        (0, "Certified Funds Available:", "PRCell"),
+        (50.9, "NAME", "PRCenterBold"),
+        (None, "Head, Accounting", "PRCenter"),
+        (None, "Date Signed:", "PRCell"),
+    ], sig_right_w)
+
+    approval_left = block([
+        (0.4, "Recommending Approval:", "PRCell"),
+        (73.0, "N/A", "PRCenterBold"),
+        (None, "Vice President Concerned/", "PRCenter"),
+        (None, "Vice Chancellor Concerned", "PRCenter"),
+        (None, "Date Signed:", "PRCell"),
+    ], sig_left_w)
+
+    approval_right = block([
+        (0.4, "Recommending Approval:", "PRCell"),
+        (17.8, CheckboxLine(), "PRCenter"),
+        (68.4, "NAME", "PRCenterBold"),
+        (None, "Vice Chancellor, Administration and Finance/ Chancellor", "PRCenter"),
+        (None, "Date Signed:", "PRCell"),
+    ], sig_right_w)
+
+    approved_block = block([
+        (0.4, "Approved by:", "PRCell"),
+        (25.9, "NAME", "PRCenterBold"),
+        (None, "Chancellor", "PRCenter"),
+        (None, "Date Signed:", "PRCell"),
+    ], sig_left_w)
+
+    remarks_block = block([(0.4, "Remarks:", "PRCell")], sig_right_w)
+
+    signatures = Table(
+        [
+            [prepared_block, funds_block],
+            [approval_left, approval_right],
+            [approved_block, remarks_block],
+        ],
+        colWidths=[sig_left_w, sig_right_w],
+        rowHeights=[101.5, 123.5, 85.5],
+    )
+    signatures.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), LINE, colors.black),
+        ("INNERGRID", (0, 0), (-1, -1), LINE, colors.black),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), PAD),
+        ("RIGHTPADDING", (0, 0), (-1, -1), PAD),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+
+    # Keep the total, purpose and signature blocks together on one page.
+    story.append(KeepTogether([total_table, purpose_table, signatures]))
+
+    # ---------------------------------------------------------
+    # 8. Tracking number: sits at the bottom of the page, right-aligned
+    #    to the page margin, like the template.
+    # ---------------------------------------------------------
+    class TrackingNumber(Flowable):
+        def wrap(self, avail_width, avail_height):
+            return 0, 0
+
+        def draw(self):
+            canv = self.canv
+            ax, ay = canv.absolutePosition(0, 0)
+            canv.saveState()
+            canv.translate(-ax, -ay)
+            canv.setFont("Times-Italic", 10)
+            canv.drawRightString(
+                PAGE[0] - 41.85,
+                PAGE[1] - 893.7,
+                "Tracking Number: " + "_" * 21,
+            )
+            canv.restoreState()
+
+    story.append(TrackingNumber())
+
+    # ---------------------------------------------------------
+    # Generate the PDF response
+    # ---------------------------------------------------------
+    doc.build(story)
+    buffer.seek(0)
+
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/pdf",
+    )
+
+    response["Content-Disposition"] = (
+        f'attachment; filename="{pr.pr_number}.pdf"'
+    )
+
+    return response
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def download_purchase_request_docx(request, pr_id):
+    """
+    Export an editable Word version of the BatStateU-FO-PRO-02 (Rev. 04)
+    Purchase Request Form. The form is ONE table that uses the same
+    7-column grid as the official template, so every row lines up exactly.
+    """
+
+    try:
+        pr = (
+            PurchaseRequest.objects
+            .select_related(
+                "tenant",
+                "department",
+                "app",
+                "created_by",
+                "reviewed_by",
+                "approved_by",
+                "rejected_by",
+            )
+            .prefetch_related("items")
+            .get(
+                id=pr_id,
+                tenant=request.user.tenant,
+            )
+        )
+
+    except PurchaseRequest.DoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "message": "Purchase Request not found.",
+            },
+            status=404,
+        )
+
+    allowed_roles = {
+        "SUPER_ADMIN",
+        "TENANT_ADMIN",
+        "DEPARTMENT_HEAD",
+        "PROCUREMENT_HEAD",
+        "PROCUREMENT_STAFF",
+    }
+
+    if not (
+        request.user.is_superuser
+        or request.user.role in allowed_roles
+    ):
+        return Response(
+            {
+                "success": False,
+                "message": "You are not authorized to export this PR.",
+            },
+            status=403,
+        )
+
+    tenant = pr.tenant
+    department = pr.department
+    items = list(pr.items.all())
+
+    # ---------------------------------------------------------
+    # Data helpers
+    # ---------------------------------------------------------
+    def peso(value):
+        try:
+            amount = Decimal(str(value or 0))
+        except (InvalidOperation, TypeError, ValueError):
+            amount = Decimal("0")
+        return f"{amount:,.2f}"
+
+    def display_date(value):
+        return value.strftime("%B %d, %Y") if value else ""
+
+    agency_name = getattr(tenant, "organization_name", None) or ""
+    department_name = getattr(department, "name", "") or ""
+
+    # These fields do not exist on the supplied PurchaseRequest model.
+    # Do not substitute the purpose for a separate project-name field.
+    project_name = ""
+
+    # Get the PPMP associated with the PR's items.
+    first_item = next(
+        (item for item in items if item.ppmp_item_id),
+        None,
+    )
+
+    if first_item and first_item.ppmp_item:
+        project_name = (first_item.ppmp_item.ppmp.project_description or "")
+
+    project_location = ""
+
+    created_by_name = getattr(pr.created_by, "get_full_name", lambda: "")() or "NAME"
+
+    # ---------------------------------------------------------
+    # Page setup: 8.5 x 13 in long bond. The form is 9,902 twips wide and
+    # centred, so side margins are (12,240 - 9,902) / 2 = 1,169 twips.
+    # ---------------------------------------------------------
+    document = Document()
+    section = document.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(13)
+    section.left_margin = Twips(1169)
+    section.right_margin = Twips(1169)
+    section.top_margin = Twips(900)
+    section.bottom_margin = Twips(720)
+    section.header_distance = Twips(400)
+    section.footer_distance = Twips(400)
+
+    FONT = "Times New Roman"
+    normal_style = document.styles["Normal"]
+    normal_style.font.name = FONT
+    normal_style.font.size = Pt(11)
+    normal_style._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), FONT)
+    normal_style.paragraph_format.space_before = Pt(0)
+    normal_style.paragraph_format.space_after = Pt(0)
+    normal_style.paragraph_format.line_spacing = 1.0
+
+    # ---------------------------------------------------------
+    # The template's 7-column grid (twips) and each row's column spans
+    # ---------------------------------------------------------
+    GRID = [1319, 3600, 271, 717, 722, 1489, 1784]
+    TOTAL_W = sum(GRID)  # 9902
+
+    SP_CONTROL = [(0, 0), (1, 2), (3, 5), (6, 6)]
+    SP_FULL = [(0, 6)]
+    SP_INFO = [(0, 0), (1, 3), (4, 5), (6, 6)]
+    SP_ITEMS = [(0, 0), (1, 3), (4, 4), (5, 5), (6, 6)]
+    SP_TOTAL = [(0, 4), (5, 5), (6, 6)]
+    SP_SIGN = [(0, 1), (2, 6)]
+
+    n_items = max(8, len(items))
+    R_CONTROL, R_TITLE = 0, 1
+    R_INFO = 2                        # rows 2-5
+    R_HEAD = 6
+    R_ITEM0 = 7
+    R_TOTAL = R_ITEM0 + n_items
+    R_PURPOSE = R_TOTAL + 1
+    R_SIGN = R_TOTAL + 2              # rows R_SIGN .. R_SIGN+2
+    N_ROWS = R_SIGN + 3
+
+    table = document.add_table(rows=N_ROWS, cols=len(GRID))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+
+    # ---- low-level XML helpers --------------------------------
+    TCPR_ORDER = [
+        "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders", "shd",
+        "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark",
+    ]
+
+    def put_tcpr(cell, element):
+        """Insert a tcPr child in schema order (Word is strict about this)."""
+        tc_pr = cell._tc.get_or_add_tcPr()
+        name = element.tag.split("}")[1]
+        for old in tc_pr.findall(qn("w:" + name)):
+            tc_pr.remove(old)
+        position = TCPR_ORDER.index(name)
+        for child in list(tc_pr):
+            child_name = child.tag.split("}")[1]
+            if child_name in TCPR_ORDER and TCPR_ORDER.index(child_name) > position:
+                child.addprevious(element)
+                return
+        tc_pr.append(element)
+
+    def set_borders(cell, top=True, left=True, bottom=True, right=True):
+        borders = OxmlElement("w:tcBorders")
+        for side, enabled in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
+            node = OxmlElement("w:" + side)
+            if enabled:
+                node.set(qn("w:val"), "single")
+                node.set(qn("w:sz"), "6")
+                node.set(qn("w:space"), "0")
+                node.set(qn("w:color"), "000000")
+            else:
+                node.set(qn("w:val"), "nil")
+            borders.append(node)
+        put_tcpr(cell, borders)
+
+    def set_margins(cell, top=0, left=108, bottom=0, right=108):
+        margins = OxmlElement("w:tcMar")
+        for side, value in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
+            node = OxmlElement("w:" + side)
+            node.set(qn("w:w"), str(value))
+            node.set(qn("w:type"), "dxa")
+            margins.append(node)
+        put_tcpr(cell, margins)
+
+    def set_shading(cell, fill="DDD9C3"):
+        shading = OxmlElement("w:shd")
+        shading.set(qn("w:val"), "clear")
+        shading.set(qn("w:color"), "auto")
+        shading.set(qn("w:fill"), fill)
+        put_tcpr(cell, shading)
+
+    def style_run(run, size=11, bold=False, italic=False):
+        run.bold = bold
+        run.italic = italic
+        run.font.name = FONT
+        run.font.size = Pt(size)
+        run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), FONT)
+
+    def write(cell, text="", size=11, bold=False, italic=False,
+              align=WD_ALIGN_PARAGRAPH.LEFT, space_before=0, first=True):
+        """Write text into a cell. first=True reuses the empty first paragraph."""
+        paragraph = cell.paragraphs[0] if first else cell.add_paragraph()
+        paragraph.alignment = align
+        paragraph.paragraph_format.space_before = Pt(space_before)
+        paragraph.paragraph_format.space_after = Pt(0)
+        paragraph.paragraph_format.line_spacing = 1.0
+        style_run(paragraph.add_run("" if text is None else str(text)), size, bold, italic)
+        return paragraph
+
+    # ---- fixed table geometry ----------------------------------
+    tbl_pr = table._tbl.tblPr
+    tbl_w = tbl_pr.find(qn("w:tblW"))
+    if tbl_w is None:
+        tbl_w = OxmlElement("w:tblW")
+        tbl_pr.insert(0, tbl_w)
+    tbl_w.set(qn("w:w"), str(TOTAL_W))
+    tbl_w.set(qn("w:type"), "dxa")
+    for old in tbl_pr.findall(qn("w:tblInd")):
+        tbl_pr.remove(old)
+    tbl_ind = OxmlElement("w:tblInd")
+    tbl_ind.set(qn("w:w"), "0")
+    tbl_ind.set(qn("w:type"), "dxa")
+    layout = tbl_pr.find(qn("w:tblLayout"))
+    if layout is not None:
+        layout.addprevious(tbl_ind)
+    else:
+        tbl_pr.append(tbl_ind)
+
+    # python-docx's default template omits a required attribute on <w:zoom>.
+    zoom = document.settings.element.find(qn("w:zoom"))
+    if zoom is not None and zoom.get(qn("w:percent")) is None:
+        zoom.set(qn("w:percent"), "100")
+
+    # python-docx writes equal grid columns; replace with the template's.
+    for grid_col, width in zip(table._tbl.tblGrid.findall(qn("w:gridCol")), GRID):
+        grid_col.set(qn("w:w"), str(width))
+
+    def row_cells(r, spans):
+        """Merge a row into the given column spans and return its cells."""
+        cells = []
+        for start, end in spans:
+            if end > start:
+                table.cell(r, start).merge(table.cell(r, end))
+            cell = table.cell(r, start)
+            cell.width = Twips(sum(GRID[start:end + 1]))
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            set_margins(cell)
+            set_borders(cell)
+            cells.append(cell)
+        return cells
+
+    def row_height(r, points):
+        row = table.rows[r]
+        row.height = Pt(points)
+        row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+
+    # Build every row's cells first (borders go on before any vertical merge).
+    rows = {}
+    rows[R_CONTROL] = row_cells(R_CONTROL, SP_CONTROL)
+    rows[R_TITLE] = row_cells(R_TITLE, SP_FULL)
+    for offset in range(4):
+        rows[R_INFO + offset] = row_cells(R_INFO + offset, SP_INFO)
+    rows[R_HEAD] = row_cells(R_HEAD, SP_ITEMS)
+    for index in range(n_items):
+        rows[R_ITEM0 + index] = row_cells(R_ITEM0 + index, SP_ITEMS)
+    rows[R_TOTAL] = row_cells(R_TOTAL, SP_TOTAL)
+    rows[R_PURPOSE] = row_cells(R_PURPOSE, SP_FULL)
+    for offset in range(3):
+        rows[R_SIGN + offset] = row_cells(R_SIGN + offset, SP_SIGN)
+
+    # ---------------------------------------------------------
+    # 1. Document-control row: logo | reference | effectivity | revision
+    # ---------------------------------------------------------
+    row_height(R_CONTROL, 46.75)
+    c = rows[R_CONTROL]
+
+    logo_cell = c[0]
+    logo_added = False
+    logo_url = str(getattr(tenant, "logo_url", None) or "").strip()
+    if logo_url.startswith(("https://", "http://")):
+        try:
+            import requests
+
+            logo_response = requests.get(
+                logo_url,
+                timeout=(4, 12),
+                allow_redirects=True,
+                headers={"User-Agent": "Mozilla/5.0 ProTrack-Word/1.0"},
+            )
+            logo_response.raise_for_status()
+            logo_bytes = logo_response.content
+            content_type = logo_response.headers.get("Content-Type", "")
+            if (
+                logo_bytes
+                and len(logo_bytes) <= 5_000_000
+                and content_type.startswith("image/")
+            ):
+                logo_par = logo_cell.paragraphs[0]
+                logo_par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                logo_par.add_run().add_picture(BytesIO(logo_bytes), width=Pt(40))
+                logo_added = True
+        except Exception:
+            logo_added = False
+    if not logo_added:
+        write(logo_cell, agency_name, size=8, align=WD_ALIGN_PARAGRAPH.CENTER)
+
+    write(c[1], "Reference No.: BatStateU-FO-PRO-02", size=10)
+    write(c[2], "Effectivity Date: May 18, 2022", size=10)
+    write(c[3], "Revision No.: 04", size=10)
+
+    # ---------------------------------------------------------
+    # 2. Form title
+    # ---------------------------------------------------------
+    row_height(R_TITLE, 31)
+    write(rows[R_TITLE][0], "PURCHASE REQUEST FORM", bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
+
+    # ---------------------------------------------------------
+    # 3. Agency / department / project / PR details
+    #    The agency label and agency name span the first two rows.
+    # ---------------------------------------------------------
+    for offset, height in enumerate([25.5, 26, 25.5, 23]):
+        row_height(R_INFO + offset, height)
+
+    table.cell(R_INFO, 0).merge(table.cell(R_INFO + 1, 0))
+    table.cell(R_INFO, 1).merge(table.cell(R_INFO + 1, 1))
+
+    J = WD_ALIGN_PARAGRAPH.JUSTIFY
+    r0, r1, r2, r3 = (rows[R_INFO + i] for i in range(4))
+
+    write(r0[0], "Agency/ Procuring Entity:")
+    write(r0[1], agency_name, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
+    write(r0[2], "Date:")
+    write(r0[3], display_date(pr.created_at), align=J)
+
+    write(r1[2], "Name of Project:")
+    write(r1[3], project_name, align=J)
+
+    write(r2[0], "Department/ Office:")
+    write(r2[1], department_name)
+    write(r2[2], "Project Location:")
+    write(r2[3], project_location, align=J)
+
+    write(r3[0], "Section:")
+    write(r3[1], department_name)
+    write(r3[2], "PR No:")
+    write(r3[3], pr.pr_number, align=J)
+
+    # ---------------------------------------------------------
+    # 4. Items table
+    #    UNIT | ITEM DESCRIPTION with Specifications | QTY | UNIT COST | TOTAL COST
+    # ---------------------------------------------------------
+    row_height(R_HEAD, 25.5)
+    CENTER = WD_ALIGN_PARAGRAPH.CENTER
+    head = rows[R_HEAD]
+    for cell in head:
+        set_shading(cell)
+    write(head[0], "UNIT", bold=True, align=CENTER)
+    write(head[1], "ITEM DESCRIPTION", bold=True, align=CENTER)
+    write(head[1], "with Specifications", bold=True, align=CENTER, first=False)
+    write(head[2], "QTY", bold=True, align=CENTER)
+    write(head[3], "UNIT COST", bold=True, align=CENTER)
+    write(head[4], "TOTAL COST", bold=True, align=CENTER)
+
+    for index in range(n_items):
+        r = R_ITEM0 + index
+        row_height(r, 22.7)
+        if index >= len(items):
+            continue  # keep the form's blank rows
+
+        item = items[index]
+        quantity = Decimal(str(item.quantity or 0))
+        unit_cost = Decimal(str(item.unit_cost or 0))
+        line_total = quantity * unit_cost
+
+        c = rows[r]
+        write(c[0], item.unit or "", size=10)
+        write(c[1], item.item_name or "", size=10)
+        specification = str(item.specification or "")
+        if specification:
+            write(c[1], specification, size=10, first=False)
+        write(c[2], f"{quantity:,.0f}", size=10)
+        write(c[3], peso(unit_cost), size=10)
+        write(c[4], peso(line_total), size=10)
+
+    # ---------------------------------------------------------
+    # 5. Total cost:  TOTAL COST | Php | amount
+    # ---------------------------------------------------------
+    row_height(R_TOTAL, 24.7)
+    c = rows[R_TOTAL]
+    write(c[0], "TOTAL COST", bold=True, align=WD_ALIGN_PARAGRAPH.RIGHT)
+    write(c[1], "Php", bold=True, align=WD_ALIGN_PARAGRAPH.RIGHT)
+    write(c[2], peso(pr.total_amount))
+
+    # ---------------------------------------------------------
+    # 6. Purpose (shaded band)
+    # ---------------------------------------------------------
+    row_height(R_PURPOSE, 44)
+    purpose_cell = rows[R_PURPOSE][0]
+    set_shading(purpose_cell)
+    purpose_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+    set_margins(purpose_cell, top=40)
+    write(purpose_cell, f"Purpose: {pr.purpose}", bold=True)
+
+    # ---------------------------------------------------------
+    # 7. Signature and approval blocks (2 columns x 3 rows)
+    #    space_before values place each line where the template has it.
+    # ---------------------------------------------------------
+    for offset, height in enumerate([101.5, 123.5, 85.5]):
+        row_height(R_SIGN + offset, height)
+        for cell in rows[R_SIGN + offset]:
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+
+    def fill(cell, entries):
+        """entries: (text, bold, align, space_before). First one reuses paragraph 1."""
+        for index, (text, bold, align, before) in enumerate(entries):
+            write(cell, text, bold=bold, align=align, space_before=before, first=(index == 0))
+
+    L, C = WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER
+
+    s1, s2, s3 = (rows[R_SIGN + i] for i in range(3))
+
+    fill(s1[0], [
+        ("Prepared/Requested by:", False, L, 0),
+        (created_by_name, True, C, 38),
+        ("End User", False, C, 0),
+        ("Date Signed:", False, L, 12.7),
+    ])
+    fill(s1[1], [
+        ("Certified Funds Available:", False, L, 0),
+        ("NAME", True, C, 38),
+        ("Head, Accounting", False, C, 0),
+        ("Date Signed:", False, L, 0),
+    ])
+
+    fill(s2[0], [
+        ("Recommending Approval:", False, L, 0),
+        ("N/A", True, C, 60),
+        ("Vice President Concerned/", False, C, 0),
+        ("Vice Chancellor Concerned", False, C, 0),
+        ("Date Signed:", False, L, 0),
+    ])
+    fill(s2[1], [
+        ("Recommending Approval:", False, L, 0),
+        ("\u2610 Included in the APP      \u2610 Complete Specifications", False, C, 5),
+        ("NAME", True, C, 38),
+        ("Vice Chancellor, Administration and Finance/ Chancellor", False, C, 0),
+        ("Date Signed:", False, L, 0),
+    ])
+
+    fill(s3[0], [
+        ("Approved by:", False, L, 0),
+        ("NAME", True, C, 13),
+        ("Chancellor", False, C, 0),
+        ("Date Signed:", False, L, 0),
+    ])
+    fill(s3[1], [("Remarks:", False, L, 0)])
+
+    # ---------------------------------------------------------
+    # 8. Tracking number (outside the table, right-aligned)
+    # ---------------------------------------------------------
+    tracking = document.add_paragraph()
+    tracking.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    tracking.paragraph_format.space_before = Pt(40)
+    tracking.paragraph_format.space_after = Pt(0)
+    # The template's tracking line ends at its 837-twip right page margin,
+    # slightly past the table edge (1,169 twips in from the page edge).
+    tracking.paragraph_format.right_indent = Twips(-(1169 - 837))
+    style_run(tracking.add_run("Tracking Number: " + "_" * 21), size=10, italic=True)
+
+    # ---------------------------------------------------------
+    # Return editable Word document
+    # ---------------------------------------------------------
+    buffer = BytesIO()
+    document.save(buffer)
+    buffer.seek(0)
+
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "wordprocessingml.document"
+        ),
+    )
+
+    response["Content-Disposition"] = (
+        f'attachment; filename="{pr.pr_number}.docx"'
+    )
+
+    return response

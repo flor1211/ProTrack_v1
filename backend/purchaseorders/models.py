@@ -65,6 +65,26 @@ class PurchaseOrder(models.Model):
         default = 'DRAFT'
     )
 
+    delivery_term = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    delivery_date = models.DateField(
+        null=True,
+        blank=True,
+    )
+
+    payment_terms = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    delivery_address = models.TextField(
+        blank=True,
+        default="",
+    )
+
     issued_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
     rejected_at = models.DateTimeField(null=True, blank=True)

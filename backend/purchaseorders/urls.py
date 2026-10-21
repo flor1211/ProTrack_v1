@@ -17,6 +17,9 @@ from .views import (
     purchase_order_details,
     upload_po_document,
     po_documents,
+
+    download_po_pdf,
+    download_po_docx,
 )
 
 urlpatterns = [
@@ -41,4 +44,7 @@ urlpatterns = [
 
     path('<uuid:po_id>/documents/upload/', upload_po_document),
     path('<uuid:po_id>/documents/', po_documents),
+
+    path('<uuid:po_id>/download-pdf/', download_po_pdf),
+    path('<uuid:po_id>/download-docx/', download_po_docx),
 ]
