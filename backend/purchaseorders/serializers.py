@@ -108,6 +108,10 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "supplier_contact",
 
             "amount",
+            "delivery_term",
+            "delivery_date",
+            "payment_terms",
+            "delivery_address",
             "status",
             "supplier_selection_basis",
 

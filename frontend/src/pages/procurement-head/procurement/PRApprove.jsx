@@ -32,6 +32,9 @@ import {
     approveNegotiatedProcurementAward,
     approveRepeatOrder,
     approveUnsolicitedOfferAward,
+
+    downloadPurchaseRequestPdf,
+    downloadPurchaseRequestDocx
 } from "../../../services/procurementService";
 
 const CRIMSON = "#7A1620";
@@ -314,6 +317,34 @@ const PRApprove = () => {
         finally { setGeneratingRepeatOrderPO(false); }
     };
 
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const handleDownloadPdf = async () => {
+        try {
+            setDownloadingPdf(true);
+            await downloadPurchaseRequestPdf(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Order PDF.");
+        } finally {
+            setDownloadingPdf(false);
+        }
+    };
+
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
+
+    const handleDownloadDocx = async () => {
+        try {
+            setDownloadingDocx(true);
+            await downloadPurchaseRequestDocx(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Request docx.");
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
+
     useEffect(() => {
         loadPurchaseRequest();
     }, [id]);
@@ -541,8 +572,6 @@ const PRApprove = () => {
             setLoadingDirectAcquisitionSuppliers(false);
         }
     };
-
-
 
     const handleGenerateNegotiatedProcurementPO = async () => {
         if (!activity?.id || generatingNegotiatedPO) return;
@@ -787,6 +816,7 @@ const PRApprove = () => {
                         flexWrap: "wrap",
                     }}
                 >
+
                     <div>
                         <div
                             style={{
@@ -833,6 +863,37 @@ const PRApprove = () => {
                             flexWrap: "wrap",
                         }}
                     >
+
+                        <button
+                            type="button"
+                            style={{
+                                ...primaryButton,
+                                backgroundColor: "#FFFFFF",
+                                color: CRIMSON,
+                                border: `1px solid ${CRIMSON}`,
+                                opacity: downloadingPdf ? 0.65 : 1,
+                            }}
+                            onClick={handleDownloadPdf}
+                            disabled={downloadingPdf}
+                        >
+                            {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+                        </button>
+
+                        <button
+                            type="button"
+                            style={{
+                                ...primaryButton,
+                                backgroundColor: "#FFFFFF",
+                                color: CRIMSON,
+                                border: `1px solid ${CRIMSON}`,
+                                opacity: downloadingDocx ? 0.65 : 1,
+                            }}
+                            onClick={handleDownloadDocx}
+                            disabled={downloadingDocx}
+                        >
+                            {downloadingDocx ? "Preparing DOCX..." : "Download DOCX"}
+                        </button>
+
                         {purchaseRequest?.status === "UNDER_REVIEW" && (
                             <>
                                 <button

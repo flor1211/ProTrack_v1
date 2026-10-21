@@ -7,7 +7,17 @@ import IssuePurchaseOrderModal from "../../../components/procurement/modals/Issu
 import {
     getPurchaseOrderDetails,
     issuePurchaseOrder,
+    downloadPurchaseOrderPdf,
+    downloadPurchaseOrderDocx
 } from "../../../services/purchaseOrderService";
+
+import {
+    FileText,
+    FileDown,
+    FileCheck2,
+    LoaderCircle,
+    Send,
+} from "lucide-react";
 
 /* Route of the Head PO list page. Change here if your route differs. */
 const PO_LIST_ROUTE = "/head/po";
@@ -353,6 +363,34 @@ const PurchaseOrderDetails = () => {
 
     const goBack = () => navigate(PO_LIST_ROUTE);
 
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const handleDownloadPdf = async () => {
+        try {
+            setDownloadingPdf(true);
+            await downloadPurchaseOrderPdf(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Order PDF.");
+        } finally {
+            setDownloadingPdf(false);
+        }
+    };
+
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
+
+    const handleDownloadDocx = async () => {
+        try {
+            setDownloadingDocx(true);
+            await downloadPurchaseOrderDocx(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Order docx.");
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
+
     useEffect(() => {
         fetchPurchaseOrder();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -377,22 +415,29 @@ const PurchaseOrderDetails = () => {
         }
     };
 
-    const handleIssuePurchaseOrder = async () => {
+
+    const handleIssuePurchaseOrder = async (details) => {
         try {
             setIssuing(true);
-            await issuePurchaseOrder(id);
+            await issuePurchaseOrder(id, details);
             await fetchPurchaseOrder();
             setShowIssueModal(false);
+
         } catch (error) {
-            console.error(error);
+            console.error("Failed to issue Purchase Order:", error);
+
             alert(
                 error?.response?.data?.message ||
+                error?.response?.data?.detail ||
                 "Failed to issue Purchase Order."
             );
+
+            throw error;
         } finally {
             setIssuing(false);
         }
     };
+
 
     const timelineSteps = useMemo(
         () => getTimelineSteps(purchaseOrder),
@@ -528,46 +573,203 @@ const PurchaseOrderDetails = () => {
             <PageTitle onBack={goBack} />
 
             {/* Summary card (PO number + source on the left, status + actions on the right) */}
+
             <div
                 style={{
                     ...styles.statCard,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "16px",
-                    flexWrap: "wrap",
                     marginBottom: "16px",
+                    overflow: "hidden",
                 }}
             >
-                <div>
-                    <h3
-                        className="mb-0 fw-bold"
-                        style={{ fontSize: "1.4rem", color: INK, fontFamily }}
+                {/* Main Header */}
+                <div
+                    style={{
+                        padding: "20px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        gap: "20px",
+                        flexWrap: "wrap",
+                    }}
+                >
+                    {/* Purchase Order Information */}
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "14px",
+                            flex: "1 1 280px",
+                            minWidth: 0,
+                        }}
                     >
-                        {purchaseOrder.po_number || "Purchase Order"}
-                    </h3>
+                        <div
+                            style={{
+                                width: "46px",
+                                height: "46px",
+                                minWidth: "46px",
+                                borderRadius: "12px",
+                                background: "rgba(185, 28, 28, 0.08)",
+                                color: CRIMSON,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                            }}
+                        >
+                            <FileText size={23} />
+                        </div>
 
-                    <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
-                        Generated from {purchaseOrder.rfq_number || "-"} for {purchaseOrder.pr_number || "-"}
-                    </p>
-                </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                    gap: "10px",
+                                }}
+                            >
+                                <h3
+                                    className="mb-0 fw-bold"
+                                    style={{
+                                        fontSize: "1.35rem",
+                                        color: INK,
+                                        fontFamily,
+                                        overflowWrap: "anywhere",
+                                    }}
+                                >
+                                    {purchaseOrder.po_number || "Purchase Order"}
+                                </h3>
 
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                    {isDraft && (
+                                <StatusBadge config={currentStatus} />
+                            </div>
+
+                            <p
+                                className="mb-0 mt-2"
+                                style={{
+                                    fontSize: "0.86rem",
+                                    color: MUTED,
+                                    fontFamily,
+                                    lineHeight: 1.6,
+                                }}
+                            >
+                                Generated from{" "}
+                                <span style={{ color: INK, fontWeight: 600 }}>
+                                    {purchaseOrder.rfq_number || "-"}
+                                </span>
+                                {" "}for{" "}
+                                <span style={{ color: INK, fontWeight: 600 }}>
+                                    {purchaseOrder.pr_number || "-"}
+                                </span>
+                            </p>
+
+                            <div
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "6px",
+                                    marginTop: "8px",
+                                    color: MUTED,
+                                    fontSize: "0.78rem",
+                                    fontFamily,
+                                }}
+                            >
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Header Actions */}
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "flex-end",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                            flex: "0 1 auto",
+                        }}
+                    >
+                        {isDraft && (
+                            <button
+                                type="button"
+                                style={{
+                                    ...styles.primaryBtn,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "8px",
+                                    opacity: issuing ? 0.65 : 1,
+                                    cursor: issuing ? "not-allowed" : "pointer",
+                                }}
+                                onClick={() => setShowIssueModal(true)}
+                                disabled={issuing}
+                            >
+                                {issuing ? (
+                                    <LoaderCircle
+                                        size={16}
+                                        style={{ animation: "spin 1s linear infinite" }}
+                                    />
+                                ) : (
+                                    <Send size={16} />
+                                )}
+                                {issuing ? "Issuing..." : "Issue Purchase Order"}
+                            </button>
+                        )}
+
                         <button
                             type="button"
                             style={{
                                 ...styles.primaryBtn,
-                                opacity: issuing ? 0.65 : 1,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                backgroundColor: "#FFFFFF",
+                                color: CRIMSON,
+                                border: `1px solid ${CRIMSON}`,
+                                opacity: downloadingPdf ? 0.65 : 1,
+                                cursor: downloadingPdf ? "not-allowed" : "pointer",
                             }}
-                            onClick={() => setShowIssueModal(true)}
-                            disabled={issuing}
+                            onClick={handleDownloadPdf}
+                            disabled={downloadingPdf || downloadingDocx}
                         >
-                            {issuing ? "Issuing..." : "Issue Purchase Order"}
+                            {downloadingPdf ? (
+                                <LoaderCircle
+                                    size={16}
+                                    style={{ animation: "spin 1s linear infinite" }}
+                                />
+                            ) : (
+                                <FileDown size={16} />
+                            )}
+                            {downloadingPdf ? "Preparing PDF..." : "Export PDF"}
                         </button>
-                    )}
 
-                    <StatusBadge config={currentStatus} />
+                        <button
+                            type="button"
+                            style={{
+                                ...styles.primaryBtn,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                backgroundColor: "#FFFFFF",
+                                color: CRIMSON,
+                                border: `1px solid ${CRIMSON}`,
+                                opacity: downloadingDocx ? 0.65 : 1,
+                                cursor: downloadingDocx ? "not-allowed" : "pointer",
+                            }}
+                            onClick={handleDownloadDocx}
+                            disabled={downloadingDocx || downloadingPdf}
+                        >
+                            {downloadingDocx ? (
+                                <LoaderCircle
+                                    size={16}
+                                    style={{ animation: "spin 1s linear infinite" }}
+                                />
+                            ) : (
+                                <FileText size={16} />
+                            )}
+                            {downloadingDocx ? "Preparing Word..." : "Export Word"}
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -738,6 +940,26 @@ const PurchaseOrderDetails = () => {
 
                         <InfoField label="Supplier Response" cols="col-md-6">
                             <StatusBadge config={supplierResponseConfig} />
+                        </InfoField>
+                    </InfoCard>
+
+                    <InfoCard title="Delivery & Payment Terms">
+                        <InfoField label="Delivery Term" cols="col-md-6" plain>
+                            {purchaseOrder.delivery_term || "Not specified"}
+                        </InfoField>
+
+                        <InfoField label="Delivery Date" cols="col-md-6" plain>
+                            {purchaseOrder.delivery_date
+                                ? formatDate(purchaseOrder.delivery_date)
+                                : "Not specified"}
+                        </InfoField>
+
+                        <InfoField label="Payment Terms" cols="col-md-6" plain>
+                            {purchaseOrder.payment_terms || "Not specified"}
+                        </InfoField>
+
+                        <InfoField label="Delivery Address" cols="col-md-6" plain>
+                            {purchaseOrder.delivery_address || "Not specified"}
                         </InfoField>
                     </InfoCard>
 

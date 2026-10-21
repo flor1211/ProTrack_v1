@@ -69,6 +69,24 @@ const formatDateTime = (value) => {
     });
 };
 
+const formatDateOnly = (value) => {
+    if (!value) return "-";
+
+    // Parse YYYY-MM-DD as a calendar date to avoid timezone-related date shifts.
+    const match = String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const date = match
+        ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+        : new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return date.toLocaleDateString("en-PH", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    });
+};
+
 const InfoRow = ({ label, value, multiline = false }) => (
     <div
         className="d-flex justify-content-between align-items-start gap-3 py-2"
@@ -446,6 +464,52 @@ const PurchaseOrderDetails = () => {
                                     <InfoRow label="Issued At" value={formatDateTime(purchaseOrder.issued_at)} />
                                 </div>
                             </div>
+                        </div>
+                    </SectionCard>
+
+                    {/* Delivery and payment terms configured by the procurement office */}
+                    <SectionCard title="Delivery & Payment Terms">
+                        <div className="p-4">
+                            <div
+                                className="rounded-3 p-3 mb-3"
+                                style={{
+                                    background: "#F7F9FC",
+                                    border: "1px solid #DDE5EF",
+                                }}
+                            >
+                                <div className="d-flex align-items-start gap-2">
+                                    <i
+                                        className="bi bi-info-circle"
+                                        style={{ color: "#145DA0", marginTop: 2 }}
+                                    />
+                                    <div
+                                        className="small"
+                                        style={{ color: MUTED, lineHeight: 1.6, fontFamily }}
+                                    >
+                                        Please review the delivery schedule, delivery location, and payment conditions before responding to this Purchase Order.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <InfoRow
+                                label="Delivery Term"
+                                value={purchaseOrder.delivery_term}
+                                multiline
+                            />
+                            <InfoRow
+                                label="Delivery Date"
+                                value={formatDateOnly(purchaseOrder.delivery_date)}
+                            />
+                            <InfoRow
+                                label="Payment Terms"
+                                value={purchaseOrder.payment_terms}
+                                multiline
+                            />
+                            <InfoRow
+                                label="Delivery Address"
+                                value={purchaseOrder.delivery_address}
+                                multiline
+                            />
                         </div>
                     </SectionCard>
 

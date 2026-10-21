@@ -5,13 +5,32 @@ import DepartmentLayout from "../../../layouts/DepartmentLayout";
 
 import {
     getPurchaseRequestDetails,
+
+    downloadPurchaseRequestDocx,
+    downloadPurchaseRequestPdf
 } from "../../../services/procurementService";
 
 /* ---------- Typography tokens (same as PPMPDetails) ---------- */
+const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
-const fontFamily =
-    'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+const primaryButton = {
+    border: "none",
+    borderRadius: "8px",
+    backgroundColor: CRIMSON,
+    color: "#FFFFFF",
+    padding: "9px 15px",
+    fontSize: "13px",
+    fontWeight: 700,
+    fontFamily,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "7px",
+};
 
 const PurchaseRequestDetails = () => {
 
@@ -24,10 +43,36 @@ const PurchaseRequestDetails = () => {
 
     const [error, setError] = useState("");
 
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+    const handleDownloadPdf = async () => {
+        try {
+            setDownloadingPdf(true);
+            await downloadPurchaseRequestPdf(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Order PDF.");
+        } finally {
+            setDownloadingPdf(false);
+        }
+    };
+
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
+
+    const handleDownloadDocx = async () => {
+        try {
+            setDownloadingDocx(true);
+            await downloadPurchaseRequestDocx(id);
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download the Purchase Request docx.");
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
+
     useEffect(() => {
-
         loadPurchaseRequest();
-
     }, [id]);
 
     const loadPurchaseRequest = async () => {
@@ -379,34 +424,68 @@ const PurchaseRequestDetails = () => {
             {/* Header */}
             {/* ========================= */}
 
-            <div style={{ ...cardStyle, marginBottom: "20px" }}>
 
-                <div style={{ padding: "18px 20px" }}>
-
+            <div
+                style={{
+                    ...cardStyle,
+                    marginBottom: "20px",
+                    overflow: "hidden",
+                    border: "1px solid #E8EAF0",
+                    borderRadius: "14px",
+                    background: "#FFFFFF",
+                    boxShadow: "0 4px 16px rgba(16, 24, 40, 0.04)",
+                }}
+            >
+                <div
+                    style={{
+                        padding: "22px 24px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "20px",
+                    }}
+                >
+                    {/* Purchase Request Information */}
                     <div
                         style={{
                             display: "flex",
-                            justifyContent: "space-between",
                             alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: "16px",
+                            gap: "14px",
+                            minWidth: 0,
+                            flex: "1 1 260px",
                         }}
                     >
+                        <div
+                            style={{
+                                width: "48px",
+                                height: "48px",
+                                minWidth: "48px",
+                                borderRadius: "12px",
+                                background: "#FFF1F2",
+                                color: CRIMSON,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "22px",
+                            }}
+                        >
+                            <i className="bi bi-file-earmark-text" />
+                        </div>
 
-                        <div>
-
+                        <div style={{ minWidth: 0 }}>
                             <h3
                                 style={{
-                                    fontWeight: 700,
+                                    fontWeight: 750,
                                     margin: 0,
                                     color: INK,
-                                    fontSize: "1.4rem",
+                                    fontSize: "1.2rem",
+                                    lineHeight: 1.4,
                                     fontFamily,
+                                    overflowWrap: "anywhere",
                                 }}
                             >
-
                                 {purchaseRequest.pr_number}
-
                             </h3>
 
                             <p
@@ -417,20 +496,94 @@ const PurchaseRequestDetails = () => {
                                     fontFamily,
                                 }}
                             >
-
                                 Purchase Request
-
                             </p>
 
+                            <div style={{ marginTop: "9px" }}>
+                                {renderStatusPill(purchaseRequest.status)}
+                            </div>
                         </div>
-
-                        {renderStatusPill(purchaseRequest.status)}
-
                     </div>
 
-                </div>
+                    {/* Export Actions */}
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            flexWrap: "wrap",
+                            flex: "0 1 auto",
+                        }}
+                    >
+                        <button
+                            type="button"
+                            style={{
+                                ...primaryButton,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                padding: "10px 15px",
+                                borderRadius: "9px",
+                                backgroundColor: "#FFFFFF",
+                                color: CRIMSON,
+                                border: `1px solid ${CRIMSON}`,
+                                fontSize: "0.88rem",
+                                fontWeight: 600,
+                                whiteSpace: "nowrap",
+                                opacity: downloadingPdf ? 0.65 : 1,
+                                cursor: downloadingPdf ? "not-allowed" : "pointer",
+                                transition: "all 0.2s ease",
+                            }}
+                            onClick={handleDownloadPdf}
+                            disabled={downloadingPdf || downloadingDocx}
+                        >
+                            <i
+                                className={
+                                    downloadingPdf
+                                        ? "bi bi-arrow-repeat"
+                                        : "bi bi-file-earmark-pdf"
+                                }
+                            />
+                            {downloadingPdf ? "Preparing PDF..." : "Download PDF"}
+                        </button>
 
+                        <button
+                            type="button"
+                            style={{
+                                ...primaryButton,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                padding: "10px 15px",
+                                borderRadius: "9px",
+                                backgroundColor: CRIMSON,
+                                color: "#FFFFFF",
+                                border: `1px solid ${CRIMSON}`,
+                                fontSize: "0.88rem",
+                                fontWeight: 600,
+                                whiteSpace: "nowrap",
+                                opacity: downloadingDocx ? 0.65 : 1,
+                                cursor: downloadingDocx ? "not-allowed" : "pointer",
+                                transition: "all 0.2s ease",
+                            }}
+                            onClick={handleDownloadDocx}
+                            disabled={downloadingDocx || downloadingPdf}
+                        >
+                            <i
+                                className={
+                                    downloadingDocx
+                                        ? "bi bi-arrow-repeat"
+                                        : "bi bi-file-earmark-word"
+                                }
+                            />
+                            {downloadingDocx ? "Preparing Word..." : "Download Word"}
+                        </button>
+                    </div>
+                </div>
             </div>
+
 
             <div
                 style={{
