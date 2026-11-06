@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginSupplier } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
 import { getDashboardRoute } from "../../../utils/roleRedirect";
-
+import { checkLegalBeforeRedirect } from "../../../utils/checkLegalBeforeRedirect";
 
 const ResponsiveStyles = () => (
     <style>{`
@@ -60,7 +60,8 @@ const SupplierLogin = () => {
             });
 
             saveAuth(response);
-            navigate(getDashboardRoute(response.user.role));
+            await checkLegalBeforeRedirect(navigate, response.user.role);
+
         } catch (error) {
             console.log(error);
             alert(error.response?.data?.message || "Login failed");
@@ -286,8 +287,6 @@ const SupplierLogin = () => {
 
                                 {/* Remember Me */}
                                 <div style={{ display: "flex", alignItems: "center", gap: "7px", marginBottom: "18px" }}>
-                                    <input type="checkbox" id="remember" style={{ accentColor: "#8B0000", width: "13px", height: "13px", cursor: "pointer" }} />
-                                    <label htmlFor="remember" style={{ fontSize: "12px", color: "#6b7280", cursor: "pointer" }}>Keep me logged in</label>
                                 </div>
 
                                 {/* Login Button */}
@@ -305,13 +304,38 @@ const SupplierLogin = () => {
                                         marginBottom: "16px", letterSpacing: "0.02em",
                                         boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
                                         opacity: loading ? 0.8 : 1,
-                                        transition: "opacity 0.2s", 
+                                        transition: "opacity 0.2s",
                                     }}
                                     onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.9"; }}
                                     onMouseLeave={e => { if (!loading) e.currentTarget.style.opacity = "1"; }}
                                 >
                                     {loading ? "Please wait..." : "Log In"}
                                 </button>
+
+                                <p
+                                    className="text-center mb-0"
+                                    style={{
+                                        fontSize: "10.5px",
+                                        lineHeight: 1.6,
+                                        color: "#9ca3af",
+                                        marginTop: "-4px"
+                                    }}
+                                >
+                                    By logging in, you agree to our{" "}
+                                    <Link
+                                        to="/legal/terms?from=supplier"
+                                        style={{ color: "#8B0000", fontWeight: 600, textDecoration: "none" }}
+                                    >
+                                        Terms and Conditions
+                                    </Link>
+                                    {" "}and{" "}
+                                    <Link
+                                        to="/legal/privacy?from=supplier"
+                                        style={{ color: "#8B0000", fontWeight: 600, textDecoration: "none" }}
+                                    >
+                                        Privacy Notice
+                                    </Link>.
+                                </p>
                             </form>
 
                             {/* Divider */}

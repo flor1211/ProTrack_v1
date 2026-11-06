@@ -48,6 +48,7 @@ const ActivateAccount = () => {
     const navigate = useNavigate();
 
     const [submitting, setSubmitting] = useState(false);
+    const [agreeToLegal, setAgreeToLegal] = useState(false);
 
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -59,6 +60,11 @@ const ActivateAccount = () => {
     const handleSubmit = async (e) => {
 
         e.preventDefault();
+
+        if (!agreeToLegal) {
+            alert("You must agree to the Terms and Conditions and acknowledge the Privacy Notice.");
+            return;
+        }
 
         if (!token) {
             alert("Invalid activation link.");
@@ -82,7 +88,8 @@ const ActivateAccount = () => {
             const response = await activateAccount(
                 token,
                 password,
-                confirmPassword
+                confirmPassword,
+                agreeToLegal
             );
 
             alert(
@@ -1131,11 +1138,81 @@ const ActivateAccount = () => {
                                 </div>
 
 
+                                {/* Required Legal Agreement */}
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "flex-start",
+                                        gap: "9px",
+                                        padding: "12px",
+                                        marginBottom: "16px",
+                                        background: "#fffafa",
+                                        border: "1px solid #f1d5d5",
+                                        borderRadius: "8px",
+                                    }}
+                                >
+                                    <input
+                                        id="agree-to-legal"
+                                        type="checkbox"
+                                        checked={agreeToLegal}
+                                        onChange={(e) => setAgreeToLegal(e.target.checked)}
+                                        required
+                                        style={{
+                                            width: "15px",
+                                            height: "15px",
+                                            marginTop: "2px",
+                                            accentColor: "#8B0000",
+                                            flexShrink: 0,
+                                            cursor: "pointer",
+                                        }}
+                                    />
+
+                                    <label
+                                        htmlFor="agree-to-legal"
+                                        style={{
+                                            fontSize: "11px",
+                                            lineHeight: 1.6,
+                                            color: "#4b5563",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        I agree to the{" "}
+                                        <Link
+                                            to="/legal/terms?from=institutional"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                                color: "#8B0000",
+                                                fontWeight: 700,
+                                                textDecoration: "none",
+                                            }}
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            Terms and Conditions{" "}
+                                        </Link>
+                                        and acknowledge that I have read the{" "}
+                                        <Link
+                                            to="/legal/privacy?from=institutional"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                                color: "#8B0000",
+                                                fontWeight: 700,
+                                                textDecoration: "none",
+                                            }}
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            Privacy Notice
+                                        </Link>
+                                        .
+                                    </label>
+                                </div>
+
                                 {/* Activate Button */}
 
                                 <button
                                     type="submit"
-                                    disabled={submitting}
+                                    disabled={submitting || !agreeToLegal}
                                     style={{
                                         width: "100%",
                                         padding: "11px",
@@ -1149,7 +1226,7 @@ const ActivateAccount = () => {
                                         fontSize: "13px",
                                         fontWeight: 700,
                                         cursor:
-                                            submitting
+                                            submitting || !agreeToLegal
                                                 ? "not-allowed"
                                                 : "pointer",
                                         marginBottom: "16px",
@@ -1160,13 +1237,15 @@ const ActivateAccount = () => {
                                         opacity:
                                             submitting
                                                 ? 0.8
-                                                : 1,
+                                                : !agreeToLegal
+                                                    ? 0.55
+                                                    : 1,
                                         transition:
                                             "opacity 0.2s",
                                     }}
                                     onMouseEnter={(e) => {
 
-                                        if (!submitting) {
+                                        if (!submitting && agreeToLegal) {
 
                                             e.currentTarget.style.opacity =
                                                 "0.9";
@@ -1176,7 +1255,7 @@ const ActivateAccount = () => {
                                     }}
                                     onMouseLeave={(e) => {
 
-                                        if (!submitting) {
+                                        if (!submitting && agreeToLegal) {
 
                                             e.currentTarget.style.opacity =
                                                 "1";

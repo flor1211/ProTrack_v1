@@ -1,16 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { loginUser } from "../../services/authService";
 import { saveAuth } from "../../utils/auth";
 import { getDashboardRoute } from "../../utils/roleRedirect";
 import { initializeWebNotifications } from "../../services/notificationPermission";
+import { checkLegalBeforeRedirect } from "../../utils/checkLegalBeforeRedirect";
 
 import { useTenant } from "../../contexts/TenantContext";
 
 import AlertModal from "./AlertModal";
 
 const Login = () => {
+
+    const loginSubmitted = useRef(false);
     const navigate = useNavigate();
 
     const { tenant, loading: tenantLoading } = useTenant();
@@ -33,10 +36,12 @@ const Login = () => {
         const token = localStorage.getItem("access");
         const user = JSON.parse(localStorage.getItem("user"));
 
-        if (token && user) {
-            navigate(getDashboardRoute(user.role));
+        if (token && user && !loginSubmitted.current) {
+            navigate(getDashboardRoute(user.role), {
+                replace: true,
+            });
         }
-    });
+    }, [navigate]);
 
     useEffect(() => {
         if (!tenantLoading) {
@@ -67,7 +72,7 @@ const Login = () => {
                 );
             }
 
-            navigate(getDashboardRoute(response.user.role));
+            await checkLegalBeforeRedirect(navigate, response.user.role);
 
         } catch (error) {
             console.log(error);
@@ -75,21 +80,14 @@ const Login = () => {
                 open: true,
                 type: "error",
                 title: "Login Failed",
-                message: error.response?.data?.message || "Invalid username or password. Please try again.",
+                message:
+                    error.response?.data?.message ||
+                    error.message ||
+                    "Invalid username or password. Please try again.",
             });
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleGoogleLogin = () => {
-        // TODO: wire up real Google OAuth once the backend endpoint is ready.
-        setModal({
-            open: true,
-            type: "info",
-            title: "Coming Soon",
-            message: "Google login isn't available yet. Please sign in with your username and password for now.",
-        });
     };
 
     if (isLoadingVisible) {
@@ -396,8 +394,6 @@ const Login = () => {
 
                             {/* Remember Me */}
                             <div style={{ display: "flex", alignItems: "center", gap: "7px", marginBottom: "18px" }}>
-                                <input type="checkbox" id="remember" style={{ accentColor: primaryColor, width: "13px", height: "13px", cursor: "pointer" }} />
-                                <label htmlFor="remember" style={{ fontSize: "12px", color: "#6b7280", cursor: "pointer" }}>Keep me logged in</label>
                             </div>
 
                             {/* Login Button */}
@@ -422,39 +418,33 @@ const Login = () => {
                             >
                                 {loading ? "Please wait..." : "Log In"}
                             </button>
+
+                            <p
+                                className="text-center mb-0"
+                                style={{
+                                    fontSize: "10.5px",
+                                    lineHeight: 1.6,
+                                    color: "#9ca3af",
+                                    marginTop: "-8px",
+                                    marginBottom: "16px"
+                                }}
+                            >
+                                By logging in, you agree to our{" "}
+                                <Link
+                                    to="/legal/terms?from=institutional"
+                                    style={{ color: primaryColor, fontWeight: 600, textDecoration: "none" }}
+                                >
+                                    Terms and Conditions
+                                </Link>
+                                {" "}and{" "}
+                                <Link
+                                    to="/legal/privacy?from=institutional"
+                                    style={{ color: primaryColor, fontWeight: 600, textDecoration: "none" }}
+                                >
+                                    Privacy Notice
+                                </Link>.
+                            </p>
                         </form>
-
-                        {/* Divider */}
-                        {/* <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
-                            <div style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
-                            <span style={{ fontSize: "10px", color: "#9ca3af", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                                Or login with
-                            </span>
-                            <div style={{ flex: 1, height: "1px", background: "#e5e7eb" }} />
-                        </div> */}
-
-                        {/* Google Login */}
-                        {/* <button
-                            type="button"
-                            onClick={handleGoogleLogin}
-                            style={{
-                                width: "100%", padding: "10px", display: "flex", alignItems: "center",
-                                justifyContent: "center", gap: "10px",
-                                background: "#fff", border: "1.5px solid #e5e7eb", borderRadius: "8px",
-                                fontSize: "13px", fontWeight: 600, color: "#374151", cursor: "pointer",
-                                marginBottom: "20px", transition: "background 0.15s",
-                            }}
-                            onMouseEnter={e => e.currentTarget.style.background = "#f9fafb"}
-                            onMouseLeave={e => e.currentTarget.style.background = "#fff"}
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24">
-                                <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.47c-.28 1.5-1.13 2.78-2.4 3.63v3.02h3.88c2.27-2.09 3.57-5.17 3.57-8.84z" />
-                                <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.88-3.02c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11C3.25 21.3 7.31 24 12 24z" />
-                                <path fill="#FBBC05" d="M5.27 14.27a7.2 7.2 0 010-4.54V6.62H1.27a12 12 0 000 10.76l4-3.11z" />
-                                <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.58 1.79l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.62l4 3.11C6.22 6.88 8.87 4.77 12 4.77z" />
-                            </svg>
-                            Continue with Google
-                        </button> */}
 
                         {/* Supplier Login */}
                         <div style={{ textAlign: "center" }}>
@@ -463,7 +453,7 @@ const Login = () => {
                                 onClick={() => navigate("/supplier/login")}
                                 style={{
                                     background: "none", border: "none", cursor: "pointer",
-                                    fontSize: "12px", color: "#9ca3af", fontWeight: 600, padding: 0,
+                                    fontSize: "12px", color: "#9ca3af", fontWeight: 600,
                                 }}
                             >
                                 Supplier Login

@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginSuper } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
 import { getDashboardRoute } from "../../../utils/roleRedirect";
+import { checkLegalBeforeRedirect } from "../../../utils/checkLegalBeforeRedirect";
 
 const SuperAdminLogin = () => {
     const [showPassword, setShowPassword] = useState(false);
@@ -31,7 +32,8 @@ const SuperAdminLogin = () => {
             });
 
             saveAuth(response);
-            navigate(getDashboardRoute(response.user.role));
+            await checkLegalBeforeRedirect(navigate, response.user.role);
+
         } catch (error) {
             console.log(error);
             alert(

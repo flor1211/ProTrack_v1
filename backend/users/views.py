@@ -5,6 +5,10 @@ from django.utils import timezone
 from datetime import timedelta
 from django.db.models import F
 
+from django.conf import settings
+from django.db import transaction
+from legal.models import LegalAcceptance
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import (make_password, check_password)
 
@@ -787,25 +791,25 @@ def update_profile(request):
 @permission_classes([AllowAny])
 def activate_account(request):
 
-    serializer = ActivateAccountSerializer(data = request.data)
-    serializer.is_valid(raise_exception = True)
+    serializer = ActivateAccountSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
 
     token = serializer.validated_data['token']
     password = serializer.validated_data['password']
 
     try:
         user = User.objects.get(
-            invitation_token = token,
-            is_invited = True,
-            is_active = False
+            invitation_token=token,
+            is_invited=True,
+            is_active=False
         )
-    
+
     except User.DoesNotExist:
         return Response(
             {
                 'success': False,
                 'message': 'Invalid invitation token'
-            }, status = 404
+            }, status=404
         )
 
     # Check whether the invitation has expired.
@@ -815,6 +819,7 @@ def activate_account(request):
     ):
         user.invitation_token = None
         user.invitation_expires_at = None
+
         user.save(update_fields=[
             'invitation_token',
             'invitation_expires_at'
@@ -823,22 +828,50 @@ def activate_account(request):
         return Response(
             {
                 'success': False,
-                'message': 'This invitation link has expired. Please ask your Tenant Admin to send a new invitation.'
-            }, status=400
+                'message': (
+                    'This invitation link has expired. '
+                    'Please ask your Tenant Admin to send a new invitation.'
+                )
+            },
+            status=400
         )
 
-    # Activate
-    user.set_password(password)
-    user.is_invited = False
-    user.is_verified = True
-    user.is_active = True
-    user.activated_at = timezone.now()
+    # Activate account and record legal acceptance together.
+    with transaction.atomic():
 
-    # Invalidate the invitation after successful activation.
-    user.invitation_token = None
-    user.invitation_expires_at = None
+        user.set_password(password)
+        user.is_invited = False
+        user.is_verified = True
+        user.is_active = True
+        user.activated_at = timezone.now()
 
-    user.save()
+        # Invalidate invitation after successful activation.
+        user.invitation_token = None
+        user.invitation_expires_at = None
+
+        user.save()
+
+        policy_versions = settings.PROTRACK_LEGAL_POLICY_VERSIONS
+
+        LegalAcceptance.objects.get_or_create(
+            user=user,
+            tenant=user.tenant,
+            document_type='TERMS',
+            version=policy_versions['TERMS'],
+            defaults={
+                'action': 'ACCEPTED'
+            }
+        )
+
+        LegalAcceptance.objects.get_or_create(
+            user=user,
+            tenant=user.tenant,
+            document_type='PRIVACY',
+            version=policy_versions['PRIVACY'],
+            defaults={
+                'action': 'ACKNOWLEDGED'
+            }
+        )
 
     return Response({
         'success': True,
