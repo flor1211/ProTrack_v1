@@ -1,10 +1,14 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import './index.css'
 
+
 import InstitutionalRoutes from "./routes/InstitutionalRoutes";
 import SupplierRoutes from "./routes/SupplierRoutes";
 import Unauthorized from "./pages/common/Unauthorized";
 import SuperAdminRoutes from "./routes/SuperAdminRoutes";
+
+import LegalAcceptanceRoute from "./pages/legal/LegalAcceptanceRoute";
+import PublicLegalDocument from "./pages/legal/PublicLegalDocument";
 
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { AlertProvider } from "./contexts/AlertContext";
@@ -17,15 +21,29 @@ function App() {
           <Routes>
 
             <Route
+              path="/legal/:documentType"
+              element={<PublicLegalDocument />}
+            />
+
+            <Route
+              path="/legal/acceptance"
+              element={<LegalAcceptanceRoute />}
+            />
+
+            <Route
               path="/supplier/*"
-              element={<SupplierRoutes />}
+              element={
+                <SupplierRoutes />
+              }
             />
 
             {/* Institutional Portal */}
 
             <Route
               path="/*"
-              element={<InstitutionalRoutes />}
+              element={
+                <InstitutionalRoutes />
+              }
             />
 
             {/* Common */}
@@ -37,7 +55,9 @@ function App() {
             {/* Super Admin */}
             <Route
               path="/super/*"
-              element={<SuperAdminRoutes />}
+              element={
+                <SuperAdminRoutes />
+              }
             />
 
           </Routes >
