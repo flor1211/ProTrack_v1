@@ -31,9 +31,16 @@ class RFQListSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
-    invited_suppliers = serializers.SerializerMethodField()
+    # Values are calculated directly by the queryset.
+    invited_suppliers = serializers.IntegerField(
+        source="invited_suppliers_total",
+        read_only=True
+    )
 
-    quotation_count = serializers.SerializerMethodField()
+    quotation_count = serializers.IntegerField(
+        source="quotation_total",
+        read_only=True
+    )
 
     awarded_supplier_name = serializers.CharField(
         source="awarded_supplier.company_name",
@@ -61,12 +68,6 @@ class RFQListSerializer(serializers.ModelSerializer):
             "published_at",
             "created_at",
         ]
-
-    def get_invited_suppliers(self, obj):
-        return obj.suppliers.count()
-
-    def get_quotation_count(self, obj):
-        return obj.quotations.count()
 
 class RFQItemSerializer(serializers.ModelSerializer):
 
@@ -266,20 +267,24 @@ class RFQSupplierStatusSerializer(serializers.ModelSerializer):
             "has_submitted_quotation"
         ]
 
+    def _get_quotation_id(self, obj):
+        quotation_ids_by_supplier = self.context.get("quotation_ids_by_supplier")
+        if quotation_ids_by_supplier is not None:
+            return quotation_ids_by_supplier.get(obj.supplier_id)
+
+        # Fallback for any future caller that does not provide the cached map.
+        return (
+            Quotation.objects
+            .filter(rfq=obj.rfq, supplier_id=obj.supplier_id)
+            .values_list("id", flat=True)
+            .first()
+        )
+
     def get_has_submitted_quotation(self, obj):
-        return Quotation.objects.filter(
-            rfq=obj.rfq,
-            supplier=obj.supplier
-        ).exists()
+        return self._get_quotation_id(obj) is not None
 
     def get_quotation_id(self, obj):
-
-        quotation = Quotation.objects.filter(
-            rfq=obj.rfq,
-            supplier=obj.supplier
-        ).first()
-
-        return quotation.id if quotation else None
+        return self._get_quotation_id(obj)
         
 class AvailablePurchaseRequestSerializer(serializers.ModelSerializer):
 
@@ -402,7 +407,10 @@ class EvaluationRFQListSerializer(serializers.ModelSerializer):
         source="purchase_request.department.name"
     )
 
-    quotation_count = serializers.SerializerMethodField()
+    quotation_count = serializers.IntegerField(
+        source="quotation_total",
+        read_only=True
+    )
 
     recommendation = serializers.SerializerMethodField()
 
@@ -419,9 +427,6 @@ class EvaluationRFQListSerializer(serializers.ModelSerializer):
             "quotation_count",
             "recommendation",
         ]
-
-    def get_quotation_count(self, obj):
-        return obj.quotations.count()
     
     def get_recommendation(self, obj):
 
@@ -586,9 +591,9 @@ class EvaluationRFQDetailsSerializer(serializers.ModelSerializer):
         }
 
     def get_purchase_order(self, obj):
-        try:
-            po = obj.purchaseorder
-        except Exception:
+        po = getattr(obj, "purchase_order", None)
+
+        if po is None:
             return {
                 "exists": False
             }

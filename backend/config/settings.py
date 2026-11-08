@@ -68,6 +68,8 @@ INSTALLED_APPS = [
     'compliance',
 
     'analytics',
+
+    'legal',
 ]
 
 MIDDLEWARE = [
@@ -212,6 +214,10 @@ STATIC_URL = 'static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+PROTRACK_LEGAL_POLICY_VERSIONS = {
+    "TERMS": "1.0",
+    "PRIVACY": "1.0",
+}
 
 # Integrations
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')

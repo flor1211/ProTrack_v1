@@ -10,20 +10,32 @@ class ActivateAccountSerializer(serializers.Serializer):
     token = serializers.UUIDField()
 
     password = serializers.CharField(
-        min_length = 8,
-        write_only = True
+        min_length=8,
+        write_only=True
     )
 
     confirm_password = serializers.CharField(
-        min_length = 8,
-        write_only = True
+        min_length=8,
+        write_only=True
     )
-    
+
+    agree_to_legal = serializers.BooleanField(
+        required=True
+    )
+
     def validate(self, attrs):
 
         if attrs['password'] != attrs['confirm_password']:
             raise serializers.ValidationError({
                 'confirm_password': 'Passwords do not match.'
+            })
+
+        if not attrs['agree_to_legal']:
+            raise serializers.ValidationError({
+                'agree_to_legal': (
+                    'You must agree to the Terms and Conditions '
+                    'and acknowledge the Privacy Notice.'
+                )
             })
 
         return attrs

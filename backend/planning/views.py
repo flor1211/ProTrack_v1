@@ -3,6 +3,9 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from django.db.models import Sum, Count, Prefetch
+from django.db.models.functions import Coalesce
+
 from auditlogs.utils import create_audit_log
 
 from rest_framework.decorators import (
@@ -125,9 +128,47 @@ def list_fiscal_years(request):
 def fiscal_year_details(request, fiscal_year_id):
 
     try:
-        fiscal_year = FiscalYear.objects.get(
-            id=fiscal_year_id,
-            tenant=request.user.tenant
+        fiscal_year = (
+            FiscalYear.objects
+            .filter(
+                id=fiscal_year_id,
+                tenant=request.user.tenant,
+            )
+            .annotate(
+                total_departments=Count(
+                    "department_budgets",
+                    distinct=True
+                ),
+                total_allocated_budget=Coalesce(
+                    Sum("department_budgets__allocated_budget"),
+                    Decimal("0.00"),
+                ),
+                total_committed_budget=Coalesce(
+                    Sum("department_budgets__committed_budget"),
+                    Decimal("0.00"),
+                ),
+                total_utilized_budget=Coalesce(
+                    Sum("department_budgets__utilized_budget"),
+                    Decimal("0.00"),
+                ),
+                total_po_committed_budget=Coalesce(
+                    Sum("department_budgets__po_committed_budget"),
+                    Decimal("0.00"),
+                ),
+            )
+            .prefetch_related(
+                Prefetch(
+                    "department_budgets",
+                    queryset=(
+                        DepartmentBudget.objects
+                        .select_related("department")
+                        .prefetch_related("ppmps")
+                        .order_by("department__name")
+                    ),
+                    to_attr="optimized_department_budgets",
+                )
+            )
+            .first()
         )
 
     except FiscalYear.DoesNotExist:
@@ -135,12 +176,20 @@ def fiscal_year_details(request, fiscal_year_id):
             {
                 "success": False,
                 "message": "Fiscal Year not found."
-            }, status=404
+            },
+            status=404
         )
 
-    serializer = FiscalYearDetailsSerializer(
-        fiscal_year
-    )
+    if fiscal_year is None:
+        return Response(
+            {
+                "success": False,
+                "message": "Fiscal Year not found."
+            },
+            status=404
+        )
+
+    serializer = FiscalYearDetailsSerializer(fiscal_year)
 
     return Response({
         "success": True,
@@ -365,13 +414,13 @@ def list_department_budgets(request):
         many=True
     )
 
-    return Response(
-        {
-            "success": True,
-            "count": budgets.count(),
-            "data": serializer.data
-        }
-    )
+    data = serializer.data
+
+    return Response({
+        "success": True,
+        "count": len(data),
+        "data": data,
+    })
 
 @api_view(["GET"])
 @permission_classes([IsDepartmentHead])
@@ -746,12 +795,27 @@ def list_ppmps(request):
         )
         .select_related(
             "department",
-            "department_budget",
+            # "department_budget",
         )
-        .prefetch_related(
-            "items",
-            "items__quarter_allocations",
+        .only(
+            "id",
+            "department__id",
+            "department__name",
+            "created_by",
+            "created_by__first_name",
+            "created_by__last_name",
+            "fiscal_year",
+            "ppmp_number",
+            "ppmp_type",
+            "source_of_funds",
+            "status",
+            "total_budget",
+            "created_at",
         )
+        # .prefetch_related(
+        #     "items",
+        #     "items__quarter_allocations",
+        # )
         .order_by(
             "-fiscal_year",
             "-created_at",
@@ -759,11 +823,12 @@ def list_ppmps(request):
     )
     
     serializer = PPMPListSerializer(ppmps, many=True)
+    data = serializer.data
 
     return Response({
-        'success': True,
-        'count': ppmps.count(),
-        'data': serializer.data
+        "success": True,
+        "count": len(data),
+        "data": data,
     })
 
 @api_view(["GET"])
@@ -1850,13 +1915,28 @@ def procurement_list_ppmps(request):
         )
         .select_related(
             "department",
-            "department_budget",
+            # "department_budget",
             "created_by",
+        ) 
+        .only(
+            "id",
+            "department__id",
+            "department__name",
+            "created_by__id",
+            "created_by__first_name",
+            "created_by__last_name",
+            "fiscal_year",
+            "ppmp_number",
+            "ppmp_type",
+            "source_of_funds",
+            "status",
+            "total_budget",
+            "created_at",
         )
-        .prefetch_related(
-            "items",
-            "items__quarter_allocations",
-        )
+        # .prefetch_related(
+        #     "items",
+        #     "items__quarter_allocations",
+        # )
         .order_by(
             "-fiscal_year",
             "department__name",
@@ -2853,9 +2933,12 @@ def list_app(request):
             "approved_by",
             "rejected_by",
         )
-        .prefetch_related(
-            "ppmps"
+        .annotate(
+            total_ppmps=Count("ppmps", distinct=True)
         )
+        # .prefetch_related(
+        #     "ppmps"
+        # )
         .order_by("-created_at")
     )
 
@@ -2873,26 +2956,39 @@ def list_app(request):
 @api_view(["GET"])
 @permission_classes([IsDepartmentHead])
 def get_current_approved_app(request):
+    
+    department = request.user.department
 
     app = (
         APP.objects
         .filter(
             tenant=request.user.tenant,
-            status="APPROVED"
-        )
-        .prefetch_related(
-            "ppmps",
-            "ppmps__items",
+            status="APPROVED",
         )
         .select_related(
             "generated_by",
             "approved_by",
         )
+        .prefetch_related(
+            Prefetch(
+                "ppmps",
+                queryset=(
+                    PPMP.objects
+                    .filter(department=department)
+                    .select_related("department")
+                    .prefetch_related(
+                        "items",
+                        "items__product",
+                    )
+                ),
+                to_attr="department_ppmps",
+            )
+        )
         .order_by("-fiscal_year")
         .first()
     )
 
-    if not app:
+    if app is None:
         return Response(
             {
                 "success": False,
@@ -2903,11 +2999,9 @@ def get_current_approved_app(request):
 
     serializer = ApprovedAPPSerializer(
         app,
-        context={
-            "request": request
-        }
+        context={"request": request}
     )
-    
+
     return Response({
         "success": True,
         "data": serializer.data,
