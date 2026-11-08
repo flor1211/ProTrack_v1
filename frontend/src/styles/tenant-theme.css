@@ -1,0 +1,35 @@
+:root {
+  /* Raw tenant values set by TenantProvider. */
+  --tenant-primary: #8b0000;
+  --tenant-secondary: #ffffff;
+
+  /* Tenant-derived brand tokens. */
+  --brand-primary: var(--tenant-primary);
+  --brand-primary-hover: #760000;
+  --brand-primary-hover: color-mix(in srgb, var(--brand-primary) 88%, black);
+  --brand-primary-active: #630000;
+  --brand-primary-active: color-mix(in srgb, var(--brand-primary) 78%, black);
+  --brand-primary-soft: #f8eaea;
+  --brand-primary-soft: color-mix(in srgb, var(--brand-primary) 10%, white);
+  --brand-primary-border: #c9a6a6;
+  --brand-primary-border: color-mix(in srgb, var(--brand-primary) 35%, white);
+  --brand-primary-foreground: #ffffff;
+
+  /* The secondary tenant color is an accent source; use its soft token for decoration. */
+  --brand-accent: var(--tenant-secondary);
+  --brand-accent-soft: #f2f2f2;
+  --brand-accent-soft: color-mix(in srgb, var(--brand-accent) 14%, white);
+
+  /* Neutral tokens remain independent of tenant branding. */
+  --surface: #ffffff;
+  --surface-muted: #f8f9fa;
+  --text-primary: #212529;
+  --text-muted: #6c757d;
+  --border-subtle: #dee2e6;
+
+  /* Workflow and validation colors remain semantic, not tenant-derived. */
+  --status-success: #198754;
+  --status-danger: #dc3545;
+  --status-warning: #ffc107;
+  --status-info: #0dcaf0;
+}

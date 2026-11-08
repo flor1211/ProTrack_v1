@@ -48,6 +48,7 @@ import {
 import { getCurrentUser } from "../../services/authService";
 
 import { uploadTenantLogo } from '../../services/uploadService';
+import { useTenant } from "../../contexts/TenantContext";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "#8B0000";
@@ -313,6 +314,8 @@ const EditButton = ({ onClick }) => (
 );
 
 const Settings = () => {
+
+    const { updateTenantBranding } = useTenant();
 
     const [institution, setInstitution] = useState(null);
     const [institutionLoading, setInstitutionLoading] = useState(true);
@@ -637,7 +640,8 @@ const Settings = () => {
                 );
             }
 
-            await loadInstitutionProfile();
+            setInstitution(response.data);
+            updateTenantBranding(response.data);
             setShowEditInstitution(false);
 
         } catch (err) {
@@ -662,7 +666,8 @@ const Settings = () => {
             );
         }
 
-        await loadInstitutionProfile();
+        setInstitution(response.data);
+        updateTenantBranding(response.data);
     };
 
     const handleAdminProfileSave = async (form) => {
