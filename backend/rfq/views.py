@@ -3,6 +3,7 @@ from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
+from django.db.models import Count
 from django.utils.dateparse import parse_datetime
 
 from auditlogs.utils import create_audit_log
@@ -605,19 +606,28 @@ def close_rfq(request, rfq_id):
 @permission_classes([CanManageRFQ])
 def list_rfqs(request):
 
-    rfqs = RFQ.objects.filter(
-        tenant = request.user.tenant
+    rfqs = (
+        RFQ.objects
+        .filter(tenant=request.user.tenant)
+        .select_related(
+            "purchase_request",
+            "purchase_request__department",
+            "awarded_supplier",
+        )
+        .annotate(
+            invited_suppliers_total=Count("suppliers", distinct=True),
+            quotation_total=Count("quotations", distinct=True),
+        )
+        .order_by("-created_at")
     )
 
-    serializer = RFQListSerializer(
-        rfqs,
-        many = True
-    )
+    serializer = RFQListSerializer(rfqs, many=True)
+    data = serializer.data
 
     return Response({
-        'success': True,
-        'count': rfqs.count(),
-        'data': serializer.data
+        "success": True,
+        "count": len(data),
+        "data": data,
     })
 
 @api_view(['GET'])
@@ -634,8 +644,6 @@ def rfq_details_procurement(request, rfq_id):
             )
             .prefetch_related(
                 "purchase_request__items",
-                "suppliers__supplier",
-                "quotations__supplier",
             )
             .get(
                 id=rfq_id,
@@ -660,14 +668,25 @@ def rfq_details_procurement(request, rfq_id):
         many=True
     ).data
 
-    suppliers_qs = rfq.suppliers.select_related("supplier").all()
-    quotations_qs = rfq.quotations.select_related("supplier").prefetch_related(
-        "items__pr_item"
+    # Materialize each related collection once. The quotation lookup is then
+    # reused by RFQSupplierStatusSerializer instead of querying per supplier.
+    suppliers_qs = list(
+        rfq.suppliers.select_related("supplier").all()
     )
+    quotations_qs = list(
+        rfq.quotations
+        .select_related("supplier")
+        .prefetch_related("items__pr_item")
+    )
+    quotation_ids_by_supplier = {
+        quotation.supplier_id: quotation.id
+        for quotation in quotations_qs
+    }
 
     suppliers = RFQSupplierStatusSerializer(
         suppliers_qs,
-        many=True
+        many=True,
+        context={"quotation_ids_by_supplier": quotation_ids_by_supplier},
     ).data
 
     quotations = RFQQuotationSerializer(
@@ -675,13 +694,12 @@ def rfq_details_procurement(request, rfq_id):
         many=True
     ).data
 
-    invited_suppliers = suppliers_qs.count()
-
-    responded_suppliers = suppliers_qs.filter(
-        status="RESPONDED"
-    ).count()
-
-    quotation_count = quotations_qs.count()
+    invited_suppliers = len(suppliers_qs)
+    responded_suppliers = sum(
+        1 for supplier_invitation in suppliers_qs
+        if supplier_invitation.status == "RESPONDED"
+    )
+    quotation_count = len(quotations_qs)
 
     return Response({
 
@@ -716,7 +734,6 @@ def rfq_details_procurement(request, rfq_id):
             "quotations": quotations
         }
     })
-
 
 @api_view(["GET"])
 @permission_classes([CanManageRFQ])
@@ -1019,19 +1036,29 @@ def rfq_suppliers(request, rfq_id):
             status=404
         ) 
     
-    suppliers = (
+    suppliers = list(
         RFQSupplier.objects
-            .filter(rfq=rfq)
-            .select_related("supplier")
-            .order_by("supplier__company_name")
+        .filter(rfq=rfq)
+        .select_related("supplier")
+        .order_by("supplier__company_name")
     )
-    
-    serializer = RFQSupplierStatusSerializer(suppliers, many=True)
+    quotation_ids_by_supplier = dict(
+        Quotation.objects
+        .filter(rfq=rfq)
+        .values_list("supplier_id", "id")
+    )
+
+    serializer = RFQSupplierStatusSerializer(
+        suppliers,
+        many=True,
+        context={"quotation_ids_by_supplier": quotation_ids_by_supplier},
+    )
+    data = serializer.data
 
     return Response({
         "success": True,
-        "count": suppliers.count(),
-        "data": serializer.data
+        "count": len(data),
+        "data": data,
     })
 
 
@@ -1062,13 +1089,14 @@ def my_rfqs(request):
     )
 
     serializer = SupplierRFQSerializer(invitations, many=True)
+    data = serializer.data
 
     return Response({
-        'success': True,
-        'count': invitations.count(),
-        'data': serializer.data
+        "success": True,
+        "count": len(data),
+        "data": data,
     })
-
+    
 @api_view(['GET'])
 @permission_classes([IsSupplier])
 def rfq_details(request, rfq_id):
@@ -1741,25 +1769,26 @@ def evaluation_rfq_list(request):
 
     rfqs = (
         RFQ.objects
+        .filter(tenant=request.user.tenant)
         .select_related(
             "purchase_request",
-            "purchase_request__department"
+            "purchase_request__department",
+            "evaluation",
+            "evaluation__recommended_quotation",
+            "evaluation__recommended_quotation__supplier",
+            "evaluation__recommended_by",
         )
-        .filter(
-            tenant=request.user.tenant,
-        )
+        .annotate(quotation_total=Count("quotations", distinct=True))
         .order_by("-closing_date")
     )
 
-    serializer = EvaluationRFQListSerializer(
-        rfqs,
-        many=True
-    )
+    serializer = EvaluationRFQListSerializer(rfqs, many=True)
+    data = serializer.data
 
     return Response({
         "success": True,
-        "count": rfqs.count(),
-        "data": serializer.data,
+        "count": len(data),
+        "data": data,
     })
 
 @api_view(["GET"])
@@ -1771,12 +1800,21 @@ def evaluation_rfq_details(request, rfq_id):
             RFQ.objects
             .select_related(
                 "purchase_request",
-                "purchase_request__department"
+                "purchase_request__department",
+                "purchase_request__procurement_activity",
+                "evaluation",
+                "evaluation__recommended_quotation",
+                "evaluation__recommended_quotation__supplier",
+                "evaluation__recommended_by",
+                "evaluation__approved_by",
+                "awarded_quotation",
+                "awarded_quotation__supplier",
+                "purchase_order",
             )
             .prefetch_related(
                 "purchase_request__items",
                 "quotations__supplier",
-                "quotations__items",
+                "quotations__items__pr_item",
                 "suppliers",
             )
             .get(
@@ -1843,18 +1881,22 @@ def rfq_comparison(request, rfq_id):
     try:
         rfq = (
             RFQ.objects
-            .select_related(
-                "purchase_request",
-                "purchase_request__department",
+            .filter(
+                id=rfq_id,
+                tenant=request.user.tenant,
             )
+            # .select_related(
+            #     "purchase_request",
+            #     "purchase_request__department",
+            # )
             .prefetch_related(
-                "purchase_request__items",
+                # "purchase_request__items",
                 "quotations__supplier",
                 "quotations__items__pr_item",
             )
             .get(
-                id=rfq_id,
-                tenant=request.user.tenant,
+                # id=rfq_id,
+                # tenant=request.user.tenant,
             )
         )
 
