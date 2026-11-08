@@ -165,7 +165,8 @@ const EmptyState = ({ title, text }) => (
     </div>
 );
 
-const pct = (value) => `${(Number(value || 0) * 100).toFixed(0)}%`;
+const pct = (value) => `${(Number(value || 0) * 100).toFixed(1)}%`;
+const formatCount = (value) => Number(value || 0).toLocaleString();
 
 // User-friendly presets keep statistical thresholds out of the normal workflow.
 const ANALYSIS_PRESETS = {
@@ -335,7 +336,7 @@ const MarketBasketAnalytics = () => {
             return {
                 type: "positive",
                 title: "Positive Procurement Association",
-                description: `${antecedent} and ${consequent} occur together more often than would be expected by chance.`,
+                description: `${antecedent} and ${consequent} occur together more often than would be expected if their requests were independent.`,
                 recommendation: "Review whether these items can be considered together during procurement planning.",
                 action: "Review for coordinated planning."
             };
@@ -345,9 +346,9 @@ const MarketBasketAnalytics = () => {
             return {
                 type: "potential",
                 title: "Potential Procurement Association",
-                description: `${antecedent} and ${consequent} show a positive association, but the available evidence is not strong enough for a firm recommendation.`,
-                recommendation: "Monitor future procurement transactions to determine whether this relationship becomes more consistent.",
-                action: "Monitor procurement pattern"
+                description: `${antecedent} and ${consequent} appeared together in ${formatCount(Math.round(support * (data?.transaction_count || 0)))} of the analyzed Purchase Requests. Requests containing ${antecedent} also contained ${consequent} in ${(confidence * 100).toFixed(1)}% of cases.`,
+                recommendation: "This pattern may be worth monitoring, but it should not be treated as a requirement to purchase the items together.",
+                action: "Monitor this purchasing pattern"
             };
         }
 
@@ -658,7 +659,7 @@ const MarketBasketAnalytics = () => {
 
                     <div className="col-md-3">
                         <div style={styles.statCard}>
-                            <p style={styles.statLabel}>Frequent Itemsets</p>
+                            <p style={styles.statLabel}>Frequent Patterns</p>
                             <p style={styles.statValue}>
                                 {data?.summary?.frequent_itemsets ?? 0}
                             </p>
@@ -679,7 +680,7 @@ const MarketBasketAnalytics = () => {
                 {/* Strongest Association */}
                 <Panel
                     title="Top Procurement Association"
-                    subtitle="Highest-ranked association based on lift, support, and confidence"
+                    subtitle="An item relationship identified from the selected procurement transactions."
                 >
 
                     <div className="py-3">
@@ -703,85 +704,64 @@ const MarketBasketAnalytics = () => {
 
                                 </div>
 
-                                {/* Metrics */}
-                                <div className="row justify-content-center g-3">
-
-                                    {/* Support */}
-                                    <div className="col-md-3">
-                                        <div style={styles.metricBox}>
-
-                                            <span style={styles.smallLabel}>Support</span>
-
-                                            <div
-                                                className="fw-bold"
-                                                style={{ fontSize: "24px", color: INK, lineHeight: 1.2 }}
-                                            >
-                                                {pct(data.summary.strongest_rule.support)}
+                                {/* Plain-language interpretation first */}
+                                <div className="mx-auto" style={{ maxWidth: "820px" }}>
+                                    <div className="row g-3 text-start">
+                                        <div className="col-md-6">
+                                            <div style={styles.metricBox}>
+                                                <span style={styles.smallLabel}>How often do both items appear?</span>
+                                                <div className="fw-bold" style={{ fontSize: "24px", color: INK }}>
+                                                    {pct(data.summary.strongest_rule.support)}
+                                                </div>
+                                                <small style={styles.note}>
+                                                    Approximately {formatCount(Math.round(data.summary.strongest_rule.support * (data.transaction_count || 0)))} of {formatCount(data.transaction_count)} analyzed Purchase Requests included both items.
+                                                </small>
                                             </div>
-
-                                            <small style={styles.note}>
-                                                Transactions containing both items
-                                            </small>
-
+                                        </div>
+                                        <div className="col-md-6">
+                                            <div style={styles.metricBox}>
+                                                <span style={styles.smallLabel}>When the first item is requested</span>
+                                                <div className="fw-bold" style={{ fontSize: "24px", color: INK }}>
+                                                    {pct(data.summary.strongest_rule.confidence)}
+                                                </div>
+                                                <small style={styles.note}>
+                                                    Of requests containing {data.summary.strongest_rule.antecedent.join(", ")}, this percentage also included {data.summary.strongest_rule.consequent.join(", ")}.
+                                                </small>
+                                            </div>
                                         </div>
                                     </div>
-
-                                    {/* Confidence */}
-                                    <div className="col-md-3">
-                                        <div style={styles.metricBox}>
-
-                                            <span style={styles.smallLabel}>Confidence</span>
-
-                                            <div
-                                                className="fw-bold"
-                                                style={{ fontSize: "24px", color: INK, lineHeight: 1.2 }}
-                                            >
-                                                {pct(data.summary.strongest_rule.confidence)}
+                                    <p className="mt-3 mb-0" style={{ fontSize: "0.88rem", color: "#374151", fontFamily }}>
+                                        This is an observed relationship in historical requests. It does not mean that one item causes the other to be requested.
+                                    </p>
+                                    <details className="mt-3 text-start">
+                                        <summary style={{ cursor: "pointer", color: CRIMSON, fontWeight: 600 }}>
+                                            View statistical details
+                                        </summary>
+                                        <div className="row g-3 mt-1">
+                                            <div className="col-md-4">
+                                                <div style={styles.metricBox}>
+                                                    <span style={styles.smallLabel}>Support</span>
+                                                    <strong style={{ fontSize: "20px" }}>{pct(data.summary.strongest_rule.support)}</strong>
+                                                    <div style={styles.note}>Share of all requests containing both items.</div>
+                                                </div>
                                             </div>
-
-                                            <small style={styles.note}>
-                                                Likelihood of the consequent when the antecedent occurs
-                                            </small>
-
-                                        </div>
-                                    </div>
-
-                                    {/* Lift */}
-                                    <div className="col-md-3">
-                                        <div style={styles.metricBox}>
-
-                                            <span style={styles.smallLabel}>Lift</span>
-
-                                            <div
-                                                className="fw-bold"
-                                                style={{ fontSize: "24px", color: CRIMSON, lineHeight: 1.2 }}
-                                            >
-                                                {data.summary.strongest_rule.lift.toFixed(2)}
+                                            <div className="col-md-4">
+                                                <div style={styles.metricBox}>
+                                                    <span style={styles.smallLabel}>Confidence</span>
+                                                    <strong style={{ fontSize: "20px" }}>{pct(data.summary.strongest_rule.confidence)}</strong>
+                                                    <div style={styles.note}>Share of requests with the first item that also contain the second.</div>
+                                                </div>
                                             </div>
-
-                                            <small style={styles.note}>
-                                                Strength of association
-                                            </small>
-
+                                            <div className="col-md-4">
+                                                <div style={styles.metricBox}>
+                                                    <span style={styles.smallLabel}>Lift</span>
+                                                    <strong style={{ fontSize: "20px", color: CRIMSON }}>{Number(data.summary.strongest_rule.lift || 0).toFixed(2)}</strong>
+                                                    <div style={styles.note}>Values above 1 indicate a positive association.</div>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-
+                                    </details>
                                 </div>
-
-                                <p
-                                    className="mt-4 mb-1"
-                                    style={{ fontSize: "0.88rem", color: "#374151", fontFamily }}
-                                >
-                                    This is the highest-ranked association identified from the selected procurement transactions.
-                                </p>
-
-                                <small style={styles.note}>
-                                    A higher lift indicates a stronger relationship between the
-                                    items, while support shows how frequently the combination occurs.
-                                    Confidence indicates how often the consequent appears when the
-                                    antecedent is present.
-                                </small>
-
                             </div>
 
                         ) : (
@@ -851,21 +831,7 @@ const MarketBasketAnalytics = () => {
                                     </Pill>
                                 </div>
 
-                                <div className="d-flex flex-wrap gap-2 mt-3">
 
-                                    <Pill>
-                                        Support: {pct(strongestRule.support)}
-                                    </Pill>
-
-                                    <Pill>
-                                        Confidence: {pct(strongestRule.confidence)}
-                                    </Pill>
-
-                                    <Pill variant="crimson">
-                                        Lift: {strongestRule.lift.toFixed(2)}
-                                    </Pill>
-
-                                </div>
 
                             </div>
 
@@ -900,7 +866,7 @@ const MarketBasketAnalytics = () => {
                                                 <Pill>#{index + 1}</Pill>
 
                                                 <Pill variant="crimson">
-                                                    Lift {rule.lift.toFixed(2)}
+                                                    {rule.lift > 1 ? "Positive relationship" : rule.lift === 1 ? "No added association" : "Negative relationship"}
                                                 </Pill>
                                             </div>
 
@@ -916,17 +882,17 @@ const MarketBasketAnalytics = () => {
                                                 ))}
                                             </div>
 
-                                            <div className="row g-2">
-                                                <div className="col-6">
-                                                    <span style={styles.smallLabel}>Support</span>
-                                                    <strong>{pct(rule.support)}</strong>
+                                            <p className="mb-2" style={{ fontSize: "0.85rem", color: INK, lineHeight: 1.55 }}>
+                                                Both items appeared in approximately {formatCount(Math.round(rule.support * (data?.transaction_count || 0)))} of {formatCount(data?.transaction_count)} analyzed Purchase Requests. When the first item was requested, the second appeared in {pct(rule.confidence)} of those requests.
+                                            </p>
+                                            <details className="mt-2">
+                                                <summary style={{ cursor: "pointer", color: CRIMSON, fontSize: "0.82rem", fontWeight: 600 }}>View statistical details</summary>
+                                                <div className="d-flex flex-wrap gap-3 mt-2" style={{ fontSize: "0.82rem" }}>
+                                                    <span>Support: <strong>{pct(rule.support)}</strong></span>
+                                                    <span>Confidence: <strong>{pct(rule.confidence)}</strong></span>
+                                                    <span>Lift: <strong>{Number(rule.lift || 0).toFixed(2)}</strong></span>
                                                 </div>
-
-                                                <div className="col-6">
-                                                    <span style={styles.smallLabel}>Confidence</span>
-                                                    <strong>{pct(rule.confidence)}</strong>
-                                                </div>
-                                            </div>
+                                            </details>
 
                                             <div
                                                 className="mt-3"
@@ -975,101 +941,105 @@ const MarketBasketAnalytics = () => {
                     subtitle="Directional relationships identified from procurement transactions"
                 >
 
-                    <div className="d-flex flex-wrap gap-2 mb-3">
+                    <details>
+                        <summary className="mb-3" style={{ cursor: "pointer", color: CRIMSON, fontWeight: 600 }}>
+                            View technical association rules and statistical measurements
+                        </summary>
+                        <div className="d-flex flex-wrap gap-2 mb-3">
+                            <Pill>Lift &gt; 1 = Positive Association</Pill>
+                            <Pill>Higher Lift = Stronger Association</Pill>
+                        </div>
+                        <div className="table-responsive border rounded">
 
-                        <Pill>Lift &gt; 1 = Positive Association</Pill>
+                            <table className="table align-middle mb-0">
 
-                        <Pill>Higher Lift = Stronger Association</Pill>
+                                <thead>
+                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                        <Th>Antecedent</Th>
+                                        <Th>Consequent</Th>
+                                        <Th>Share of Requests</Th>
+                                        <Th>Confidence</Th>
+                                        <Th>Lift</Th>
+                                    </tr>
+                                </thead>
 
-                    </div>
+                                <tbody>
 
-                    <div className="table-responsive border rounded">
+                                    {data?.association_rules?.length > 0 ? (
 
-                        <table className="table align-middle mb-0">
+                                        data.association_rules.map((rule, index) => (
 
-                            <thead>
-                                <tr style={{ backgroundColor: CRIMSON }}>
-                                    <Th>Antecedent</Th>
-                                    <Th>Consequent</Th>
-                                    <Th>Support</Th>
-                                    <Th>Confidence</Th>
-                                    <Th>Lift</Th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-
-                                {data?.association_rules?.length > 0 ? (
-
-                                    data.association_rules.map((rule, index) => (
-
-                                        <tr key={index}>
-                                            <td>
-                                                <div className="d-flex flex-wrap gap-1">
-                                                    {rule.antecedent.map((item) => (
-                                                        <Pill key={item}>{item}</Pill>
-                                                    ))}
-                                                </div>
-                                            </td>
-
-                                            <td>
-                                                <div className="d-flex align-items-center gap-2">
-
-                                                    <Arrow />
-
+                                            <tr key={index}>
+                                                <td>
                                                     <div className="d-flex flex-wrap gap-1">
-                                                        {rule.consequent.map((item) => (
-                                                            <Pill key={item} variant="crimson">{item}</Pill>
+                                                        {rule.antecedent.map((item) => (
+                                                            <Pill key={item}>{item}</Pill>
                                                         ))}
                                                     </div>
+                                                </td>
 
-                                                </div>
-                                            </td>
+                                                <td>
+                                                    <div className="d-flex align-items-center gap-2">
 
-                                            <td className="fw-semibold">
-                                                {pct(rule.support)}
-                                            </td>
+                                                        <Arrow />
 
-                                            <td className="fw-semibold">
-                                                {pct(rule.confidence)}
-                                            </td>
+                                                        <div className="d-flex flex-wrap gap-1">
+                                                            {rule.consequent.map((item) => (
+                                                                <Pill key={item} variant="crimson">{item}</Pill>
+                                                            ))}
+                                                        </div>
 
-                                            <td>
-                                                <Pill variant="crimson">
-                                                    {rule.lift.toFixed(2)}
-                                                </Pill>
+                                                    </div>
+                                                </td>
+
+                                                <td className="fw-semibold">
+                                                    {pct(rule.support)}
+                                                </td>
+
+                                                <td className="fw-semibold">
+                                                    {pct(rule.confidence)}
+                                                </td>
+
+                                                <td>
+                                                    <Pill variant="crimson">
+                                                        {rule.lift.toFixed(2)}
+                                                    </Pill>
+                                                </td>
+                                            </tr>
+
+                                        ))
+
+                                    ) : (
+
+                                        <tr>
+                                            <td colSpan="5">
+                                                <EmptyState
+                                                    title="No Association Rules Found"
+                                                    text="There are not enough procurement transactions matching the selected filters to generate association rules."
+                                                />
                                             </td>
                                         </tr>
 
-                                    ))
+                                    )}
 
-                                ) : (
+                                </tbody>
 
-                                    <tr>
-                                        <td colSpan="5">
-                                            <EmptyState
-                                                title="No Association Rules Found"
-                                                text="There are not enough procurement transactions matching the selected filters to generate association rules."
-                                            />
-                                        </td>
-                                    </tr>
+                            </table>
 
-                                )}
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
+                        </div>
+                    </details>
 
                 </Panel>
 
                 {/* Frequent Itemsets */}
                 <Panel
-                    title="Frequent Itemsets"
-                    subtitle="Items or item combinations frequently appearing in Purchase Requests"
+                    title="Frequently Requested Items and Combinations"
+                    subtitle="Items and combinations that appeared repeatedly in the analyzed Purchase Requests."
                 >
 
+                    <div className="mb-3" style={styles.note}>
+                        The percentage shows how many analyzed Purchase Requests included each item or combination.
+                    </div>
                     <div className="table-responsive border rounded">
 
                         <table className="table align-middle mb-0">
@@ -1077,7 +1047,7 @@ const MarketBasketAnalytics = () => {
                             <thead>
                                 <tr style={{ backgroundColor: CRIMSON }}>
                                     <Th>Items</Th>
-                                    <Th>Support</Th>
+                                    <Th>Share of Requests</Th>
                                 </tr>
                             </thead>
 
@@ -1107,7 +1077,7 @@ const MarketBasketAnalytics = () => {
                                         <td colSpan="2">
                                             <EmptyState
                                                 title="No Frequent Itemsets Found"
-                                                text="Try lowering the minimum support or changing the selected filters."
+                                                text="Try selecting a different analysis approach or adjusting the fiscal year and department filters."
                                             />
                                         </td>
                                     </tr>

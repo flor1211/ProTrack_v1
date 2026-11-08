@@ -1,3 +1,12 @@
+from decimal import Decimal
+from django.db.models import (
+    Sum,
+    Count,
+    Value,
+    DecimalField,
+)
+from django.db.models.functions import Coalesce
+
 from rest_framework import serializers
 
 from django.db.models import Sum
@@ -62,16 +71,36 @@ class DepartmentBudgetSummarySerializer(serializers.ModelSerializer):
 
 class FiscalYearDetailsSerializer(serializers.ModelSerializer):
 
-    total_departments = serializers.SerializerMethodField()
-    total_allocated_budget = serializers.SerializerMethodField()
-    total_committed_budget = serializers.SerializerMethodField()
-    total_utilized_budget = serializers.SerializerMethodField()
-    total_po_committed_budget = serializers.SerializerMethodField()
+    total_departments = serializers.IntegerField(read_only=True)
+    total_allocated_budget = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        read_only=True
+    )
+    total_committed_budget = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        read_only=True
+    )
+    total_utilized_budget = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        read_only=True
+    )
+    total_po_committed_budget = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        read_only=True
+    )
     total_remaining_budget = serializers.SerializerMethodField()
-    department_budgets = serializers.SerializerMethodField()
+
+    department_budgets = DepartmentBudgetSummarySerializer(
+        source="optimized_department_budgets",
+        many=True,
+        read_only=True
+    )
 
     class Meta:
-
         model = FiscalYear
         fields = [
             "id",
@@ -86,86 +115,19 @@ class FiscalYearDetailsSerializer(serializers.ModelSerializer):
             "total_utilized_budget",
             "total_po_committed_budget",
             "total_remaining_budget",
-            "department_budgets"
+            "department_budgets",
         ]
 
-    def get_department_budgets(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        ).select_related("department")
-
-        return DepartmentBudgetSummarySerializer(
-            budgets,
-            many=True
-        ).data
-
-    def get_total_departments(self, obj):
-
-        return DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        ).count()
-
-    def get_total_allocated_budget(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        )
-
-        return sum(
-            budget.allocated_budget
-            for budget in budgets
-        )
-
-    def get_total_committed_budget(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        )
-
-        return sum(
-            budget.committed_budget
-            for budget in budgets
-        )
-
-    def get_total_utilized_budget(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        )
-
-        return sum(
-            budget.utilized_budget
-            for budget in budgets
-        )
-
-    def get_total_po_committed_budget(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
-        )
-
-        return sum(
-            budget.po_committed_budget
-            for budget in budgets
-        )
-
     def get_total_remaining_budget(self, obj):
-
-        budgets = DepartmentBudget.objects.filter(
-            tenant=obj.tenant,
-            fiscal_year=obj
+        budgets = getattr(
+            obj,
+            "optimized_department_budgets",
+            []
         )
 
         return sum(
-            budget.remaining_budget
-            for budget in budgets
+            (budget.remaining_budget for budget in budgets),
+            Decimal("0.00")
         )
 
 class CreateFiscalYearSerializer(serializers.ModelSerializer):
@@ -633,7 +595,7 @@ class APPListSerializer(serializers.ModelSerializer):
     generated_by_name = serializers.SerializerMethodField()
     approved_by_name = serializers.SerializerMethodField()
 
-    total_ppmps = serializers.SerializerMethodField()
+    total_ppmps = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = APP
@@ -659,9 +621,6 @@ class APPListSerializer(serializers.ModelSerializer):
         if obj.approved_by:
             return obj.approved_by.get_full_name()
         return None
-
-    def get_total_ppmps(self, obj):
-        return obj.ppmps.count()
 
 class APPSerializer(serializers.ModelSerializer):
 
@@ -766,25 +725,17 @@ class ApprovedAPPItemSerializer(serializers.ModelSerializer):
         ]
 
     def get_reserved_quantity(self, obj):
-        return (
-            PurchaseRequestItem.objects.filter(
-                ppmp_item=obj,
-                purchase_request__status__in=[
-                    "SUBMITTED",
-                    "UNDER_REVIEW",
-                    "APPROVED",
-                ]
-            )
-            .aggregate(
-                total=Sum("quantity")
-            )["total"] or 0
+        reserved_quantities = self.context.get(
+            "reserved_quantities",
+            {}
         )
 
-    def get_available_quantity(self, obj):
+        return reserved_quantities.get(obj.id, 0)
 
+
+    def get_available_quantity(self, obj):
         remaining = (
-            obj.quantity -
-            self.get_reserved_quantity(obj)
+            obj.quantity - self.get_reserved_quantity(obj)
         )
 
         return max(remaining, 0)
@@ -830,19 +781,46 @@ class ApprovedAPPSerializer(serializers.ModelSerializer):
 
     def get_items(self, obj):
 
-        request = self.context.get("request")
+        items = [
+            item
+            for ppmp in obj.department_ppmps
+            for item in ppmp.items.all()
+        ]
 
-        department = request.user.department
+        if not items:
+            return []
 
-        items = []
+        item_ids = [item.id for item in items]
 
-        for ppmp in obj.ppmps.filter(department=department):
+        # Calculate all reserved quantities in one query
+        reserved_data = (
+            PurchaseRequestItem.objects
+            .filter(
+                ppmp_item_id__in=item_ids,
+                purchase_request__status__in=[
+                    "SUBMITTED",
+                    "UNDER_REVIEW",
+                    "APPROVED",
+                ]
+            )
+            .values("ppmp_item_id")
+            .annotate(
+                total_reserved=Sum("quantity")
+            )
+        )
 
-            items.extend(ppmp.items.all())
+        # Map PPMP item IDs to their reserved quantities
+        reserved_quantities = {
+            row["ppmp_item_id"]: row["total_reserved"]
+            for row in reserved_data
+        }
 
         return ApprovedAPPItemSerializer(
             items,
-            many=True
+            many=True,
+            context={
+                **self.context,
+                "reserved_quantities": reserved_quantities,
+            }
         ).data
-    
-    
+        
