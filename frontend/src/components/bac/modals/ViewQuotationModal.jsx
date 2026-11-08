@@ -153,7 +153,10 @@ const ViewQuotationModal = ({
             className="modal fade show d-block"
             style={{
                 backgroundColor: "rgba(0,0,0,.5)",
-                ...(tenantTheme ? { "--proc-head-primary": "var(--brand-primary)" } : {}),
+                ...(tenantTheme ? {
+                    "--proc-head-primary": "var(--brand-primary)",
+                    "--proc-head-foreground": "var(--brand-primary-foreground)",
+                } : {}),
             }}
         >
             <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style={{ maxWidth: "850px" }}>
@@ -328,15 +331,15 @@ const ViewQuotationModal = ({
 
                                         <tr style={{ backgroundColor: CRIMSON }}>
 
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Item</th>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Item</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Quantity</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Quantity</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Unit</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit Price</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Unit Price</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Line Total</th>
+                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Line Total</th>
 
                                         </tr>
 

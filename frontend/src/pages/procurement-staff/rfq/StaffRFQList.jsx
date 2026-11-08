@@ -7,7 +7,7 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 import { getRFQs } from "../../../services/rfqService";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -207,29 +207,29 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconFile = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 3h8l4 4v14H6V3z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconPen = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M14 7l3 3" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M14 7l3 3" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconRadio = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="2" fill="#8B0000"/>
-        <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="2" fill="var(--brand-primary)"/>
+        <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
@@ -558,6 +558,8 @@ ${statusXfs}
 
 /* Opens the browser print dialog with a styled report (choose "Save as PDF") */
 const printReport = ({ title, columns, rows }) => {
+    const exportBrandPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
+    const exportBrandForeground = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#FFFFFF";
     const generated = new Date().toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
@@ -594,12 +596,12 @@ const printReport = ({ title, columns, rows }) => {
     @page { size: A4 landscape; margin: 14mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${exportBrandPrimary}; }
     .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
     table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
     thead { display: table-header-group; }
-    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
-         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: center; }
+    th { background: ${exportBrandPrimary}; color: ${exportBrandForeground}; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${exportBrandPrimary}; text-align: center; }
     td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
     tr { page-break-inside: avoid; }
     tbody tr:nth-child(even) td { background: #FAF8F6; }
@@ -1033,25 +1035,25 @@ const StaffRFQList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>RFQ Number</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>RFQ Number</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>PR Number</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>PR Number</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Department</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Department</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Closing Date</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Closing Date</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Invited</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Invited</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Quotations</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Quotations</th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: CRIMSON }}
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}
                                 >
                                     Action
                                 </th>

@@ -19,8 +19,8 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 import { getPRDetails } from "../../../services/procurementService";
 import { createRFQ } from "../../../services/rfqService";
 
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#670000";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1A1A1A";
 const MUTED = "#737373";
 const BORDER = "#E7E2DD";

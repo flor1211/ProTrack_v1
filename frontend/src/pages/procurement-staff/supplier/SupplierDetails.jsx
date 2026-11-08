@@ -11,7 +11,7 @@ import {
 } from "../../../services/procurementSupplierService";
 
 /* ---------- Design tokens (same as the RFQ pages) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -772,19 +772,19 @@ const SupplierDetails = () => {
 
                             <thead>
 
-                                <tr style={{ backgroundColor: CRIMSON }}>
+                                <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
-                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Requirement</th>
+                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Requirement</th>
 
-                                    <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap" style={{ backgroundColor: CRIMSON }}>Document Number</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Document Number</th>
 
-                                    <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Status</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-nowrap text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
 
-                                    <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Expires On</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-nowrap text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Expires On</th>
 
-                                    <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Uploaded</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-nowrap text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Uploaded</th>
 
-                                    <th className="text-uppercase small fw-semibold py-3 text-white text-nowrap text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
+                                    <th className="text-uppercase small fw-semibold py-3 text-nowrap text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Action</th>
 
                                 </tr>
 
@@ -896,6 +896,7 @@ const SupplierDetails = () => {
             </div>
 
             <DocumentReviewModal
+                tenantTheme
                 supplierId={supplier.id}
                 documentId={selectedDocumentId}
                 show={showReviewModal}

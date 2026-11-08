@@ -110,7 +110,7 @@ const styles = {
 const Pill = ({ children, variant = "light" }) => {
     const palette =
         variant === "crimson"
-            ? { bg: CRIMSON, color: "#FFFFFF", border: "none" }
+            ? { bg: CRIMSON, color: "var(--market-basket-foreground, #FFFFFF)", border: "none" }
             : { bg: "#F4F2EF", color: INK, border: `1px solid ${BORDER}` };
 
     return (
@@ -136,8 +136,8 @@ const Arrow = ({ size = "1.1rem" }) => (
 
 const Th = ({ children }) => (
     <th
-        className="text-uppercase small fw-semibold py-3 text-white"
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className="text-uppercase small fw-semibold py-3"
+        style={{ backgroundColor: CRIMSON, color: "var(--market-basket-foreground, #FFFFFF)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -194,6 +194,7 @@ const ANALYSIS_PRESETS = {
 const MarketBasketAnalytics = () => {
     const location = useLocation();
     const isProcurementHead = location.pathname.startsWith("/head/");
+    const isTenantProcurementPortal = isProcurementHead || location.pathname.startsWith("/staff/");
 
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -291,7 +292,8 @@ const MarketBasketAnalytics = () => {
                 <div
                     style={{
                         display: "contents",
-                        "--market-basket-primary": isProcurementHead ? "var(--brand-primary)" : "#8B0000",
+                        "--market-basket-primary": isTenantProcurementPortal ? "var(--brand-primary)" : "#8B0000",
+                        "--market-basket-foreground": isTenantProcurementPortal ? "var(--brand-primary-foreground)" : "#FFFFFF",
                     }}
                 >
 
@@ -435,7 +437,8 @@ const MarketBasketAnalytics = () => {
             <div
                 style={{
                     display: "contents",
-                    "--market-basket-primary": isProcurementHead ? "var(--brand-primary)" : "#8B0000",
+                    "--market-basket-primary": isTenantProcurementPortal ? "var(--brand-primary)" : "#8B0000",
+                    "--market-basket-foreground": isTenantProcurementPortal ? "var(--brand-primary-foreground)" : "#FFFFFF",
                 }}
             >
             <div className="container-fluid">

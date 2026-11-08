@@ -1026,7 +1026,7 @@ const AuditLogs = () => {
                     log.description || "-",
                 ]);
 
-                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD"].includes(user?.role);
+                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD", "PROCUREMENT_STAFF"].includes(user?.role);
                 printReport({
                     title: "Audit Logs",
                     columns: exportColumns,
@@ -1595,7 +1595,13 @@ const AuditLogs = () => {
                     </ProcurementHeadLayout>
                 );
             case "PROCUREMENT_STAFF":
-                return <ProcurementStaffLayout>{content}</ProcurementStaffLayout>;
+                return (
+                    <ProcurementStaffLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </ProcurementStaffLayout>
+                );
             case "DEPARTMENT_HEAD":
                 return <DepartmentLayout>{content}</DepartmentLayout>;
             case "BAC_MEMBER":

@@ -11,8 +11,9 @@ import {
     rejectPPMPItemAI,
 } from "../../../services/planningService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const STATUS_DANGER = "#7a1620";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -62,7 +63,7 @@ const HoverButton = ({
 
 const Spinner = ({
     size = 14,
-    color = "#fff",
+    color = "var(--brand-primary-foreground)",
     thickness = 2,
 }) => (
 
@@ -71,7 +72,7 @@ const Spinner = ({
             width: size,
             height: size,
             borderRadius: "50%",
-            border: `${thickness}px solid ${color}33`,
+            border: `${thickness}px solid color-mix(in srgb, ${color} 25%, transparent)`,
             borderTopColor: color,
             animation: "protrackSpin 0.7s linear infinite",
             flexShrink: 0,
@@ -388,7 +389,7 @@ export default function PPMPItemReviewModal({
 
                 return {
                     backgroundColor: "#faf2f3",
-                    color: CRIMSON,
+                    color: STATUS_DANGER,
                 };
 
             case "PENDING":
