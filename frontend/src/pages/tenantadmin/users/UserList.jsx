@@ -21,7 +21,7 @@ import UserStatusModal from "../../../components/tenantadmin/modals/UserStatusMo
 
 /* ---------- Design tokens ---------- */
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -162,7 +162,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -201,7 +201,7 @@ const styles = {
 
     actionButton: {
         backgroundColor: CRIMSON,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         border: "none",
         borderRadius: "6px",
         width: "34px",
@@ -545,8 +545,8 @@ const UserList = () => {
 
     /* ---------- Render ---------- */
 
-    const thBase = "text-uppercase small fw-semibold py-3 text-white";
-    const thStyle = { backgroundColor: CRIMSON };
+    const thBase = "text-uppercase small fw-semibold py-3";
+    const thStyle = { backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" };
 
     return (
         <TenantAdminLayout>

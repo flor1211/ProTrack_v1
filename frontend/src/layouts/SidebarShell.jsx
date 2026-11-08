@@ -5,7 +5,7 @@ const SidebarShell = ({
     isOpen,
     onClose,
     children,
-    bgColor = "#3D0000",
+    bgColor = "var(--brand-primary)",
     breakpoint = 1024,
 }) => {
     const { pathname } = useLocation();
@@ -52,6 +52,7 @@ const SidebarShell = ({
     if (!isMobile) {
         return (
             <aside
+                className="tenant-portal-sidebar"
                 style={{
                     width: "240px",
                     minWidth: "240px",
@@ -98,6 +99,7 @@ const SidebarShell = ({
             )}
 
             <aside
+                className="tenant-portal-sidebar"
                 onClick={handleSidebarClick}
                 style={{
                     position: "fixed",

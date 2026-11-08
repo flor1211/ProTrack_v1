@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { X, WalletCards } from "lucide-react";
 
-const CRIMSON = "#8B0000";
-const CRIMSON_LIGHT = "#FBEAEA";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_LIGHT = "var(--brand-primary-soft)";
 const INK = "#252525";
 const MUTED = "#6B6B6B";
 const BORDER = "#E5E5E5";
@@ -554,11 +554,11 @@ const BudgetObjectModal = ({
                 .budget-object-save {
                     border: 1px solid ${CRIMSON};
                     background: ${CRIMSON};
-                    color: ${WHITE};
+                    color: var(--brand-primary-foreground);
                 }
 
                 .budget-object-save:hover {
-                    background: #700000;
+                    background: var(--brand-primary-hover);
                 }
 
                 @media (max-width: 576px) {

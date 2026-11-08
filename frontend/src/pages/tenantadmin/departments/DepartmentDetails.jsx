@@ -19,8 +19,8 @@ import {
     getDepartmentDetails
 } from "../../../services/planningService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";

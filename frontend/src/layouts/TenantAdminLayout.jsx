@@ -17,7 +17,7 @@ const TenantAdminLayout = ({ children }) => {
     };
 
     return (
-        <div className="d-flex flex-column flex-md-row vh-100">
+        <div className="tenant-portal-layout d-flex flex-column flex-md-row vh-100">
 
             <TenantAdminSidebar
                 user={user}

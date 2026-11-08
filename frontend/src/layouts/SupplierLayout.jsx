@@ -14,7 +14,7 @@ const SupplierLayout = ({ children }) => {
     };
 
     return (
-        <div style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
+        <div className="tenant-portal-layout" style={{ display: "flex", minHeight: "100vh", alignItems: "stretch" }}>
             <SupplierSidebar user={user} isOpen={sidebarOpen} onClose={closeSidebar} />
 
             <div

@@ -5,8 +5,8 @@ import {
     updateDepartment
 } from "../../../services/planningService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
@@ -132,7 +132,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         padding: "0 16px",
@@ -312,7 +312,8 @@ export default function EditDepartmentModal({
                             type="submit"
                             style={{
                                 ...styles.createBtn,
-                                backgroundColor: loading ? "#c9a0a4" : CRIMSON,
+                                backgroundColor: loading ? "var(--brand-primary-soft)" : CRIMSON,
+                                color: loading ? "var(--text-muted)" : "var(--brand-primary-foreground)",
                                 cursor: loading ? "not-allowed" : "pointer",
                             }}
                             variant="solid"

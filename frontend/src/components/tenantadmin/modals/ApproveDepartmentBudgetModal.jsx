@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle, X } from "lucide-react";
 import { approveDepartmentBudget } from "../../../services/planningService";
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const BORDER = "#E5E1DC";
 const MUTED = "#6B7280";
 
@@ -209,9 +209,10 @@ const ApproveDepartmentBudgetModal = ({
 
                             <button
                                 type="button"
-                                className="btn text-white"
+                                className="btn"
                                 style={{
                                     backgroundColor: CRIMSON,
+                                    color: "var(--brand-primary-foreground)",
                                 }}
                                 onClick={handleApprove}
                                 disabled={loading}

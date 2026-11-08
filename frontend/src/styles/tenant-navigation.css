@@ -1,0 +1,136 @@
+.tenant-portal-sidebar {
+  color: var(--brand-primary-foreground);
+}
+
+.tenant-portal-sidebar a {
+  outline: none;
+}
+
+.tenant-portal-sidebar a:hover:not([aria-current="page"]) {
+  background-color: color-mix(in srgb, var(--brand-primary-foreground) 10%, var(--brand-primary));
+}
+
+.tenant-portal-sidebar a:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+
+.tenant-portal-sidebar [aria-current="page"] {
+  color: var(--text-primary);
+  box-shadow: inset 3px 0 var(--brand-accent);
+}
+
+.tenant-sidebar-logout:hover,
+.tenant-sidebar-logout:focus-visible {
+  color: var(--brand-primary-foreground) !important;
+  background-color: color-mix(in srgb, var(--brand-primary-foreground) 12%, var(--brand-primary)) !important;
+}
+
+.tenant-topbar__icon-button,
+.tenant-topbar__profile-trigger {
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tenant-topbar__icon-button:hover,
+.tenant-topbar__profile-trigger:hover,
+.tenant-topbar__icon-button:focus-visible,
+.tenant-topbar__profile-trigger:focus-visible {
+  background-color: var(--brand-primary-soft) !important;
+  color: var(--text-primary) !important;
+}
+
+.tenant-topbar__profile-trigger:focus-visible,
+.tenant-topbar__dropdown-item:focus-visible,
+.tenant-topbar__primary-action:focus-visible {
+  outline: 2px solid var(--brand-primary-border);
+  outline-offset: 2px;
+}
+
+.tenant-topbar__dropdown-item:hover,
+.tenant-topbar__dropdown-item:focus-visible {
+  background-color: var(--brand-primary-soft) !important;
+  color: var(--text-primary) !important;
+}
+
+.tenant-topbar__primary-action:hover {
+  background-color: var(--brand-primary-hover) !important;
+}
+
+.tenant-topbar__primary-action:active {
+  background-color: var(--brand-primary-active) !important;
+}
+.tenant-portal-layout {
+  --bs-primary: var(--brand-primary);
+}
+
+/* Keep tenant branding scoped to tenant portals; SuperAdmin retains Bootstrap's platform theme. */
+.tenant-portal-layout .btn-primary {
+  --bs-btn-color: var(--brand-primary-foreground);
+  --bs-btn-bg: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-hover-color: var(--brand-primary-foreground);
+  --bs-btn-hover-bg: var(--brand-primary-hover);
+  --bs-btn-hover-border-color: var(--brand-primary-hover);
+  --bs-btn-active-color: var(--brand-primary-foreground);
+  --bs-btn-active-bg: var(--brand-primary-active);
+  --bs-btn-active-border-color: var(--brand-primary-active);
+  --bs-btn-disabled-color: var(--brand-primary-foreground);
+  --bs-btn-disabled-bg: var(--brand-primary);
+  --bs-btn-disabled-border-color: var(--brand-primary);
+}
+
+.tenant-portal-layout .btn-outline-primary {
+  --bs-btn-color: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary-border);
+  --bs-btn-hover-color: var(--brand-primary-foreground);
+  --bs-btn-hover-bg: var(--brand-primary);
+  --bs-btn-hover-border-color: var(--brand-primary);
+  --bs-btn-active-color: var(--brand-primary-foreground);
+  --bs-btn-active-bg: var(--brand-primary-active);
+  --bs-btn-active-border-color: var(--brand-primary-active);
+}
+
+.tenant-portal-layout .nav-tabs .nav-link.active,
+.tenant-portal-layout .nav-pills .nav-link.active,
+.tenant-portal-layout .page-item.active .page-link {
+  color: var(--brand-primary-foreground);
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.tenant-portal-layout .nav-tabs .nav-link:not(.active):hover,
+.tenant-portal-layout .nav-pills .nav-link:not(.active):hover,
+.tenant-portal-layout .page-link:hover {
+  color: var(--brand-primary);
+  background-color: var(--brand-primary-soft);
+  border-color: var(--brand-primary-border);
+}
+
+.tenant-portal-layout .page-link {
+  color: var(--brand-primary);
+}
+
+.tenant-portal-layout .form-control:focus:not(.is-invalid):not(.is-valid),
+.tenant-portal-layout .form-select:focus:not(.is-invalid):not(.is-valid),
+.tenant-portal-layout .form-check-input:focus:not(.is-invalid):not(.is-valid),
+.tenant-portal-layout .form-range:focus::-webkit-slider-thumb {
+  border-color: var(--brand-primary-border);
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--brand-primary) 25%, transparent);
+}
+
+.tenant-portal-layout .dropdown-item:focus,
+.tenant-portal-layout .dropdown-item:hover {
+  color: var(--text-primary);
+  background-color: var(--brand-primary-soft);
+}
+
+.tenant-portal-layout .tenant-page-header__action:hover {
+  background-color: var(--brand-primary-hover) !important;
+}
+
+.tenant-portal-layout .tenant-page-header__action:focus-visible {
+  outline: 2px solid var(--brand-primary-border);
+  outline-offset: 2px;
+}
+

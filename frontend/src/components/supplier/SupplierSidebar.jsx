@@ -546,11 +546,11 @@ const SupplierSidebar = ({ user, isOpen, onClose }) => {
 
 };
 
-const MAROON = "#3D0000";
-const MAROON2 = "#5a0a0a";
-const ACTIVE = "#7a1515";
-const TEXT = "#f0e6e6";
-const SUBTEXT = "#b08080";
+const MAROON = "var(--brand-primary)";
+const MAROON2 = "var(--brand-primary-border)";
+const ACTIVE = "var(--brand-primary-soft)";
+const TEXT = "var(--brand-primary-foreground)";
+const SUBTEXT = "color-mix(in srgb, var(--brand-primary-foreground) 72%, var(--brand-primary))";
 
 const styles = {
     // "sidebar" style removed — SidebarShell now owns positioning.
@@ -589,6 +589,7 @@ const styles = {
     },
     navItemActive: {
         backgroundColor: ACTIVE,
+        color: "var(--text-primary)",
         fontWeight: 600,
     },
     navIcon: {
@@ -607,7 +608,7 @@ const styles = {
         width: 34,
         height: 34,
         borderRadius: "50%",
-        backgroundColor: ACTIVE,
+        backgroundColor: MAROON,
         color: TEXT,
         fontWeight: 700,
         fontSize: "14px",
@@ -708,7 +709,7 @@ const styles = {
         borderRadius: "8px",
         border: "none",
         backgroundColor: MAROON,
-        color: "#fff",
+        color: "var(--brand-primary-foreground)",
         fontWeight: 600,
         fontSize: "13.5px",
         cursor: "pointer",

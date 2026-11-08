@@ -51,8 +51,8 @@ import { uploadTenantLogo } from '../../services/uploadService';
 import { useTenant } from "../../contexts/TenantContext";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6E0000";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -91,7 +91,7 @@ const ActionButton = ({ icon, onClick, children }) => (
             padding: "0 16px",
             fontSize: "14px",
             fontWeight: 600,
-            color: "#FFFFFF",
+            color: "var(--brand-primary-foreground)",
             backgroundColor: CRIMSON,
             display: "inline-flex",
             alignItems: "center",
@@ -147,8 +147,8 @@ const ErrorBox = ({ children }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3 ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -253,7 +253,7 @@ const DataTableSection = ({
                                     <button
                                         type="button"
                                         className="page-link"
-                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON, color: "var(--brand-primary-foreground)" } : {}}
                                         onClick={() => setCurrentPage(index + 1)}
                                     >
                                         {index + 1}
@@ -879,7 +879,7 @@ const Settings = () => {
                                                     width: 80,
                                                     height: 80,
                                                     borderRadius: "50%",
-                                                    backgroundColor: "#FBEAEA",
+                                                    backgroundColor: "var(--brand-primary-soft)",
                                                     border: `1px solid ${BORDER}`,
                                                     display: "flex",
                                                     alignItems: "center",
@@ -1068,7 +1068,7 @@ const Settings = () => {
                                                 justifyContent: "center",
                                                 fontSize: "22px",
                                                 fontWeight: 800,
-                                                border: "4px solid #FBEAEA",
+                                                border: "4px solid var(--brand-accent-soft)",
                                                 boxSizing: "border-box",
                                                 fontFamily,
                                             }}

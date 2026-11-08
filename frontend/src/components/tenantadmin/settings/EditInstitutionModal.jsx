@@ -12,8 +12,8 @@ import {
     CheckCircle2,
 } from "lucide-react";
 
-const CRIMSON = "#7A1620";
-const CRIMSON_DARK = "#5E1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#E8E1DF";
 const BORDER_DARK = "#D8CECB";
 const MUTED = "#77706D";
@@ -149,11 +149,11 @@ const PrimaryButton = ({
                 borderRadius: "7px",
                 border: "none",
                 backgroundColor: disabled
-                    ? "#C9A0A4"
+                    ? "var(--brand-primary-soft)"
                     : hover
                         ? CRIMSON_DARK
                         : CRIMSON,
-                color: WHITE,
+                color: disabled ? "var(--text-muted)" : "var(--brand-primary-foreground)",
                 fontSize: "13px",
                 fontWeight: 600,
                 fontFamily,
@@ -625,7 +625,7 @@ const EditInstitutionModal = ({
                                         borderRadius: "50%",
                                         border: "2px solid white",
                                         backgroundColor: CRIMSON,
-                                        color: WHITE,
+                                        color: "var(--brand-primary-foreground)",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "center",

@@ -273,8 +273,8 @@ const NotificationDropdown = () => {
                             height: "17px",
                             padding: "0 4px",
                             borderRadius: "20px",
-                            backgroundColor: "#8B0000",
-                            color: "#fff",
+                            backgroundColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-foreground)",
                             border: "2px solid #fff",
                             fontSize: "9px",
                             fontWeight: 700,
@@ -354,7 +354,7 @@ const NotificationDropdown = () => {
                                 style={{
                                     background: "none",
                                     border: "none",
-                                    color: "#8B0000",
+                                    color: "var(--brand-primary)",
                                     fontSize: "11px",
                                     fontWeight: 600,
                                     cursor: "pointer",
@@ -478,7 +478,7 @@ const NotificationDropdown = () => {
                                                     backgroundColor:
                                                         notification.is_read
                                                             ? "#d1d5db"
-                                                            : "#8B0000",
+                                                            : "var(--brand-primary)",
                                                     marginTop:
                                                         "5px",
                                                     flexShrink:
@@ -595,7 +595,7 @@ const NotificationDropdown = () => {
                             border: "none",
                             borderTop:
                                 "1px solid #f0f0f0",
-                            color: "#8B0000",
+                            color: "var(--brand-primary)",
                             fontSize: "12px",
                             fontWeight: 700,
                             cursor: "pointer",

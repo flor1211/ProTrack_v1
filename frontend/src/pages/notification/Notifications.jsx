@@ -23,6 +23,10 @@ import {
 import { subscribeToNotifications } from "../../services/notificationEvents";
 import { getNotificationPath } from "../../config/notificationConfig";
 
+const NOTIFICATION_PRIMARY = "var(--shared-notification-primary, #8B0000)";
+const NOTIFICATION_FOREGROUND = "var(--shared-notification-foreground, #fff)";
+const NOTIFICATION_PRIMARY_SOFT = "var(--shared-notification-primary-soft, #f5e6e6)";
+
 const IconSVG = ({ name, size = 20 }) => {
     const icons = {
         "bi-file-earmark-text": (
@@ -568,7 +572,7 @@ const Notifications = () => {
                 style={{
                     backgroundColor: notif.read ? "#fafafa" : "#fff",
                     border: `1px solid #ececec`,
-                    borderLeft: `4px solid ${notif.read ? "#d9a0a0" : "#8B0000"
+                    borderLeft: `4px solid ${notif.read ? "#d9a0a0" : NOTIFICATION_PRIMARY
                         }`,
                     cursor: "pointer",
                     transition: "all 0.18s ease",
@@ -587,7 +591,7 @@ const Notifications = () => {
                         borderRadius: "12px",
                         background: notif.read
                             ? "linear-gradient(135deg, #c0a0a0 0%, #a08080 100%)"
-                            : "linear-gradient(135deg, #8B0000 0%, #b30000 100%)",
+                            : `linear-gradient(135deg, ${NOTIFICATION_PRIMARY} 0%, color-mix(in srgb, ${NOTIFICATION_PRIMARY} 80%, black) 100%)`,
                         boxShadow: notif.read
                             ? "0 2px 6px rgba(0,0,0,0.08)"
                             : "0 2px 8px rgba(139,0,0,0.3)",
@@ -617,7 +621,7 @@ const Notifications = () => {
                                 width: "8px",
                                 height: "8px",
                                 borderRadius: "50%",
-                                backgroundColor: "#8B0000",
+                                backgroundColor: NOTIFICATION_PRIMARY,
                                 flexShrink: 0,
                                 marginTop: "5px",
                             }} />
@@ -641,8 +645,8 @@ const Notifications = () => {
                         <span style={{
                             fontSize: "0.67rem",
                             fontWeight: 700,
-                            backgroundColor: notif.read ? "#f0f0f0" : "#f5e6e6",
-                            color: notif.read ? "#ccc" : "#8B0000",
+                            backgroundColor: notif.read ? "#f0f0f0" : NOTIFICATION_PRIMARY_SOFT,
+                            color: notif.read ? "#ccc" : NOTIFICATION_PRIMARY,
                             borderRadius: "5px",
                             padding: "2px 8px",
                             letterSpacing: "0.5px",
@@ -691,8 +695,8 @@ const Notifications = () => {
                     </span>
                     {unreadCount > 0 && (
                         <span style={{
-                            backgroundColor: "#8B0000",
-                            color: "#fff",
+                            backgroundColor: NOTIFICATION_PRIMARY,
+                            color: NOTIFICATION_FOREGROUND,
                             fontSize: "0.68rem",
                             fontWeight: 700,
                             borderRadius: "20px",
@@ -707,7 +711,7 @@ const Notifications = () => {
                         type="button"
                         className="btn btn-link p-0 d-flex align-items-center gap-1"
                         style={{
-                            color: "#8B0000",
+                            color: NOTIFICATION_PRIMARY,
                             fontSize: "0.82rem",
                             textDecoration: "none",
                             fontWeight: 600,
@@ -715,7 +719,7 @@ const Notifications = () => {
                         onClick={markAllRead}
                     >
                         <IconSVG name="bi-check2-all" size={15} />
-                        <span style={{ color: "#8B0000" }}>Mark all read</span>
+                        <span style={{ color: NOTIFICATION_PRIMARY }}>Mark all read</span>
                     </button>
                 )}
             </div>
@@ -732,8 +736,8 @@ const Notifications = () => {
                                 style={{
                                     background: "none",
                                     border: "none",
-                                    borderBottom: isActive ? "2.5px solid #8B0000" : "2.5px solid transparent",
-                                    color: isActive ? "#8B0000" : "#999",
+                                    borderBottom: isActive ? `2.5px solid ${NOTIFICATION_PRIMARY}` : "2.5px solid transparent",
+                                    color: isActive ? NOTIFICATION_PRIMARY : "#999",
                                     fontWeight: isActive ? 700 : 500,
                                     fontSize: "0.82rem",
                                     padding: "0.55rem 1rem",
@@ -751,8 +755,8 @@ const Notifications = () => {
                                 <span style={{
                                     fontSize: "0.68rem",
                                     fontWeight: 700,
-                                    backgroundColor: isActive ? "#8B0000" : "#f0f0f0",
-                                    color: isActive ? "#fff" : "#999",
+                                    backgroundColor: isActive ? NOTIFICATION_PRIMARY : "#f0f0f0",
+                                    color: isActive ? NOTIFICATION_FOREGROUND : "#999",
                                     borderRadius: "20px",
                                     padding: "1px 7px",
                                     minWidth: "20px",
@@ -789,7 +793,7 @@ const Notifications = () => {
                     <div className="text-center py-5" style={{ color: "#aaa" }}>
                         <i
                             className="bi bi-exclamation-circle"
-                            style={{ fontSize: "28px", color: "#8B0000" }}
+                            style={{ fontSize: "28px", color: "var(--status-danger)" }}
                         />
 
                         <div style={{ marginTop: "10px", fontSize: "0.85rem" }}>
@@ -801,8 +805,8 @@ const Notifications = () => {
                             className="btn btn-sm mt-3"
                             onClick={loadNotifications}
                             style={{
-                                backgroundColor: "#8B0000",
-                                color: "#fff",
+                                backgroundColor: NOTIFICATION_PRIMARY,
+                                color: NOTIFICATION_FOREGROUND,
                                 border: "none",
                                 borderRadius: "6px",
                                 padding: "6px 14px",
@@ -844,7 +848,20 @@ const Notifications = () => {
     const renderWithLayout = (content) => {
         switch (user?.role) {
             case "TENANT_ADMIN":
-                return <TenantAdminLayout>{content}</TenantAdminLayout>;
+                return (
+                    <TenantAdminLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-notification-primary": "var(--brand-primary)",
+                                "--shared-notification-foreground": "var(--brand-primary-foreground)",
+                                "--shared-notification-primary-soft": "var(--brand-primary-soft)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </TenantAdminLayout>
+                );
             case "PROCUREMENT_HEAD":
                 return <ProcurementHeadLayout>{content}</ProcurementHeadLayout>;
             case "PROCUREMENT_STAFF":
@@ -863,4 +880,4 @@ const Notifications = () => {
     return renderWithLayout(content);
 };
 
-export default Notifications;   
+export default Notifications;

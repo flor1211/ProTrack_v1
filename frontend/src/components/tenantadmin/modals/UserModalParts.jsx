@@ -4,8 +4,8 @@ import { X } from "lucide-react";
 
 /* ---------- Design tokens (same as EditProfileModal) ---------- */
 
-export const CRIMSON = "#7a1620";
-export const CRIMSON_DARK = "#5e1018";
+export const CRIMSON = "var(--brand-primary)";
+export const CRIMSON_DARK = "var(--brand-primary-hover)";
 export const BORDER = "#e8e6e1";
 export const MUTED = "#6b7280";
 export const INK = "#1a1a1a";
@@ -69,10 +69,10 @@ export const solidButtonStyle = (disabled = false) => ({
     height: "40px",
     borderRadius: "8px",
     border: "none",
-    backgroundColor: disabled ? "#c9a0a4" : CRIMSON,
+    backgroundColor: disabled ? "var(--brand-primary-soft)" : CRIMSON,
     fontSize: "14px",
     fontWeight: 600,
-    color: "#fff",
+    color: disabled ? "var(--text-muted)" : "var(--brand-primary-foreground)",
     cursor: disabled ? "not-allowed" : "pointer",
     fontFamily,
     transition: "background 0.15s",
@@ -172,7 +172,7 @@ export const StatusPill = ({ active }) => (
             fontSize: "11px",
             fontWeight: 600,
             whiteSpace: "nowrap",
-            color: active ? "#145c30" : CRIMSON,
+            color: active ? "#145c30" : "#7a1620",
             backgroundColor: active ? "#dcf0e3" : "#fdf0f1",
             border: `1px solid ${active ? "#a3d4b5" : "#e3b3b8"}`,
             borderRadius: "20px",

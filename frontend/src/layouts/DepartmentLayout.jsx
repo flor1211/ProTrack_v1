@@ -12,7 +12,7 @@ export default function DepartmentLayout({ children }) {
 
     return (
         <div
-            className="d-flex vh-100"
+            className="tenant-portal-layout d-flex vh-100"
             style={{ backgroundColor: "#ffffff" }}
         >
 
