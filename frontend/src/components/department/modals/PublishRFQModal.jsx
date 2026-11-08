@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { X, SendHorizontal, AlertTriangle } from "lucide-react";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--proc-head-primary, #7a1620)";
+const CRIMSON_DARK = "var(--proc-head-primary-hover, #5e1018)";
+const PRIMARY_FOREGROUND = "var(--proc-head-foreground, #fff)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -33,6 +34,7 @@ const PublishRFQModal = ({
     onConfirm,
     loading = false,
     rfqNumber,
+    tenantTheme = false,
 }) => {
 
     if (!show) return null;
@@ -44,6 +46,11 @@ const PublishRFQModal = ({
                 backgroundColor: "rgba(0,0,0,0.45)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontFamily,
+                ...(tenantTheme ? {
+                    "--proc-head-primary": "var(--brand-primary)",
+                    "--proc-head-primary-hover": "var(--brand-primary-hover)",
+                    "--proc-head-foreground": "var(--brand-primary-foreground)",
+                } : {}),
             }}
         >
             <div style={{
@@ -129,7 +136,7 @@ const PublishRFQModal = ({
                             minWidth: "120px", height: "40px", borderRadius: "8px",
                             border: "none",
                             backgroundColor: loading ? "#c9a0a4" : CRIMSON,
-                            fontSize: "14px", fontWeight: 600, color: "#fff",
+                            fontSize: "14px", fontWeight: 600, color: PRIMARY_FOREGROUND,
                             cursor: loading ? "not-allowed" : "pointer",
                             fontFamily, transition: "background 0.15s",
                             padding: "0 16px",

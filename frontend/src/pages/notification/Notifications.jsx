@@ -863,7 +863,20 @@ const Notifications = () => {
                     </TenantAdminLayout>
                 );
             case "PROCUREMENT_HEAD":
-                return <ProcurementHeadLayout>{content}</ProcurementHeadLayout>;
+                return (
+                    <ProcurementHeadLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-notification-primary": "var(--brand-primary)",
+                                "--shared-notification-foreground": "var(--brand-primary-foreground)",
+                                "--shared-notification-primary-soft": "var(--brand-primary-soft)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </ProcurementHeadLayout>
+                );
             case "PROCUREMENT_STAFF":
                 return <ProcurementStaffLayout>{content}</ProcurementStaffLayout>;
             case "DEPARTMENT_HEAD":

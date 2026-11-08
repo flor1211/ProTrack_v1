@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
 import { getMarketBasket } from "../../services/analyticsService";
 import { getFiscalYears, getDepartments } from "../../services/planningService";
 
 /* ---------- Design tokens (same as RFQDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--market-basket-primary, #8B0000)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -191,6 +192,8 @@ const ANALYSIS_PRESETS = {
 };
 
 const MarketBasketAnalytics = () => {
+    const location = useLocation();
+    const isProcurementHead = location.pathname.startsWith("/head/");
 
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -285,6 +288,12 @@ const MarketBasketAnalytics = () => {
     if (loading && !data) {
         return (
             <ProcurementHeadLayout>
+                <div
+                    style={{
+                        display: "contents",
+                        "--market-basket-primary": isProcurementHead ? "var(--brand-primary)" : "#8B0000",
+                    }}
+                >
 
                 <div className="container-fluid">
 
@@ -307,6 +316,7 @@ const MarketBasketAnalytics = () => {
 
                     </div>
 
+                </div>
                 </div>
             </ProcurementHeadLayout>
         );
@@ -422,6 +432,12 @@ const MarketBasketAnalytics = () => {
 
     return (
         <ProcurementHeadLayout>
+            <div
+                style={{
+                    display: "contents",
+                    "--market-basket-primary": isProcurementHead ? "var(--brand-primary)" : "#8B0000",
+                }}
+            >
             <div className="container-fluid">
 
                 {/* Header */}
@@ -1093,7 +1109,7 @@ const MarketBasketAnalytics = () => {
                 </Panel>
 
             </div>
-
+            </div>
         </ProcurementHeadLayout>
     );
 };

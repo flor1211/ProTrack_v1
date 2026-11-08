@@ -12,7 +12,7 @@ import {
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as Department PPMPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -80,7 +80,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -338,7 +338,7 @@ const PPMPDetails = () => {
                         className="btn"
                         onClick={loadPPMP}
                         style={{
-                            backgroundColor: CRIMSON,
+                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                             borderColor: CRIMSON,
                             color: "#fff",
                         }}
@@ -386,7 +386,7 @@ const PPMPDetails = () => {
         fontWeight: 600,
     };
 
-    const thStyle = { backgroundColor: CRIMSON };
+    const thStyle = { backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" };
 
     return (
         <ProcurementHeadLayout>
@@ -678,78 +678,78 @@ const PPMPDetails = () => {
                     <table className="table align-middle mb-0">
 
                         <thead>
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 ps-3 text-white"
+                                    className="text-uppercase small fw-semibold py-3 ps-3 "
                                     style={thStyle}
                                 >
                                     Product
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white"
+                                    className="text-uppercase small fw-semibold py-3 "
                                     style={thStyle}
                                 >
                                     Specification
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white"
+                                    className="text-uppercase small fw-semibold py-3 "
                                     style={thStyle}
                                 >
                                     Classification
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                    className="text-uppercase small fw-semibold py-3 text-center "
                                     style={thStyle}
                                 >
                                     Qty
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                    className="text-uppercase small fw-semibold py-3 text-center "
                                     style={thStyle}
                                 >
                                     Unit
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{ ...thStyle, whiteSpace: "nowrap" }}
+                                    className="text-uppercase small fw-semibold py-3 text-center "
+                                    style={{ ...thStyle, whiteSpace: "nowrap", color: "var(--brand-primary-foreground)" }}
                                 >
                                     Unit Cost
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{ ...thStyle, whiteSpace: "nowrap" }}
+                                    className="text-uppercase small fw-semibold py-3 text-center "
+                                    style={{ ...thStyle, whiteSpace: "nowrap", color: "var(--brand-primary-foreground)" }}
                                 >
                                     Total
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                    className="text-uppercase small fw-semibold py-3 text-center "
                                     style={thStyle}
                                 >
                                     Quarter
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
+                                    className="text-uppercase small fw-semibold py-3  text-center"
                                     style={{
                                         ...thStyle,
                                         width: "160px",
                                         whiteSpace: "nowrap",
-                                    }}
+                                     color: "var(--brand-primary-foreground)",}}
                                 >
                                     Status
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ ...thStyle, width: "190px" }}
+                                    className="text-uppercase small fw-semibold py-3  text-center"
+                                    style={{ ...thStyle, width: "190px", color: "var(--brand-primary-foreground)" }}
                                 >
                                     Action
                                 </th>
@@ -1021,7 +1021,7 @@ const PPMPDetails = () => {
                                                             disabled={actionLoading}
                                                             onClick={() => handleApproveProduct(product)}
                                                             style={{
-                                                                backgroundColor: CRIMSON,
+                                                                backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                                                 color: "#FFFFFF",
                                                                 border: `1px solid ${CRIMSON}`,
                                                                 borderRadius: "6px",
@@ -1159,7 +1159,7 @@ const PPMPDetails = () => {
                                     style={
                                         safePage === index + 1
                                             ? {
-                                                backgroundColor: CRIMSON,
+                                                backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                                 borderColor: CRIMSON,
                                             }
                                             : {}

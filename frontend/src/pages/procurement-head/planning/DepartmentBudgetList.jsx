@@ -9,7 +9,7 @@ import { getDepartmentBudgets } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -133,7 +133,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -170,31 +170,31 @@ const styles = {
 
 const IconLayers = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M3 13l9 5 9-5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M3 13l9 5 9-5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconWallet = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="17" cy="14" r="1.3" fill="#8B0000"/>
+        <rect x="3" y="6" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M3 10h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <circle cx="17" cy="14" r="1.3" fill="var(--brand-primary)"/>
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconPiggyBank = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <circle cx="9" cy="12" r="0.8" fill="#8B0000"/>
+        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="9" cy="12" r="0.8" fill="var(--brand-primary)"/>
     </svg>
 );
 
@@ -629,6 +629,12 @@ const DepartmentBudgetList = () => {
     /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
+        const brandPrimary = getComputedStyle(document.documentElement)
+            .getPropertyValue("--brand-primary")
+            .trim() || "#8B0000";
+        const brandForeground = getComputedStyle(document.documentElement)
+            .getPropertyValue("--brand-primary-foreground")
+            .trim() || "#fff";
 
         const generated = new Date().toLocaleDateString("en-US", {
             year: "numeric",
@@ -663,16 +669,16 @@ const DepartmentBudgetList = () => {
     @page { size: A4 landscape; margin: 14mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${brandPrimary}; }
     .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     thead { display: table-header-group; }
-    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 11px;
-         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${CRIMSON}; text-align: center; }
+    th { background: ${brandPrimary}; color: ${brandForeground}; text-transform: uppercase; font-size: 11px;
+         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${brandPrimary}; text-align: center; }
     td { padding: 8px 10px; border: 1px solid ${BORDER}; vertical-align: middle; }
     tr { page-break-inside: avoid; }
     tbody tr:nth-child(even) td { background: #FAF8F6; }
-    td.dept { font-weight: 700; color: ${CRIMSON}; }
+    td.dept { font-weight: 700; color: ${brandPrimary}; }
     td.center { text-align: center; }
     td.amount { text-align: right; white-space: nowrap; }
     .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
@@ -914,7 +920,7 @@ const DepartmentBudgetList = () => {
                     className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Department Budgets</span>
+                    <span className="fw-bold" style={{ color: "var(--brand-primary)" }}>Department Budgets</span>
                 </div>
 
                 <div className="table-responsive">
@@ -923,16 +929,16 @@ const DepartmentBudgetList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Fiscal Year</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Allocated</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Remaining</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
+                            <tr style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Department</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Fiscal Year</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Allocated</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Remaining</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Status</th>
                                 <th
                                     width="120"
-                                    className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000" }}
+                                    className="text-uppercase small fw-semibold py-3 pe-3  text-center"
+                                    style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}
                                 >
                                     Action
                                 </th>
@@ -946,7 +952,7 @@ const DepartmentBudgetList = () => {
 
                                 <tr>
                                     <td colSpan="6" className="text-center py-5">
-                                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                                        <div className="spinner-border" style={{ color: "var(--brand-primary)" }} />
                                     </td>
                                 </tr>
 
@@ -1010,7 +1016,7 @@ const DepartmentBudgetList = () => {
                                                 onClick={() => setSelectedBudgetId(budget.id)}
                                                 className="btn btn-sm"
                                                 style={{
-                                                    backgroundColor: "#8B0000",
+                                                    backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)",
                                                     color: "#fff",
                                                     borderRadius: "6px",
                                                     padding: "0.35rem 1.0rem",
@@ -1053,7 +1059,7 @@ const DepartmentBudgetList = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)", borderColor: "var(--brand-primary)" } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}

@@ -6,8 +6,9 @@ import { getDocumentDetails } from "../../../services/procurementSupplierService
 import ApproveDocumentModal from "./ApproveDocumentModal";
 import RejectDocumentModal from "./RejectDocumentModal";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--proc-head-primary, #7a1620)";
+const CRIMSON_DARK = "var(--proc-head-primary-hover, #5e1018)";
+const PRIMARY_FOREGROUND = "var(--proc-head-foreground, #ffffff)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
@@ -189,7 +190,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: PRIMARY_FOREGROUND,
         cursor: "pointer",
         fontFamily,
         padding: "0 16px",
@@ -219,7 +220,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: PRIMARY_FOREGROUND,
         cursor: "pointer",
         fontFamily,
         padding: "0 16px",
@@ -262,7 +263,7 @@ const HoverLink = ({ style, children, ...props }) => {
     );
 };
 
-const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated }) => {
+const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated, tenantTheme = false }) => {
     const [document, setDocument] = useState(null);
     const [showApprove, setShowApprove] = useState(false);
     const [showReject, setShowReject] = useState(false);
@@ -295,7 +296,14 @@ const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated 
     return (
         <>
             <div
-                style={styles.overlay}
+                style={{
+                    ...styles.overlay,
+                    ...(tenantTheme ? {
+                        "--proc-head-primary": "var(--brand-primary)",
+                        "--proc-head-primary-hover": "var(--brand-primary-hover)",
+                        "--proc-head-foreground": "var(--brand-primary-foreground)",
+                    } : {}),
+                }}
                 onClick={(e) => e.target === e.currentTarget && onClose()}
             >
                 <div style={styles.modal}>

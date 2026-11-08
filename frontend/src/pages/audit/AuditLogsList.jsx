@@ -1026,15 +1026,15 @@ const AuditLogs = () => {
                     log.description || "-",
                 ]);
 
-                const isTenantAdmin = user?.role === "TENANT_ADMIN";
+                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD"].includes(user?.role);
                 printReport({
                     title: "Audit Logs",
                     columns: exportColumns,
                     rows,
-                    brandColor: isTenantAdmin
+                    brandColor: usesTenantBranding
                         ? getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || EXPORT_CRIMSON
                         : EXPORT_CRIMSON,
-                    brandForeground: isTenantAdmin
+                    brandForeground: usesTenantBranding
                         ? getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#fff"
                         : "#fff",
                 });
@@ -1581,7 +1581,19 @@ const AuditLogs = () => {
                     </TenantAdminLayout>
                 );
             case "PROCUREMENT_HEAD":
-                return <ProcurementHeadLayout>{content}</ProcurementHeadLayout>;
+                return (
+                    <ProcurementHeadLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-page-primary": "var(--brand-primary)",
+                                "--shared-page-foreground": "var(--brand-primary-foreground)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </ProcurementHeadLayout>
+                );
             case "PROCUREMENT_STAFF":
                 return <ProcurementStaffLayout>{content}</ProcurementStaffLayout>;
             case "DEPARTMENT_HEAD":

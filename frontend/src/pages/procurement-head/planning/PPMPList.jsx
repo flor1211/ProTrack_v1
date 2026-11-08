@@ -16,7 +16,7 @@ import {
 
 /* ---------- Design tokens ---------- */
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -178,7 +178,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -215,7 +215,7 @@ const styles = {
     },
 
     viewButton: {
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         color: "#FFFFFF",
         border: "none",
         borderRadius: "6px",
@@ -1006,11 +1006,11 @@ const PPMPManagementList = () => {
                             <thead>
                                 <tr
                                     style={{
-                                        backgroundColor: CRIMSON,
+                                        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                     }}
                                 >
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 ps-3 text-white"
+                                        className="text-uppercase small fw-semibold py-3 ps-3 "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1020,7 +1020,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-white"
+                                        className="text-uppercase small fw-semibold py-3 "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1030,7 +1030,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1040,7 +1040,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1050,7 +1050,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-white"
+                                        className="text-uppercase small fw-semibold py-3 "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1060,7 +1060,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1070,7 +1070,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1080,7 +1080,7 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
-                                        className="text-uppercase small fw-semibold py-3 text-center text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,
@@ -1091,7 +1091,7 @@ const PPMPManagementList = () => {
 
                                     <th
                                         width="120"
-                                        className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white"
+                                        className="text-uppercase small fw-semibold py-3 text-center pe-3 "
                                         style={{
                                             backgroundColor:
                                                 CRIMSON,

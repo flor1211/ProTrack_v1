@@ -4,7 +4,7 @@ import { X, CheckCircle2, Loader2 } from "lucide-react";
 
 import { approvePurchaseRequest } from "../../../services/procurementService";
 
-const CRIMSON = "#7a1620";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e5e7eb";
@@ -112,7 +112,7 @@ const styles = {
         padding: "8px 16px",
         fontSize: "13px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
     },

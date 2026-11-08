@@ -11,7 +11,7 @@ import {
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -158,7 +158,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -195,23 +195,23 @@ const styles = {
 
 const IconCalendar = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 9.5h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 3v4M16 3v4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconCrossCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round"/>
     </svg>
 );
 
@@ -676,6 +676,12 @@ const FiscalYearList = () => {
     /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
+        const brandPrimary = getComputedStyle(document.documentElement)
+            .getPropertyValue("--brand-primary")
+            .trim() || "#8B0000";
+        const brandForeground = getComputedStyle(document.documentElement)
+            .getPropertyValue("--brand-primary-foreground")
+            .trim() || "#fff";
 
         const generated = new Date().toLocaleDateString("en-US", {
             year: "numeric",
@@ -708,16 +714,16 @@ const FiscalYearList = () => {
     @page { size: A4 landscape; margin: 14mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${brandPrimary}; }
     .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     thead { display: table-header-group; }
-    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 11px;
-         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${CRIMSON}; text-align: center; }
+    th { background: ${brandPrimary}; color: ${brandForeground}; text-transform: uppercase; font-size: 11px;
+         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${brandPrimary}; text-align: center; }
     td { padding: 8px 10px; border: 1px solid ${BORDER}; vertical-align: middle; }
     tr { page-break-inside: avoid; }
     tbody tr:nth-child(even) td { background: #FAF8F6; }
-    td.fy { font-weight: 700; color: ${CRIMSON}; white-space: nowrap; }
+    td.fy { font-weight: 700; color: ${brandPrimary}; white-space: nowrap; }
     td.center { text-align: center; }
     .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 </style>
@@ -941,7 +947,7 @@ const FiscalYearList = () => {
                     className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Fiscal Years</span>
+                    <span className="fw-bold" style={{ color: "var(--brand-primary)" }}>Fiscal Years</span>
                 </div>
 
                 <div className="table-responsive">
@@ -950,20 +956,20 @@ const FiscalYearList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Fiscal Year</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Fiscal Year</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Start Date</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Start Date</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>End Date</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>End Date</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Status</th>
 
                                 <th
                                     width="120"
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{ backgroundColor: "#8B0000" }}
+                                    className="text-uppercase small fw-semibold py-3  text-center"
+                                    style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}
                                 >
                                     Action
                                 </th>
@@ -987,7 +993,7 @@ const FiscalYearList = () => {
                                                 className="text-center py-5"
                                             >
 
-                                                <div className="spinner-border" style={{ color: "#8B0000" }} />
+                                                <div className="spinner-border" style={{ color: "var(--brand-primary)" }} />
 
                                             </td>
 
@@ -1063,7 +1069,7 @@ const FiscalYearList = () => {
                                                             )
                                                         }
                                                         style={{
-                                                            backgroundColor: "#8B0000",
+                                                            backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)",
                                                             color: "#fff",
                                                             borderRadius: "6px",
                                                             padding: "0.35rem 1.0rem",
@@ -1106,7 +1112,7 @@ const FiscalYearList = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)", borderColor: "var(--brand-primary)" } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}

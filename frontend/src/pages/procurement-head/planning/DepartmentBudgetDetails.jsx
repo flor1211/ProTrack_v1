@@ -6,7 +6,7 @@ import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import { getDepartmentBudgetDetails } from "../../../services/planningService";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -85,38 +85,38 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     </button>
 );
 
 const IconWallet = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="17" cy="14" r="1.3" fill="#8B0000"/>
+        <rect x="3" y="6" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M3 10h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <circle cx="17" cy="14" r="1.3" fill="var(--brand-primary)"/>
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconPiggyBank = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <circle cx="9" cy="12" r="0.8" fill="#8B0000"/>
+        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="9" cy="12" r="0.8" fill="var(--brand-primary)"/>
     </svg>
 );
 
 const IconChart = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 20V10M11 20V4M18 20v-7" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
-        <path d="M3 20h18" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M4 20V10M11 20V4M18 20v-7" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M3 20h18" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
@@ -196,7 +196,7 @@ const DepartmentBudgetDetails = () => {
 
                 <div className="border rounded">
                     <div className="text-center py-5">
-                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                        <div className="spinner-border" style={{ color: "var(--brand-primary)" }} />
                     </div>
                 </div>
 
@@ -303,7 +303,7 @@ const DepartmentBudgetDetails = () => {
                     className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Department Information</span>
+                    <span className="fw-bold" style={{ color: "var(--brand-primary)" }}>Department Information</span>
                 </div>
 
                 <div className="px-4 pb-3 pt-2">

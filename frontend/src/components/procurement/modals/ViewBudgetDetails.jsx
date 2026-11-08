@@ -6,8 +6,8 @@ import { getDepartmentBudgetDetails } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as CreatePPMPModal) ---------- */
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";

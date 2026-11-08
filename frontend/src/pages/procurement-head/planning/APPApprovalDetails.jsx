@@ -11,7 +11,7 @@ import {
 } from "../../../services/planningService";
 
 /* ---------- Design tokens (same as APPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -106,23 +106,23 @@ const formatTimelineDate = (value) => {
 /* ---------- Icons ---------- */
 const IconList = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M14 3v5h5" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M9 13h6M9 17h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v5h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 13h6M9 17h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconPeso = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="var(--brand-primary)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
 );
 
 const IconStatus = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12.5l2.8 2.8L16 9.5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.8 2.8L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -152,7 +152,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -201,8 +201,8 @@ const SectionHeader = ({ title, children }) => (
 
 const Th = ({ children, align = "text-center", style = {}, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${align} ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+        className={`text-uppercase small fw-semibold py-3  ${align} ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", ...style }}
     >
         {children}
     </th>
@@ -320,7 +320,7 @@ const APPApprovalDetails = () => {
                         type="button"
                         className="btn"
                         onClick={fetchAPP}
-                        style={{ backgroundColor: CRIMSON, borderColor: CRIMSON, color: "#fff" }}
+                        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", borderColor: CRIMSON, color: "#fff" }}
                     >
                         Try Again
                     </button>
@@ -474,7 +474,7 @@ const APPApprovalDetails = () => {
                     <table className="table align-middle mb-0">
 
                         <thead>
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                 <Th align="text-start" className="ps-3">Department</Th>
                                 <Th>Total Budget</Th>
                                 <Th>Status</Th>
@@ -557,7 +557,7 @@ const APPApprovalDetails = () => {
                                     className="page-link"
                                     style={
                                         safePage === index + 1
-                                            ? { backgroundColor: CRIMSON, borderColor: CRIMSON }
+                                            ? { backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", borderColor: CRIMSON }
                                             : {}
                                     }
                                     onClick={() => setCurrentPage(index + 1)}
@@ -599,7 +599,7 @@ const APPApprovalDetails = () => {
                     <button
                         type="button"
                         className="btn px-4"
-                        style={{ backgroundColor: CRIMSON, color: "#fff" }}
+                        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", color: "#fff" }}
                         onClick={handleApprove}
                         disabled={approving}
                     >

@@ -6,7 +6,7 @@ import {
     getProductEditOptions,
 } from "../../../services/planningService";
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -515,7 +515,7 @@ const EditProductModal = ({
                         style={{
                             backgroundColor: CRIMSON,
                             borderColor: CRIMSON,
-                            color: "#FFFFFF",
+                            color: "var(--brand-primary-foreground)",
                             fontWeight: 600,
                         }}
                     >

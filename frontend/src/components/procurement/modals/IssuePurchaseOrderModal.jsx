@@ -11,9 +11,9 @@ import {
     MapPin,
 } from "lucide-react";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
-const CRIMSON_TINT = "#fdf0f1";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const CRIMSON_TINT = "var(--brand-primary-soft)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -694,7 +694,7 @@ const IssuePurchaseOrderModal = ({
                                     : CRIMSON,
                                 fontSize: "13px",
                                 fontWeight: 600,
-                                color: "#fff",
+                                color: "var(--brand-primary-foreground)",
                                 cursor: loading ? "not-allowed" : "pointer",
                                 fontFamily,
                                 transition: "background 0.15s",
