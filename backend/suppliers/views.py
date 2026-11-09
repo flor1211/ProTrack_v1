@@ -286,7 +286,9 @@ def supplier_dashboard(request):
         recent_purchase_order_data.append({
             'id': str(po.id),
             'po_number': po.po_number,
-            'rfq_number': po.rfq.rfq_number,
+            # RFQs may be deleted while their purchase orders are retained
+            # (PurchaseOrder.rfq uses SET_NULL).
+            'rfq_number': po.rfq.rfq_number if po.rfq else None,
             'amount': po.amount,
             'status': po.status,
             'issued_at': po.issued_at,
