@@ -2,15 +2,15 @@ import google.generativeai as genai
 
 from django.conf import settings
 
-genai.configure(
-    api_key=settings.GEMINI_CHAT_API_KEY
-)
-
 from .context_service import (
     build_ngpa_context,
 )
 
 def chat_with_procurement_ai(message, rfq_context=None, history=None):
+
+    genai.configure(
+        api_key=settings.GEMINI_CHAT_API_KEY
+    )
 
     """
     Send a procurement-related question to Gemini.
