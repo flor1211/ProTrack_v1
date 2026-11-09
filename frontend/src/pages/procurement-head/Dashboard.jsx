@@ -43,6 +43,7 @@ ChartJS.register(
    dashboard reads as one product.
 ============================================================ */
 const CRIMSON = "#8B0000";
+const BRAND_PRIMARY = "var(--brand-primary)";
 const CRIMSON_DARK = "#6e0000";
 const MAROON_BRICK = "#A52A2A";
 const MAROON_FIREBRICK = "#B22222";
@@ -250,7 +251,7 @@ const styles = {
         fontSize: "12px",
         fontWeight: 700,
         letterSpacing: "0.03em",
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         margin: 0,
         fontFamily,
         textTransform: "uppercase",
@@ -327,7 +328,7 @@ const styles = {
     },
     panelTitle: {
         fontWeight: 700,
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         margin: 0,
         fontFamily,
         fontSize: "15px",
@@ -460,11 +461,11 @@ const styles = {
         marginTop: "14px",
         border: "none",
         borderRadius: "6px",
-        backgroundColor: CRIMSON_DARK,
+        backgroundColor: BRAND_PRIMARY,
         padding: "10px 18px",
         fontSize: "13.5px",
         fontWeight: 700,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
     },
@@ -802,7 +803,7 @@ const Dashboard = () => {
                         />
 
                         <div style={styles.stateWrap}>
-                            <div className="spinner-border" style={{ color: CRIMSON }} />
+                            <div className="spinner-border" style={{ color: BRAND_PRIMARY }} />
                         </div>
                     </div>
                 </div>
@@ -1052,7 +1053,7 @@ const Dashboard = () => {
                             {summaryCards.map(({ label, value, subtext, icon: Icon }) => (
                                 <div key={label} className="phd-stat-card" style={styles.statCard}>
                                     <div style={styles.statHeader}>
-                                        <Icon size={16} color={CRIMSON} strokeWidth={2} />
+                                        <Icon size={16} color={BRAND_PRIMARY} strokeWidth={2} />
                                         <p style={styles.statLabel}>{label}</p>
                                     </div>
 
@@ -1072,7 +1073,7 @@ const Dashboard = () => {
 
                         <div style={styles.attentionPanel}>
                             {awaitingApproval > 0 ? (
-                                <AlertCircle size={22} color={CRIMSON} strokeWidth={2} />
+                                <AlertCircle size={22} color={BRAND_PRIMARY} strokeWidth={2} />
                             ) : (
                                 <CheckCircle2 size={22} color="#1E8E4C" strokeWidth={2} />
                             )}
@@ -1246,28 +1247,28 @@ const Dashboard = () => {
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
-                                        <tr style={{ backgroundColor: CRIMSON }}>
+                                        <tr style={{ backgroundColor: BRAND_PRIMARY }}>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 ps-3 "
+                                                style={{ backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Module
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 "
+                                                style={{ backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", fontFamily }}
                                             >
                                                 Description
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3  text-center"
+                                                style={{ backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 User
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3  text-center"
+                                                style={{ backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Date
                                             </th>
@@ -1328,7 +1329,7 @@ const Dashboard = () => {
                                             <li className={`page-item ${safeActivityPage === index + 1 ? "active" : ""}`} key={index + 1}>
                                                 <button
                                                     className="page-link"
-                                                    style={safeActivityPage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                                    style={safeActivityPage === index + 1 ? { backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", borderColor: BRAND_PRIMARY } : {}}
                                                     onClick={() => setActivityPage(index + 1)}
                                                 >
                                                     {index + 1}

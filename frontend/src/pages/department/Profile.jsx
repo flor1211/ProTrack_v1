@@ -21,7 +21,7 @@ import { getCurrentUser, updateProfile, changePassword } from "../../services/au
 
 import { useAlert } from "../../contexts/useAlert";
 
-const maroon = "#7A1620";
+const maroon = "var(--brand-primary)";
 const borderColor = "#E8E1DF";
 const textMuted = "#8A8482";
 const textDark = "#2A2523";
@@ -45,7 +45,7 @@ const iconBadgeStyle = {
     width: 34,
     height: 34,
     borderRadius: 8,
-    background: "#F3E7E7",
+    background: "var(--brand-primary-soft)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -109,7 +109,7 @@ const primaryButtonStyle = {
     alignItems: "center",
     gap: 6,
     background: maroon,
-    color: "#fff",
+    color: "var(--brand-primary-foreground)",
     border: `1px solid ${maroon}`,
     borderRadius: 8,
     padding: "9px 18px",
@@ -436,7 +436,7 @@ const Profile = () => {
                                 height: 96,
                                 borderRadius: "50%",
                                 background: maroon,
-                                color: "#fff",
+                                color: "var(--brand-primary-foreground)",
                                 fontSize: 30,
                                 fontWeight: 700,
                                 display: "flex",

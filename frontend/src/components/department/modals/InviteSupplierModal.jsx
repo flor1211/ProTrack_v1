@@ -8,7 +8,8 @@ import {
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--proc-head-primary, #8B0000)";
+const PRIMARY_FOREGROUND = "var(--proc-head-foreground, #FFFFFF)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -150,7 +151,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: PRIMARY_FOREGROUND,
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -164,7 +165,7 @@ const styles = {
 /* ---------- Icons (inline SVG) ---------- */
 const IconClose = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 6l12 12M18 6L6 18" stroke="#8B0000" strokeWidth="2.4" strokeLinecap="round"/>
+        <path d="M6 6l12 12M18 6L6 18" stroke={CRIMSON} strokeWidth="2.4" strokeLinecap="round"/>
     </svg>
 );
 
@@ -195,6 +196,7 @@ const IconUserPlus = () => (
 const InviteSuppliersModal = ({
     show,
     onClose,
+    tenantTheme = false,
     rfqId,
     onSuccess,
     procurementMethod
@@ -381,7 +383,13 @@ const InviteSuppliersModal = ({
     return (
 
         <div
-            style={styles.overlay}
+            style={{
+                ...styles.overlay,
+                ...(tenantTheme ? {
+                    "--proc-head-primary": "var(--brand-primary)",
+                    "--proc-head-foreground": "var(--brand-primary-foreground)",
+                } : {}),
+            }}
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !saving) onClose();
             }}

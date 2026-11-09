@@ -17,7 +17,9 @@ import {
 } from '../../services/auditLogService';
 
 /* ---------- Design tokens (same as the RFQ pages) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--shared-page-primary, #8B0000)";
+const EXPORT_CRIMSON = "#8B0000";
+const SHARED_FOREGROUND = "var(--shared-page-foreground, #fff)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -189,7 +191,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: SHARED_FOREGROUND,
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -227,6 +229,7 @@ const styles = {
 
     tableHeader: {
         backgroundColor: CRIMSON,
+        color: SHARED_FOREGROUND,
     },
 
     /* Default pill (same size / weight as the RFQ status pills) */
@@ -281,14 +284,14 @@ const IconSearch = () => (
 
 const IconExport = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke={SHARED_FOREGROUND} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke={SHARED_FOREGROUND} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 9l6 6 6-6" stroke={SHARED_FOREGROUND} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -605,7 +608,7 @@ const exportColumns = [
 ];
 
 /* Opens the browser print dialog with a styled report (choose "Save as PDF") */
-const printReport = ({ title, columns, rows }) => {
+const printReport = ({ title, columns, rows, brandColor = EXPORT_CRIMSON, brandForeground = "#fff" }) => {
     const generated = new Date().toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
@@ -638,12 +641,12 @@ const printReport = ({ title, columns, rows }) => {
     @page { size: A4 landscape; margin: 14mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${brandColor}; }
     .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
     table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
     thead { display: table-header-group; }
-    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 10.5px;
-         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${CRIMSON}; text-align: left; }
+    th { background: ${brandColor}; color: ${brandForeground}; text-transform: uppercase; font-size: 10.5px;
+         letter-spacing: 0.03em; padding: 9px 8px; border: 1px solid ${brandColor}; text-align: left; }
     td { padding: 7px 8px; border: 1px solid ${BORDER}; vertical-align: middle; }
     tr { page-break-inside: avoid; }
     tbody tr:nth-child(even) td { background: #FAF8F6; }
@@ -747,7 +750,7 @@ const InfoField = ({ label, children, cols = "col-md-6", plain = false }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white text-nowrap ${className}`}
+        className={`text-uppercase small fw-semibold py-3 text-nowrap ${className}`}
         style={styles.tableHeader}
     >
         {children}
@@ -1023,7 +1026,18 @@ const AuditLogs = () => {
                     log.description || "-",
                 ]);
 
-                printReport({ title: "Audit Logs", columns: exportColumns, rows });
+                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD", "PROCUREMENT_STAFF", "BAC_MEMBER", "DEPARTMENT_HEAD"].includes(user?.role);
+                printReport({
+                    title: "Audit Logs",
+                    columns: exportColumns,
+                    rows,
+                    brandColor: usesTenantBranding
+                        ? getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || EXPORT_CRIMSON
+                        : EXPORT_CRIMSON,
+                    brandForeground: usesTenantBranding
+                        ? getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#fff"
+                        : "#fff",
+                });
             }
         } catch (err) {
             console.error("Failed to export audit logs:", err);
@@ -1345,7 +1359,7 @@ const AuditLogs = () => {
                                             onClick={clearAllFilters}
                                             style={{
                                                 backgroundColor: CRIMSON,
-                                                color: "#fff",
+                                                color: SHARED_FOREGROUND,
                                                 borderRadius: "6px",
                                                 padding: "0.35rem 1.0rem",
                                                 fontSize: "0.8rem",
@@ -1514,7 +1528,7 @@ const AuditLogs = () => {
                                     onClick={() => setSelectedLog(null)}
                                     style={{
                                         backgroundColor: CRIMSON,
-                                        color: "#fff",
+                                        color: SHARED_FOREGROUND,
                                         borderRadius: "6px",
                                         padding: "0.35rem 1.0rem",
                                         fontSize: "0.8rem",
@@ -1553,15 +1567,57 @@ const AuditLogs = () => {
     const renderWithLayout = (content) => {
         switch (user?.role) {
             case "TENANT_ADMIN":
-                return <TenantAdminLayout>{content}</TenantAdminLayout>;
+                return (
+                    <TenantAdminLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-page-primary": "var(--brand-primary)",
+                                "--shared-page-foreground": "var(--brand-primary-foreground)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </TenantAdminLayout>
+                );
             case "PROCUREMENT_HEAD":
-                return <ProcurementHeadLayout>{content}</ProcurementHeadLayout>;
+                return (
+                    <ProcurementHeadLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-page-primary": "var(--brand-primary)",
+                                "--shared-page-foreground": "var(--brand-primary-foreground)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </ProcurementHeadLayout>
+                );
             case "PROCUREMENT_STAFF":
-                return <ProcurementStaffLayout>{content}</ProcurementStaffLayout>;
+                return (
+                    <ProcurementStaffLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </ProcurementStaffLayout>
+                );
             case "DEPARTMENT_HEAD":
-                return <DepartmentLayout>{content}</DepartmentLayout>;
+                return (
+                    <DepartmentLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </DepartmentLayout>
+                );
             case "BAC_MEMBER":
-                return <BACLayout>{content}</BACLayout>;
+                return (
+                    <BACLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </BACLayout>
+                );
             default:
                 return <div className="p-5">Unknown role: {user?.role || "NO ROLE"}</div>;
         }

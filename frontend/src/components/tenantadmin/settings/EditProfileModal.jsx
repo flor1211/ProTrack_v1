@@ -347,7 +347,7 @@ const EditTenantAdminProfileModal = ({
                     align-items: center;
                     gap: 8px;
                     margin-bottom: 16px;
-                    color: #7a1620;
+                    color: var(--brand-primary);
                     font-size: 14px;
                     font-weight: 700;
                 }
@@ -368,8 +368,8 @@ const EditTenantAdminProfileModal = ({
                 }
 
                 .form-control:focus {
-                    border-color: #8b0000;
-                    box-shadow: 0 0 0 0.15rem rgba(139, 0, 0, 0.1);
+                    border-color: var(--brand-primary-border);
+                    box-shadow: 0 0 0 0.15rem color-mix(in srgb, var(--brand-primary) 10%, transparent);
                 }
 
                 .input-with-icon {
@@ -381,7 +381,7 @@ const EditTenantAdminProfileModal = ({
                     left: 12px;
                     top: 50%;
                     transform: translateY(-50%);
-                    color: #8b0000;
+                    color: var(--brand-primary);
                     z-index: 2;
                 }
 
@@ -402,7 +402,7 @@ const EditTenantAdminProfileModal = ({
                     margin-top: 18px;
                     padding: 11px 12px;
                     border-radius: 7px;
-                    background: #fff5f5;
+                    background: var(--brand-primary-soft);
                     color: #6c4545;
                     font-size: 12px;
                     line-height: 1.5;
@@ -411,7 +411,7 @@ const EditTenantAdminProfileModal = ({
                 .profile-info-note svg {
                     flex-shrink: 0;
                     margin-top: 2px;
-                    color: #8b0000;
+                    color: var(--brand-primary);
                 }
 
                 .modal-footer-simple {
@@ -430,19 +430,19 @@ const EditTenantAdminProfileModal = ({
 
                 .save-profile-btn {
                     min-width: 125px;
-                    background: #8b0000;
-                    color: #ffffff;
+                    background: var(--brand-primary);
+                    color: var(--brand-primary-foreground);
                     border: none;
                 }
 
                 .save-profile-btn:hover {
-                    background: #700000;
-                    color: #ffffff;
+                    background: var(--brand-primary-hover);
+                    color: var(--brand-primary-foreground);
                 }
 
                 .save-profile-btn:disabled {
-                    background: #b87878;
-                    color: #ffffff;
+                    background: var(--brand-primary-soft);
+                    color: var(--text-muted);
                 }
             `}</style>
         </Modal>

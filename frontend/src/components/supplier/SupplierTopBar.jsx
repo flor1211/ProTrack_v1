@@ -7,7 +7,7 @@ import { getNotificationPath } from "../../config/notificationConfig";
 
 import NotificationDropdown from "../notifications/NotificationDropdown";
 
-const MAROON = "#3D0000";
+const MAROON = "var(--brand-primary)";
 
 const SupplierTopbar = ({ user, onToggleSidebar }) => {
 
@@ -35,7 +35,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
 
     return (
         <>
-            <div style={{
+            <div className="tenant-topbar" style={{
                 background: "#fff",
                 borderBottom: "1px solid #e5e7eb",
                 padding: "0 24px",
@@ -50,6 +50,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
 
                 {/* Left — Hamburger */}
                 <button
+                    className="tenant-topbar__icon-button"
                     onClick={onToggleSidebar}
                     style={{
                         background: "none", border: "none", cursor: "pointer",
@@ -70,6 +71,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
                     {/* Manual dropdown */}
                     <div ref={dropdownRef} style={{ position: "relative" }}>
                         <button
+                            className="tenant-topbar__profile-trigger"
                             onClick={() => setProfileDropdownOpen((prev) => !prev)}
                             style={{
                                 background: "none", border: "none", cursor: "pointer",
@@ -92,7 +94,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
                             </div>
                             <div style={{
                                 width: 34, height: 34, borderRadius: "50%",
-                                backgroundColor: "#7a1515", color: "#fff",
+                                backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)",
                                 fontWeight: 700, fontSize: "14px",
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 flexShrink: 0,
@@ -141,17 +143,15 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
 
                                 <button
                                     onClick={() => { setProfileDropdownOpen(false); navigate("/supplier/profile"); }}
+                                    className="tenant-topbar__dropdown-item"
                                     style={dropdownItemStyle}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
                                     <Building size={15} /> Company Profile
                                 </button>
                                 <button
                                     onClick={() => { setProfileDropdownOpen(false); setShowLogoutModal(true); }}
+                                    className="tenant-topbar__dropdown-item"
                                     style={dropdownItemStyle}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#f9fafb"}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
                                 >
                                     <BoxArrowRight size={15} /> Logout
                                 </button>
@@ -167,8 +167,8 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
             {showLogoutModal && (
                 <div style={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
                     <div style={styles.modalBox} onClick={(e) => e.stopPropagation()}>
-                        <div style={styles.modalIconWrap}>
-                            <BoxArrowRight size={22} color="#fff" />
+                        <div className="tenant-topbar__brand-icon" style={styles.modalIconWrap}>
+                            <BoxArrowRight size={22} color="var(--brand-primary-foreground)" />
                         </div>
                         <h5 style={styles.modalTitle}>Confirm Logout</h5>
                         <p style={styles.modalText}>
@@ -182,6 +182,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
                                 Cancel
                             </button>
                             <button
+                                className="tenant-topbar__primary-action"
                                 style={styles.confirmBtn}
                                 onClick={confirmLogout}
                             >
@@ -276,7 +277,7 @@ const styles = {
         borderRadius: "8px",
         border: "none",
         backgroundColor: MAROON,
-        color: "#fff",
+        color: "var(--brand-primary-foreground)",
         fontWeight: 600,
         fontSize: "13.5px",
         cursor: "pointer",

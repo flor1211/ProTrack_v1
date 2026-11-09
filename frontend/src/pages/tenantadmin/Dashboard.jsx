@@ -43,12 +43,14 @@ ChartJS.register(
    Same palette/sizing as the Procurement Head Dashboard so
    every dashboard reads as one product.
 ============================================================ */
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6e0000";
-const MAROON_BRICK = "#A52A2A";
-const MAROON_FIREBRICK = "#B22222";
-const MAROON_ROSE = "#C97B7F";
-const MAROON_DEEP = "#4A0404";
+const BRAND_PRIMARY = "var(--brand-primary)";
+const BRAND_PRIMARY_HOVER = "var(--brand-primary-hover)";
+const CHART_CRIMSON = "#8B0000";
+const CHART_CRIMSON_DARK = "#6e0000";
+const CHART_MAROON_BRICK = "#A52A2A";
+const CHART_MAROON_FIREBRICK = "#B22222";
+const CHART_MAROON_ROSE = "#C97B7F";
+const CHART_MAROON_DEEP = "#4A0404";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -58,12 +60,12 @@ const fontFamily =
 
 /* All-maroon chart palette so charts stay on-theme (no blue/orange/green). */
 const CHART_PALETTE = [
-    CRIMSON,
-    MAROON_BRICK,
-    MAROON_FIREBRICK,
-    MAROON_ROSE,
-    CRIMSON_DARK,
-    MAROON_DEEP,
+    CHART_CRIMSON,
+    CHART_MAROON_BRICK,
+    CHART_MAROON_FIREBRICK,
+    CHART_MAROON_ROSE,
+    CHART_CRIMSON_DARK,
+    CHART_MAROON_DEEP,
 ];
 
 /* ============================================================
@@ -247,7 +249,7 @@ const styles = {
         fontSize: "11.5px",
         letterSpacing: "0.4px",
         textTransform: "uppercase",
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         fontFamily,
         whiteSpace: "nowrap",
     },
@@ -288,7 +290,7 @@ const styles = {
         fontSize: "12px",
         fontWeight: 700,
         letterSpacing: "0.03em",
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         margin: 0,
         fontFamily,
         textTransform: "uppercase",
@@ -365,7 +367,7 @@ const styles = {
     },
     panelTitle: {
         fontWeight: 700,
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         margin: 0,
         fontFamily,
         fontSize: "15px",
@@ -460,11 +462,11 @@ const styles = {
         marginTop: "14px",
         border: "none",
         borderRadius: "6px",
-        backgroundColor: CRIMSON_DARK,
+        backgroundColor: BRAND_PRIMARY_HOVER,
         padding: "10px 18px",
         fontSize: "13.5px",
         fontWeight: 700,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
     },
@@ -820,7 +822,7 @@ const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
                         <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                             <button
                                 className="page-link"
-                                style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                style={safePage === index + 1 ? { backgroundColor: BRAND_PRIMARY, borderColor: BRAND_PRIMARY } : {}}
                                 onClick={() => setPage(index + 1)}
                             >
                                 {index + 1}
@@ -839,7 +841,8 @@ const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
 };
 
 const thBase = {
-    backgroundColor: CRIMSON,
+    backgroundColor: BRAND_PRIMARY,
+    color: "var(--brand-primary-foreground)",
     whiteSpace: "nowrap",
     fontFamily,
 };
@@ -922,7 +925,7 @@ const Dashboard = () => {
                         />
 
                         <div style={styles.stateWrap}>
-                            <div className="spinner-border" style={{ color: CRIMSON }} />
+                            <div className="spinner-border" style={{ color: BRAND_PRIMARY }} />
                         </div>
                     </div>
                 </div>
@@ -1033,21 +1036,21 @@ const Dashboard = () => {
             {
                 label: "Allocated",
                 data: (charts?.department_budget || []).map((item) => item.allocated),
-                backgroundColor: CRIMSON,
+                backgroundColor: CHART_CRIMSON,
                 borderRadius: 6,
                 maxBarThickness: 32,
             },
             {
                 label: "Committed",
                 data: (charts?.department_budget || []).map((item) => item.committed),
-                backgroundColor: MAROON_BRICK,
+                backgroundColor: CHART_MAROON_BRICK,
                 borderRadius: 6,
                 maxBarThickness: 32,
             },
             {
                 label: "Utilized",
                 data: (charts?.department_budget || []).map((item) => item.utilized),
-                backgroundColor: MAROON_ROSE,
+                backgroundColor: CHART_MAROON_ROSE,
                 borderRadius: 6,
                 maxBarThickness: 32,
             },
@@ -1151,7 +1154,7 @@ const Dashboard = () => {
                                 <p style={styles.fyName}>Fiscal Year {fiscal_year.year}</p>
 
                                 <div style={styles.fyMetaItem}>
-                                    <CalendarRange size={16} color={CRIMSON} strokeWidth={2} />
+                                    <CalendarRange size={16} color={BRAND_PRIMARY} strokeWidth={2} />
                                     Status:&nbsp;
                                     <strong>{fiscal_year.is_closed ? "Closed" : "Open"}</strong>
                                 </div>
@@ -1189,7 +1192,7 @@ const Dashboard = () => {
                             {summaryCards.map(({ label, value, subtext, icon: Icon }) => (
                                 <div key={label} className="ta-stat-card" style={styles.statCard}>
                                     <div style={styles.statHeader}>
-                                        <Icon size={16} color={CRIMSON} strokeWidth={2} />
+                                        <Icon size={16} color={BRAND_PRIMARY} strokeWidth={2} />
                                         <p style={styles.statLabel}>{label}</p>
                                     </div>
 
@@ -1209,7 +1212,7 @@ const Dashboard = () => {
 
                         <div style={styles.attentionPanel}>
                             {needsAttention > 0 ? (
-                                <AlertCircle size={22} color={CRIMSON} strokeWidth={2} />
+                                <AlertCircle size={22} color="var(--status-danger)" strokeWidth={2} />
                             ) : (
                                 <CheckCircle2 size={22} color="#1E8E4C" strokeWidth={2} />
                             )}
@@ -1386,29 +1389,29 @@ const Dashboard = () => {
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
-                                        <tr style={{ backgroundColor: CRIMSON }}>
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={thBase}>
+                                        <tr style={{ backgroundColor: BRAND_PRIMARY }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3" style={thBase}>
                                                 Department
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Users
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Active Users
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Allocated
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Committed
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Utilized
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Remaining
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Status
                                             </th>
                                         </tr>
@@ -1490,17 +1493,17 @@ const Dashboard = () => {
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
-                                        <tr style={{ backgroundColor: CRIMSON }}>
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={thBase}>
+                                        <tr style={{ backgroundColor: BRAND_PRIMARY }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3" style={thBase}>
                                                 Module
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON, fontFamily }}>
+                                            <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: BRAND_PRIMARY, color: "var(--brand-primary-foreground)", fontFamily }}>
                                                 Description
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 User
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={thBase}>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={thBase}>
                                                 Date
                                             </th>
                                         </tr>

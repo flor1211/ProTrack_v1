@@ -32,7 +32,7 @@ const BACLayout = ({ children }) => {
 
     return (
 
-        <div className="d-flex">
+        <div className="tenant-portal-layout d-flex">
 
             <BACSidebar user={user} isOpen={isOpen} />
 

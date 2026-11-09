@@ -19,7 +19,7 @@ import {
 
 import { getCurrentUser, changePassword } from "../../services/authService";
 
-const maroon = "#7A1620";
+const maroon = "var(--brand-primary)";
 const borderColor = "#E8E1DF";
 const textMuted = "#8A8482";
 const textDark = "#2A2523";
@@ -43,7 +43,7 @@ const iconBadgeStyle = {
     width: 34,
     height: 34,
     borderRadius: 8,
-    background: "#F3E7E7",
+    background: "var(--brand-primary-soft)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",

@@ -8,7 +8,7 @@ import { getSuppliers, inviteSupplier } from "../../../services/procurementSuppl
 import InviteSupplierModal from "../../../components/procurement/modals/InviteSupplierModal";
 
 /* ---------- Design tokens (same as the RFQ pages) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -178,23 +178,23 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the RFQ pages) ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconShieldCheck = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M9 12l2 2 4-4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 12l2 2 4-4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M12 7v5l3.5 2" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -259,8 +259,8 @@ const StatusBadge = ({ label, colors }) => (
 const Th = ({ children, className = "", width }) => (
     <th
         width={width}
-        className={`text-uppercase small fw-semibold py-3 text-white text-nowrap ${className}`}
-        style={{ backgroundColor: CRIMSON }}
+        className={`text-uppercase small fw-semibold py-3 text-nowrap ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}
     >
         {children}
     </th>
@@ -534,7 +534,7 @@ const Suppliers = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">Company</Th>
                                 <Th>Contact Person</Th>
@@ -663,7 +663,7 @@ const Suppliers = () => {
                 </nav>
             </div>
 
-            <InviteSupplierModal onSubmit={handleInviteSupplier} />
+            <InviteSupplierModal onSubmit={handleInviteSupplier} tenantTheme />
 
             <style>{`
                 @media (max-width: 1100px) {

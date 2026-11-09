@@ -41,7 +41,7 @@ import {
     getDirectAcquisitionSuppliers,
 } from "../../../services/rfqService";
 
-const CRIMSON = "#7A1620";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#2B2B2B";
 const MUTED = "#777777";
 const BORDER = "#E9E5E0";
@@ -101,7 +101,7 @@ const primaryButton = {
     border: "none",
     borderRadius: "8px",
     backgroundColor: CRIMSON,
-    color: "#FFFFFF",
+    color: "var(--brand-primary-foreground)",
     padding: "9px 15px",
     fontSize: "13px",
     fontWeight: 700,
@@ -981,8 +981,8 @@ const PRReview = () => {
                                 height: "48px",
                                 minWidth: "48px",
                                 borderRadius: "12px",
-                                backgroundColor: `${CRIMSON}12`,
-                                border: `1px solid ${CRIMSON}25`,
+                                backgroundColor: "var(--brand-primary-soft)",
+                                border: "1px solid var(--brand-primary-border)",
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -1074,7 +1074,7 @@ const PRReview = () => {
                                     ...primaryButton,
                                     backgroundColor: "#FFFFFF",
                                     color: CRIMSON,
-                                    border: `1px solid ${CRIMSON}50`,
+                                    border: "1px solid var(--brand-primary-border)",
                                     display: "inline-flex",
                                     alignItems: "center",
                                     justifyContent: "center",

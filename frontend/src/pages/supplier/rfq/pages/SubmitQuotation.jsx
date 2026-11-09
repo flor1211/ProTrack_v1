@@ -18,8 +18,8 @@ import {
 import { uploadFile } from "../../../../services/uploadService";
 import SupplierLayout from "../../../../layouts/SupplierLayout";
 
-const PRIMARY = "#7A1620";
-const PRIMARY_SOFT = "#FDEDEE";
+const PRIMARY = "var(--brand-primary)";
+const PRIMARY_SOFT = "var(--brand-primary-soft)";
 const INK = "#1F2329";
 const MUTED = "#6B6B6B";
 const LIGHT_TEXT = "#8A8A8A";
@@ -98,14 +98,14 @@ const buttonStyle = (variant = "primary", disabled = false) => {
             ...base,
             backgroundColor: PRIMARY_SOFT,
             color: PRIMARY,
-            border: `1px solid #F4C4C8`,
+            border: "1px solid var(--brand-primary-border)",
         };
     }
 
     return {
         ...base,
         backgroundColor: PRIMARY,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         border: `1px solid ${PRIMARY}`,
     };
 };
@@ -628,7 +628,7 @@ export default function SubmitQuotation() {
 
                 .sq-step-circle.active {
                     background: ${PRIMARY};
-                    color: #FFFFFF;
+                    color: var(--brand-primary-foreground);
                     border-color: ${PRIMARY};
                 }
 
@@ -829,7 +829,7 @@ export default function SubmitQuotation() {
                     align-items: center;
                     justify-content: center;
                     background: ${PRIMARY};
-                    color: #FFFFFF;
+                    color: var(--brand-primary-foreground);
                     font-size: 12px;
                     font-weight: 800;
                     flex: 0 0 28px;
@@ -942,7 +942,7 @@ export default function SubmitQuotation() {
                 .sq-line-total {
                     border-radius: 10px;
                     background: ${PRIMARY_SOFT};
-                    border: 1px solid #F2C4C8;
+                    border: 1px solid var(--brand-primary-border);
                     padding: 11px 13px;
                     display: flex;
                     align-items: center;
@@ -971,7 +971,7 @@ export default function SubmitQuotation() {
                     padding: 18px 20px;
                     border-radius: 14px;
                     background: ${PRIMARY};
-                    color: #FFFFFF;
+                    color: var(--brand-primary-foreground);
                     margin-top: 6px;
                 }
 

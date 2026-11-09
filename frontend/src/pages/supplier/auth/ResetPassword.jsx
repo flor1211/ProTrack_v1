@@ -79,7 +79,7 @@ const SupplierResetPassword = () => {
             {/* LEFT PANEL - 60% */}
             <div style={{
                 flex: "0 0 60%",
-                background: "linear-gradient(145deg, #7a0000 0%, #4a0000 40%, #1a0000 100%)",
+                background: "linear-gradient(145deg, var(--brand-primary), var(--brand-primary-hover))",
                 display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
                 padding: "32px 48px", position: "relative", overflow: "hidden",
             }}>
@@ -87,19 +87,10 @@ const SupplierResetPassword = () => {
                 <div style={{ position: "absolute", bottom: "-70px", right: "-70px", width: "250px", height: "250px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
 
                 <div style={{ textAlign: "center", maxWidth: "480px", zIndex: 1, width: "100%" }}>
-                    <div style={{
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)",
-                        borderRadius: "50px", padding: "5px 14px", marginBottom: "16px",
-                    }}>
-                        <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.7)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                            🔒 Institutional-Grade Security
-                        </span>
-                    </div>
 
-                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#fff", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
+                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "var(--brand-primary-foreground)", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
                         Empowering Global<br />
-                        <span style={{ color: "#ff6b6b" }}>Suppliers</span> & Partners
+                        <span style={{ color: "var(--brand-primary-soft)" }}>Suppliers</span> & Partners
                     </h1>
                     <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "24px" }}>
                         The institutional-grade platform for modern procurement professionals and verified suppliers.
@@ -116,7 +107,7 @@ const SupplierResetPassword = () => {
                                 flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
                                 borderRadius: "10px", padding: "10px 8px", textAlign: "center",
                             }}>
-                                <div style={{ fontSize: "16px", fontWeight: 800, color: "#fff", marginBottom: "2px" }}>{stat.value}</div>
+                                <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{stat.value}</div>
                                 <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{stat.label}</div>
                             </div>
                         ))}
@@ -134,7 +125,7 @@ const SupplierResetPassword = () => {
                                 border: "1px solid rgba(74,222,128,0.2)", borderRadius: "20px", padding: "2px 7px", fontWeight: 600,
                             }}>↑ 12.4%</span>
                         </div>
-                        <div style={{ fontSize: "22px", fontWeight: 800, color: "#fff", marginBottom: "14px" }}>₱ 4,820,500</div>
+                        <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "14px" }}>₱ 4,820,500</div>
 
                         <div style={{ display: "flex", alignItems: "flex-end", gap: "4px", height: "48px", marginBottom: "14px" }}>
                             {[35, 55, 42, 68, 45, 78, 58, 88, 52, 72, 65, 95].map((h, i) => (
@@ -156,7 +147,7 @@ const SupplierResetPassword = () => {
                                     flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.09)",
                                     borderRadius: "8px", padding: "8px 6px", textAlign: "center",
                                 }}>
-                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#fff", marginBottom: "2px" }}>{item.val}</div>
+                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{item.val}</div>
                                     <div style={{ fontSize: "8.5px", color: "rgba(255,255,255,0.45)", lineHeight: 1.3 }}>{item.label}</div>
                                 </div>
                             ))}
@@ -219,7 +210,7 @@ const SupplierResetPassword = () => {
                                         fontSize: "12px", color: "#374151", outline: "none",
                                         boxSizing: "border-box", background: "#f9fafb",
                                     }}
-                                    onFocus={e => e.target.style.borderColor = "#8B0000"}
+                                    onFocus={e => e.target.style.borderColor = "var(--brand-primary)"}
                                     onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                 />
                                 <button
@@ -274,7 +265,7 @@ const SupplierResetPassword = () => {
                                     <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke={req.met ? "#fff" : "#9ca3af"}
                                         style={{
                                             flexShrink: 0,
-                                            background: req.met ? "#8B0000" : "transparent",
+                                            background: req.met ? "#198754" : "transparent",
                                             borderRadius: "50%",
                                             border: req.met ? "none" : "1.5px solid #d1d5db",
                                             padding: req.met ? "2px" : "0",
@@ -305,7 +296,7 @@ const SupplierResetPassword = () => {
                                         borderRadius: "8px", fontSize: "12px", color: "#374151", outline: "none",
                                         boxSizing: "border-box", background: "#f9fafb",
                                     }}
-                                    onFocus={e => e.target.style.borderColor = confirmPassword && confirmPassword !== newPassword ? "#ef4444" : "#8B0000"}
+                                    onFocus={e => e.target.style.borderColor = confirmPassword && confirmPassword !== newPassword ? "#ef4444" : "var(--brand-primary)"}
                                     onBlur={e => e.target.style.borderColor = confirmPassword && confirmPassword !== newPassword ? "#ef4444" : "#e5e7eb"}
                                 />
                                 <button
@@ -340,11 +331,11 @@ const SupplierResetPassword = () => {
                             disabled={loading}
                             style={{
                                 width: "100%", padding: "11px",
-                                background: "linear-gradient(135deg, #8B0000, #6b0000)",
-                                color: "#fff", border: "none", borderRadius: "8px",
+                                background: "linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover))",
+                                color: "var(--brand-primary-foreground)", border: "none", borderRadius: "8px",
                                 fontSize: "13px", fontWeight: 700, cursor: "pointer",
                                 marginBottom: "14px", letterSpacing: "0.02em",
-                                boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
+                                boxShadow: "0 4px 14px color-mix(in srgb, var(--brand-primary) 35%, transparent)",
                             }}
                             onMouseEnter={e => e.target.style.opacity = "0.9"}
                             onMouseLeave={e => e.target.style.opacity = "1"}
@@ -354,7 +345,7 @@ const SupplierResetPassword = () => {
 
                         {/* Back to Login */}
                         <div style={{ textAlign: "center" }}>
-                            <Link to="/supplier/login" style={{ fontSize: "12px", color: "#8B0000", fontWeight: 600, textDecoration: "none" }}>
+                            <Link to="/supplier/login" style={{ fontSize: "12px", color: "var(--brand-primary)", fontWeight: 600, textDecoration: "none" }}>
                                 Back to Login
                             </Link>
                         </div>

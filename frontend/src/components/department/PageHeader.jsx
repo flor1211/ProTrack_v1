@@ -32,11 +32,11 @@ const PageHeader = ({
 
                 buttonText && (
                     <button
-                        className="btn"
+                        className="btn tenant-page-header__action"
                         onClick={onButtonClick}
                         style={{
-                            backgroundColor: "#8B0000",
-                            color: "#fff",
+                            backgroundColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-foreground)",
                             fontWeight: 600,
                         }}
                     >

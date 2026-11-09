@@ -43,9 +43,10 @@ ChartJS.register(
     Legend
 );
 
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6e0000";
-const CRIMSON_SOFT = "#a5434f";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const CHART_PRIMARY = "#8B0000";
+const CHART_PRIMARY_DARK = "#6e0000";
 const MAROON_BRICK = "#A52A2A";
 const MAROON_FIREBRICK = "#B22222";
 const MAROON_ROSE = "#C97B7F";
@@ -57,23 +58,34 @@ const BORDER = "#E5E1DC";
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
-/* All-maroon chart palette so charts stay on-theme (no blue/orange/green). */
+/* Distinct palette retained for status/category charts. */
 const CHART_PALETTE = [
-    CRIMSON,
+    CHART_PRIMARY,
     MAROON_BRICK,
     MAROON_FIREBRICK,
     MAROON_ROSE,
-    CRIMSON_DARK,
+    CHART_PRIMARY_DARK,
     MAROON_DEEP,
 ];
 
 const BUDGET_COLORS = [
-    CRIMSON,
+    CHART_PRIMARY,
     MAROON_BRICK,
     MAROON_FIREBRICK,
     MAROON_ROSE,
-    CRIMSON_DARK,
+    CHART_PRIMARY_DARK,
 ];
+
+const getTenantPrimaryColor = () =>
+    getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || CHART_PRIMARY;
+
+const colorWithAlpha = (color, alpha) => {
+    const hex = color.replace("#", "");
+    const normalized = hex.length === 3 ? hex.split("").map((part) => part + part).join("") : hex;
+    const value = Number.parseInt(normalized, 16);
+    if (!Number.isFinite(value)) return `rgba(139, 0, 0, ${alpha})`;
+    return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+};
 
 /* =========================================================
    FORMAT HELPERS
@@ -1027,7 +1039,7 @@ const Dashboard = () => {
             {
                 label: "PPMP Budget",
                 data: ppmpBudgetRows.map((row) => row.value),
-                backgroundColor: CRIMSON,
+                backgroundColor: getTenantPrimaryColor(),
                 borderRadius: 6,
                 maxBarThickness: 56,
             },
@@ -1079,9 +1091,9 @@ const Dashboard = () => {
                     (item) => item.count
                 ),
                 tension: 0.35,
-                borderColor: CRIMSON,
-                backgroundColor: "rgba(139, 0, 0, 0.08)",
-                pointBackgroundColor: CRIMSON,
+                borderColor: getTenantPrimaryColor(),
+                backgroundColor: colorWithAlpha(getTenantPrimaryColor(), 0.08),
+                pointBackgroundColor: getTenantPrimaryColor(),
                 pointRadius: 4,
                 fill: true,
             },
@@ -1441,26 +1453,26 @@ const Dashboard = () => {
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 ps-3"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Fiscal Year
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Status
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Budget
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Created
                                             </th>
@@ -1559,32 +1571,32 @@ const Dashboard = () => {
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 ps-3"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 PR Number
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, fontFamily }}
                                             >
                                                 Purpose
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Status
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Amount
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ color: "var(--brand-primary-foreground)", backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Created
                                             </th>

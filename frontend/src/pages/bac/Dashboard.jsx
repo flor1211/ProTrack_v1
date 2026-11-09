@@ -45,8 +45,8 @@ ChartJS.register(
    Matches Department Dashboard / Purchase Request List palette
    so every module reads as one product.
 ============================================================ */
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6e0000";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const MAROON_BRICK = "#A52A2A";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
@@ -342,7 +342,7 @@ const styles = {
         padding: "10px 18px",
         fontSize: "13.5px",
         fontWeight: 700,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
     },
@@ -520,7 +520,7 @@ const TableFooter = ({ totalCount, page, setPage, itemLabel }) => {
                         <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                             <button
                                 className="page-link"
-                                style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON, color: "var(--brand-primary-foreground)" } : {}}
                                 onClick={() => setPage(index + 1)}
                             >
                                 {index + 1}
@@ -568,6 +568,7 @@ const sumValues = (data) =>
     Object.values(data || {}).reduce((sum, value) => sum + Number(value || 0), 0);
 
 const Dashboard = () => {
+    const chartPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
 
     const { showAlert } = useAlert();
 
@@ -677,7 +678,7 @@ const Dashboard = () => {
     const prChart = buildCountChart(
         charts.purchase_request_status,
         "Purchase Requests",
-        CRIMSON
+        chartPrimary
     );
 
     const prChartOptions = buildCountBarOptions("purchase request", prChart.total);
@@ -873,34 +874,34 @@ const Dashboard = () => {
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
-                                        <tr style={{ backgroundColor: CRIMSON }}>
+                                        <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 ps-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Date
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Module
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", fontFamily }}
                                             >
                                                 Description
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 User
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Status
                                             </th>
@@ -967,40 +968,40 @@ const Dashboard = () => {
                             <div className="table-responsive">
                                 <table className="table align-middle mb-0">
                                     <thead>
-                                        <tr style={{ backgroundColor: CRIMSON }}>
+                                        <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 ps-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Quotation
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 RFQ
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white"
-                                                style={{ backgroundColor: CRIMSON, fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 "
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", fontFamily }}
                                             >
                                                 Supplier
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Total Amount
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Status
                                             </th>
                                             <th
-                                                className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                                style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", fontFamily }}
+                                                className="text-uppercase small fw-semibold py-3 text-center"
+                                                style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", fontFamily }}
                                             >
                                                 Submitted
                                             </th>

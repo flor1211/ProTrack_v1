@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-const CRIMSON = "#7A1620";
-const CRIMSON_DARK = "#5E1018";
-const CRIMSON_LIGHT = "#FBE8EC";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const CRIMSON_LIGHT = "var(--brand-primary-soft)";
 
 const BORDER = "#E8E1DF";
 const MUTED = "#77706D";
@@ -473,9 +473,9 @@ const ItemCategoryModal = ({
                                 border: "none",
                                 borderRadius: "8px",
                                 background: saving
-                                    ? "#B98C91"
+                                    ? "var(--brand-primary-soft)"
                                     : CRIMSON,
-                                color: WHITE,
+                                color: saving ? "var(--text-muted)" : "var(--brand-primary-foreground)",
                                 fontSize: "13px",
                                 fontWeight: 600,
                                 cursor: saving

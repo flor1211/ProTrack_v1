@@ -9,7 +9,7 @@ import { getMyQuotations } from "../../services/supplierQuotationService";
 
 import { useAlert } from "../../contexts/useAlert";
 
-const CRIMSON = "#7a1620";
+const CRIMSON = "var(--brand-primary)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -215,7 +215,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -232,7 +232,7 @@ const styles = {
         padding: "0 16px",
         fontSize: "0.8rem",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         cursor: "pointer",
         whiteSpace: "nowrap",
@@ -356,7 +356,7 @@ const responsiveCss = `
         height: 16px;
         border-radius: 999px;
         background: ${CRIMSON};
-        color: #FFFFFF;
+        color: var(--brand-primary-foreground);
         font-size: 10px;
         font-weight: 700;
         padding: 0 4px;
@@ -791,7 +791,7 @@ const MyQuotations = () => {
                                     style={styles.exportBtn}
                                     onClick={handleExport}
                                 >
-                                    <Download size={14} color="#FFFFFF" />
+                                    <Download size={14} color="var(--brand-primary-foreground)" />
                                     Export List
                                 </button>
 
@@ -820,14 +820,14 @@ const MyQuotations = () => {
                                     </colgroup>
                                     <thead>
                                         <tr style={{ backgroundColor: CRIMSON }}>
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>RFQ</th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>RFQ</th>
+                                            <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
+                                            <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                                 <span className="mq-label-full">Quotation Amount</span>
                                                 <span className="mq-label-short">Amount</span>
                                             </th>
-                                            <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Submitted</th>
-                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
+                                            <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Submitted</th>
+                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Action</th>
                                         </tr>
                                     </thead>
 

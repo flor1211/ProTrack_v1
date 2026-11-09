@@ -7,12 +7,13 @@ import {
 
 import { useAlert } from "../../../contexts/useAlert";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
-const LIGHT_RED = "#fdf1f2";
+const LIGHT_RED = "#fdf1f2"; // Retained for the role badge's existing role-specific treatment.
+const BRAND_ACCENT_SOFT = "var(--brand-accent-soft)";
 
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
@@ -124,7 +125,7 @@ const styles = {
         width: "38px",
         height: "38px",
         borderRadius: "10px",
-        backgroundColor: LIGHT_RED,
+        backgroundColor: BRAND_ACCENT_SOFT,
         color: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -306,7 +307,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         padding: "0 16px",
@@ -324,7 +325,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         padding: "0 16px",
@@ -364,7 +365,7 @@ const StepIndicator = ({ currentStep }) => {
                                     ? CRIMSON
                                     : "#f3f3f3",
                                 color: active
-                                    ? "#ffffff"
+                                    ? "var(--brand-primary-foreground)"
                                     : MUTED,
                             }}
                         >
@@ -1070,8 +1071,9 @@ export default function CreateDepartmentModal({
                                 style={{
                                     ...styles.createBtn,
                                     backgroundColor: loading
-                                        ? "#c9a0a4"
+                                        ? "var(--brand-primary-soft)"
                                         : CRIMSON,
+                                    color: loading ? "var(--text-muted)" : "var(--brand-primary-foreground)",
                                     cursor: loading
                                         ? "not-allowed"
                                         : "pointer",

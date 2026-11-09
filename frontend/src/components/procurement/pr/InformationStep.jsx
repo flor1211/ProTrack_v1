@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 /* ---------- Design tokens (shared with PPMPDetails / PurchaseRequestDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--pr-brand-primary, #8B0000)";
+const SEMANTIC_RED = "#8B0000";
 const TEXT = "#000000";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -178,7 +179,7 @@ const InformationStep = ({
     };
 
     const remainingColor =
-        Number(budgetSummary.remaining) >= 0 ? GREEN : CRIMSON;
+        Number(budgetSummary.remaining) >= 0 ? GREEN : SEMANTIC_RED;
 
     return (
 
@@ -217,7 +218,7 @@ const InformationStep = ({
                         <span
                             style={{
                                 fontSize: "0.88rem",
-                                color: CRIMSON,
+                                color: SEMANTIC_RED,
                                 fontWeight: 600,
                                 fontFamily,
                             }}
@@ -233,7 +234,7 @@ const InformationStep = ({
 
                             <label style={fieldLabelStyle}>
                                 Approved APP
-                                <span style={{ color: CRIMSON, marginLeft: "4px" }}>*</span>
+                                <span style={{ color: SEMANTIC_RED, marginLeft: "4px" }}>*</span>
 
                             </label>
 
@@ -258,7 +259,7 @@ const InformationStep = ({
 
                             <label style={fieldLabelStyle}>
                                 Purpose
-                                <span style={{ color: CRIMSON, marginLeft: "4px" }}>*</span>
+                                <span style={{ color: SEMANTIC_RED, marginLeft: "4px" }}>*</span>
                             </label>
 
                             <textarea

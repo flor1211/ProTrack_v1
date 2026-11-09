@@ -18,8 +18,8 @@ import {
     SlidersHorizontal,
 } from "lucide-react";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -57,8 +57,8 @@ const ResponsiveStyles = () => (
 const statusStyles = {
     COMPLIANT: { bg: "#dcf0e3", color: "#145c30" },
     PENDING: { bg: "#fef3cd", color: "#7a5c0a" },
-    REJECTED: { bg: "#f4dede", color: CRIMSON_DARK },
-    EXPIRED: { bg: "#f4dede", color: CRIMSON_DARK },
+    REJECTED: { bg: "#f4dede", color: "#5c1018" },
+    EXPIRED: { bg: "#f4dede", color: "#5c1018" },
     MISSING: { bg: "#f0f0f0", color: MUTED },
 };
 
@@ -320,7 +320,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "12px",
         fontWeight: 600,
-        color: "#fff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         whiteSpace: "nowrap",
@@ -378,7 +378,7 @@ const RequirementCard = ({ requirement, uploaded, onOpenUpload }) => {
             <div style={styles.cardTop}>
                 <div style={styles.cardLeft}>
                     <div style={styles.iconBox}>
-                        <FileText size={20} color="#ffffff" strokeWidth={1.8} />
+                        <FileText size={20} color="var(--brand-primary-foreground)" strokeWidth={1.8} />
                     </div>
                     <div style={{ minWidth: 0 }}>
                         <p style={styles.cardTitle}>{requirement.name}</p>
@@ -429,7 +429,7 @@ const RequirementCard = ({ requirement, uploaded, onOpenUpload }) => {
                     paddingTop: "10px",
                     borderTop: `1px solid ${BORDER}`,
                     fontSize: "12px",
-                    color: isDocumentExpired(uploaded) ? CRIMSON_DARK : MUTED,
+                    color: isDocumentExpired(uploaded) ? "#5c1018" : MUTED,
                     fontWeight: isDocumentExpired(uploaded) ? 700 : 500,
                 }}>
                     <span style={{ fontWeight: 700 }}>Expiration Date: </span>

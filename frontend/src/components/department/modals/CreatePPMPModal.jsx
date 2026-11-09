@@ -9,8 +9,9 @@ import {
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as EditProfileModal) ---------- */
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const SEMANTIC_RED = "#C0392B";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -286,7 +287,7 @@ export default function CreatePPMPModal({
 
     return (
         <div
-            className="modal d-block"
+            className="modal d-block department-create-ppmp-modal"
             tabIndex="-1"
             style={{
                 position: "fixed",
@@ -297,6 +298,14 @@ export default function CreatePPMPModal({
             }}
             onClick={onClose}
         >
+            <style>{`
+                .department-create-ppmp-modal input:focus:not(.is-invalid):not(.is-valid),
+                .department-create-ppmp-modal select:focus:not(.is-invalid):not(.is-valid),
+                .department-create-ppmp-modal textarea:focus:not(.is-invalid):not(.is-valid) {
+                    border-color: var(--brand-primary) !important;
+                    box-shadow: 0 0 0 3px var(--brand-primary-soft) !important;
+                }
+            `}</style>
             <div
                 className="modal-dialog modal-dialog-centered my-4"
                 style={{ maxWidth: "560px" }}
@@ -538,7 +547,7 @@ export default function CreatePPMPModal({
                                         label={
                                             <>
                                                 Project Description{" "}
-                                                <span style={{ color: CRIMSON }}>
+                                                <span style={{ color: SEMANTIC_RED }}>
                                                     *
                                                 </span>
                                             </>
@@ -717,11 +726,11 @@ export default function CreatePPMPModal({
                                     borderRadius: "8px",
                                     border: "none",
                                     backgroundColor: submitDisabled
-                                        ? "#c9a0a4"
+                                        ? "var(--brand-primary-border)"
                                         : CRIMSON,
                                     fontSize: "14px",
                                     fontWeight: 600,
-                                    color: "#fff",
+                                    color: "var(--brand-primary-foreground)",
                                     cursor: submitDisabled
                                         ? "not-allowed"
                                         : "pointer",

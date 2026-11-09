@@ -76,7 +76,7 @@ const CreatePurchaseRequest = () => {
                 }}
             >
                 <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
             </button>
 
@@ -268,6 +268,8 @@ const CreatePurchaseRequest = () => {
     return (
         <DepartmentLayout>
 
+            <div style={{ "--pr-brand-primary": "var(--brand-primary)", "--pr-brand-primary-foreground": "var(--brand-primary-foreground)" }}>
+
             <PageTitleRow subtitle="Complete the steps below to prepare and submit your Purchase Request." />
 
             {/* ===================================== */}
@@ -351,8 +353,8 @@ const CreatePurchaseRequest = () => {
                         type="button"
                         style={{
                             backgroundColor: "#FFFFFF",
-                            color: "#7A1620",
-                            border: "1.5px solid #7A1620",
+                            color: "var(--brand-primary)",
+                            border: "1.5px solid var(--brand-primary)",
                             borderRadius: "8px",
                             padding: "10px 22px",
                             fontWeight: 600,
@@ -370,8 +372,8 @@ const CreatePurchaseRequest = () => {
                     <button
                         type="button"
                         style={{
-                            backgroundColor: "#7A1620",
-                            color: "#FFFFFF",
+                            backgroundColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-foreground)",
                             border: "none",
                             borderRadius: "8px",
                             padding: "10px 22px",
@@ -386,8 +388,8 @@ const CreatePurchaseRequest = () => {
                 ) : (
                     <button
                         style={{
-                            backgroundColor: "#7A1620",
-                            color: "#FFFFFF",
+                            backgroundColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-foreground)",
                             border: "none",
                             borderRadius: "8px",
                             padding: "10px 22px",
@@ -412,6 +414,8 @@ const CreatePurchaseRequest = () => {
                         )}
                     </button>
                 )}
+
+            </div>
 
             </div>
 

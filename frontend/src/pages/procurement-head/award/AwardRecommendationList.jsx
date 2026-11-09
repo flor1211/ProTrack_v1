@@ -16,7 +16,7 @@ import {
 
 /* ---------- Design tokens ---------- */
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -178,7 +178,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -215,7 +215,7 @@ const styles = {
     },
 
     viewButton: {
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         color: "#FFFFFF",
         border: "none",
         borderRadius: "6px",
@@ -346,8 +346,8 @@ const formatDate = (date) => {
 
 const Th = ({ children, className = "", ...rest }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3  ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
         {...rest}
     >
         {children}
@@ -911,7 +911,7 @@ const AwardRecommendationList = () => {
                             style={{ fontFamily }}
                         >
                             <thead>
-                                <tr style={{ backgroundColor: CRIMSON }}>
+                                <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                     <Th className="ps-3">RFQ No.</Th>
                                     <Th>PR No.</Th>
                                     <Th>Department</Th>
@@ -1065,7 +1065,7 @@ const AwardRecommendationList = () => {
                                             style={
                                                 safePage === index + 1
                                                     ? {
-                                                        backgroundColor: CRIMSON,
+                                                        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                                         borderColor: CRIMSON,
                                                     }
                                                     : {}

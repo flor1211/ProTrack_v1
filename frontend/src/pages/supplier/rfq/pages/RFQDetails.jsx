@@ -13,8 +13,8 @@ import {
 import { getRFQDetails } from "../../../../services/supplierRFQService";
 
 /* ---------- Design tokens (mirrors the Procurement Staff RFQDetails) ---------- */
-const CRIMSON = "#7A1620";
-const TABLE_RED = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
+const TABLE_RED = "var(--brand-primary)";
 const BORDER = "#F0F0F0";
 
 // Change this if your RFQ list route is different
@@ -180,7 +180,7 @@ const primaryBtnStyle = {
     alignItems: "center",
     gap: "8px",
     backgroundColor: CRIMSON,
-    color: "#FFFFFF",
+    color: "var(--brand-primary-foreground)",
     border: "none",
     borderRadius: "8px",
     padding: "9px 16px",
@@ -212,8 +212,8 @@ const outlineBtnStyle = {
     textDecoration: "none",
 };
 
-const thStyle = { backgroundColor: TABLE_RED, whiteSpace: "nowrap" };
-const thClass = "text-uppercase small fw-semibold py-3 text-white";
+const thStyle = { backgroundColor: TABLE_RED, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" };
+const thClass = "text-uppercase small fw-semibold py-3";
 
 const getSubmissionState = (rfq) => {
     if (!rfq) {
@@ -356,7 +356,7 @@ const RFQDetails = () => {
                 }}
             >
                 <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
             </button>
 
@@ -405,7 +405,7 @@ const RFQDetails = () => {
                         <div style={{ padding: "12px 16px" }}>
                             <div
                                 style={{
-                                    color: submissionState.canSubmit ? "#1E8E4C" : CRIMSON,
+                                    color: submissionState.canSubmit ? "#1E8E4C" : "#7A1620",
                                     fontSize: "11px",
                                     fontWeight: 800,
                                     letterSpacing: "0.04em",

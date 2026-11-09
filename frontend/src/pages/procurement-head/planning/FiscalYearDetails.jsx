@@ -9,7 +9,7 @@ import {
 } from "../../../services/planningService";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -130,7 +130,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -158,39 +158,39 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     </button>
 );
 
 const IconDepartments = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
     </svg>
 );
 
 const IconWallet = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <circle cx="17" cy="14" r="1.3" fill="#8B0000"/>
+        <rect x="3" y="6" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M3 10h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <circle cx="17" cy="14" r="1.3" fill="var(--brand-primary)"/>
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconPiggyBank = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round"/>
-        <circle cx="9" cy="12" r="0.8" fill="#8B0000"/>
+        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="9" cy="12" r="0.8" fill="var(--brand-primary)"/>
     </svg>
 );
 
@@ -353,7 +353,7 @@ const FiscalYearDetails = () => {
 
                 <div className="border rounded">
                     <div className="text-center py-5">
-                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                        <div className="spinner-border" style={{ color: "var(--brand-primary)" }} />
                     </div>
                 </div>
 
@@ -438,7 +438,7 @@ const FiscalYearDetails = () => {
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                    style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold">Fiscal Year Information</span>
                 </div>
@@ -528,7 +528,7 @@ const FiscalYearDetails = () => {
                     className="d-flex align-items-center px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Department Budget Allocation</span>
+                    <span className="fw-bold" style={{ color: "var(--brand-primary)" }}>Department Budget Allocation</span>
                 </div>
 
                 <div className="table-responsive">
@@ -537,17 +537,17 @@ const FiscalYearDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Department</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Department</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Allocated</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Allocated</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Committed</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Committed</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Remaining</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Remaining</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-white" style={{ backgroundColor: "#8B0000" }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 pe-3 " style={{ backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" }}>Status</th>
 
                             </tr>
 
@@ -649,7 +649,7 @@ const FiscalYearDetails = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)", borderColor: "var(--brand-primary)" } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}

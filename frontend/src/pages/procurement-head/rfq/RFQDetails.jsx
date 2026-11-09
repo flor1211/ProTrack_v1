@@ -19,7 +19,7 @@ import { getQuotationDetails } from "../../../services/quotationEvaluationServic
 const RFQ_LIST_ROUTE = "/head/rfq";
 
 /* ---------- Design tokens (same as BACRFQDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -86,7 +86,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         gap: "8px",
@@ -151,38 +151,38 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconDepartments = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconFile = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 3h8l4 4v14H6V3z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -250,8 +250,8 @@ const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3  ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -657,7 +657,7 @@ const RFQDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">#</Th>
                                 <Th>Item Name</Th>
@@ -735,7 +735,7 @@ const RFQDetails = () => {
                                 className="btn btn-sm"
                                 onClick={() => setShowInviteModal(true)}
                                 style={{
-                                    backgroundColor: CRIMSON,
+                                    backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                     color: "#fff",
                                     borderRadius: "6px",
                                     padding: "0.35rem 1.0rem",
@@ -753,7 +753,7 @@ const RFQDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">Company</Th>
                                 <Th>Contact Person</Th>
@@ -812,7 +812,7 @@ const RFQDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">Supplier</Th>
                                 <Th className="text-end">Total Amount</Th>
@@ -869,7 +869,7 @@ const RFQDetails = () => {
                                                 }
                                                 disabled={loadingQuotation}
                                                 style={{
-                                                    backgroundColor: CRIMSON,
+                                                    backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                                     color: "#fff",
                                                     borderRadius: "6px",
                                                     padding: "0.35rem 1.0rem",
@@ -893,6 +893,7 @@ const RFQDetails = () => {
             )}
 
             <InviteSuppliersModal
+                tenantTheme
                 show={showInviteModal}
                 onClose={() => setShowInviteModal(false)}
                 rfqId={id}
@@ -900,6 +901,7 @@ const RFQDetails = () => {
             />
 
             <ViewQuotationModal
+                tenantTheme
                 show={showQuotationModal}
                 quotation={selectedQuotation}
                 onClose={() => {

@@ -11,7 +11,7 @@ import {
 const RECOMMENDATIONS_LIST_ROUTE = "/head/recommendations";
 
 /* ---------- Design tokens (same as AwardedRFQDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -71,7 +71,7 @@ const styles = {
         fontFamily,
     },
     smallBtn: {
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         color: "#fff",
         border: "none",
         borderRadius: "6px",
@@ -89,7 +89,7 @@ const styles = {
         fontSize: "15px",
         fontWeight: 600,
         color: "#FFFFFF",
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -151,31 +151,31 @@ const getPillConfig = (map, status) =>
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconPeso = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="#8B0000" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="var(--brand-primary)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
 );
 
 const IconDepartments = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
 const IconFile = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 3h8l4 4v14H6V3z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
@@ -188,7 +188,7 @@ const IconChevron = ({ up = false }) => (
         xmlns="http://www.w3.org/2000/svg"
         style={{ transform: up ? "rotate(180deg)" : "none", flexShrink: 0 }}
     >
-        <path d="M6 9l6 6 6-6" stroke="#8B0000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 9l6 6 6-6" stroke="var(--brand-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -268,7 +268,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -323,8 +323,8 @@ const SectionHeader = ({ title, children }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3  ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -844,7 +844,7 @@ const AwardRecommendationDetails = () => {
                     <table className="table align-middle mb-0">
 
                         <thead>
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                 <Th className="ps-3">#</Th>
                                 <Th>Requested Item</Th>
                                 <Th>Required Specification</Th>
@@ -1019,7 +1019,7 @@ const AwardRecommendationDetails = () => {
                                             <table className="table align-middle mb-0" style={{ minWidth: "950px" }}>
 
                                                 <thead>
-                                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                                    <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                                         <Th className="ps-3">Requested Item</Th>
                                                         <Th>Quoted Product</Th>
                                                         <Th>Quoted Specifications</Th>

@@ -13,7 +13,7 @@ import {
 } from "../../../services/planningService";
 
 /* ---------- Design tokens (same as Department PPMPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -65,7 +65,7 @@ const getStatusStyle = (status) => {
         case "REJECTED":
             return {
                 backgroundColor: "#FBE7E7",
-                color: "#8B0000",
+                color: "var(--brand-primary)",
                 border: "1px solid #E6B8B8",
             };
         default:
@@ -110,7 +110,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -159,8 +159,8 @@ const SectionHeader = ({ title, children }) => (
 
 const Th = ({ children, align = "text-center", style = {}, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${align} ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+        className={`text-uppercase small fw-semibold py-3 ${align} ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", ...style }}
     >
         {children}
     </th>
@@ -532,7 +532,7 @@ const PPMPDetails = () => {
                     <table className="table align-middle mb-0">
 
                         <thead>
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                 <Th align="text-start" className="ps-3" style={{ minWidth: "180px" }}>Item</Th>
                                 <Th align="text-start" style={{ minWidth: "240px" }}>Specification</Th>
                                 <Th>Qty</Th>

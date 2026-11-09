@@ -19,7 +19,7 @@ import {
 
 import { getCurrentUser, updateProfile, changePassword } from "../../services/authService";
 
-const maroon = "#7A1620";
+const maroon = "var(--brand-primary)";
 const borderColor = "#E8E1DF";
 const textMuted = "#8A8482";
 const textDark = "#2A2523";

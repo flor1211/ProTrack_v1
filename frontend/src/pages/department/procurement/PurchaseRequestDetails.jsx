@@ -11,7 +11,7 @@ import {
 } from "../../../services/procurementService";
 
 /* ---------- Typography tokens (same as PPMPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
@@ -20,7 +20,7 @@ const primaryButton = {
     border: "none",
     borderRadius: "8px",
     backgroundColor: CRIMSON,
-    color: "#FFFFFF",
+    color: "var(--brand-primary-foreground)",
     padding: "9px 15px",
     fontSize: "13px",
     fontWeight: 700,
@@ -221,7 +221,7 @@ const PurchaseRequestDetails = () => {
     const cardTitleStyle = {
         margin: 0,
         fontWeight: 700,
-        color: "#7A1620",
+        color: "var(--brand-primary)",
         fontSize: "1rem",
     };
 
@@ -248,7 +248,7 @@ const PurchaseRequestDetails = () => {
     const thStyle = {
         padding: "12px 16px",
         textAlign: "left",
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         fontSize: "0.875rem",
         fontWeight: 600,
         textTransform: "uppercase",
@@ -318,7 +318,7 @@ const PurchaseRequestDetails = () => {
                 }}
             >
                 <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M8 2L2 8L8 14" stroke="#7A1620" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
             </button>
 
@@ -369,7 +369,7 @@ const PurchaseRequestDetails = () => {
 
                     <div
                         className="spinner-border"
-                        style={{ color: "#7A1620" }}
+                        style={{ color: "var(--brand-primary)" }}
                     />
 
                 </div>
@@ -391,7 +391,7 @@ const PurchaseRequestDetails = () => {
                 <div
                     style={{
                         backgroundColor: "#FCE6E6",
-                        color: "#7A1620",
+                    color: "#7A1620",
                         borderRadius: "10px",
                         padding: "16px 20px",
                         fontSize: "1rem",
@@ -559,7 +559,7 @@ const PurchaseRequestDetails = () => {
                                 padding: "10px 15px",
                                 borderRadius: "9px",
                                 backgroundColor: CRIMSON,
-                                color: "#FFFFFF",
+                                color: "var(--brand-primary-foreground)",
                                 border: `1px solid ${CRIMSON}`,
                                 fontSize: "0.88rem",
                                 fontWeight: 600,
@@ -839,7 +839,7 @@ const PurchaseRequestDetails = () => {
                                 <h4
                                     style={{
                                         ...budgetValueStyle,
-                                        color: "#7A1620",
+                                        color: "var(--brand-primary)",
                                     }}
                                 >
 
@@ -883,8 +883,8 @@ const PurchaseRequestDetails = () => {
                     <span
                         className="badge rounded-pill px-3 py-2"
                         style={{
-                            backgroundColor: "#7A1620",
-                            color: "#FFFFFF",
+                            backgroundColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-foreground)",
                             fontWeight: 600,
                             fontSize: "0.75rem",
                         }}
@@ -940,7 +940,7 @@ const PurchaseRequestDetails = () => {
 
                                 <thead>
 
-                                    <tr style={{ backgroundColor: "#7A1620" }}>
+                                    <tr style={{ backgroundColor: "var(--brand-primary)" }}>
 
                                         <th style={{ ...thStyle, paddingLeft: "18px", width: "15%" }}>
                                             Item
@@ -1043,7 +1043,7 @@ const PurchaseRequestDetails = () => {
                                                 textAlign: "center",
                                                 fontWeight: 700,
                                                 fontSize: "1.1rem",
-                                                color: "#7A1620",
+                                                color: "var(--brand-primary)",
                                                 whiteSpace: "nowrap",
                                             }}
                                         >
@@ -1113,7 +1113,7 @@ const PurchaseRequestDetails = () => {
                                         width: "12px",
                                         height: "12px",
                                         borderRadius: "50%",
-                                        backgroundColor: "#7A1620",
+                                        backgroundColor: "var(--brand-primary)",
                                         flexShrink: 0,
                                         marginTop: "6px",
                                     }}
@@ -1197,7 +1197,7 @@ const PurchaseRequestDetails = () => {
                                         height: "12px",
                                         borderRadius: "50%",
                                         backgroundColor: purchaseRequest.approved_at
-                                            ? "#7A1620"
+                                            ? "var(--brand-primary)"
                                             : "#FFFFFF",
                                         border: purchaseRequest.approved_at
                                             ? "none"

@@ -1,6 +1,7 @@
 import { X, AlertTriangle } from "lucide-react";
 
-const CRIMSON = "#7a1620";
+const CRIMSON = "var(--proc-head-primary, #7a1620)";
+const PRIMARY_FOREGROUND = "var(--proc-head-foreground, #ffffff)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e5e7eb";
@@ -115,7 +116,7 @@ const styles = {
         padding: "8px 16px",
         fontSize: "13px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: PRIMARY_FOREGROUND,
         cursor: "pointer",
         fontFamily,
     },
@@ -127,13 +128,14 @@ const CloseRFQModal = ({
     onConfirm,
     loading,
     rfqNumber,
+    tenantTheme = false,
 }) => {
 
     if (!show) return null;
 
     return (
 
-        <div style={styles.overlay}>
+        <div style={{ ...styles.overlay, ...(tenantTheme ? { "--proc-head-primary": "var(--brand-primary)", "--proc-head-foreground": "var(--brand-primary-foreground)" } : {}) }}>
 
             <div style={styles.modal}>
 

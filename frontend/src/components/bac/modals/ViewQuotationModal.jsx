@@ -1,5 +1,5 @@
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--proc-head-primary, #8B0000)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -76,14 +76,14 @@ const styles = {
 /* ---------- Icons ---------- */
 const IconClose = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 6L18 18M18 6L6 18" stroke="#8B0000" strokeWidth="2.3" strokeLinecap="round"/>
+        <path d="M6 6L18 18M18 6L6 18" stroke={CRIMSON} strokeWidth="2.3" strokeLinecap="round"/>
     </svg>
 );
 
 const IconPdf = () => (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="3" width="14" height="18" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9 12h6M9 15.5h6M9 8.5h3" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="3" width="14" height="18" rx="2" stroke={CRIMSON} strokeWidth="1.7"/>
+        <path d="M9 12h6M9 15.5h6M9 8.5h3" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
@@ -114,6 +114,7 @@ const ViewQuotationModal = ({
     onClose,
     quotation,
     onViewDocument,
+    tenantTheme = false,
 }) => {
 
     if (!show || !quotation) return null;
@@ -151,7 +152,11 @@ const ViewQuotationModal = ({
         <div
             className="modal fade show d-block"
             style={{
-                backgroundColor: "rgba(0,0,0,.5)"
+                backgroundColor: "rgba(0,0,0,.5)",
+                ...(tenantTheme ? {
+                    "--proc-head-primary": "var(--brand-primary)",
+                    "--proc-head-foreground": "var(--brand-primary-foreground)",
+                } : {}),
             }}
         >
             <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style={{ maxWidth: "850px" }}>
@@ -326,15 +331,15 @@ const ViewQuotationModal = ({
 
                                         <tr style={{ backgroundColor: CRIMSON }}>
 
-                                            <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Item</th>
+                                            <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Item</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Quantity</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Quantity</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Unit</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Unit Price</th>
+                                            <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Unit Price</th>
 
-                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}>Line Total</th>
+                                            <th className="text-uppercase small fw-semibold py-3 pe-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--proc-head-foreground, #fff)", whiteSpace: "nowrap" }}>Line Total</th>
 
                                         </tr>
 

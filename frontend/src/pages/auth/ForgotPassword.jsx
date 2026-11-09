@@ -136,7 +136,7 @@ const ForgotPassword = () => {
             {/* LEFT PANEL - 60% */}
             <div style={{
                 flex: "0 0 60%",
-                background: "linear-gradient(145deg, #7a0000 0%, #4a0000 40%, #1a0000 100%)",
+                background: "var(--brand-primary)",
                 display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
                 padding: "32px 48px", position: "relative", overflow: "hidden",
             }}>
@@ -144,21 +144,13 @@ const ForgotPassword = () => {
                 <div style={{ position: "absolute", bottom: "-70px", right: "-70px", width: "250px", height: "250px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
 
                 <div style={{ textAlign: "center", maxWidth: "480px", zIndex: 1, width: "100%" }}>
-                    <div style={{
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)",
-                        borderRadius: "50px", padding: "5px 14px", marginBottom: "16px",
-                    }}>
-                        <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.7)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                            🔒 Institutional-Grade Security
-                        </span>
-                    </div>
 
-                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#fff", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
+
+                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "var(--brand-primary-foreground)", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
                         Streamlining Institutional<br />
-                        <span style={{ color: "#ff6b6b" }}>Procurement</span> Operations
+                        <span style={{ color: "var(--brand-primary-foreground)" }}>Procurement</span> Operations
                     </h1>
-                    <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "24px" }}>
+                    <p style={{ fontSize: "13px", color: "var(--brand-primary-foreground)", lineHeight: 1.6, marginBottom: "24px" }}>
                         The institutional-grade platform for department heads, BAC members, and procurement staff.
                     </p>
 
@@ -173,8 +165,8 @@ const ForgotPassword = () => {
                                 flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
                                 borderRadius: "10px", padding: "10px 8px", textAlign: "center",
                             }}>
-                                <div style={{ fontSize: "16px", fontWeight: 800, color: "#fff", marginBottom: "2px" }}>{stat.value}</div>
-                                <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{stat.label}</div>
+                                <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{stat.value}</div>
+                                <div style={{ fontSize: "10px", color: "var(--brand-primary-foreground)", fontWeight: 500 }}>{stat.label}</div>
                             </div>
                         ))}
                     </div>
@@ -185,13 +177,13 @@ const ForgotPassword = () => {
                         borderRadius: "16px", padding: "18px", textAlign: "left",
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>Total Spend for Institution</span>
+                            <span style={{ fontSize: "11px", color: "var(--brand-primary-foreground)", fontWeight: 600 }}>Total Spend for Institution</span>
                             <span style={{
                                 fontSize: "9px", color: "#4ade80", background: "rgba(74,222,128,0.12)",
                                 border: "1px solid rgba(74,222,128,0.2)", borderRadius: "20px", padding: "2px 7px", fontWeight: 600,
                             }}>↑ 12.4%</span>
                         </div>
-                        <div style={{ fontSize: "22px", fontWeight: 800, color: "#fff", marginBottom: "14px" }}>₱ 4,820,500</div>
+                        <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "14px" }}>₱ 4,820,500</div>
 
                         <div style={{ display: "flex", alignItems: "flex-end", gap: "4px", height: "48px", marginBottom: "14px" }}>
                             {[35, 55, 42, 68, 45, 78, 58, 88, 52, 72, 65, 95].map((h, i) => (
@@ -213,8 +205,8 @@ const ForgotPassword = () => {
                                     flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.09)",
                                     borderRadius: "8px", padding: "8px 6px", textAlign: "center",
                                 }}>
-                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#fff", marginBottom: "2px" }}>{item.val}</div>
-                                    <div style={{ fontSize: "8.5px", color: "rgba(255,255,255,0.45)", lineHeight: 1.3 }}>{item.label}</div>
+                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{item.val}</div>
+                                    <div style={{ fontSize: "8.5px", color: "var(--brand-primary-foreground)", lineHeight: 1.3 }}>{item.label}</div>
                                 </div>
                             ))}
                         </div>
@@ -286,7 +278,7 @@ const ForgotPassword = () => {
                                                     fontSize: "12px", color: "#374151", outline: "none",
                                                     boxSizing: "border-box", background: "#f9fafb",
                                                 }}
-                                                onFocus={e => e.target.style.borderColor = "#8B0000"}
+                                                onFocus={e => e.target.style.borderColor = "var(--brand-primary-border)"}
                                                 onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                             />
                                         </div>
@@ -299,13 +291,13 @@ const ForgotPassword = () => {
                                         style={{
                                             width: "100%", padding: "11px",
                                             background: loading
-                                                ? "linear-gradient(135deg, #b05050, #8a3a3a)"
-                                                : "linear-gradient(135deg, #8B0000, #6b0000)",
-                                            color: "#fff", border: "none", borderRadius: "8px",
+                                                ? "#d1d5db"
+                                                : "var(--brand-primary)",
+                                            color: loading ? "#4b5563" : "var(--brand-primary-foreground)", border: "none", borderRadius: "8px",
                                             fontSize: "13px", fontWeight: 700,
                                             cursor: loading ? "not-allowed" : "pointer",
                                             marginBottom: "14px", letterSpacing: "0.02em",
-                                            boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
+                                            boxShadow: "0 4px 14px var(--brand-primary-border)",
                                             opacity: loading ? 0.8 : 1,
                                         }}
                                         onMouseEnter={e => { if (!loading) e.currentTarget.style.opacity = "0.9"; }}
@@ -316,7 +308,7 @@ const ForgotPassword = () => {
 
                                     {/* Back to Login */}
                                     <div style={{ textAlign: "center" }}>
-                                        <Link to="/login" style={{ fontSize: "12px", color: "#8B0000", fontWeight: 600, textDecoration: "none" }}>
+                                        <Link to="/login" style={{ fontSize: "12px", color: "var(--brand-primary)", fontWeight: 600, textDecoration: "none" }}>
                                             Back to Login
                                         </Link>
                                     </div>
@@ -373,7 +365,7 @@ const ForgotPassword = () => {
                                                     textAlign: "center", outline: "none", background: "#f9fafb",
                                                     boxSizing: "border-box",
                                                 }}
-                                                onFocus={e => e.target.style.borderColor = "#8B0000"}
+                                                onFocus={e => e.target.style.borderColor = "var(--brand-primary-border)"}
                                                 onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                                 onChange={e => handleDigitChange(i, e.target.value)}
                                                 onKeyDown={e => handleDigitKeyDown(i, e)}
@@ -390,13 +382,13 @@ const ForgotPassword = () => {
                                     style={{
                                         width: "100%", padding: "11px",
                                         background: verifying
-                                            ? "linear-gradient(135deg, #b05050, #8a3a3a)"
-                                            : "linear-gradient(135deg, #8B0000, #6b0000)",
-                                        color: "#fff", border: "none", borderRadius: "8px",
+                                            ? "#d1d5db"
+                                            : "var(--brand-primary)",
+                                        color: verifying ? "#4b5563" : "var(--brand-primary-foreground)", border: "none", borderRadius: "8px",
                                         fontSize: "13px", fontWeight: 700,
                                         cursor: verifying ? "not-allowed" : "pointer",
                                         marginBottom: "14px", letterSpacing: "0.02em",
-                                        boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
+                                        boxShadow: "0 4px 14px var(--brand-primary-border)",
                                         opacity: verifying ? 0.8 : 1,
                                     }}
                                     onMouseEnter={e => { if (!verifying) e.currentTarget.style.opacity = "0.9"; }}
@@ -412,14 +404,14 @@ const ForgotPassword = () => {
                                         type="button"
                                         onClick={handleResend}
                                         disabled={loading}
-                                        style={{ fontSize: "12px", color: "#8B0000", fontWeight: 600, background: "none", border: "none", cursor: loading ? "not-allowed" : "pointer", padding: 0 }}
+                                        style={{ fontSize: "12px", color: "var(--brand-primary)", fontWeight: 600, background: "none", border: "none", cursor: loading ? "not-allowed" : "pointer", padding: 0 }}
                                     >
                                         {loading ? "Resending..." : "Resend Code"}
                                     </button>
                                 </div>
 
                                 <div style={{ textAlign: "center" }}>
-                                    <Link to="/login" style={{ fontSize: "12px", color: "#8B0000", fontWeight: 600, textDecoration: "none" }}>
+                                    <Link to="/login" style={{ fontSize: "12px", color: "var(--brand-primary)", fontWeight: 600, textDecoration: "none" }}>
                                         Back to Login
                                     </Link>
                                 </div>

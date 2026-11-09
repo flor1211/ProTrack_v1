@@ -37,7 +37,7 @@ import {
     downloadPurchaseRequestDocx
 } from "../../../services/procurementService";
 
-const CRIMSON = "#7A1620";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#2B2B2B";
 const MUTED = "#777777";
 const BORDER = "#E9E5E0";
@@ -84,7 +84,7 @@ const valueStyle = {
 const primaryButton = {
     border: "none",
     borderRadius: "8px",
-    backgroundColor: CRIMSON,
+    backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
     color: "#FFFFFF",
     padding: "9px 15px",
     fontSize: "13px",
@@ -1672,7 +1672,7 @@ const PRApprove = () => {
                                 <tr>
                                     <th
                                         style={{
-                                            backgroundColor: CRIMSON,
+                                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
                                         }}
@@ -1681,7 +1681,7 @@ const PRApprove = () => {
                                     </th>
                                     <th
                                         style={{
-                                            backgroundColor: CRIMSON,
+                                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
                                         }}
@@ -1691,7 +1691,7 @@ const PRApprove = () => {
                                     <th
                                         className="text-center"
                                         style={{
-                                            backgroundColor: CRIMSON,
+                                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
                                         }}
@@ -1701,7 +1701,7 @@ const PRApprove = () => {
                                     <th
                                         className="text-end"
                                         style={{
-                                            backgroundColor: CRIMSON,
+                                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
                                         }}
@@ -1711,7 +1711,7 @@ const PRApprove = () => {
                                     <th
                                         className="text-end"
                                         style={{
-                                            backgroundColor: CRIMSON,
+                                            backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
                                         }}

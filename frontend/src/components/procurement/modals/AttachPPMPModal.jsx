@@ -4,7 +4,7 @@ import { Modal } from "react-bootstrap";
 import { attachPPMPs } from "../../../services/planningService";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -85,7 +85,7 @@ const styles = {
         borderRadius: "8px",
         border: "none",
         backgroundColor: CRIMSON,
-        color: "#fff",
+        color: "var(--brand-primary-foreground)",
         fontWeight: 600,
         fontSize: "14px",
         padding: "0 18px",

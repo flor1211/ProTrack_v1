@@ -5,6 +5,7 @@ import { X, AlertTriangle } from "lucide-react";
 import { rejectPurchaseRequest } from "../../../services/procurementService";
 
 const CRIMSON = "#7a1620";
+const BRAND_PRIMARY = "var(--brand-primary)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e5e7eb";
@@ -41,7 +42,7 @@ const styles = {
     title: {
         fontSize: "20px",
         fontWeight: 700,
-        color: CRIMSON,
+        color: BRAND_PRIMARY,
         margin: 0,
     },
     closeBtn: {

@@ -7,7 +7,7 @@ import { getMyPurchaseOrders } from "../../services/purchaseOrderService";
 
 import { useAlert } from "../../contexts/useAlert";
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -145,7 +145,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -275,7 +275,7 @@ const responsiveCss = `
         height: 16px;
         border-radius: 999px;
         background: ${CRIMSON};
-        color: #FFFFFF;
+        color: var(--brand-primary-foreground);
         font-size: 10px;
         font-weight: 700;
         padding: 0 4px;
@@ -805,23 +805,23 @@ const PurchaseOrderList = () => {
                         </colgroup>
                         <thead>
                             <tr style={{ backgroundColor: CRIMSON }}>
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                     PO Details
                                 </th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                     <span className="po-label-full">Reference &amp; Category</span>
                                     <span className="po-label-short">Reference</span>
                                 </th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                     <span className="po-label-full">Issued Date</span>
                                     <span className="po-label-short">Issued</span>
                                 </th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                     <span className="po-label-full">Total Amount</span>
                                     <span className="po-label-short">Amount</span>
                                 </th>
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
-                                <th className="text-uppercase small fw-semibold py-3 text-end pe-3 text-white" style={{ backgroundColor: CRIMSON }}>Actions</th>
+                                <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-end pe-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -860,7 +860,7 @@ const PurchaseOrderList = () => {
                                                 onClick={() => navigate(`/supplier/po/${po.id}`)}
                                                 style={{
                                                     backgroundColor: CRIMSON,
-                                                    color: "#fff",
+                                                    color: "var(--brand-primary-foreground)",
                                                     border: "none",
                                                     borderRadius: "6px",
                                                     height: "34px",

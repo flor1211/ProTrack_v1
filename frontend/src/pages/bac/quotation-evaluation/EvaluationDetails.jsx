@@ -17,7 +17,7 @@ import {
 const BAC_EVALUATION_LIST_ROUTE = "/bac/evaluation";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -130,45 +130,45 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     </button>
 );
 
 const IconBuildings = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
     </svg>
 );
 
 const IconEnvelope = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M4 6.5l8 6 8-6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M4 6.5l8 6 8-6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconFileText = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 9h8M8 13h8M8 17h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M8 9h8M8 13h8M8 17h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
     </svg>
 );
 
 const IconTrendUp = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 17l6-6 4 4 8-8" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M15 7h6v6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M3 17l6-6 4 4 8-8" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M15 7h6v6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
 );
 
 const IconInfo = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M12 11v5" stroke="#8B0000" strokeWidth="1.9" strokeLinecap="round"/>
-        <circle cx="12" cy="7.8" r="1.1" fill="#8B0000"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M12 11v5" stroke="var(--brand-primary)" strokeWidth="1.9" strokeLinecap="round"/>
+        <circle cx="12" cy="7.8" r="1.1" fill="var(--brand-primary)"/>
     </svg>
 );
 
@@ -265,8 +265,8 @@ const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
 
 const Th = ({ children, className = "", style = {} }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+        className={`text-uppercase small fw-semibold py-3 ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", ...style }}
     >
         {children}
     </th>
@@ -643,7 +643,7 @@ const QuotationDocumentModal = ({ show, quotation, onClose }) => {
                             rel="noreferrer"
                             style={{
                                 backgroundColor: CRIMSON,
-                                color: "#FFFFFF",
+                                color: "var(--brand-primary-foreground)",
                                 border: `1px solid ${CRIMSON}`,
                                 borderRadius: "8px",
                                 padding: "9px 28px",
@@ -661,7 +661,7 @@ const QuotationDocumentModal = ({ show, quotation, onClose }) => {
                             disabled
                             style={{
                                 backgroundColor: CRIMSON,
-                                color: "#FFFFFF",
+                                color: "var(--brand-primary-foreground)",
                                 border: `1px solid ${CRIMSON}`,
                                 borderRadius: "8px",
                                 padding: "9px 28px",
@@ -1179,7 +1179,7 @@ const EvaluationDetails = () => {
 
                             <thead>
 
-                                <tr style={{ backgroundColor: CRIMSON }}>
+                                <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                     <Th className="ps-3">#</Th>
                                     <Th>Item</Th>
@@ -1242,7 +1242,7 @@ const EvaluationDetails = () => {
 
                             <thead>
 
-                                <tr style={{ backgroundColor: CRIMSON }}>
+                                <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                     <Th className="ps-3">Supplier</Th>
                                     <Th>Contact</Th>
@@ -1350,7 +1350,7 @@ const EvaluationDetails = () => {
 
                                 <thead>
 
-                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                    <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                         <Th className="ps-3" style={{ minWidth: "300px" }}>
                                             Requested Item
@@ -1505,7 +1505,7 @@ const EvaluationDetails = () => {
 
                             <thead>
 
-                                <tr style={{ backgroundColor: CRIMSON }}>
+                                <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                     <Th className="ps-3">Supplier</Th>
                                     <Th className="text-end">Quoted Total</Th>
@@ -1600,6 +1600,7 @@ const EvaluationDetails = () => {
             )}
 
             <ViewQuotationModal
+                tenantTheme
                 show={showQuotationModal}
                 quotation={selectedQuotation}
                 onViewDocument={handleViewDocument}

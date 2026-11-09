@@ -5,9 +5,9 @@ import { X, Search, Loader2, AlertTriangle } from "lucide-react";
 
 import { reviewPurchaseRequest } from "../../../services/procurementService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
-const CRIMSON_TINT = "#fdf0f1";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const CRIMSON_TINT = "var(--brand-primary-soft)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -150,8 +150,8 @@ const ReviewPRModal = ({
                             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px",
                             minWidth: "180px", height: "40px", borderRadius: "8px",
                             border: "none",
-                            backgroundColor: loading ? "#c9a0a4" : CRIMSON,
-                            fontSize: "14px", fontWeight: 600, color: "#fff",
+                            backgroundColor: loading ? "var(--brand-primary-border)" : CRIMSON,
+                            fontSize: "14px", fontWeight: 600, color: "var(--brand-primary-foreground)",
                             cursor: loading ? "not-allowed" : "pointer",
                             fontFamily, transition: "background 0.15s",
                             padding: "0 16px",

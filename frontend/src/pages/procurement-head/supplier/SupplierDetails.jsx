@@ -14,7 +14,7 @@ import {
 const SUPPLIER_LIST_ROUTE = "/head/suppliers";
 
 /* ---------- Design tokens (same as RFQDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -29,7 +29,7 @@ const styles = {
         padding: "18px 20px",
     },
     smallBtn: {
-        backgroundColor: CRIMSON,
+        backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
         color: "#fff",
         border: "none",
         borderRadius: "6px",
@@ -160,7 +160,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -226,8 +226,8 @@ const InfoCard = ({ title, right, children }) => (
 
 const Th = ({ children, className = "", style = {} }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap", ...style }}
+        className={`text-uppercase small fw-semibold py-3  ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap", ...style }}
     >
         {children}
     </th>
@@ -254,7 +254,7 @@ const ProgressRow = ({ label, percentage, footnote }) => (
                 style={{
                     height: "100%",
                     width: `${Number(percentage || 0)}%`,
-                    backgroundColor: CRIMSON,
+                    backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                     borderRadius: "20px",
                 }}
             />
@@ -581,7 +581,7 @@ const SupplierDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: CRIMSON }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">Requirement</Th>
                                 <Th>Document Number</Th>
@@ -677,6 +677,7 @@ const SupplierDetails = () => {
             </div>
 
             <DocumentReviewModal
+                tenantTheme
                 supplierId={supplier.id}
                 documentId={selectedDocumentId}
                 show={showReviewModal}

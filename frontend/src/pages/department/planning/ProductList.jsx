@@ -315,7 +315,7 @@ const ProductList = () => {
                             {!search && (
                                 <button
                                     type="button"
-                                    className="btn btn-danger"
+                                    className="btn btn-primary"
                                     onClick={openRequestModal}
                                 >
                                     <PackagePlus
@@ -575,7 +575,7 @@ const ProductList = () => {
 
                                     <button
                                         type="submit"
-                                        className="btn btn-danger d-flex align-items-center gap-2"
+                                        className="btn btn-primary d-flex align-items-center gap-2"
                                         disabled={submitting}
                                     >
 

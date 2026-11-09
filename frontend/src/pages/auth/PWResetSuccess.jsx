@@ -7,7 +7,7 @@ const PasswordResetSuccess = () => {
             {/* LEFT PANEL - 60% */}
             <div style={{
                 flex: "0 0 60%",
-                background: "linear-gradient(145deg, #7a0000 0%, #4a0000 40%, #1a0000 100%)",
+                background: "var(--brand-primary)",
                 display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
                 padding: "32px 48px", position: "relative", overflow: "hidden",
             }}>
@@ -15,21 +15,12 @@ const PasswordResetSuccess = () => {
                 <div style={{ position: "absolute", bottom: "-70px", right: "-70px", width: "250px", height: "250px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
 
                 <div style={{ textAlign: "center", maxWidth: "480px", zIndex: 1, width: "100%" }}>
-                    <div style={{
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)",
-                        borderRadius: "50px", padding: "5px 14px", marginBottom: "16px",
-                    }}>
-                        <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.7)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                            🔒 Institutional-Grade Security
-                        </span>
-                    </div>
 
-                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#fff", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
+                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "var(--brand-primary-foreground)", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
                         Streamlining Institutional<br />
-                        <span style={{ color: "#ff6b6b" }}>Procurement</span> Operations
+                        <span style={{ color: "var(--brand-primary-foreground)" }}>Procurement</span> Operations
                     </h1>
-                    <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "24px" }}>
+                    <p style={{ fontSize: "13px", color: "var(--brand-primary-foreground)", lineHeight: 1.6, marginBottom: "24px" }}>
                         The institutional-grade platform for department heads, BAC members, and procurement staff.
                     </p>
 
@@ -44,8 +35,8 @@ const PasswordResetSuccess = () => {
                                 flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
                                 borderRadius: "10px", padding: "10px 8px", textAlign: "center",
                             }}>
-                                <div style={{ fontSize: "16px", fontWeight: 800, color: "#fff", marginBottom: "2px" }}>{stat.value}</div>
-                                <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{stat.label}</div>
+                                <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{stat.value}</div>
+                                <div style={{ fontSize: "10px", color: "var(--brand-primary-foreground)", fontWeight: 500 }}>{stat.label}</div>
                             </div>
                         ))}
                     </div>
@@ -56,13 +47,13 @@ const PasswordResetSuccess = () => {
                         borderRadius: "16px", padding: "18px", textAlign: "left",
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>Total Spend for Institution</span>
+                            <span style={{ fontSize: "11px", color: "var(--brand-primary-foreground)", fontWeight: 600 }}>Total Spend for Institution</span>
                             <span style={{
                                 fontSize: "9px", color: "#4ade80", background: "rgba(74,222,128,0.12)",
                                 border: "1px solid rgba(74,222,128,0.2)", borderRadius: "20px", padding: "2px 7px", fontWeight: 600,
                             }}>↑ 12.4%</span>
                         </div>
-                        <div style={{ fontSize: "22px", fontWeight: 800, color: "#fff", marginBottom: "14px" }}>₱ 4,820,500</div>
+                        <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "14px" }}>₱ 4,820,500</div>
 
                         <div style={{ display: "flex", alignItems: "flex-end", gap: "4px", height: "48px", marginBottom: "14px" }}>
                             {[35, 55, 42, 68, 45, 78, 58, 88, 52, 72, 65, 95].map((h, i) => (
@@ -84,8 +75,8 @@ const PasswordResetSuccess = () => {
                                     flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.09)",
                                     borderRadius: "8px", padding: "8px 6px", textAlign: "center",
                                 }}>
-                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#fff", marginBottom: "2px" }}>{item.val}</div>
-                                    <div style={{ fontSize: "8.5px", color: "rgba(255,255,255,0.45)", lineHeight: 1.3 }}>{item.label}</div>
+                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{item.val}</div>
+                                    <div style={{ fontSize: "8.5px", color: "var(--brand-primary-foreground)", lineHeight: 1.3 }}>{item.label}</div>
                                 </div>
                             ))}
                         </div>
@@ -126,10 +117,10 @@ const PasswordResetSuccess = () => {
                         {/* Success Icon */}
                         <div style={{
                             width: "64px", height: "64px", borderRadius: "50%",
-                            background: "linear-gradient(135deg, #8B0000, #6b0000)",
+                            background: "var(--status-success)",
                             display: "flex", alignItems: "center", justifyContent: "center",
                             margin: "0 auto 20px auto",
-                            boxShadow: "0 4px 14px rgba(139,0,0,0.3)",
+                            boxShadow: "0 4px 14px rgba(25,135,84,0.3)",
                         }}>
                             <svg width="30" height="30" fill="none" viewBox="0 0 24 24" stroke="#fff">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -148,41 +139,17 @@ const PasswordResetSuccess = () => {
                             to="/login"
                             style={{
                                 display: "block", width: "100%", padding: "12px",
-                                background: "linear-gradient(135deg, #8B0000, #6b0000)",
-                                color: "#fff", border: "none", borderRadius: "8px",
+                                background: "var(--brand-primary)",
+                                color: "var(--brand-primary-foreground)", border: "none", borderRadius: "8px",
                                 fontSize: "13px", fontWeight: 700, cursor: "pointer",
                                 marginBottom: "20px", letterSpacing: "0.02em",
-                                boxShadow: "0 4px 14px rgba(139,0,0,0.35)",
+                                boxShadow: "0 4px 14px var(--brand-primary-border)",
                                 textDecoration: "none", boxSizing: "border-box",
                             }}
                         >
                             Back to Login
                         </Link>
 
-                        {/* Divider */}
-                        <hr style={{ border: "none", borderTop: "1px solid #f0f0f0", marginBottom: "16px" }} />
-
-                        {/* Security Badge */}
-                        <div style={{
-                            display: "inline-flex", alignItems: "center", gap: "6px",
-                            border: "1px solid #e5e7eb", borderRadius: "50px",
-                            padding: "6px 14px", marginBottom: "16px",
-                        }}>
-                            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#64748b">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                            </svg>
-                            <span style={{ fontSize: "10px", color: "#64748b", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                                Institutional Security Verified
-                            </span>
-                        </div>
-
-                        {/* Didn't expect this */}
-                        <p style={{ fontSize: "12px", color: "#9ca3af", margin: 0 }}>
-                            Didn't expect this change?{" "}
-                            <a href="mailto:support@protrack.gov.ph" style={{ color: "#8B0000", fontWeight: 700, textDecoration: "none" }}>
-                                Contact Security Support
-                            </a>
-                        </p>
                     </div>
                 </div>
             </div>

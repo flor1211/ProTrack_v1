@@ -11,7 +11,7 @@ import { getDepartmentBudgetDetails } from "../../../services/planningService";
 
 /* ---------- Design tokens (same as PPMPDetails) ---------- */
 
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -72,7 +72,7 @@ const styles = {
         padding: "8px 16px",
         fontSize: "13px",
         fontWeight: 600,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         whiteSpace: "nowrap",
@@ -333,7 +333,7 @@ const DepartmentBudgetDetails = () => {
                         style={{
                             backgroundColor: CRIMSON,
                             borderColor: CRIMSON,
-                            color: "#fff",
+                            color: "var(--brand-primary-foreground)",
                         }}
                     >
                         Try Again

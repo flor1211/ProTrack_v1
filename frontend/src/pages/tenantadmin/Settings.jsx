@@ -48,18 +48,15 @@ import {
 import { getCurrentUser } from "../../services/authService";
 
 import { uploadTenantLogo } from '../../services/uploadService';
+import { DEFAULT_PRIMARY_COLOR, useTenant } from "../../contexts/TenantContext";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
-const CRIMSON_DARK = "#6E0000";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const WHITE = "#FFFFFF";
-
-/* Default institution brand color — this is DATA (saved to the tenant profile),
-   not the page theme, so it keeps its original value. */
-const DEFAULT_PRIMARY_COLOR = "#7A1620";
 
 /* Explicit font stack — matches Bootstrap's default so cards, tables,
    and buttons all render the SAME typeface as the other pages. */
@@ -90,7 +87,7 @@ const ActionButton = ({ icon, onClick, children }) => (
             padding: "0 16px",
             fontSize: "14px",
             fontWeight: 600,
-            color: "#FFFFFF",
+            color: "var(--brand-primary-foreground)",
             backgroundColor: CRIMSON,
             display: "inline-flex",
             alignItems: "center",
@@ -146,8 +143,8 @@ const ErrorBox = ({ children }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3 ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -252,7 +249,7 @@ const DataTableSection = ({
                                     <button
                                         type="button"
                                         className="page-link"
-                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
+                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON, color: "var(--brand-primary-foreground)" } : {}}
                                         onClick={() => setCurrentPage(index + 1)}
                                     >
                                         {index + 1}
@@ -313,6 +310,8 @@ const EditButton = ({ onClick }) => (
 );
 
 const Settings = () => {
+
+    const { updateTenantBranding } = useTenant();
 
     const [institution, setInstitution] = useState(null);
     const [institutionLoading, setInstitutionLoading] = useState(true);
@@ -637,7 +636,8 @@ const Settings = () => {
                 );
             }
 
-            await loadInstitutionProfile();
+            setInstitution(response.data);
+            updateTenantBranding(response.data);
             setShowEditInstitution(false);
 
         } catch (err) {
@@ -662,7 +662,8 @@ const Settings = () => {
             );
         }
 
-        await loadInstitutionProfile();
+        setInstitution(response.data);
+        updateTenantBranding(response.data);
     };
 
     const handleAdminProfileSave = async (form) => {
@@ -874,7 +875,7 @@ const Settings = () => {
                                                     width: 80,
                                                     height: 80,
                                                     borderRadius: "50%",
-                                                    backgroundColor: "#FBEAEA",
+                                                    backgroundColor: "var(--brand-primary-soft)",
                                                     border: `1px solid ${BORDER}`,
                                                     display: "flex",
                                                     alignItems: "center",
@@ -1063,7 +1064,7 @@ const Settings = () => {
                                                 justifyContent: "center",
                                                 fontSize: "22px",
                                                 fontWeight: 800,
-                                                border: "4px solid #FBEAEA",
+                                                border: "4px solid var(--brand-accent-soft)",
                                                 boxSizing: "border-box",
                                                 fontFamily,
                                             }}

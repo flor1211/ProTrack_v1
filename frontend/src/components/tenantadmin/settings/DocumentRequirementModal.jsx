@@ -8,9 +8,9 @@ import {
     CheckCircle2,
 } from "lucide-react";
 
-const CRIMSON = "#7A1620";
-const CRIMSON_DARK = "#5E1018";
-const CRIMSON_LIGHT = "#FBE8EC";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const CRIMSON_LIGHT = "var(--brand-primary-soft)";
 const BORDER = "#E8E1DF";
 const MUTED = "#77706D";
 const INK = "#292322";
@@ -628,7 +628,7 @@ const DocumentRequirementModal = ({
                     gap: 7px;
                     border: none;
                     background: ${CRIMSON};
-                    color: #ffffff;
+                    color: var(--brand-primary-foreground);
                     min-width: 110px;
                 }
 
@@ -645,8 +645,8 @@ const DocumentRequirementModal = ({
                 .document-spinner {
                     width: 14px;
                     height: 14px;
-                    border: 2px solid rgba(255,255,255,0.4);
-                    border-top-color: #ffffff;
+                    border: 2px solid color-mix(in srgb, var(--brand-primary-foreground) 40%, transparent);
+                    border-top-color: var(--brand-primary-foreground);
                     border-radius: 50%;
                     animation: documentSpin 0.7s linear infinite;
                 }

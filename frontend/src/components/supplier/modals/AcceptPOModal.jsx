@@ -99,7 +99,7 @@ const AcceptPOModal = ({
                 <div
                     className="alert alert-warning mb-0"
                     style={{
-                        borderLeft: "4px solid #8B0000",
+                        borderLeft: "4px solid var(--brand-primary)",
                     }}
                 >
                     <strong>Confirmation</strong>
@@ -136,8 +136,8 @@ const AcceptPOModal = ({
                 <button
                     className="btn"
                     style={{
-                        backgroundColor: "#8B0000",
-                        color: "#fff",
+                        backgroundColor: "var(--brand-primary)",
+                        color: "var(--brand-primary-foreground)",
                     }}
                     disabled={loading}
                     onClick={onConfirm}

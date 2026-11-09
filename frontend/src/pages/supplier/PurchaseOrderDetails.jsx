@@ -13,7 +13,7 @@ import {
     rejectPurchaseOrder,
 } from "../../services/purchaseOrderService";
 
-const CRIMSON = "#7A1620";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1F2329";
 const MUTED = "#6B7280";
 const BORDER = "#E5E1DC";
@@ -147,7 +147,7 @@ const SectionCard = ({ title, children, className = "mb-4" }) => (
 );
 
 const TimelineStep = ({ icon, title, date, tone = "default", last = false }) => {
-    const toneColor = tone === "success" ? "#16794F" : tone === "danger" ? CRIMSON : CRIMSON;
+    const toneColor = tone === "success" ? "#16794F" : tone === "danger" ? "#7A1620" : CRIMSON;
     const completed = Boolean(date);
 
     return (
@@ -587,22 +587,22 @@ const PurchaseOrderDetails = () => {
                             <table className="table align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 180 }}>
+                                        <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 180 }}>
                                             {isDirectAcquisition ? "Requested Item" : "Awarded Product"}
                                         </th>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 260 }}>
+                                        <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 260 }}>
                                             {isDirectAcquisition ? "Requested Specifications" : "Awarded Specifications"}
                                         </th>
-                                        <th className="text-white" style={{ background: CRIMSON, minWidth: 200 }}>
+                                        <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 200 }}>
                                             {isDirectAcquisition ? "Unit" : "Requested Specification"}
                                         </th>
-                                        <th className="text-white text-center" style={{ background: CRIMSON, minWidth: 90 }}>
+                                        <th className="text-center" style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 90 }}>
                                             Qty
                                         </th>
-                                        <th className="text-white text-end" style={{ background: CRIMSON, minWidth: 120 }}>
+                                        <th className="text-end" style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 120 }}>
                                             Unit Price
                                         </th>
-                                        <th className="text-white text-end pe-4" style={{ background: CRIMSON, minWidth: 125 }}>
+                                        <th className="text-end pe-4" style={{ background: CRIMSON, color: "var(--brand-primary-foreground)", minWidth: 125 }}>
                                             Line Total
                                         </th>
                                     </tr>
@@ -695,10 +695,10 @@ const PurchaseOrderDetails = () => {
                                 <table className="table align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Document</th>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Reference</th>
-                                            <th className="text-white" style={{ background: CRIMSON }}>Uploaded</th>
-                                            <th className="text-white text-end pe-4" style={{ background: CRIMSON }}>Action</th>
+                                            <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)" }}>Document</th>
+                                            <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)" }}>Reference</th>
+                                            <th style={{ background: CRIMSON, color: "var(--brand-primary-foreground)" }}>Uploaded</th>
+                                            <th className="text-end pe-4" style={{ background: CRIMSON, color: "var(--brand-primary-foreground)" }}>Action</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -774,7 +774,7 @@ const PurchaseOrderDetails = () => {
                                             className="btn"
                                             style={{
                                                 background: CRIMSON,
-                                                color: "#fff",
+                                                color: "var(--brand-primary-foreground)",
                                                 fontWeight: 700,
                                                 borderRadius: 8,
                                                 padding: "0.72rem 1rem",
@@ -836,8 +836,8 @@ const PurchaseOrderDetails = () => {
                                     }}
                                 >
                                     <div className="d-flex align-items-center gap-2 mb-2">
-                                        <i className="bi bi-x-circle-fill" style={{ color: CRIMSON }} />
-                                        <span className="fw-bold" style={{ color: CRIMSON, fontFamily }}>
+                                        <i className="bi bi-x-circle-fill" style={{ color: "#7A1620" }} />
+                                        <span className="fw-bold" style={{ color: "#7A1620", fontFamily }}>
                                             Purchase Order Rejected
                                         </span>
                                     </div>

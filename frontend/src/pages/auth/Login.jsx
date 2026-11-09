@@ -29,8 +29,7 @@ const Login = () => {
 
     const organizationName = tenant?.organization_name || "ProTrack";
     const logoUrl = tenant?.logo_url || "/protrack-logo.png";
-    const primaryColor = tenant?.primary_color || "#8B0000";
-    const secondaryColor = tenant?.secondary_color || "#FFFFFF";
+    const primaryColor = "var(--brand-primary)";
 
     useEffect(() => {
         const token = localStorage.getItem("access");
@@ -129,7 +128,7 @@ const Login = () => {
                         width: "36px",
                         height: "36px",
                         border: "3px solid #eeeeee",
-                        borderTop: "3px solid #8B0000",
+                        borderTop: "3px solid var(--brand-primary)",
                         borderRadius: "50%",
                         animation: "protrack-spin 0.8s linear infinite",
                     }}
@@ -180,12 +179,7 @@ const Login = () => {
             {/* LEFT PANEL - 60% */}
             <div style={{
                 flex: "0 0 60%",
-                background: `linear-gradient(
-                        145deg,
-                        ${primaryColor} 0%,
-                        color-mix(in srgb, ${primaryColor} 70%, #000) 40%,
-                        color-mix(in srgb, ${primaryColor} 35%, #000) 100%
-                    )`,
+                background: primaryColor,
                 display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
                 padding: "32px 48px", position: "relative", overflow: "hidden",
             }}>
@@ -193,22 +187,13 @@ const Login = () => {
                 <div style={{ position: "absolute", bottom: "-70px", right: "-70px", width: "250px", height: "250px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
 
                 <div style={{ textAlign: "center", maxWidth: "480px", zIndex: 1, width: "100%" }}>
-                    <div style={{
-                        display: "inline-flex", alignItems: "center", justifyContent: "center",
-                        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)",
-                        borderRadius: "50px", padding: "5px 14px", marginBottom: "16px",
-                    }}>
-                        <span style={{ fontSize: "10px", color: "rgba(255,255,255,0.7)", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                            🔒 Institutional-Grade Security
-                        </span>
-                    </div>
 
-                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "#fff", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
+                    <h1 style={{ fontSize: "32px", fontWeight: 800, color: "var(--brand-primary-foreground)", lineHeight: 1.15, marginBottom: "10px", letterSpacing: "-0.5px" }}>
                         Streamlining Institutional<br />
-                        <span style={{ color: secondaryColor }}>Procurement</span> Operations
+                        <span style={{ color: "var(--brand-primary-foreground)" }}>Procurement</span> Operations
                     </h1>
-                    <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: "24px" }}>
-                        The institutional-grade platform for department heads, BAC members, and procurement staff.
+                    <p style={{ fontSize: "13px", color: "var(--brand-primary-foreground)", lineHeight: 1.6, marginBottom: "24px" }}>
+                        The institutional-grade platform for department heads, BAC members, and procurement personnel.
                     </p>
 
                     {/* Stats */}
@@ -222,8 +207,8 @@ const Login = () => {
                                 flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
                                 borderRadius: "10px", padding: "10px 8px", textAlign: "center",
                             }}>
-                                <div style={{ fontSize: "16px", fontWeight: 800, color: "#fff", marginBottom: "2px" }}>{stat.value}</div>
-                                <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{stat.label}</div>
+                                <div style={{ fontSize: "16px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{stat.value}</div>
+                                <div style={{ fontSize: "10px", color: "var(--brand-primary-foreground)", fontWeight: 500 }}>{stat.label}</div>
                             </div>
                         ))}
                     </div>
@@ -234,19 +219,19 @@ const Login = () => {
                         borderRadius: "16px", padding: "18px", textAlign: "left",
                     }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                            <span style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)", fontWeight: 600 }}>Total Spend for Institution</span>
+                            <span style={{ fontSize: "11px", color: "var(--brand-primary-foreground)", fontWeight: 600 }}>Total Spend for Institution</span>
                             <span style={{
                                 fontSize: "9px", color: "#4ade80", background: "rgba(74,222,128,0.12)",
                                 border: "1px solid rgba(74,222,128,0.2)", borderRadius: "20px", padding: "2px 7px", fontWeight: 600,
                             }}>↑ 12.4%</span>
                         </div>
-                        <div style={{ fontSize: "22px", fontWeight: 800, color: "#fff", marginBottom: "14px" }}>₱ 4,820,500</div>
+                        <div style={{ fontSize: "22px", fontWeight: 800, color: "var(--brand-primary-foreground)", marginBottom: "14px" }}>₱ 4,820,500</div>
 
                         <div style={{ display: "flex", alignItems: "flex-end", gap: "4px", height: "48px", marginBottom: "14px" }}>
                             {[35, 55, 42, 68, 45, 78, 58, 88, 52, 72, 65, 95].map((h, i) => (
                                 <div key={i} style={{
                                     flex: 1, height: `${h}%`,
-                                    background: i === 11 ? secondaryColor : "rgba(255,255,255,0.18)",
+                                    background: i === 11 ? "var(--brand-accent-soft)" : "rgba(255,255,255,0.18)",
                                     borderRadius: "3px 3px 0 0",
                                 }} />
                             ))}
@@ -262,8 +247,8 @@ const Login = () => {
                                     flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.09)",
                                     borderRadius: "8px", padding: "8px 6px", textAlign: "center",
                                 }}>
-                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "#fff", marginBottom: "2px" }}>{item.val}</div>
-                                    <div style={{ fontSize: "8.5px", color: "rgba(255,255,255,0.45)", lineHeight: 1.3 }}>{item.label}</div>
+                                    <div style={{ fontSize: "12px", fontWeight: 700, color: "var(--brand-primary-foreground)", marginBottom: "2px" }}>{item.val}</div>
+                                    <div style={{ fontSize: "8.5px", color: "var(--brand-primary-foreground)", lineHeight: 1.3 }}>{item.label}</div>
                                 </div>
                             ))}
                         </div>
@@ -333,7 +318,7 @@ const Login = () => {
                                             fontSize: "12px", color: "#374151", outline: "none",
                                             boxSizing: "border-box", background: "#f9fafb",
                                         }}
-                                        onFocus={e => e.target.style.borderColor = primaryColor}
+                                        onFocus={e => e.target.style.borderColor = "var(--brand-primary-border)"}
                                         onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                     />
                                 </div>
@@ -367,7 +352,7 @@ const Login = () => {
                                             fontSize: "12px", color: "#374151", outline: "none",
                                             boxSizing: "border-box", background: "#f9fafb",
                                         }}
-                                        onFocus={e => e.target.style.borderColor = primaryColor}
+                                        onFocus={e => e.target.style.borderColor = "var(--brand-primary-border)"}
                                         onBlur={e => e.target.style.borderColor = "#e5e7eb"}
                                     />
                                     <button
@@ -405,7 +390,7 @@ const Login = () => {
                                     background: loading
                                         ? `color-mix(in srgb, ${primaryColor} 55%, #ffffff)`
                                         : primaryColor,
-                                    color: "#fff", border: "none", borderRadius: "8px",
+                                    color: "var(--brand-primary-foreground)", border: "none", borderRadius: "8px",
                                     fontSize: "13px", fontWeight: 700,
                                     cursor: loading ? "not-allowed" : "pointer",
                                     letterSpacing: "0.02em",

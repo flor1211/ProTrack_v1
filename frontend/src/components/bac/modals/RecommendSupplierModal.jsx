@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -62,7 +62,7 @@ const styles = {
     },
     primaryBtn: {
         backgroundColor: CRIMSON,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         border: "none",
         borderRadius: "8px",
         padding: "9px 18px",
@@ -87,7 +87,7 @@ const styles = {
 /* ---------- Icons ---------- */
 const IconClose = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 6L18 18M18 6L6 18" stroke="#8B0000" strokeWidth="2.3" strokeLinecap="round"/>
+        <path d="M6 6L18 18M18 6L6 18" stroke="var(--brand-primary)" strokeWidth="2.3" strokeLinecap="round"/>
     </svg>
 );
 

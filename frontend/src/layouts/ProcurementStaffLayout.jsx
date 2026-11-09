@@ -33,7 +33,7 @@ const ProcurementStaffLayout = ({ children }) => {
 
     return (
 
-        <div className="d-flex">
+        <div className="tenant-portal-layout d-flex">
 
             <ProcurementSidebar user={user} isOpen={isOpen} />
 

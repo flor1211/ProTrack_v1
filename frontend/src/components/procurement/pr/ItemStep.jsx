@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 
 /* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--pr-brand-primary, #8B0000)";
+const SEMANTIC_RED = "#8B0000";
 const BODY = "#212529"; // default body / table text
 const VALUE = "#000000"; // bold info values
 const NAME = "#1F2329"; // titles & item names
 const MUTED = "#8A8A8A"; // labels & subtitles
 const SECONDARY = "#6B7280"; // secondary / empty-state text
 const BORDER = "#E5E1DC";
+const PRIMARY_FOREGROUND = "var(--pr-brand-primary-foreground, #FFFFFF)";
 
 const FS_BASE = "1rem"; // values, body, table cells, section titles
 const FS_SUBTEXT = "0.88rem"; // subtitles & helper text
@@ -827,7 +829,7 @@ const ItemsStep = ({
                                                                 style={{
                                                                     ...statValueStyle,
                                                                     color: unavailable
-                                                                        ? CRIMSON
+                                                                        ? SEMANTIC_RED
                                                                         : VALUE,
                                                                 }}
                                                             >
@@ -1007,7 +1009,7 @@ const ItemsStep = ({
                                                         >
                                                             <path
                                                                 d="M3 3L9 9M9 3L3 9"
-                                                                stroke="#FFFFFF"
+                                                                stroke={PRIMARY_FOREGROUND}
                                                                 strokeWidth="1.8"
                                                                 strokeLinecap="round"
                                                             />
