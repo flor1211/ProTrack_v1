@@ -470,7 +470,7 @@ const Requirements = () => {
         } catch (error) {
             console.error(error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An Error Occured",
                 message: error.response?.data?.message || "Failed to fetch documents. Try again later."
             })
@@ -495,18 +495,13 @@ const Requirements = () => {
                 file_url: fileUrl,
             });
 
-            showAlert({
-                type: "success",
-                title: "Success",
-                message: "Document uploaded successfully"
-            })
             await loadData();
 
         } catch (error) {
             console.error(error);
             // alert(error.response?.data?.message || "Upload failed");
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Upload Failed",
                 message: error.response?.data?.message || "Upload failed. Please try again later"
             })

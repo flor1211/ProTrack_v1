@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
 import { attachPPMPs } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -109,6 +110,7 @@ const AttachPPMPModal = ({
     appId,
     onSuccess,
 }) => {
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
 
@@ -120,9 +122,10 @@ const AttachPPMPModal = ({
 
             const response = await attachPPMPs(appId);
 
-            alert(
-                `${response.data.attached_ppmps} PPMP(s) attached successfully.`
-            );
+            showAlert({
+                type: "success",
+                message: `${response.data.attached_ppmps} PPMP(s) attached successfully.`,
+            });
 
             onSuccess();
 
@@ -130,10 +133,10 @@ const AttachPPMPModal = ({
 
             console.error(error);
 
-            alert(
-                error.response?.data?.message ||
-                "Unable to attach approved PPMPs."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Unable to attach approved PPMPs.",
+            });
 
         } finally {
 

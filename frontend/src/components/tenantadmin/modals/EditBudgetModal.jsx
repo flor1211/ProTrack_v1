@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import { updateDepartmentBudget } from "../../../services/planningService";
 
@@ -156,6 +157,7 @@ const EditBudgetModal = ({
     budget,
     refreshData,
 }) => {
+    const { showAlert } = useAlert();
 
     const [allocatedBudget, setAllocatedBudget] = useState("");
     const [loading, setLoading] = useState(false);
@@ -183,10 +185,10 @@ const EditBudgetModal = ({
             handleClose();
         } catch (error) {
             console.error(error);
-            alert(
-                error?.response?.data?.message ||
-                "Unable to update department budget."
-            );
+            showAlert({
+                type: "error",
+                message: error?.response?.data?.message || "Unable to update department budget.",
+            });
         } finally {
             setLoading(false);
         }

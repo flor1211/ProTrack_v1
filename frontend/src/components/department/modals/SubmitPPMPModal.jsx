@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Send, X } from "lucide-react";
 
 import { submitPPMP } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CRIMSON = "#7a1620";
 const CRIMSON_DARK = "#5e1018";
@@ -47,6 +48,7 @@ const Spinner = ({ size = 18, color = CRIMSON, thickness = 2.5 }) => (
 
 export default function SubmitPPMPModal({ show, onClose, onSuccess, ppmpId }) {
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
     const handleSubmit = async () => {
         try {
@@ -57,12 +59,18 @@ export default function SubmitPPMPModal({ show, onClose, onSuccess, ppmpId }) {
         } catch (err) {
             const data = err.response?.data;
             if (data?.unanalyzed_items?.length) {
-                const itemList = data.unanalyzed_items.map((item) => `• ${item}`).join("\n");
+                const itemList = data.unanalyzed_items.map((item) => `• ${item}`).join(" ");
 
-                alert(`${data.message}\n\n${itemList}`);
+                showAlert({
+                    type: "error",
+                    message: `${data.message} ${itemList}`,
+                });
                 return;
             }
-            alert(data?.message ?? "Unable to submit PPMP.");
+            showAlert({
+                type: "error",
+                message: data?.message ?? "Unable to submit PPMP.",
+            });
         } finally {
             setLoading(false);
         }

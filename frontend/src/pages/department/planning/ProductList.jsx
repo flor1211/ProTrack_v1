@@ -6,8 +6,10 @@ import PageHeader from "../../../components/department/PageHeader";
 
 
 import { getApprovedProducts } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const ProductList = () => {
+    const { showAlert } = useAlert();
 
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -150,7 +152,7 @@ const ProductList = () => {
                 reason: "",
             });
 
-            alert("Product request submitted successfully.");
+            showAlert({ type: "success", message: "Product request submitted successfully." });
 
         } catch (err) {
             console.error("Failed to submit product request:", err);

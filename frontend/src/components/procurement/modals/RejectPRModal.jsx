@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { X, AlertTriangle } from "lucide-react";
 
 import { rejectPurchaseRequest } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CRIMSON = "#7a1620";
 const BRAND_PRIMARY = "var(--brand-primary)";
@@ -138,6 +139,7 @@ const RejectPRModal = ({
     onHide,
     purchaseRequestId,
 }) => {
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
 
     const [remarks, setRemarks] = useState("");
@@ -163,7 +165,7 @@ const RejectPRModal = ({
             navigate("/head/pr");
         } catch (error) {
             console.error("Error rejecting Purchase Request:", error);
-            alert("Failed to reject Purchase Request.");
+            showAlert({ type: "error", message: "Failed to reject Purchase Request." });
         } finally {
             setLoading(false);
         }

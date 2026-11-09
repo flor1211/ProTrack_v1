@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 
 import { activateAccount } from "../../services/authService";
+import { useAlert } from "../../contexts/useAlert";
 
 const ResponsiveStyles = () => (
     <style>{`
@@ -41,6 +42,7 @@ const ActivateAccount = () => {
     const { token } = useParams();
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [submitting, setSubmitting] = useState(false);
     const [agreeToLegal, setAgreeToLegal] = useState(false);
@@ -87,19 +89,19 @@ const ActivateAccount = () => {
                 agreeToLegal
             );
 
-            alert(
-                response.message ||
-                "Account activated successfully."
-            );
+            showAlert({
+                type: "success",
+                message: response.message || "Account activated successfully.",
+            });
 
             navigate("/login");
 
         } catch (error) {
 
-            alert(
-                error.response?.data?.message ||
-                "Activation failed."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Activation failed.",
+            });
 
         } finally {
 

@@ -356,7 +356,10 @@ const Suppliers = () => {
 
             const response = await inviteSupplier(formData);
 
-            alert(response?.message || "Invitation sent successfully");
+            showAlert({
+                type: "success",
+                message: response?.message || "Invitation sent successfully",
+            });
 
             await loadSuppliers();
             return true;
@@ -364,7 +367,10 @@ const Suppliers = () => {
         } catch (error) {
 
             console.error(error);
-            alert(error.response?.data?.message || "Failed to invite supplier");
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Failed to invite supplier",
+            });
             return false;
 
         }
@@ -483,7 +489,7 @@ const Suppliers = () => {
         } catch (error) {
             console.error("Failed to export suppliers:", error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Unable to export the list. Please try again.",
             });

@@ -27,7 +27,6 @@ import PageHeader from "../../components/procurement/ProcurementPageHeader";
 
 import { getBACDashboard } from "../../services/dashboardService";
 
-import { useAlert } from "../../contexts/useAlert";
 
 ChartJS.register(
     CategoryScale,
@@ -570,8 +569,6 @@ const sumValues = (data) =>
 const Dashboard = () => {
     const chartPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
 
-    const { showAlert } = useAlert();
-
     const [dashboard, setDashboard] = useState(null);
 
     const [loading, setLoading] = useState(true);
@@ -597,12 +594,6 @@ const Dashboard = () => {
                 "Failed to load BAC member dashboard. Please try again.";
 
             setError(message);
-
-            showAlert({
-                type: "failed",
-                title: "An error occurred",
-                message,
-            });
         } finally {
             setLoading(false);
         }

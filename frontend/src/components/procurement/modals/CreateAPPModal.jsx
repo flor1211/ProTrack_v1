@@ -5,6 +5,7 @@ import {
     getActiveFiscalYear,
     createAPP,
 } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -134,6 +135,7 @@ const CreateAPPModal = ({
     onHide,
     onSuccess,
 }) => {
+    const { showAlert } = useAlert();
 
     const [activeFY, setActiveFY] = useState(null);
     const [loadingFY, setLoadingFY] = useState(false);
@@ -160,10 +162,10 @@ const CreateAPPModal = ({
 
             setActiveFY(null);
 
-            alert(
-                error.response?.data?.message ||
-                "Unable to load the active Fiscal Year."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Unable to load the active Fiscal Year.",
+            });
 
         } finally {
             setLoadingFY(false);
@@ -188,10 +190,10 @@ const CreateAPPModal = ({
 
             console.error(error);
 
-            alert(
-                error.response?.data?.message ||
-                "Unable to create APP."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Unable to create APP.",
+            });
 
         } finally {
 

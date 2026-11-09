@@ -157,7 +157,7 @@ export default function PPMPItemModal({
                 console.error(err);
 
                 showAlert({
-                    type: "failed",
+                    type: "error",
                     title: "Failed to load products",
                     message:
                         err.response?.data?.message ||
@@ -354,7 +354,7 @@ export default function PPMPItemModal({
          */
         if (!isNewProduct && !formData.product) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Product Required",
                 message: "Please select a product from the Product List.",
             });
@@ -370,7 +370,7 @@ export default function PPMPItemModal({
             !formData.requested_product_name.trim()
         ) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Product Name Required",
                 message: "Please enter the name of the product you need.",
             });
@@ -383,7 +383,7 @@ export default function PPMPItemModal({
          */
         if (!formData.specification.trim()) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Specification Required",
                 message:
                     "Please enter the confirmed product specification.",
@@ -401,7 +401,7 @@ export default function PPMPItemModal({
          */
         if (!formData.reason.trim()) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Reason / Purpose Required",
                 message:
                     "Please provide the reason or purpose for this PPMP item.",
@@ -415,7 +415,7 @@ export default function PPMPItemModal({
          */
         if (isNewProduct && !formData.unit.trim()) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Unit Required",
                 message: "Please enter the unit for the new product.",
             });
@@ -430,7 +430,7 @@ export default function PPMPItemModal({
 
         if (!Number.isInteger(quantity) || quantity <= 0) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Invalid Quantity",
                 message:
                     "Quantity must be a whole number greater than zero.",
@@ -446,7 +446,7 @@ export default function PPMPItemModal({
 
         if (!unitCost || unitCost <= 0) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Invalid Unit Cost",
                 message:
                     "Estimated unit cost must be greater than zero.",
@@ -460,7 +460,7 @@ export default function PPMPItemModal({
          */
         if (!quarterAllocationValid) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Invalid Quarter Allocation",
                 message:
                     "The total quantity allocated to the quarters must equal the PPMP item quantity.",
@@ -557,7 +557,7 @@ export default function PPMPItemModal({
             console.error(err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Unable to Save Item",
                 message:
                     err.response?.data?.message ||

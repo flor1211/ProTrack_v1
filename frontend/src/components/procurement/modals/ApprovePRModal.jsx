@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { X, CheckCircle2, Loader2 } from "lucide-react";
 
 import { approvePurchaseRequest } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CRIMSON = "var(--brand-primary)";
 const INK = "#1a1a1a";
@@ -123,6 +124,7 @@ const ApprovePRModal = ({
     onHide,
     purchaseRequestId,
 }) => {
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
 
     const [loading, setLoading] = useState(false);
@@ -150,11 +152,13 @@ const ApprovePRModal = ({
         } catch (error) {
             console.error("Error approving Purchase Request:", error);
 
-            alert(
-                error.response?.data?.message ??
-                error.response?.data?.error ??
-                "Failed to approve Purchase Request."
-            );
+            showAlert({
+                type: "error",
+                message:
+                    error.response?.data?.message ??
+                    error.response?.data?.error ??
+                    "Failed to approve Purchase Request.",
+            });
         } finally {
             setLoading(false);
         }

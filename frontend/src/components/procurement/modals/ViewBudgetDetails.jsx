@@ -207,7 +207,7 @@ export default function ViewBudgetDetails({ show, onClose, budgetId }) {
                 if (!cancelled) {
                     setBudget(null);
                     showAlert({
-                        type: "failed",
+                        type: "error",
                         title: "An error occurred",
                         message: "Failed to load department budget details. Please try again."
                     });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X, PackageCheck } from "lucide-react";
 import { receiveDelivery } from "../../../services/deliveryService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (matches UploadAccreditationModal) ---------- */
 const CRIMSON = "#7a1620";
@@ -36,6 +37,7 @@ const ReceiveDeliveryModal = ({
     purchaseOrderId,
     onSuccess,
 }) => {
+    const { showAlert } = useAlert();
 
     const [remarks, setRemarks] = useState("");
     const [loading, setLoading] = useState(false);
@@ -55,16 +57,16 @@ const ReceiveDeliveryModal = ({
                 }
             );
 
-            alert("Delivery received successfully.");
+            showAlert({ type: "success", message: "Delivery received successfully." });
             setRemarks("");
             onSuccess();
             onClose();
         } catch (error) {
             console.error(error);
-            alert(
-                error.response?.data?.message ||
-                "Failed to receive delivery."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Failed to receive delivery.",
+            });
         } finally {
             setLoading(false);
         }

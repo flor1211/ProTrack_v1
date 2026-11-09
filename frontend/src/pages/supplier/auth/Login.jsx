@@ -5,6 +5,7 @@ import { loginSupplier } from "../../../services/authService";
 import { saveAuth } from "../../../utils/auth";
 import { getDashboardRoute } from "../../../utils/roleRedirect";
 import { checkLegalBeforeRedirect } from "../../../utils/checkLegalBeforeRedirect";
+import { useAlert } from "../../../contexts/useAlert";
 
 const ResponsiveStyles = () => (
     <style>{`
@@ -42,6 +43,7 @@ const SupplierLogin = () => {
     const [password, setPassword] = useState("");
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     useEffect(() => {
         localStorage.removeItem("access");
@@ -64,7 +66,7 @@ const SupplierLogin = () => {
 
         } catch (error) {
             console.log(error);
-            alert(error.response?.data?.message || "Login failed");
+            showAlert({ type: "error", message: error.response?.data?.message || "Login failed" });
         } finally {
             setLoading(false);
         }

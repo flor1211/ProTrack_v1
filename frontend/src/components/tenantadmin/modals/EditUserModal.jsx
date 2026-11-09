@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pencil, Save } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     updateUser,
@@ -22,6 +23,7 @@ import {
 } from "./UserModalParts";
 
 const EditUserModal = ({ user, onClose, onUpdated }) => {
+    const { showAlert } = useAlert();
     const [form, setForm] = useState({
         first_name: "",
         last_name: "",
@@ -104,7 +106,7 @@ const EditUserModal = ({ user, onClose, onUpdated }) => {
             }
 
             onUpdated(response.data);
-            alert("User updated successfully");
+            showAlert({ type: "success", message: "User updated successfully" });
         } catch (err) {
             console.error("Failed to update user:", err);
 

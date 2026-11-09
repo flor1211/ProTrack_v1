@@ -6,6 +6,7 @@ import ProcurementPageHeader from "../../../components/procurement/ProcurementPa
 import { getSuppliers, inviteSupplier } from "../../../services/procurementSupplierService";
 
 import InviteSupplierModal from "../../../components/procurement/modals/InviteSupplierModal";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as the RFQ pages) ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -267,6 +268,7 @@ const Th = ({ children, className = "", width }) => (
 );
 
 const Suppliers = () => {
+    const { showAlert } = useAlert();
     const [suppliers, setSuppliers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState("");
@@ -307,11 +309,11 @@ const Suppliers = () => {
     const handleInviteSupplier = async (formData) => {
         try {
             await inviteSupplier(formData);
-            alert("Invitation sent successfully");
+            showAlert({ type: "success", message: "Invitation sent successfully" });
             await loadSuppliers();
         } catch (error) {
             console.error(error);
-            alert(error.response?.data?.message || "Failed to invite supplier");
+            showAlert({ type: "error", message: error.response?.data?.message || "Failed to invite supplier" });
         }
     };
 

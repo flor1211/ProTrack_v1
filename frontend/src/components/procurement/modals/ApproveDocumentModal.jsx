@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAlert } from '../../../contexts/useAlert'
 
 import { approvedDocument } from '../../../services/procurementSupplierService'
 
@@ -10,6 +11,7 @@ const ApproveDocumentModal = ({
 }) => {
 
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
     if (!show || !document) return null
 
@@ -21,14 +23,14 @@ const ApproveDocumentModal = ({
 
             await approvedDocument(document.id)
 
-            alert("Document approved successfully")
+            showAlert({ type: "success", message: "Document approved successfully" })
 
             onClose()
             onUpdated()
 
         } catch (error) {
             console.error(error)
-            alert(error.response?.data?.message || "Failed to approve document")
+            showAlert({ type: "error", message: error.response?.data?.message || "Failed to approve document" })
         } finally {
             setLoading(false)
         }

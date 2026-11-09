@@ -237,7 +237,7 @@ const PPMPDetails = () => {
     const handleApproveProduct = async (product) => {
         if (!product?.id) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Product ID is missing.",
             });
@@ -265,7 +265,7 @@ const PPMPDetails = () => {
             console.error("Failed to approve product:", err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message:
                     err?.response?.data?.message ||
@@ -280,7 +280,7 @@ const PPMPDetails = () => {
     const handleOpenEditModal = (product) => {
         if (!product?.id) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Product ID is missing.",
             });

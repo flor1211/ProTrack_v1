@@ -588,10 +588,10 @@ export default function CreateDepartmentModal({
 
             console.error(err);
 
-            alert(
-                err.response?.data?.message ??
-                "Unable to create department."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to create department.",
+            });
 
         } finally {
 

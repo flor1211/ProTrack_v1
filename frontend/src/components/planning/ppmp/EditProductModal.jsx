@@ -5,6 +5,7 @@ import {
     editProduct,
     getProductEditOptions,
 } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
@@ -72,6 +73,7 @@ const EditProductModal = ({
     onClose,
     onSaved,
 }) => {
+    const { showAlert } = useAlert();
     const [loadingOptions, setLoadingOptions] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -282,9 +284,7 @@ const EditProductModal = ({
                 unit,
             });
 
-            window.alert(
-                "Product updated successfully."
-            );
+            showAlert({ type: "success", message: "Product updated successfully." });
 
             await onSaved?.();
         } catch (err) {

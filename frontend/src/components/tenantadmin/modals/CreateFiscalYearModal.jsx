@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     createFiscalYear
@@ -173,6 +174,7 @@ export default function CreateFiscalYearModal({
     onClose,
     onSuccess
 }) {
+    const { showAlert } = useAlert();
 
     const currentYear = new Date().getFullYear();
 
@@ -228,13 +230,10 @@ export default function CreateFiscalYearModal({
 
             console.error(err);
 
-            alert(
-
-                err.response?.data?.message ??
-
-                "Unable to create Fiscal Year."
-
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to create Fiscal Year.",
+            });
 
         } finally {
 

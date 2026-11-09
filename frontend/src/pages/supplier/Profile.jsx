@@ -1264,7 +1264,7 @@ const Profile = () => {
         } catch (error) {
             console.log(error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Failed",
                 message: "Failed to update profile. Try again later."
             })
@@ -1311,7 +1311,7 @@ const Profile = () => {
         } catch (error) {
             console.error(error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Failed",
                 message: "An error occurred. Try again later."
             })

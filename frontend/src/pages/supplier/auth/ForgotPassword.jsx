@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { supplierforgotPassword, verifyCode } from "../../../services/authService"
+import { useAlert } from "../../../contexts/useAlert";
 
 const SupplierForgotPassword = () => {
     const [email, setEmail] = useState("");
@@ -11,6 +12,7 @@ const SupplierForgotPassword = () => {
     const navigate = useNavigate();
 
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
 
     const handleSubmit = async (e) => {
@@ -31,10 +33,10 @@ const SupplierForgotPassword = () => {
             setOtp(["", "", "", "", "", ""]);
             setSent(true);
         } catch (error) {
-            alert(
-                error.response?.data?.message ||
-                "We couldn't process your request. Please try again."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "We couldn't process your request. Please try again.",
+            });
         } finally {
             setLoading(false);
         }
@@ -57,7 +59,7 @@ const SupplierForgotPassword = () => {
             }
 
         } catch (error) {
-            alert(error.response?.data?.message || "Invalid code");
+            showAlert({ type: "error", message: error.response?.data?.message || "Invalid code" });
         } finally {
             setLoading(false);
         }
@@ -339,12 +341,12 @@ const SupplierForgotPassword = () => {
                                                 });
 
                                                 setOtp(["", "", "", "", "", ""]);
-                                                alert("If your account is eligible, a new reset code has been sent.");
+                                                showAlert({ type: "info", message: "If your account is eligible, a new reset code has been sent." });
                                             } catch (error) {
-                                                alert(
-                                                    error.response?.data?.message ||
-                                                    "We couldn't resend the code. Please try again."
-                                                );
+                                                showAlert({
+                                                    type: "error",
+                                                    message: error.response?.data?.message || "We couldn't resend the code. Please try again.",
+                                                });
                                             } finally {
                                                 setLoading(false);
                                             }

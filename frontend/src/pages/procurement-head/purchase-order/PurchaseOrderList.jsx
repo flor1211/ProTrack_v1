@@ -431,7 +431,7 @@ const PurchaseOrderList = () => {
         } catch (error) {
             console.error("Failed to export purchase orders:", error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Unable to export the list. Please try again.",
             });

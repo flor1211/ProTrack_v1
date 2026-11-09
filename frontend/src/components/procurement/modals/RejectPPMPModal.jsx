@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 
 import { rejectPPMP } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const RejectPPMPModal = ({
     show,
@@ -12,6 +13,7 @@ const RejectPPMPModal = ({
 
     const [remarks, setRemarks] = useState("");
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
     const handleReject = async () => {
         if (!remarks.trim()) {
@@ -32,7 +34,7 @@ const RejectPPMPModal = ({
                 remarks,
             });
 
-            alert("PPMP rejected successfully.");
+            showAlert({ type: "success", message: "PPMP rejected successfully." });
 
             setRemarks("");
 
@@ -44,10 +46,10 @@ const RejectPPMPModal = ({
         } catch (err) {
             console.error(err);
 
-            alert(
-                err.response?.data?.message ??
-                "Unable to reject PPMP."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to reject PPMP.",
+            });
         } finally {
             setLoading(false);
         }

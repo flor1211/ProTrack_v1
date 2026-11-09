@@ -631,7 +631,7 @@ const MyQuotations = () => {
             setQuotations(response.data.data);
         } catch (error) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to fetch data. Please try again."
             })

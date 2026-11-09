@@ -728,7 +728,7 @@ const Dashboard = () => {
             setError(message);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message,
             });

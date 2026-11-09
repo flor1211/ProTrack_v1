@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { UserPlus, AlertCircle, CheckCircle2, Copy } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import { createUser, getDepartments } from "../../../services/tenantSerivce";
 
@@ -34,6 +35,7 @@ const initialForm = {
 };
 
 const CreateUserModal = ({ show, onClose, onCreated }) => {
+    const { showAlert } = useAlert();
     const [formData, setFormData] = useState(initialForm);
 
     const [departments, setDepartments] = useState([]);
@@ -174,7 +176,7 @@ const CreateUserModal = ({ show, onClose, onCreated }) => {
 
         try {
             await navigator.clipboard.writeText(invitationLink);
-            alert("Invitation link copied.");
+            showAlert({ type: "success", message: "Invitation link copied." });
         } catch (err) {
             console.error("Failed to copy invitation link:", err);
         }

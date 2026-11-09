@@ -832,7 +832,7 @@ const Dashboard = () => {
             console.error("Failed to load fiscal years:", err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to load fiscal years. Please try again."
             })
@@ -856,7 +856,7 @@ const Dashboard = () => {
             );
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to load dashboard. Please try again."
             })

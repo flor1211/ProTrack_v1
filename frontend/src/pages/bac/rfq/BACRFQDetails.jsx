@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 
 import BACLayout from "../../../layouts/BACLayout";
 import PublishRFQModal from "../../../components/department/modals/PublishRFQModal";
@@ -353,6 +354,7 @@ const TableCard = ({ title, subtitle, right, children }) => (
 const BACRFQDetails = () => {
     const navigate = useNavigate();
     const { id } = useParams();
+    const { showAlert } = useAlert();
 
     const [rfq, setRFQ] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -472,17 +474,20 @@ const BACRFQDetails = () => {
     const handlePublish = async () => {
         if (!canPublish) {
             if (suppliers.length === 0) {
-                alert(
-                    "At least one supplier must be invited before the RFQ can be published."
-                );
+                showAlert({
+                    type: "warning",
+                    message: "At least one supplier must be invited before the RFQ can be published.",
+                });
             } else if (isDirectContracting) {
-                alert(
-                    "Direct Contracting requires exactly one selected supplier before the RFQ can be published."
-                );
+                showAlert({
+                    type: "warning",
+                    message: "Direct Contracting requires exactly one selected supplier before the RFQ can be published.",
+                });
             } else if ((isSVP || isCompetitiveBidding || isLimitedSourceBidding || isCompetitiveDialogue) === 0) {
-                alert(
-                    "At least one supplier must be selected before this draft can proceed to publication."
-                );
+                showAlert({
+                    type: "warning",
+                    message: "At least one supplier must be selected before this draft can proceed to publication.",
+                });
             }
 
             return;
@@ -497,10 +502,10 @@ const BACRFQDetails = () => {
             await fetchRFQ();
         } catch (err) {
             console.error(err);
-            alert(
-                err?.response?.data?.message ||
-                "Failed to publish RFQ."
-            );
+            showAlert({
+                type: "error",
+                message: err?.response?.data?.message || "Failed to publish RFQ.",
+            });
         } finally {
             setPublishing(false);
         }
@@ -518,10 +523,10 @@ const BACRFQDetails = () => {
             await fetchRFQ();
         } catch (err) {
             console.error(err);
-            alert(
-                err?.response?.data?.message ||
-                "Unable to close RFQ."
-            );
+            showAlert({
+                type: "error",
+                message: err?.response?.data?.message || "Unable to close RFQ.",
+            });
         } finally {
             setClosing(false);
         }
@@ -552,13 +557,15 @@ const BACRFQDetails = () => {
         if (canPublish) {
             setShowPublishModal(true);
         } else if (isDirectContracting) {
-            alert(
-                "Direct Contracting requires exactly one selected supplier before the RFQ can be published."
-            );
+            showAlert({
+                type: "warning",
+                message: "Direct Contracting requires exactly one selected supplier before the RFQ can be published.",
+            });
         } else {
-            alert(
-                "At least one supplier must be invited before the RFQ can be published."
-            );
+            showAlert({
+                type: "warning",
+                message: "At least one supplier must be invited before the RFQ can be published.",
+            });
         }
     };
 

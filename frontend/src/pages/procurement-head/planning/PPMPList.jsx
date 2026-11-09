@@ -733,7 +733,7 @@ const PPMPManagementList = () => {
         } catch (error) {
             console.error("Failed to export PPMP list:", error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Unable to export the list. Please try again.",
             });

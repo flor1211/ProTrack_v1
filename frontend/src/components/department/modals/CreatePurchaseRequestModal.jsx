@@ -5,6 +5,7 @@ import {
     createPurchaseRequest,
     getApprovedAPP,
 } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CreatePurchaseRequestModal = ({
     show,
@@ -13,6 +14,7 @@ const CreatePurchaseRequestModal = ({
 }) => {
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
     const [loadingAPP, setLoadingAPP] = useState(false);
@@ -81,7 +83,7 @@ const CreatePurchaseRequestModal = ({
 
         } catch (error) {
             console.error(error);
-            alert("Failed to create Purchase Request.");
+            showAlert({ type: "error", message: "Failed to create Purchase Request." });
         } finally {
             setLoading(false);
         }
