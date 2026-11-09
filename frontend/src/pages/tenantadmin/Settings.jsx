@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../components/CompactPageNumbers.jsx';
 import { useEffect, useState } from "react";
 
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
@@ -244,18 +245,7 @@ const DataTableSection = ({
                                     ‹
                                 </button>
                             </li>
-                            {Array.from({ length: pageCount }, (_, index) => (
-                                <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                    <button
-                                        type="button"
-                                        className="page-link"
-                                        style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON, color: "var(--brand-primary-foreground)" } : {}}
-                                        onClick={() => setCurrentPage(index + 1)}
-                                    >
-                                        {index + 1}
-                                    </button>
-                                </li>
-                            ))}
+                            <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
                             <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
                                 <button
                                     type="button"

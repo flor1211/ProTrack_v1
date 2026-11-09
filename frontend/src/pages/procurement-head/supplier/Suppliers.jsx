@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -858,17 +859,7 @@ const Suppliers = () => {
                                 ‹
                             </button>
                         </li>
-                        {Array.from({ length: totalPages }, (_, index) => (
-                            <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                <button
-                                    className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)", borderColor: "var(--brand-primary)" } : {}}
-                                    onClick={() => setCurrentPage(index + 1)}
-                                >
-                                    {index + 1}
-                                </button>
-                            </li>
-                        ))}
+                        <CompactPageNumbers currentPage={safePage} totalPages={totalPages} onPageChange={setCurrentPage} />
                         <li className={`page-item ${safePage === totalPages ? "disabled" : ""}`}>
                             <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}>
                                 ›

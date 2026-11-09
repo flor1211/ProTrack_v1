@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../components/CompactPageNumbers.jsx';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Chart as ChartJS,
@@ -1118,17 +1119,7 @@ const Dashboard = () => {
                                                 ‹
                                             </button>
                                         </li>
-                                        {Array.from({ length: activityPageCount }, (_, index) => (
-                                            <li className={`page-item ${safeActivityPage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                                <button
-                                                    className="page-link"
-                                                    style={safeActivityPage === index + 1 ? { backgroundColor: BRAND_PRIMARY, borderColor: BRAND_PRIMARY } : {}}
-                                                    onClick={() => setActivityPage(index + 1)}
-                                                >
-                                                    {index + 1}
-                                                </button>
-                                            </li>
-                                        ))}
+                                        <CompactPageNumbers currentPage={safeActivityPage} totalPages={activityPageCount} onPageChange={setActivityPage} />
                                         <li className={`page-item ${safeActivityPage === activityPageCount ? "disabled" : ""}`}>
                                             <button
                                                 className="page-link"

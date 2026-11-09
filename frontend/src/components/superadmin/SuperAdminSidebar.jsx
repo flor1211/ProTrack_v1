@@ -60,11 +60,11 @@ const SuperAdminSidebar = ({ isOpen }) => {
                     path: "/super/logs",
                     icon: ClockHistory,
                 },
-                {
-                    label: "System Health",
-                    path: "/super/health",
-                    icon: HeartPulse,
-                },
+                // {
+                //     label: "System Health",
+                //     path: "/super/health",
+                //     icon: HeartPulse,
+                // },
             ],
         },
 

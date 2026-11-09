@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../components/CompactPageNumbers.jsx';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Chart as ChartJS,
@@ -1532,17 +1533,7 @@ const Dashboard = () => {
                                                 ‹
                                             </button>
                                         </li>
-                                        {Array.from({ length: ppmpPageCount }, (_, index) => (
-                                            <li className={`page-item ${safePpmpPage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                                <button
-                                                    className="page-link"
-                                                    style={safePpmpPage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
-                                                    onClick={() => setPpmpPage(index + 1)}
-                                                >
-                                                    {index + 1}
-                                                </button>
-                                            </li>
-                                        ))}
+                                        <CompactPageNumbers currentPage={safePpmpPage} totalPages={ppmpPageCount} onPageChange={setPpmpPage} />
                                         <li className={`page-item ${safePpmpPage === ppmpPageCount ? "disabled" : ""}`}>
                                             <button
                                                 className="page-link"
@@ -1660,17 +1651,7 @@ const Dashboard = () => {
                                                 ‹
                                             </button>
                                         </li>
-                                        {Array.from({ length: prPageCount }, (_, index) => (
-                                            <li className={`page-item ${safePrPage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                                <button
-                                                    className="page-link"
-                                                    style={safePrPage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
-                                                    onClick={() => setPrPage(index + 1)}
-                                                >
-                                                    {index + 1}
-                                                </button>
-                                            </li>
-                                        ))}
+                                        <CompactPageNumbers currentPage={safePrPage} totalPages={prPageCount} onPageChange={setPrPage} />
                                         <li className={`page-item ${safePrPage === prPageCount ? "disabled" : ""}`}>
                                             <button
                                                 className="page-link"

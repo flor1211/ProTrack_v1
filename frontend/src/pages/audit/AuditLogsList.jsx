@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import CompactPageNumbers from "../../components/CompactPageNumbers";
 
 import ProcurementStaffLayout from '../../layouts/ProcurementStaffLayout';
 import ProcurementHeadLayout from "../../layouts/ProcurementHeadLayout";
@@ -1429,14 +1430,11 @@ const AuditLogs = () => {
                             </button>
                         </li>
 
-                        <li className="page-item active">
-                            <button
-                                className="page-link"
-                                style={{ backgroundColor: CRIMSON, borderColor: CRIMSON }}
-                            >
-                                {currentPage}
-                            </button>
-                        </li>
+                        <CompactPageNumbers
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={setCurrentPage}
+                        />
 
                         <li className={`page-item ${currentPage >= totalPages ? "disabled" : ""}`}>
                             <button

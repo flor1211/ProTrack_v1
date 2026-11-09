@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../components/CompactPageNumbers.jsx';
 import { useMemo, useState } from "react";
 import TenantAdminLayout from "../../layouts/TenantAdminLayout";
 import PageHeader from "../../components/tenantadmin/TenantAdminPageHeader";
@@ -476,17 +477,7 @@ const Department = () => {
                                         ‹
                                     </button>
                                 </li>
-                                {Array.from({ length: pageCount }, (_, index) => (
-                                    <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                        <button
-                                            className="page-link"
-                                            style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
-                                            onClick={() => setCurrentPage(index + 1)}
-                                        >
-                                            {index + 1}
-                                        </button>
-                                    </li>
-                                ))}
+                                <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
                                 <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
                                     <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
                                         ›

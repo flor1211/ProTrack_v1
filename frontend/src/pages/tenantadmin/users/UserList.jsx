@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Table, Spinner } from "react-bootstrap";
 import { BsPersonX, BsPersonCheck } from "react-icons/bs";
@@ -876,24 +877,7 @@ const UserList = () => {
                                 </button>
                             </li>
 
-                            {Array.from({ length: pageCount }, (_, index) => (
-                                <li
-                                    className={`page-item ${safePage === index + 1 ? "active" : ""}`}
-                                    key={index + 1}
-                                >
-                                    <button
-                                        className="page-link"
-                                        style={
-                                            safePage === index + 1
-                                                ? { backgroundColor: CRIMSON, borderColor: CRIMSON }
-                                                : {}
-                                        }
-                                        onClick={() => setCurrentPage(index + 1)}
-                                    >
-                                        {index + 1}
-                                    </button>
-                                </li>
-                            ))}
+                            <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
 
                             <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
                                 <button

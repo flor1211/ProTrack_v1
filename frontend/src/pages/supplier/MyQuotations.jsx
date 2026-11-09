@@ -1,3 +1,4 @@
+import CompactPageNumbers from '../../components/CompactPageNumbers.jsx';
 import SupplierLayout from "../../layouts/SupplierLayout";
 import PageHeader from "../../components/supplier/SupplierPageHeader";
 
@@ -905,17 +906,7 @@ const MyQuotations = () => {
                                             ‹
                                         </button>
                                     </li>
-                                    {Array.from({ length: pageCount }, (_, index) => (
-                                        <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
-                                            <button
-                                                className="page-link"
-                                                style={safePage === index + 1 ? { backgroundColor: CRIMSON, borderColor: CRIMSON } : {}}
-                                                onClick={() => setCurrentPage(index + 1)}
-                                            >
-                                                {index + 1}
-                                            </button>
-                                        </li>
-                                    ))}
+                                    <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
                                     <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
                                         <button className="page-link" onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}>
                                             ›
