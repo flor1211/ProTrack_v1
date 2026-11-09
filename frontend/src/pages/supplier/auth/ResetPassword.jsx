@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { resetPassword } from "../../../services/authService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const SupplierResetPassword = () => {
 
@@ -17,6 +18,7 @@ const SupplierResetPassword = () => {
 
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const strength = [
         newPassword.length >= 8,
@@ -63,11 +65,13 @@ const SupplierResetPassword = () => {
                 replace: true,
             });
         } catch (error) {
-            alert(
-                error.response?.data?.message ||
-                error.response?.data?.detail ||
-                "We couldn't reset your password. Please check your reset code and try again."
-            );
+            showAlert({
+                type: "error",
+                message:
+                    error.response?.data?.message ||
+                    error.response?.data?.detail ||
+                    "We couldn't reset your password. Please check your reset code and try again.",
+            });
         } finally {
             setLoading(false);
         }

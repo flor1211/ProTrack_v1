@@ -131,7 +131,7 @@ export default function PPMPItemReviewModal({
             );
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Failed to Load Item",
                 message:
                     err.response?.data?.message ||
@@ -185,7 +185,7 @@ export default function PPMPItemReviewModal({
                 err
             );
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "AI Analysis Failed",
                 message:
                     err.response?.data?.message ||
@@ -240,7 +240,7 @@ export default function PPMPItemReviewModal({
             );
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Approval Failed",
                 message:
                     err.response?.data?.message ||
@@ -264,7 +264,7 @@ export default function PPMPItemReviewModal({
         if (!rejectionReason.trim()) {
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Rejection Reason Required",
                 message:
                     "Please provide a reason for rejecting this item.",
@@ -312,7 +312,7 @@ export default function PPMPItemReviewModal({
             );
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Rejection Failed",
                 message:
                     err.response?.data?.message ||

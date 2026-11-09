@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
 import { rejectAPP } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const RejectAPPModal = ({
     show,
@@ -12,6 +13,7 @@ const RejectAPPModal = ({
 
     const [remarks, setRemarks] = useState("");
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
     const resetForm = () => {
         setRemarks("");
@@ -36,7 +38,7 @@ const RejectAPPModal = ({
                 remarks,
             });
 
-            alert("APP rejected successfully.");
+            showAlert({ type: "success", message: "APP rejected successfully." });
 
             resetForm();
 
@@ -46,7 +48,7 @@ const RejectAPPModal = ({
 
         } catch (error) {
             console.error(error);
-            alert("Unable to reject APP.");
+            showAlert({ type: "error", message: "Unable to reject APP." });
         } finally {
             setLoading(false);
         }

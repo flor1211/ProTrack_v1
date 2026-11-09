@@ -784,7 +784,7 @@ const FiscalYearList = () => {
         } catch (err) {
             console.error(err);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Unable to export the list. Please try again."
             });

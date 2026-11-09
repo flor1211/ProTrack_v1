@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 import {
     AlertCircle,
     ArrowLeft,
@@ -253,6 +254,7 @@ const statusPill = (status, configMap = statusConfig) => {
 };
 
 const PRReview = () => {
+    const { showAlert } = useAlert();
     const navigate = useNavigate();
     const { id } = useParams();
 
@@ -334,7 +336,7 @@ const PRReview = () => {
             await downloadPurchaseRequestPdf(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Order PDF.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Order PDF." });
         } finally {
             setDownloadingPdf(false);
         }
@@ -348,7 +350,7 @@ const PRReview = () => {
             await downloadPurchaseRequestDocx(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Request docx.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Request docx." });
         } finally {
             setDownloadingDocx(false);
         }

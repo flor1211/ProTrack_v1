@@ -194,7 +194,7 @@ const Profile = () => {
         } catch (err) {
             console.error("Failed to load profile:", err);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to load profile. Please try again."
             })
@@ -287,7 +287,7 @@ const Profile = () => {
             }
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to update password. Please try again."
             })

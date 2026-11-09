@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
@@ -231,6 +232,7 @@ const StatusBadge = ({ status }) => {
 const APPApprovalDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [app, setApp] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -276,12 +278,15 @@ const APPApprovalDetails = () => {
 
             await approveAPP(id);
 
-            alert("APP approved successfully.");
+            showAlert({ type: "success", message: "APP approved successfully." });
 
             navigate("/head/apps");
         } catch (err) {
             console.error(err);
-            alert(err?.response?.data?.message || "Unable to approve APP.");
+            showAlert({
+                type: "error",
+                message: err?.response?.data?.message || "Unable to approve APP.",
+            });
         } finally {
             setApproving(false);
         }

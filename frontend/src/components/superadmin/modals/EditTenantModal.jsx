@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "react-bootstrap-icons";
+import { useAlert } from "../../../contexts/useAlert";
 
 import { updateTenant } from "../../../services/superadminService";
 
@@ -8,6 +9,7 @@ const EditTenantModal = ({
     onClose,
     onUpdated,
 }) => {
+    const { showAlert } = useAlert();
 
     const [organizationName, setOrganizationName] = useState(tenant?.organization_name || "");
     const [subdomain, setSubdomain] = useState(tenant?.subdomain || "");
@@ -58,7 +60,7 @@ const EditTenantModal = ({
 
             onUpdated(response.data);
 
-            alert("Tenant updated successfully")
+            showAlert({ type: "success", message: "Tenant updated successfully" });
 
         } catch (err) {
 

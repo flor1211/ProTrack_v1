@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import {
@@ -350,6 +351,7 @@ const TableCard = ({ title, right, children }) => (
 const AwardRecommendationDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [rfq, setRFQ] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -409,7 +411,7 @@ const AwardRecommendationDetails = () => {
 
     const handleApprove = async () => {
         if (!recommendedQuotation) {
-            alert("No recommended quotation was found for this RFQ.");
+            showAlert({ type: "warning", message: "No recommended quotation was found for this RFQ." });
             return;
         }
 
@@ -426,14 +428,14 @@ const AwardRecommendationDetails = () => {
                 approval_remarks: approvalRemarks.trim(),
             });
 
-            alert("Award recommendation approved successfully.");
+            showAlert({ type: "success", message: "Award recommendation approved successfully." });
             navigate("/head/awarded", { replace: true });
         } catch (err) {
             console.error(err);
-            alert(
-                err?.response?.data?.message ||
-                "Unable to approve the award recommendation."
-            );
+            showAlert({
+                type: "error",
+                message: err?.response?.data?.message || "Unable to approve the award recommendation.",
+            });
         } finally {
             setApproving(false);
         }

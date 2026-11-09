@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, AlertTriangle } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import { closeDepartmentBudget } from "../../../services/planningService";
 
@@ -136,6 +137,7 @@ const CloseDepartmentBudgetModal = ({
     budget,
     refreshData,
 }) => {
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
 
@@ -149,10 +151,10 @@ const CloseDepartmentBudgetModal = ({
             handleClose();
         } catch (error) {
             console.error(error);
-            alert(
-                error?.response?.data?.message ||
-                "Unable to close department budget."
-            );
+            showAlert({
+                type: "error",
+                message: error?.response?.data?.message || "Unable to close department budget.",
+            });
         } finally {
             setLoading(false);
         }

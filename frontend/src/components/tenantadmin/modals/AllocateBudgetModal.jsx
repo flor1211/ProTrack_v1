@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     getDepartments,
@@ -182,6 +183,7 @@ const AllocateBudgetModal = ({
     handleClose,
     refreshData,
 }) => {
+    const { showAlert } = useAlert();
 
     const [departments, setDepartments] = useState([]);
     const [fiscalYears, setFiscalYears] = useState([]);
@@ -235,10 +237,10 @@ const AllocateBudgetModal = ({
             handleModalClose();
         } catch (error) {
             console.error(error);
-            alert(
-                error?.response?.data?.message ||
-                "Unable to allocate budget."
-            );
+            showAlert({
+                type: "error",
+                message: error?.response?.data?.message || "Unable to allocate budget.",
+            });
         } finally {
             setLoading(false);
         }

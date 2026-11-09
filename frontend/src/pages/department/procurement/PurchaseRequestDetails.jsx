@@ -9,6 +9,7 @@ import {
     downloadPurchaseRequestDocx,
     downloadPurchaseRequestPdf
 } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Typography tokens (same as PPMPDetails) ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -33,6 +34,7 @@ const primaryButton = {
 };
 
 const PurchaseRequestDetails = () => {
+    const { showAlert } = useAlert();
 
     const navigate = useNavigate();
     const { id } = useParams();
@@ -51,7 +53,7 @@ const PurchaseRequestDetails = () => {
             await downloadPurchaseRequestPdf(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Order PDF.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Order PDF." });
         } finally {
             setDownloadingPdf(false);
         }
@@ -65,7 +67,7 @@ const PurchaseRequestDetails = () => {
             await downloadPurchaseRequestDocx(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Request docx.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Request docx." });
         } finally {
             setDownloadingDocx(false);
         }

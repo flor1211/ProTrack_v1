@@ -12,10 +12,12 @@ import {
     getCurrentApprovedAPP,
     createAndSubmitPurchaseRequest
 } from "../../../services/procurementService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const CreatePurchaseRequest = () => {
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
     const [step, setStep] = useState(1);
@@ -179,11 +181,11 @@ const CreatePurchaseRequest = () => {
 
         if (step === 1) {
             if (!formData.app_id) {
-                alert("Please select an Approved APP.");
+                showAlert({ type: "warning", message: "Please select an Approved APP." });
                 return;
             }
             if (!formData.purpose.trim()) {
-                alert("Please enter the purpose.");
+                showAlert({ type: "warning", message: "Please enter the purpose." });
                 return;
             }
         }
@@ -191,21 +193,17 @@ const CreatePurchaseRequest = () => {
         if (step === 2) {
 
             if (availableItems.length === 0) {
-                alert(
-                    "The selected APP does not contain any procurement items."
-                );
+                showAlert({ type: "warning", message: "The selected APP does not contain any procurement items." });
                 return;
             }
 
             if (!selectedPpmp) {
-                alert("Please select a PPMP / procurement project.");
+                showAlert({ type: "warning", message: "Please select a PPMP / procurement project." });
                 return;
             }
 
             if (selectedItems.length === 0) {
-                alert(
-                    "Please select at least one procurement item from the selected PPMP."
-                );
+                showAlert({ type: "warning", message: "Please select at least one procurement item from the selected PPMP." });
                 return;
             }
 
@@ -215,9 +213,7 @@ const CreatePurchaseRequest = () => {
             );
 
             if (mixedPpmpSelection) {
-                alert(
-                    "All items in one Purchase Request must belong to the selected PPMP."
-                );
+                showAlert({ type: "warning", message: "All items in one Purchase Request must belong to the selected PPMP." });
                 return;
             }
         }
@@ -255,11 +251,13 @@ const CreatePurchaseRequest = () => {
 
         } catch (error) {
             console.error(error);
-            alert(
-                error.response?.data?.message ??
-                error.response?.data?.error ??
-                "Unable to submit Purchase Request."
-            );
+            showAlert({
+                type: "error",
+                message:
+                    error.response?.data?.message ??
+                    error.response?.data?.error ??
+                    "Unable to submit Purchase Request.",
+            });
         } finally {
             setLoading(false);
         }

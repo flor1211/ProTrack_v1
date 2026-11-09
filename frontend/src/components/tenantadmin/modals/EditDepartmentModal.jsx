@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     updateDepartment
@@ -164,6 +165,7 @@ export default function EditDepartmentModal({
     onClose,
     onSuccess
 }) {
+    const { showAlert } = useAlert();
 
     const [name, setName] = useState("");
     const [code, setCode] = useState("");
@@ -199,10 +201,10 @@ export default function EditDepartmentModal({
             onSuccess(response.data.data);
         } catch (err) {
             console.error(err);
-            alert(
-                err.response?.data?.message ??
-                "Unable to update department."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to update department.",
+            });
         } finally {
             setLoading(false);
         }

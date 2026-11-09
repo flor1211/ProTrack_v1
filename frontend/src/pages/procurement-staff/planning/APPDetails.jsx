@@ -9,6 +9,7 @@ import {
     getAPPDetails,
     submitAPP,
 } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as PPMP pages) ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -192,6 +193,7 @@ const StatusBadge = ({ status }) => {
 
 /* ---------- Page ---------- */
 const APPDetails = () => {
+    const { showAlert } = useAlert();
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -243,13 +245,13 @@ const APPDetails = () => {
 
             await submitAPP(id);
 
-            alert("APP submitted successfully.");
+            showAlert({ type: "success", message: "APP submitted successfully." });
 
             navigate("/staff/apps");
         } catch (err) {
             console.error(err);
 
-            alert(err?.response?.data?.message || "Unable to submit APP.");
+            showAlert({ type: "error", message: err?.response?.data?.message || "Unable to submit APP." });
         } finally {
             setSubmitting(false);
         }

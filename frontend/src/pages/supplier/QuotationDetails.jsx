@@ -103,7 +103,7 @@ const QuotationDetails = () => {
         } catch (err) {
             console.error(err);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Failed to fetch data. Please try again."
             })

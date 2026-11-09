@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     updateFiscalYear
@@ -165,6 +166,7 @@ export default function EditFiscalYearModal({
     onClose,
     onSuccess
 }) {
+    const { showAlert } = useAlert();
 
     const [year, setYear] = useState("");
     const [startDate, setStartDate] = useState("");
@@ -211,10 +213,10 @@ export default function EditFiscalYearModal({
 
             console.error(err);
 
-            alert(
-                err.response?.data?.message ??
-                "Unable to update Fiscal Year."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to update Fiscal Year.",
+            });
 
         } finally {
 

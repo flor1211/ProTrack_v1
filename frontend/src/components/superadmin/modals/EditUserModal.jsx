@@ -6,6 +6,7 @@ import {
     Building,
     Envelope,
 } from "react-bootstrap-icons";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     updateUser,
@@ -18,6 +19,7 @@ const EditUserModal = ({
     onClose,
     onUpdated,
 }) => {
+    const { showAlert } = useAlert();
 
     const [form, setForm] = useState({
         first_name: "",
@@ -154,7 +156,7 @@ const EditUserModal = ({
 
             onUpdated(response.data);
 
-            alert("User updated successfully");
+            showAlert({ type: "success", message: "User updated successfully" });
 
         } catch (err) {
 

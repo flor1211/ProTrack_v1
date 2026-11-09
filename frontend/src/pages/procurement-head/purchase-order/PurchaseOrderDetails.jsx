@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import IssuePurchaseOrderModal from "../../../components/procurement/modals/IssuePurchaseOrderModal";
@@ -353,6 +354,7 @@ const TableCard = ({ title, right, children }) => (
 const PurchaseOrderDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [purchaseOrder, setPurchaseOrder] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -371,7 +373,7 @@ const PurchaseOrderDetails = () => {
             await downloadPurchaseOrderPdf(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Order PDF.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Order PDF." });
         } finally {
             setDownloadingPdf(false);
         }
@@ -385,7 +387,7 @@ const PurchaseOrderDetails = () => {
             await downloadPurchaseOrderDocx(id);
         } catch (error) {
             console.error(error);
-            alert("Failed to download the Purchase Order docx.");
+            showAlert({ type: "error", message: "Failed to download the Purchase Order docx." });
         } finally {
             setDownloadingDocx(false);
         }
@@ -426,12 +428,7 @@ const PurchaseOrderDetails = () => {
         } catch (error) {
             console.error("Failed to issue Purchase Order:", error);
 
-            alert(
-                error?.response?.data?.message ||
-                error?.response?.data?.detail ||
-                "Failed to issue Purchase Order."
-            );
-
+            // The issue modal displays this error inline after it catches the rethrown error.
             throw error;
         } finally {
             setIssuing(false);

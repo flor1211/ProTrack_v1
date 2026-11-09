@@ -200,7 +200,7 @@ export default function CreatePPMPModal({
         } catch (err) {
             console.error(err);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Failed to load department budget. Please try again."
             });
@@ -227,7 +227,7 @@ export default function CreatePPMPModal({
 
         if (!selectedBudget) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Missing Budget",
                 message: "Please select a source of funds."
             });
@@ -236,7 +236,7 @@ export default function CreatePPMPModal({
 
         if (!projectDescription.trim()) {
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Missing Project Description",
                 message: "Please provide a project description."
             });
@@ -266,7 +266,7 @@ export default function CreatePPMPModal({
             console.error(err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message:
                     err.response?.data?.message ||

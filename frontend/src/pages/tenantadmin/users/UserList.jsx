@@ -534,7 +534,7 @@ const UserList = () => {
         } catch (error) {
             console.error("Failed to export user list:", error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message: "Unable to export the list. Please try again.",
             });

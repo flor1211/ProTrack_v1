@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAlert } from '../../../contexts/useAlert'
 
 import { rejectDocument } from '../../../services/procurementSupplierService'
 
@@ -12,6 +13,7 @@ const RejectDocumentModal = ({
 
     const [remarks, setRemarks] = useState("")
     const [loading, setLoading] = useState(false)
+    const { showAlert } = useAlert();
 
     if (!show || !document) return null
 
@@ -28,7 +30,7 @@ const RejectDocumentModal = ({
 
             await rejectDocument(document.id, remarks);
 
-            alert("Document rejected successfully");
+            showAlert({ type: "success", message: "Document rejected successfully" });
 
             onClose()
             onUpdated()
@@ -36,7 +38,7 @@ const RejectDocumentModal = ({
         } catch (error) {
 
             console.error(error)
-            alert(error.response?.data?.message || "Failed to reject document")
+            showAlert({ type: "error", message: error.response?.data?.message || "Failed to reject document" })
 
         } finally {
 

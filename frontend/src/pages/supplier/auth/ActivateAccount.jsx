@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     getInvitation,
@@ -49,6 +50,7 @@ const ActivateAccount = () => {
     const { token } = useParams();
 
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [agreeToLegal, setAgreeToLegal] = useState(false);
@@ -67,10 +69,10 @@ const ActivateAccount = () => {
             const response = await getInvitation(token);
             setInvitation(response.data);
         } catch (error) {
-            alert(
-                error.response?.data?.message ||
-                "Invalid or expired invitation."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Invalid or expired invitation.",
+            });
             navigate("/supplier/login");
         } finally {
             setLoading(false);
@@ -94,13 +96,13 @@ const ActivateAccount = () => {
         try {
             setSubmitting(true);
             const response = await activateAccount(token, password, confirmPassword, agreeToLegal);
-            alert(response.message);
+            showAlert({ type: "success", message: response.message });
             navigate("/supplier/login");
         } catch (error) {
-            alert(
-                error.response?.data?.message ||
-                "Activation failed."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Activation failed.",
+            });
         } finally {
             setSubmitting(false);
         }

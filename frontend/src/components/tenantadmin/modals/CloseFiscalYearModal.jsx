@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, AlertTriangle } from "lucide-react";
+import { useAlert } from "../../../contexts/useAlert";
 
 import {
     closeFiscalYear
@@ -132,6 +133,7 @@ export default function CloseFiscalYearModal({
     onClose,
     onSuccess
 }) {
+    const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
 
@@ -153,10 +155,10 @@ export default function CloseFiscalYearModal({
 
             console.error(err);
 
-            alert(
-                err.response?.data?.message ??
-                "Unable to close Fiscal Year."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to close Fiscal Year.",
+            });
 
         } finally {
 

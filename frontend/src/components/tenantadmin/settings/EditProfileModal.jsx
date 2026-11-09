@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal } from "react-bootstrap";
+import { useAlert } from "../../../contexts/useAlert";
 import {
     UserRound,
     Mail,
@@ -15,6 +16,7 @@ const EditTenantAdminProfileModal = ({
     initialData,
     onSave,
 }) => {
+    const { showAlert } = useAlert();
     const [form, setForm] = useState({
         firstName: "",
         lastName: "",
@@ -83,7 +85,7 @@ const EditTenantAdminProfileModal = ({
                 error?.message ||
                 "Failed to update profile.";
 
-            alert(message);
+            showAlert({ type: "error", message });
         } finally {
             setSaving(false);
         }

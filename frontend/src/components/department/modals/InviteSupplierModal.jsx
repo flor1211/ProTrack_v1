@@ -253,7 +253,7 @@ const InviteSuppliersModal = ({
             console.error(error);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to load suppliers. Please try again."
             });
@@ -311,7 +311,7 @@ const InviteSuppliersModal = ({
         if (selectedSuppliers.length === 0) {
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Selection required",
                 message: isDirectContracting
                     ? "Please select one supplier."
@@ -328,7 +328,7 @@ const InviteSuppliersModal = ({
         ) {
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "Selection required",
                 message: "Please select exactly one supplier."
             });
@@ -362,7 +362,7 @@ const InviteSuppliersModal = ({
             console.error(error);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to invite suppliers. Please try again."
             });

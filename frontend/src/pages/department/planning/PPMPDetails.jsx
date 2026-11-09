@@ -133,7 +133,7 @@ const PPMPDetails = () => {
             console.error(err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message:
                     "Failed to load PPMP items. Please try again.",
@@ -175,7 +175,7 @@ const PPMPDetails = () => {
             console.error(err);
 
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occurred",
                 message:
                     "Failed to delete item. Please try again.",

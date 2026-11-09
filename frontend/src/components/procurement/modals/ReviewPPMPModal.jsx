@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 import { reviewPPMP } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 const ReviewPPMPModal = ({
     show,
@@ -11,6 +12,7 @@ const ReviewPPMPModal = ({
 
     const [remarks, setRemarks] = useState("");
     const [loading, setLoading] = useState(false);
+    const { showAlert } = useAlert();
 
     const handleSubmit = async () => {
 
@@ -27,7 +29,7 @@ const ReviewPPMPModal = ({
                 remarks,
             });
 
-            alert("PPMP successfully reviewed.");
+            showAlert({ type: "success", message: "PPMP successfully reviewed." });
 
             setRemarks("");
 
@@ -37,10 +39,10 @@ const ReviewPPMPModal = ({
 
             console.error(err);
 
-            alert(
-                err.response?.data?.message ??
-                "Unable to review PPMP."
-            );
+            showAlert({
+                type: "error",
+                message: err.response?.data?.message ?? "Unable to review PPMP.",
+            });
 
         } finally {
 

@@ -496,10 +496,10 @@ const DocumentDetails = () => {
             await loadDocument();
         } catch (error) {
             console.error(error);
-            alert(
-                error.response?.data?.message ||
-                "Failed to update document."
-            );
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Failed to update document.",
+            });
         }
     };
 

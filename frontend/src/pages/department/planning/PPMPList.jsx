@@ -592,7 +592,7 @@ const PPMPList = () => {
         } catch (error) {
             console.error(error);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Failed to load PPMP. Please try again."
             })
@@ -808,7 +808,7 @@ const PPMPList = () => {
         } catch (err) {
             console.error(err);
             showAlert({
-                type: "failed",
+                type: "error",
                 title: "An error occured",
                 message: "Unable to export the list. Please try again."
             });
