@@ -45,12 +45,13 @@ def determine_budget_object(procurement_category, item_category, tenant):
         'Laboratory Equipment'
     ]:
         
-        return BudgetObject.objects.get(code='CO')
+        return BudgetObject.objects.get(code='CO', tenant=tenant)
     
     if procurement_category.name == ('CONSULTING SERVICES'):
-        return BudgetObject.objects.get(code='MOOE')
+        return BudgetObject.objects.get(code='MOOE', tenant=tenant)
     
     return BudgetObject.objects.get(
-        code='MOOE'
+        code='MOOE',
+        tenant=tenant
     )
         

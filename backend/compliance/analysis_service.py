@@ -252,7 +252,6 @@ def analyze_ppmp_item(ppmp_item, user):
         item_category
     )
 
-    # NOT AI
     budget_object = determine_budget_object(
         procurement_category,
         item_category,
