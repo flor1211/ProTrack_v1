@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./backend/.env
+    volumes:
+      - ./backend/firebase:/app/firebase:ro
     expose:
       - "8000"
     init: true

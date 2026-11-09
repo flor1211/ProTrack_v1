@@ -1,4 +1,12 @@
 .env
+.env.*
+!.env.example
+
+firebase/
+**/firebase/
+**/*service-account*.json
+**/*service_account*.json
+
 .venv/
 venv/
 __pycache__/
