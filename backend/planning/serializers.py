@@ -414,6 +414,7 @@ class PPMPListSerializer(serializers.ModelSerializer):
     )
 
     created_by_name = serializers.SerializerMethodField()
+    attached_app_ids = serializers.SerializerMethodField()
 
     class Meta:
         model = PPMP
@@ -422,6 +423,7 @@ class PPMPListSerializer(serializers.ModelSerializer):
             "department_name",
             "created_by",
             "created_by_name",
+            "attached_app_ids",
 
             "fiscal_year",
 
@@ -440,6 +442,7 @@ class PPMPListSerializer(serializers.ModelSerializer):
             "department_name",
             "created_by",
             "created_by_name",
+            "attached_app_ids",
 
             "fiscal_year",
 
@@ -455,6 +458,14 @@ class PPMPListSerializer(serializers.ModelSerializer):
 
     def get_created_by_name(self, obj):
         return obj.created_by.get_full_name()
+
+    def get_attached_app_ids(self, obj):
+        return list(
+            obj.apps.filter(
+                tenant_id=obj.tenant_id,
+                fiscal_year=obj.fiscal_year,
+            ).values_list("id", flat=True)
+        )
 
 
 class PPMPSerializer(serializers.ModelSerializer):
@@ -823,4 +834,4 @@ class ApprovedAPPSerializer(serializers.ModelSerializer):
                 "reserved_quantities": reserved_quantities,
             }
         ).data
-        
+

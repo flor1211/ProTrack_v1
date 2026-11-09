@@ -302,7 +302,6 @@ const APPDetails = () => {
     /* ---------- Derived data ---------- */
     const ppmps = Array.isArray(app.ppmps) ? app.ppmps : [];
     const totalPPMPs = app.total_ppmps ?? ppmps.length;
-    const isDraft = app.status === "DRAFT";
 
     const pageCount = Math.max(1, Math.ceil(ppmps.length / pageSize));
     const safePage = Math.min(currentPage, pageCount);
@@ -412,17 +411,15 @@ const APPDetails = () => {
                             {ppmps.length} PPMP{ppmps.length !== 1 ? "s" : ""}
                         </span>
 
-                        {isDraft && (
-                            <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => setShowAttachModal(true)}
-                                style={outlineButtonStyle}
-                            >
-                                <IconLink />
-                                Attach
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setShowAttachModal(true)}
+                            style={outlineButtonStyle}
+                        >
+                            <IconLink />
+                            Attach PPMPs
+                        </button>
                     </div>
                 </SectionHeader>
 
@@ -546,6 +543,8 @@ const APPDetails = () => {
                 show={showAttachModal}
                 onHide={() => setShowAttachModal(false)}
                 appId={id}
+                fiscalYear={app.fiscal_year}
+                attachedPPMPIds={ppmps.map((ppmp) => ppmp.id)}
                 onSuccess={() => {
                     setShowAttachModal(false);
                     loadAPP({ silent: true });

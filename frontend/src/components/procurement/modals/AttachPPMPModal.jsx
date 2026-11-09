@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import { attachPPMPs } from "../../../services/planningService";
+import { attachPPMPs, getAllPPMP } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
@@ -108,19 +108,58 @@ const AttachPPMPModal = ({
     show,
     onHide,
     appId,
+    fiscalYear,
+    attachedPPMPIds = [],
     onSuccess,
 }) => {
     const { showAlert } = useAlert();
 
     const [loading, setLoading] = useState(false);
+    const [loadingPPMPs, setLoadingPPMPs] = useState(false);
+    const [availablePPMPs, setAvailablePPMPs] = useState([]);
+    const [selectedPPMPIds, setSelectedPPMPIds] = useState([]);
+    const [loadError, setLoadError] = useState("");
+
+    useEffect(() => {
+        if (!show) return;
+        let cancelled = false;
+        const loadEligiblePPMPs = async () => {
+            try {
+                setLoadingPPMPs(true);
+                setLoadError("");
+                setSelectedPPMPIds([]);
+                const response = await getAllPPMP();
+                if (!cancelled) setAvailablePPMPs(response?.data?.data || []);
+            } catch (error) {
+                if (!cancelled) {
+                    setAvailablePPMPs([]);
+                    setLoadError(error?.response?.data?.message || "Unable to load eligible PPMPs.");
+                }
+            } finally {
+                if (!cancelled) setLoadingPPMPs(false);
+            }
+        };
+        loadEligiblePPMPs();
+        return () => { cancelled = true; };
+    }, [show, appId]);
+
+    const attachedIdSet = useMemo(
+        () => new Set(attachedPPMPIds.map(String)),
+        [attachedPPMPIds]
+    );
+    const eligiblePPMPs = availablePPMPs.filter(
+        (ppmp) => Number(ppmp.fiscal_year) === Number(fiscalYear) &&
+            !attachedIdSet.has(String(ppmp.id))
+    );
 
     const handleAttach = async () => {
+        if (loading || selectedPPMPIds.length === 0) return;
 
         try {
 
             setLoading(true);
 
-            const response = await attachPPMPs(appId);
+            const response = await attachPPMPs(appId, selectedPPMPIds);
 
             showAlert({
                 type: "success",
@@ -135,7 +174,7 @@ const AttachPPMPModal = ({
 
             showAlert({
                 type: "error",
-                message: error.response?.data?.message || "Unable to attach approved PPMPs.",
+                message: error.response?.data?.message || "Unable to attach PPMPs.",
             });
 
         } finally {
@@ -158,7 +197,7 @@ const AttachPPMPModal = ({
 
             <Modal.Header closeButton={!loading} style={styles.header}>
                 <Modal.Title style={styles.title}>
-                    Attach Approved PPMPs
+                    Attach PPMPs
                 </Modal.Title>
             </Modal.Header>
 
@@ -169,16 +208,45 @@ const AttachPPMPModal = ({
                         Annual Procurement Plan
                     </div>
                     <p style={styles.infoText}>
-                        This will automatically attach all <strong>APPROVED</strong> PPMPs for the same Fiscal Year and Tenant to this Annual Procurement Plan.
+                        Select unattached PPMPs for FY {fiscalYear}. Existing APP relationships will be preserved.
                     </p>
                 </div>
 
                 <div style={styles.warningBox}>
-                    <div style={styles.warningTitle}>Reminder</div>
-                    <p style={styles.warningText}>
-                        Only PPMPs with an <strong>APPROVED</strong> status will be attached.
-                    </p>
+                    <div style={styles.warningTitle}>Budget update</div>
+                    <p style={styles.warningText}>The APP budget will be recalculated immediately after attachment.</p>
                 </div>
+
+                {loadingPPMPs ? (
+                    <div className="text-center py-3"><span className="spinner-border spinner-border-sm" /> Loading PPMPs...</div>
+                ) : loadError ? (
+                    <div className="alert alert-danger mb-0">{loadError}</div>
+                ) : eligiblePPMPs.length === 0 ? (
+                    <div className="text-muted text-center py-3">There are no unattached PPMPs for this APP's fiscal year.</div>
+                ) : (
+                    <div className="border rounded" style={{ maxHeight: 280, overflowY: "auto" }}>
+                        {eligiblePPMPs.map((ppmp) => (
+                            <label key={ppmp.id} className="d-flex align-items-start gap-2 p-3 border-bottom mb-0">
+                                <input
+                                    type="checkbox"
+                                    checked={selectedPPMPIds.includes(ppmp.id)}
+                                    onChange={(event) => setSelectedPPMPIds((current) =>
+                                        event.target.checked
+                                            ? [...current, ppmp.id]
+                                            : current.filter((id) => id !== ppmp.id)
+                                    )}
+                                    disabled={loading}
+                                />
+                                <span>
+                                    <strong>{ppmp.ppmp_number || "PPMP"}</strong>
+                                    <span className="d-block small text-muted">
+                                        {ppmp.department_name || "Department"} · {Number(ppmp.total_budget || 0).toLocaleString("en-PH", { style: "currency", currency: "PHP" })}
+                                    </span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                )}
 
             </Modal.Body>
 
@@ -188,7 +256,7 @@ const AttachPPMPModal = ({
                     type="button"
                     style={{ ...styles.cancelBtn, opacity: loading ? 0.6 : 1, cursor: loading ? "not-allowed" : "pointer" }}
                     onClick={onHide}
-                    disabled={loading}
+                    disabled={loading || loadingPPMPs}
                 >
                     Cancel
                 </button>
@@ -197,7 +265,7 @@ const AttachPPMPModal = ({
                     type="button"
                     style={{ ...styles.attachBtn, opacity: loading ? 0.6 : 1, cursor: loading ? "not-allowed" : "pointer" }}
                     onClick={handleAttach}
-                    disabled={loading}
+                    disabled={loading || loadingPPMPs || selectedPPMPIds.length === 0 || eligiblePPMPs.length === 0}
                 >
                     {loading ? (
                         <>

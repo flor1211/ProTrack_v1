@@ -53,21 +53,27 @@ def get_total_ppmp_planned_budget(department_budget, exclude_ppmp=None):
 
 def synchronize_apps_for_ppmp(ppmp):
     """Recalculate every same-tenant, same-fiscal-year APP containing PPMP."""
-    apps = APP.objects.filter(
+    apps = APP.objects.select_for_update().filter(
         tenant_id=ppmp.tenant_id,
         fiscal_year=ppmp.fiscal_year,
         ppmps__id=ppmp.id,
-    ).distinct()
+    )
 
     for app in apps:
-        app.total_budget = sum(
-            attached_ppmp.total_budget
-            for attached_ppmp in app.ppmps.filter(
-                tenant_id=ppmp.tenant_id,
-                fiscal_year=ppmp.fiscal_year,
-            )
+        synchronize_app_budget(app)
+
+
+def synchronize_app_budget(app):
+    """Recalculate an APP from its same-tenant, same-fiscal-year PPMPs."""
+    app.total_budget = sum(
+        attached_ppmp.total_budget
+        for attached_ppmp in app.ppmps.filter(
+            tenant_id=app.tenant_id,
+            fiscal_year=app.fiscal_year,
         )
-        app.save(update_fields=["total_budget"])
+    )
+    app.save(update_fields=["total_budget"])
+    return app.total_budget
 
 
 def get_reserved_ppmp_item_quantity(ppmp_item):

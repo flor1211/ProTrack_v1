@@ -9,7 +9,13 @@ from compliance.models import ItemCategory, ProcurementCategory, StandardizedIte
 from procurement.models import Product, PurchaseRequest
 from planning.models import APP, DepartmentBudget, FiscalYear, PPMP, PPMPItem
 from planning.utils import synchronize_apps_for_ppmp
-from planning.views import add_ppmp_items, delete_ppmp_item, update_ppmp_item
+from planning.views import (
+    add_ppmp_items,
+    attach_ppmps_to_app,
+    delete_ppmp_item,
+    update_ppmp_item,
+)
+from auditlogs.models import AuditLog
 from tenants.models import Tenant
 from users.models import User
 from procurement.services import validate_pr_budget
@@ -180,6 +186,92 @@ class APPBudgetSynchronizationTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("0.00"))
+
+    def test_attach_is_additive_and_duplicate_safe(self):
+        app = self.make_app(status="APPROVED")
+        existing = PPMP.objects.create(
+            tenant=self.tenant, department=self.department,
+            department_budget=self.budget, created_by=self.user,
+            fiscal_year=2026, total_budget=Decimal("75.00")
+        )
+        app.ppmps.add(existing)
+        app.total_budget = existing.total_budget
+        app.save(update_fields=["total_budget"])
+        self.user.role = "PROCUREMENT_STAFF"
+        self.user.save(update_fields=["role"])
+
+        response = self.invoke(
+            attach_ppmps_to_app, "patch", "/attach/",
+            {"ppmp_ids": [str(self.ppmp.id)]}, app.id,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["attached_ppmps"], 1)
+        self.assertSetEqual(set(app.ppmps.values_list("id", flat=True)), {existing.id, self.ppmp.id})
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("375.00"))
+
+        response = self.invoke(
+            attach_ppmps_to_app, "patch", "/attach/",
+            {"ppmp_ids": [str(self.ppmp.id), str(self.ppmp.id)]}, app.id,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["attached_ppmps"], 0)
+        self.assertEqual(app.ppmps.count(), 2)
+        self.assertEqual(AuditLog.objects.filter(action="ATTACHED_PPMPS").count(), 1)
+
+    def test_attach_rejects_cross_tenant_and_cross_fiscal_year_ppmps(self):
+        app = self.make_app()
+        self.user.role = "PROCUREMENT_STAFF"
+        self.user.save(update_fields=["role"])
+        other_tenant = Tenant.objects.create(
+            organization_name="Other", subdomain="other-attach"
+        )
+        other_department = Department.objects.create(
+            tenant=other_tenant, name="Other Dept"
+        )
+        other_user = User.objects.create_user(
+            username="other-head", password="pw", tenant=other_tenant,
+            department=other_department, role="DEPARTMENT_HEAD"
+        )
+        cross_tenant_ppmp = PPMP.objects.create(
+            tenant=other_tenant, department=other_department,
+            created_by=other_user, fiscal_year=2026
+        )
+        other_year_ppmp = PPMP.objects.create(
+            tenant=self.tenant, department=self.department,
+            department_budget=self.budget, created_by=self.user,
+            fiscal_year=2027
+        )
+
+        for ppmp in (cross_tenant_ppmp, other_year_ppmp):
+            response = self.invoke(
+                attach_ppmps_to_app, "patch", "/attach/",
+                {"ppmp_ids": [str(ppmp.id)]}, app.id,
+            )
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(app.ppmps.count(), 0)
+
+    def test_only_procurement_staff_can_attach(self):
+        app = self.make_app()
+        response = self.invoke(
+            attach_ppmps_to_app, "patch", "/attach/",
+            {"ppmp_ids": [str(self.ppmp.id)]}, app.id,
+        )
+        self.assertEqual(response.status_code, 403)
+
+    @patch("planning.views.synchronize_app_budget", side_effect=RuntimeError("sync failed"))
+    def test_attach_sync_failure_rolls_back_relationship(self, _sync):
+        app = self.make_app()
+        self.user.role = "PROCUREMENT_STAFF"
+        self.user.save(update_fields=["role"])
+        with self.assertRaises(RuntimeError):
+            self.invoke(
+                attach_ppmps_to_app, "patch", "/attach/",
+                {"ppmp_ids": [str(self.ppmp.id)]}, app.id,
+            )
+        app.refresh_from_db()
+        self.assertEqual(app.ppmps.count(), 0)
         self.assertEqual(app.total_budget, Decimal("0.00"))
 
     @patch("planning.views.synchronize_apps_for_ppmp", side_effect=RuntimeError("sync failed"))

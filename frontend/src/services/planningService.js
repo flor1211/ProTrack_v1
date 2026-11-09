@@ -252,8 +252,10 @@ export const createAPP = (data) => {
     return api.post("/planning/apps/create/", data);
 };
 
-export const attachPPMPs = (id) => {
-    return api.patch(`/planning/apps/${id}/attach-ppmps/`);
+export const attachPPMPs = (id, ppmpIds) => {
+    return api.patch(`/planning/apps/${id}/attach-ppmps/`,
+        ppmpIds ? { ppmp_ids: ppmpIds } : {}
+    );
 };
 
 export const submitAPP = (id) => {

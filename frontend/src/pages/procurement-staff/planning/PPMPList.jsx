@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
 import PageHeader from "../../../components/procurement/ProcurementPageHeader";
 
-import { getAllPPMP } from "../../../services/planningService";
+import { attachPPMPs, getAllPPMP, getAPPs } from "../../../services/planningService";
+import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -731,8 +732,13 @@ const getPPMPType = (ppmp) => {
 
 const PPMPManagementList = () => {
     const navigate = useNavigate();
+    const { showAlert } = useAlert();
 
     const [ppmps, setPPMPs] = useState([]);
+    const [apps, setAPPs] = useState([]);
+    const [appsLoaded, setAppsLoaded] = useState(false);
+    const [appsError, setAppsError] = useState("");
+    const [attachingPPMPId, setAttachingPPMPId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -750,6 +756,20 @@ const PPMPManagementList = () => {
 
     useEffect(() => {
         fetchPPMPs();
+        fetchAPPs();
+
+        const refreshLists = () => {
+            if (document.visibilityState === "visible") {
+                fetchPPMPs({ silent: true });
+                fetchAPPs();
+            }
+        };
+        const intervalId = window.setInterval(refreshLists, 15000);
+        window.addEventListener("focus", refreshLists);
+        return () => {
+            window.clearInterval(intervalId);
+            window.removeEventListener("focus", refreshLists);
+        };
     }, []);
 
     useEffect(() => {
@@ -768,22 +788,59 @@ const PPMPManagementList = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const fetchPPMPs = async () => {
+    const fetchPPMPs = async ({ silent = false } = {}) => {
         try {
-            setLoading(true);
+            if (!silent) setLoading(true);
             setErrorMessage("");
 
             const response = await getAllPPMP();
             setPPMPs(response?.data?.data || []);
         } catch (error) {
             console.error("Failed to load PPMPs:", error);
-            setPPMPs([]);
-            setErrorMessage(
-                error?.response?.data?.message ||
-                "Unable to load PPMPs. Please try again."
-            );
+            if (!silent) {
+                setPPMPs([]);
+                setErrorMessage(
+                    error?.response?.data?.message ||
+                    "Unable to load PPMPs. Please try again."
+                );
+            }
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
+        }
+    };
+
+    const fetchAPPs = async () => {
+        try {
+            setAppsError("");
+            const response = await getAPPs();
+            setAPPs(response?.data?.data || []);
+        } catch (error) {
+            console.error("Failed to load APPs for PPMP attachment:", error);
+            setAPPs([]);
+            setAppsError("Unable to load eligible APPs.");
+        } finally {
+            setAppsLoaded(true);
+        }
+    };
+
+    const handleAttachPPMP = async (ppmp, app) => {
+        if (attachingPPMPId) return;
+        try {
+            setAttachingPPMPId(ppmp.id);
+            const response = await attachPPMPs(app.id, [ppmp.id]);
+            showAlert({
+                type: "success",
+                message: `${ppmp.ppmp_number || "PPMP"} attached to the FY ${app.fiscal_year} APP.`,
+            });
+            await Promise.all([fetchPPMPs({ silent: true }), fetchAPPs()]);
+            return response;
+        } catch (error) {
+            showAlert({
+                type: "error",
+                message: error?.response?.data?.message || "Unable to attach PPMP to the APP.",
+            });
+        } finally {
+            setAttachingPPMPId(null);
         }
     };
 
@@ -1098,7 +1155,13 @@ const PPMPManagementList = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                visiblePPMPs.map((ppmp) => (
+                                visiblePPMPs.map((ppmp) => {
+                                    const matchingAPP = apps.find(
+                                        (app) => Number(app.fiscal_year) === Number(ppmp.fiscal_year)
+                                    );
+                                    const attached = matchingAPP &&
+                                        (ppmp.attached_app_ids || []).some((appId) => appId === matchingAPP.id);
+                                    return (
                                     <tr key={ppmp.id}>
 
                                         <td className="ps-3 text-nowrap fw-bold">
@@ -1142,10 +1205,37 @@ const PPMPManagementList = () => {
                                             >
                                                 VIEW PPMP
                                             </button>
+                                            {matchingAPP && !attached ? (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm ms-2"
+                                                    onClick={() => handleAttachPPMP(ppmp, matchingAPP)}
+                                                    disabled={Boolean(attachingPPMPId)}
+                                                    style={{
+                                                        border: `1px solid ${CRIMSON}`,
+                                                        color: CRIMSON,
+                                                        backgroundColor: "#fff",
+                                                        borderRadius: "6px",
+                                                        padding: "0.35rem 0.7rem",
+                                                        fontSize: "0.8rem",
+                                                        fontWeight: 600,
+                                                        whiteSpace: "nowrap",
+                                                    }}
+                                                >
+                                                    {attachingPPMPId === ppmp.id ? "ATTACHING..." : "ATTACH PPMP"}
+                                                </button>
+                                            ) : !matchingAPP ? (
+                                                <div className="small text-muted mt-1">
+                                                    {!appsLoaded ? "Checking eligible APP..." : appsError || `No APP for FY ${ppmp.fiscal_year}`}
+                                                </div>
+                                            ) : (
+                                                <div className="small text-success mt-1">Attached to APP</div>
+                                            )}
                                         </td>
 
                                     </tr>
-                                ))
+                                    );
+                                })
                             )}
 
                         </tbody>

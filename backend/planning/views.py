@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
@@ -68,6 +69,7 @@ from .utils import (
 
     get_reserved_ppmp_item_quantity,
     synchronize_apps_for_ppmp,
+    synchronize_app_budget,
 )
 
 @api_view(["POST"])
@@ -881,7 +883,7 @@ def ppmp_detail(request, ppmp_id):
 def add_ppmp_items(request, ppmp_id):
 
     try:
-        ppmp = PPMP.objects.select_related(
+        ppmp = PPMP.objects.select_for_update(of=("self",)).select_related(
             "department_budget"
         ).get(
             id=ppmp_id,
@@ -1307,6 +1309,12 @@ def update_ppmp_item(request, item_id):
         )
 
     ppmp = item.ppmp
+    ppmp = PPMP.objects.select_for_update(of=("self",)).select_related(
+        "department_budget"
+    ).get(id=ppmp.id, tenant=request.user.tenant)
+    item = PPMPItem.objects.select_related(
+        "ppmp", "ppmp__department_budget", "product"
+    ).get(id=item.id, ppmp=ppmp)
     department_budget = ppmp.department_budget
 
     if ppmp.status != "DRAFT":
@@ -1850,7 +1858,12 @@ def delete_ppmp_item(request, item_id):
             status=404
         )
 
-    ppmp = item.ppmp
+    ppmp = PPMP.objects.select_for_update(of=("self",)).select_related(
+        "department_budget"
+    ).get(id=item.ppmp_id, tenant=request.user.tenant)
+    item = PPMPItem.objects.select_related(
+        "ppmp", "ppmp__department_budget", "product"
+    ).get(id=item.id, ppmp=ppmp)
 
     # Only draft PPMPs can be edited
     if ppmp.status != "DRAFT":
@@ -3059,7 +3072,7 @@ def app_detail(request, app_id):
 def attach_ppmps_to_app(request, app_id):
 
     try:
-        app = APP.objects.get(
+        app = APP.objects.select_for_update().get(
             id=app_id,
             tenant=request.user.tenant
         )
@@ -3073,48 +3086,71 @@ def attach_ppmps_to_app(request, app_id):
             status=404
         )
 
-    # APP fiscal year is stored as an integer.
-    fiscal_year = app.fiscal_year
+    requested_ids = request.data.get("ppmp_ids")
+    eligible_ppmps = PPMP.objects.filter(
+        tenant_id=app.tenant_id,
+        fiscal_year=app.fiscal_year,
+    ).order_by("department__name", "ppmp_number")
 
-    # Get all usable PPMPs for this fiscal year.
-    # PPMPs must contain at least one item.
-    available_ppmps = (
-        PPMP.objects
-        .filter(
+    if requested_ids is not None:
+        if not isinstance(requested_ids, list) or not requested_ids:
+            return Response(
+                {"success": False, "message": "Provide one or more PPMP IDs."},
+                status=400,
+            )
+        try:
+            requested_ids = {UUID(str(ppmp_id)) for ppmp_id in requested_ids}
+        except (TypeError, ValueError, AttributeError):
+            return Response(
+                {"success": False, "message": "PPMP IDs must be valid UUIDs."},
+                status=400,
+            )
+        selected_ppmps = list(eligible_ppmps.filter(id__in=requested_ids))
+        if len(selected_ppmps) != len(requested_ids):
+            return Response(
+                {
+                    "success": False,
+                    "message": "One or more PPMPs are unavailable for this APP tenant and fiscal year.",
+                },
+                status=400,
+            )
+    else:
+        # Backwards-compatible bulk action: attach every eligible PPMP,
+        # additively, while leaving all existing relationships intact.
+        selected_ppmps = list(eligible_ppmps)
+
+    already_attached = set(
+        app.ppmps.filter(id__in=[ppmp.id for ppmp in selected_ppmps])
+        .values_list("id", flat=True)
+    )
+    newly_attached = [
+        ppmp for ppmp in selected_ppmps if ppmp.id not in already_attached
+    ]
+
+    if newly_attached:
+        app.ppmps.add(*newly_attached)
+        old_total = app.total_budget
+        synchronize_app_budget(app)
+        attached_numbers = ", ".join(
+            ppmp.ppmp_number or str(ppmp.id) for ppmp in newly_attached
+        )
+        create_audit_log(
             tenant=request.user.tenant,
-            fiscal_year=fiscal_year,
+            user=request.user,
+            module="APP",
+            action="ATTACHED_PPMPS",
+            record_id=app.id,
+            description=(
+                f"Attached PPMP(s) {attached_numbers} to APP FY {app.fiscal_year}; "
+                f"budget changed from {old_total} to {app.total_budget}."
+            ),
         )
-        .filter(items__isnull=False)
-        .distinct()
-        .order_by("department__name", "ppmp_number")
-    )
-
-    app.ppmps.set(available_ppmps)
-
-    total_budget = sum(
-        ppmp.total_budget
-        for ppmp in available_ppmps
-    )
-
-    app.total_budget = total_budget
-    app.save(update_fields=["total_budget"])
-
-    create_audit_log(
-        tenant=request.user.tenant,
-        user=request.user,
-        module="APP",
-        action="ATTACHED_PPMPS",
-        record_id=app.id,
-        description=(
-            f"Attached {available_ppmps.count()} PPMP(s) "
-            f"for FY {fiscal_year} to APP"
-        )
-    )
 
     return Response(
         {
             "success": True,
-            "attached_ppmps": available_ppmps.count(),
+            "attached_ppmps": len(newly_attached),
+            "already_attached": len(selected_ppmps) - len(newly_attached),
             "total_budget": app.total_budget
         },
         status=200
