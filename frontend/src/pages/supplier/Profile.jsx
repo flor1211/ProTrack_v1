@@ -34,13 +34,13 @@ import {
     X,
 } from "react-bootstrap-icons";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
 const SUBTLE_BG = "#f6f5f2";
-const CRIMSON_TINT = "#fde8e9";
+const CRIMSON_TINT = "var(--brand-primary-soft)";
 
 /* Active Status colors (matches reference) */
 const GREEN = "#16a34a";
@@ -252,7 +252,7 @@ const modalStyles = {
     tabActive: {
         backgroundColor: CRIMSON_DARK,
         borderColor: CRIMSON_DARK,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
     },
     body: {
         position: "relative",
@@ -363,7 +363,7 @@ const modalStyles = {
     footerBtn: {
         border: "none",
         backgroundColor: CRIMSON_DARK,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         borderRadius: "8px",
         padding: "9px 22px",
         fontSize: "13px",
@@ -864,7 +864,7 @@ const styles = {
         display: "inline-flex",
         alignItems: "center",
         gap: "5px",
-        backgroundColor: "#fde8e9",
+        backgroundColor: CRIMSON_TINT,
         color: CRIMSON,
         border: `1px solid ${CRIMSON}`,
         fontSize: "11px",
@@ -872,6 +872,24 @@ const styles = {
         letterSpacing: "0.02em",
         padding: "4px 10px",
         borderRadius: "999px",
+    },
+    verifiedBadge: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "5px",
+        backgroundColor: GREEN_BG,
+        color: "#145c30",
+        border: "1px solid #a3d4b5",
+        fontSize: "11px",
+        fontWeight: 700,
+        letterSpacing: "0.02em",
+        padding: "4px 10px",
+        borderRadius: "999px",
+    },
+    businessTypeBadge: {
+        backgroundColor: "#fde8e9",
+        color: "#7a1620",
+        border: "1px solid #7a1620",
     },
     repRow: {
         display: "flex",
@@ -892,7 +910,7 @@ const styles = {
         padding: "9px 18px",
         fontSize: "13px",
         fontWeight: 700,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
@@ -1113,7 +1131,7 @@ const styles = {
         boxSizing: "border-box",
         border: "none",
         backgroundColor: CRIMSON_DARK,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         borderRadius: "8px",
         padding: "10px 0",
         fontSize: "13.5px",
@@ -1347,10 +1365,10 @@ const Profile = () => {
                                     {loading ? (
                                         <span
                                             className="spinner-border spinner-border-sm"
-                                            style={{ width: "10px", height: "10px", color: "#ffffff" }}
+                                            style={{ width: "10px", height: "10px", color: "var(--brand-primary-foreground)" }}
                                         />
                                     ) : (
-                                        <Camera size={12} color="#ffffff" />
+                                        <Camera size={12} color="var(--brand-primary-foreground)" />
                                     )}
                                 </label>
                             </div>
@@ -1360,12 +1378,12 @@ const Profile = () => {
                                 </h1>
                                 <div style={styles.badgeRow}>
                                     {verification.show && (
-                                        <span className="ptd-badge" style={styles.badge}>
-                                            <CheckCircleFill size={11} color={CRIMSON} />
+                                        <span className="ptd-badge" style={styles.verifiedBadge}>
+                                            <CheckCircleFill size={11} color={GREEN} />
                                             {verification.label}
                                         </span>
                                     )}
-                                    <span className="ptd-badge" style={styles.badge}>
+                                    <span className="ptd-badge" style={{ ...styles.badge, ...styles.businessTypeBadge }}>
                                         <Award size={11} color={CRIMSON} />
                                         {profile.business_type || "MEMBER"}
                                     </span>

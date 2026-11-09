@@ -902,7 +902,20 @@ const Notifications = () => {
                     </BACLayout>
                 );
             case "SUPPLIER":
-                return <SupplierLayout>{content}</SupplierLayout>;
+                return (
+                    <SupplierLayout>
+                        <div
+                            style={{
+                                display: "contents",
+                                "--shared-notification-primary": "var(--brand-primary)",
+                                "--shared-notification-foreground": "var(--brand-primary-foreground)",
+                                "--shared-notification-primary-soft": "var(--brand-primary-soft)",
+                            }}
+                        >
+                            {content}
+                        </div>
+                    </SupplierLayout>
+                );
             default:
                 return <div className="p-5">Unknown role: {user?.role || "NO ROLE"}</div>;
         }

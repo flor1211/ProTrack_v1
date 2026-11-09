@@ -8,9 +8,9 @@ import { getQuotationDetails } from "../../services/supplierQuotationService";
 import { useAlert } from "../../contexts/useAlert";
 
 /* Table tokens (same as RFQ Details) */
-const TABLE_RED = "#8B0000";
-const thStyle = { backgroundColor: TABLE_RED, whiteSpace: "nowrap" };
-const thClass = "text-uppercase small fw-semibold py-3 text-white";
+const TABLE_RED = "var(--brand-primary)";
+const thStyle = { backgroundColor: TABLE_RED, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" };
+const thClass = "text-uppercase small fw-semibold py-3";
 
 const STATUS_NOTICE = {
 
@@ -270,7 +270,7 @@ const QuotationDetails = () => {
                                 alignItems: "center",
                             }}
                         >
-                            <h5 style={{ margin: 0, fontWeight: 700, color: "#7A1620", fontSize: "15px" }}>
+                            <h5 style={{ margin: 0, fontWeight: 700, color: "var(--brand-primary)", fontSize: "15px" }}>
                                 Items
                             </h5>
                             <span style={{ color: "#9A9A9A", fontSize: "12.5px", fontWeight: 600 }}>
@@ -470,7 +470,7 @@ const QuotationDetails = () => {
 
             <style>{`
                 * { box-sizing: border-box; }
-                .qd-page { --maroon: #7a1f2b; --maroon-dark: #5c1620; --cream: #faf8f5; --border: #e7e2dc; --text: #2b2622; --text-soft: #7a736a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); width: 100%; max-width: 100%; margin: 0 auto; padding: 0 16px; container-type: inline-size; container-name: qdpage; }
+                .qd-page { --maroon: var(--brand-primary); --maroon-dark: var(--brand-primary-hover); --cream: #faf8f5; --border: #e7e2dc; --text: #2b2622; --text-soft: #7a736a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); width: 100%; max-width: 100%; margin: 0 auto; padding: 0 16px; container-type: inline-size; container-name: qdpage; }
 
                 .qd-page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; width: 100%; }
                 .qd-page-header__title { min-width: 0; flex: 1 1 320px; }
@@ -485,7 +485,7 @@ const QuotationDetails = () => {
                 .qd-page-header__actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
                 .qd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); cursor: pointer; line-height: 1.3; transition: background 0.15s ease, transform 0.1s ease; white-space: nowrap; }
                 .qd-btn:active { transform: translateY(1px); }
-                .qd-btn--primary { background: var(--maroon); color: #fff; border-color: var(--maroon); }
+                .qd-btn--primary { background: var(--maroon); color: var(--brand-primary-foreground); border-color: var(--maroon); }
                 .qd-btn--primary:hover { background: var(--maroon-dark); }
 
                 .qd-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; width: 100%; container-type: inline-size; container-name: qdmain; }
@@ -506,8 +506,8 @@ const QuotationDetails = () => {
                 .qd-notice__icon { flex-shrink: 0; margin-top: 1px; }
                 .qd-calc-card .qd-notice { margin-top: 14px; }
 
-                .qd-status-link { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #7a1620; border: 2px solid #7a1620; color: #fff; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; transition: background 0.15s; box-sizing: border-box; min-height: 36px; }
-                .qd-status-link:hover { background: #5e1018; }
+                .qd-status-link { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--brand-primary); border: 2px solid var(--brand-primary); color: var(--brand-primary-foreground); font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; transition: background 0.15s; box-sizing: border-box; min-height: 36px; }
+                .qd-status-link:hover { background: var(--brand-primary-hover); }
 
                 .qd-calc { display: flex; flex-direction: column; }
                 .qd-calc__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; padding: 7px 0; font-size: 14px; }
@@ -520,7 +520,7 @@ const QuotationDetails = () => {
                 .qd-timeline { list-style: none; margin: 0; padding: 0; }
                 .qd-timeline__item { position: relative; display: flex; gap: 12px; padding-bottom: 24px; }
                 .qd-timeline__item:last-child { padding-bottom: 0; }
-                .qd-timeline__marker { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; z-index: 1; }
+                .qd-timeline__marker { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--brand-primary-foreground); z-index: 1; }
                 .qd-timeline__item--done .qd-timeline__marker { background: var(--maroon); }
                 .qd-timeline__item--current .qd-timeline__marker { background: #fff; border: 4px solid var(--maroon); }
                 .qd-timeline__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--maroon); }

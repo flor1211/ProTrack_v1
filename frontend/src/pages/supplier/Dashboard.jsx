@@ -19,8 +19,8 @@ import { useAlert } from "../../contexts/useAlert";
 
 import { supplierDashboard } from "../../services/supplierService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const INK = "#1a1a1a";
 const MUTED = "#6b7280";
 const BORDER = "#e8e6e1";
@@ -242,7 +242,7 @@ const styles = {
         fontSize: "11px",
         fontWeight: 700,
         letterSpacing: "0.03em",
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
     },
     td: {
         padding: "16px 24px",
@@ -343,7 +343,7 @@ const styles = {
         padding: "11px 0",
         fontSize: "13.5px",
         fontWeight: 700,
-        color: "#ffffff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
@@ -1012,7 +1012,7 @@ const Dashboard = () => {
 
                                                         <Icon
                                                             size={16}
-                                                            color="#ffffff"
+                                                            color="var(--brand-primary-foreground)"
                                                             strokeWidth={2}
                                                         />
 

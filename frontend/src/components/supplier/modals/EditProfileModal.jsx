@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { Modal } from "react-bootstrap";
 import { X, Pencil, Save, Camera } from "lucide-react";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -301,7 +301,7 @@ const EditProfileModal = ({
                                     width: "72px",
                                     height: "72px",
                                     borderRadius: "12px",
-                                    backgroundColor: "#fdf0f1",
+                                    backgroundColor: "var(--brand-primary-soft)",
                                     border: "2px solid #eee",
                                     overflow: "hidden",
                                     display: "flex",
@@ -356,7 +356,7 @@ const EditProfileModal = ({
                                             padding: 0,
                                         }}
                                     >
-                                        <Camera size={11} color="#fff" />
+                                        <Camera size={11} color="var(--brand-primary-foreground)" />
                                     </button>
 
                                     <input
@@ -434,8 +434,8 @@ const EditProfileModal = ({
                                             fontSize: "11px",
                                             fontWeight: 600,
                                             color: CRIMSON,
-                                            backgroundColor: "#fdf0f1",
-                                            border: "1px solid #e3b3b8",
+                                            backgroundColor: "var(--brand-primary-soft)",
+                                            border: "1px solid var(--brand-primary-border)",
                                             borderRadius: "20px",
                                             padding: "3px 8px",
                                         }}
@@ -664,7 +664,7 @@ const EditProfileModal = ({
                                     : CRIMSON,
                             fontSize: "14px",
                             fontWeight: 600,
-                            color: "#fff",
+                            color: "var(--brand-primary-foreground)",
                             cursor:
                                 saving || success
                                     ? "not-allowed"

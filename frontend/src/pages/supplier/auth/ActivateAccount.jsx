@@ -18,9 +18,8 @@ const ResponsiveStyles = () => (
                 flex: 1 1 100% !important;
                 background: linear-gradient(
                     145deg,
-                    #7a0000 0%,
-                    #4a0000 40%,
-                    #1a0000 100%
+                    var(--brand-primary),
+                    var(--brand-primary-hover)
                 ) !important;
                 padding: 40px 20px !important;
             }
@@ -128,7 +127,7 @@ const ActivateAccount = () => {
                         width: "32px",
                         height: "32px",
                         border: "3px solid #e5e7eb",
-                        borderTopColor: "#8B0000",
+                        borderTopColor: "var(--brand-primary)",
                         borderRadius: "50%",
                         animation: "spin 0.8s linear infinite",
                     }}
@@ -167,7 +166,7 @@ const ActivateAccount = () => {
                     style={{
                         flex: "0 0 60%",
                         background:
-                            "linear-gradient(145deg, #7a0000 0%, #4a0000 40%, #1a0000 100%)",
+                            "linear-gradient(145deg, var(--brand-primary), var(--brand-primary-hover))",
                         display: "flex",
                         flexDirection: "column",
                         justifyContent: "center",
@@ -254,7 +253,7 @@ const ActivateAccount = () => {
                             style={{
                                 fontSize: "32px",
                                 fontWeight: 800,
-                                color: "#fff",
+                                color: "var(--brand-primary-foreground)",
                                 lineHeight: 1.15,
                                 marginBottom: "10px",
                                 letterSpacing: "-0.5px",
@@ -266,7 +265,7 @@ const ActivateAccount = () => {
 
                             <span
                                 style={{
-                                    color: "#ff6b6b",
+                                    color: "var(--brand-primary-soft)",
                                 }}
                             >
                                 Suppliers
@@ -337,7 +336,7 @@ const ActivateAccount = () => {
                                         style={{
                                             fontSize: "16px",
                                             fontWeight: 800,
-                                            color: "#fff",
+                                            color: "var(--brand-primary-foreground)",
                                             marginBottom: "2px",
                                         }}
                                     >
@@ -420,7 +419,7 @@ const ActivateAccount = () => {
                                 style={{
                                     fontSize: "22px",
                                     fontWeight: 800,
-                                    color: "#fff",
+                                    color: "var(--brand-primary-foreground)",
                                     marginBottom: "14px",
                                 }}
                             >
@@ -519,7 +518,7 @@ const ActivateAccount = () => {
                                             style={{
                                                 fontSize: "12px",
                                                 fontWeight: 700,
-                                                color: "#fff",
+                                                color: "var(--brand-primary-foreground)",
                                                 marginBottom: "2px",
                                             }}
                                         >
@@ -686,8 +685,8 @@ const ActivateAccount = () => {
                                             height: "28px",
                                             borderRadius: "8px",
                                             background:
-                                                "rgba(139,0,0,0.08)",
-                                            color: "#8B0000",
+                                                "var(--brand-primary-soft)",
+                                            color: "var(--brand-primary)",
                                             display: "flex",
                                             alignItems: "center",
                                             justifyContent:
@@ -987,7 +986,7 @@ const ActivateAccount = () => {
                                             }}
                                             onFocus={(e) =>
                                                 e.target.style.borderColor =
-                                                "#8B0000"
+                                                "var(--brand-primary)"
                                             }
                                             onBlur={(e) =>
                                                 e.target.style.borderColor =
@@ -1173,7 +1172,7 @@ const ActivateAccount = () => {
                                             }}
                                             onFocus={(e) =>
                                                 e.target.style.borderColor =
-                                                "#8B0000"
+                                                "var(--brand-primary)"
                                             }
                                             onBlur={(e) =>
                                                 e.target.style.borderColor =
@@ -1284,7 +1283,7 @@ const ActivateAccount = () => {
                                             width: "15px",
                                             height: "15px",
                                             marginTop: "2px",
-                                            accentColor: "#8B0000",
+                                            accentColor: "var(--brand-primary)",
                                             flexShrink: 0,
                                             cursor: "pointer",
                                         }}
@@ -1305,7 +1304,7 @@ const ActivateAccount = () => {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             style={{
-                                                color: "#8B0000",
+                                                color: "var(--brand-primary)",
                                                 fontWeight: 700,
                                                 textDecoration: "none",
                                             }}
@@ -1319,7 +1318,7 @@ const ActivateAccount = () => {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             style={{
-                                                color: "#8B0000",
+                                                color: "var(--brand-primary)",
                                                 fontWeight: 700,
                                                 textDecoration: "none",
                                             }}
@@ -1342,8 +1341,8 @@ const ActivateAccount = () => {
                                         background:
                                             submitting
                                                 ? "linear-gradient(135deg, #b05050, #8a3a3a)"
-                                                : "linear-gradient(135deg, #8B0000, #6b0000)",
-                                        color: "#fff",
+                                                : "linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover))",
+                                        color: "var(--brand-primary-foreground)",
                                         border: "none",
                                         borderRadius: "8px",
                                         fontSize: "13px",
@@ -1356,7 +1355,7 @@ const ActivateAccount = () => {
                                         letterSpacing:
                                             "0.02em",
                                         boxShadow:
-                                            "0 4px 14px rgba(139,0,0,0.35)",
+                                            "0 4px 14px color-mix(in srgb, var(--brand-primary) 35%, transparent)",
                                         opacity:
                                             submitting
                                                 ? 0.8
@@ -1414,7 +1413,7 @@ const ActivateAccount = () => {
                                 <Link
                                     to="/supplier/login"
                                     style={{
-                                        color: "#8B0000",
+                                        color: "var(--brand-primary)",
                                         fontWeight: 700,
                                         textDecoration:
                                             "none",

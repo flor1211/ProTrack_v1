@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { getMyRFQs } from "../../../../services/supplierRFQService";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -153,7 +153,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -171,7 +171,7 @@ const styles = {
         padding: "0 16px",
         fontSize: "0.8rem",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         cursor: "pointer",
         whiteSpace: "nowrap",
@@ -321,7 +321,7 @@ const responsiveCss = `
         height: 16px;
         border-radius: 999px;
         background: ${CRIMSON};
-        color: #FFFFFF;
+        color: var(--brand-primary-foreground);
         font-size: 10px;
         font-weight: 700;
         padding: 0 4px;
@@ -918,18 +918,18 @@ const RFQList = () => {
                             </colgroup>
                             <thead>
                                 <tr style={{ backgroundColor: CRIMSON }}>
-                                    <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: CRIMSON }}>RFQ No.</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Title</th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                    <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>RFQ No.</th>
+                                    <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Title</th>
+                                    <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                         <span className="rfq-label-full">Closing Date</span>
                                         <span className="rfq-label-short">Closing</span>
                                     </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>
+                                    <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                         <span className="rfq-label-full">Invitation</span>
                                         <span className="rfq-label-short">Invite</span>
                                     </th>
-                                    <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: CRIMSON }}>Status</th>
-                                    <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-center" style={{ backgroundColor: CRIMSON }}>Action</th>
+                                    <th className="text-uppercase small fw-semibold py-3" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
+                                    <th className="text-uppercase small fw-semibold py-3 pe-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Action</th>
                                 </tr>
                             </thead>
 

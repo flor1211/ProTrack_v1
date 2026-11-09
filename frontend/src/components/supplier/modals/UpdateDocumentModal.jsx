@@ -2,8 +2,8 @@ import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, CloudUpload, File, Save } from "lucide-react";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -157,13 +157,13 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                                 border: `2px dashed ${dragOver ? CRIMSON : BORDER}`,
                                 borderRadius: "10px", padding: "28px 16px",
                                 textAlign: "center", cursor: "pointer",
-                                backgroundColor: dragOver ? "#fdf0f1" : "#fafafa",
+                                backgroundColor: dragOver ? "var(--brand-primary-soft)" : "#fafafa",
                                 transition: "all 0.15s",
                             }}
                         >
                             <div style={{
                                 width: "44px", height: "44px", borderRadius: "50%",
-                                backgroundColor: "#fdf0f1", display: "flex",
+                                backgroundColor: "var(--brand-primary-soft)", display: "flex",
                                 alignItems: "center", justifyContent: "center",
                                 margin: "0 auto 10px",
                             }}>
@@ -191,7 +191,7 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                         }}>
                             <div style={{
                                 width: "34px", height: "34px", borderRadius: "8px",
-                                backgroundColor: "#fdf0f1", display: "flex",
+                                backgroundColor: "var(--brand-primary-soft)", display: "flex",
                                 alignItems: "center", justifyContent: "center", flexShrink: 0,
                             }}>
                                 <File size={16} color={CRIMSON} />
@@ -246,7 +246,7 @@ const UpdateDocumentModal = ({ document: doc, onSubmit, onClose }) => {
                             minWidth: "120px", height: "40px", borderRadius: "8px",
                             border: "none",
                             backgroundColor: saving || success ? "#c9a0a4" : CRIMSON,
-                            fontSize: "14px", fontWeight: 600, color: "#fff",
+                            fontSize: "14px", fontWeight: 600, color: "var(--brand-primary-foreground)",
                             cursor: saving || success ? "not-allowed" : "pointer",
                             fontFamily, transition: "background 0.15s",
                             padding: "0 16px",

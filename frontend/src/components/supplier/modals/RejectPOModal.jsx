@@ -84,7 +84,7 @@ const RejectPOModal = ({
                         borderRadius: "12px",
                         border: "none",
                         overflow: "hidden",
-                        borderBottom: "4px solid #8B0000",
+                        borderBottom: "4px solid var(--brand-primary)",
                     }}
                 >
                     {/* Header */}

@@ -13,8 +13,8 @@ import { ArrowLeft, Pencil, Download, Copy } from "lucide-react";
 
 import { useAlert } from "../../contexts/useAlert";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5c1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -102,8 +102,8 @@ const ResponsiveStyles = () => (
 
 const statusStyles = {
     APPROVED: { bg: "#dcf0e3", color: "#145c30", dot: "#1f8a4c", label: "APPROVED" },
-    REJECTED: { bg: "#f4dede", color: CRIMSON_DARK, dot: "#c0392b", label: "REJECTED" },
-    EXPIRED: { bg: "#f4dede", color: CRIMSON_DARK, dot: "#c0392b", label: "EXPIRED" },
+    REJECTED: { bg: "#f4dede", color: "#5c1018", dot: "#c0392b", label: "REJECTED" },
+    EXPIRED: { bg: "#f4dede", color: "#5c1018", dot: "#c0392b", label: "EXPIRED" },
     PENDING: { bg: "#fef3cd", color: "#7a5c0a", dot: "#c99a1f", label: "PENDING REVIEW" },
 };
 
@@ -204,7 +204,7 @@ const styles = {
         backgroundColor: CRIMSON,
         fontSize: "14px",
         fontWeight: 600,
-        color: "#fff",
+        color: "var(--brand-primary-foreground)",
         cursor: "pointer",
         fontFamily,
         textDecoration: "none",
@@ -593,12 +593,12 @@ const DocumentDetails = () => {
                                 <p style={{
                                     ...styles.fieldValue,
                                     margin: 0,
-                                    color: isExpired ? CRIMSON_DARK : INK,
+                                    color: isExpired ? "#5c1018" : INK,
                                 }}>
                                     {formatDateOnly(document.expiration_date)}
                                 </p>
                                 {isExpired && (
-                                    <p style={{ color: CRIMSON_DARK, fontSize: "12px", margin: "6px 0 0" }}>
+                                    <p style={{ color: "#5c1018", fontSize: "12px", margin: "6px 0 0" }}>
                                         This document has expired. Please submit an updated document.
                                     </p>
                                 )}
