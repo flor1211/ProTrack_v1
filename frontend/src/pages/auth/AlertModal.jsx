@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 /**
  * Reusable alert modal for auth screens — replaces window.alert() so error /
- * success / info messages match the maroon ProTrack design instead of the
+ * success / info messages match the tenant branding instead of the
  * native browser "localhost says" popup.
  *
  * Usage:
@@ -22,13 +22,20 @@ const AlertModal = ({ isOpen, type = "error", title, message, onClose }) => {
 
     if (!isOpen) return null;
 
-    const iconBackground =
-        type === "error"
-            ? "linear-gradient(135deg, #dc2626, #991b1b)"
-            : "linear-gradient(135deg, #8B0000, #6b0000)";
+    const iconBackground = type === "error"
+        ? "#dc2626"
+        : type === "success"
+            ? "#16a34a"
+            : "var(--brand-primary)";
 
-    const iconShadow =
-        type === "error" ? "0 4px 14px rgba(220,38,38,0.3)" : "0 4px 14px rgba(139,0,0,0.3)";
+    const iconShadow = type === "error"
+        ? "0 4px 14px rgba(220,38,38,0.3)"
+        : type === "success"
+            ? "0 4px 14px rgba(22,163,74,0.3)"
+            : "0 4px 14px var(--brand-primary-border)";
+    const iconForeground = type === "error" || type === "success"
+        ? "#fff"
+        : "var(--brand-primary-foreground)";
 
     return (
         <div
@@ -56,15 +63,15 @@ const AlertModal = ({ isOpen, type = "error", title, message, onClose }) => {
                     margin: "0 auto 16px auto", boxShadow: iconShadow,
                 }}>
                     {type === "error" ? (
-                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#fff">
+                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke={iconForeground}>
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v4m0 4h.01M10.29 3.86L1.82 18.04A1.5 1.5 0 003.13 20.5h17.74a1.5 1.5 0 001.31-2.46L13.71 3.86a1.5 1.5 0 00-2.42 0z" />
                         </svg>
                     ) : type === "success" ? (
-                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#fff">
+                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke={iconForeground}>
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                         </svg>
                     ) : (
-                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="#fff">
+                        <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke={iconForeground}>
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8h.01M11 12h1v4h1" />
                         </svg>
                     )}
@@ -82,7 +89,7 @@ const AlertModal = ({ isOpen, type = "error", title, message, onClose }) => {
                     style={{
                         width: "100%", padding: "10px",
                         background: iconBackground,
-                        color: "#fff", border: "none", borderRadius: "8px",
+                        color: iconForeground, border: "none", borderRadius: "8px",
                         fontSize: "13px", fontWeight: 700, cursor: "pointer", letterSpacing: "0.02em",
                     }}
                 >

@@ -494,7 +494,7 @@ const AssignStandardizedItemModal = ({
 
                             <button
                                 type="button"
-                                className="btn"
+                                className="btn btn-primary"
                                 onClick={handleAssign}
                                 disabled={
                                     !canSubmit ||
@@ -504,11 +504,6 @@ const AssignStandardizedItemModal = ({
                                     minWidth: "160px",
                                     minHeight: "40px",
                                     borderRadius: "9px",
-                                    border:
-                                        "1px solid #8B0000",
-                                    backgroundColor:
-                                        "#8B0000",
-                                    color: "#FFFFFF",
                                     fontWeight: 600,
                                     fontSize: "0.82rem",
                                 }}

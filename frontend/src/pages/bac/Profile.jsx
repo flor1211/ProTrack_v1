@@ -44,7 +44,7 @@ const iconBadgeStyle = {
     height: 34,
     borderRadius: 8,
     background: "var(--brand-accent-soft)",
-    color: "var(--brand-accent)",
+    color: "var(--text-primary)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",

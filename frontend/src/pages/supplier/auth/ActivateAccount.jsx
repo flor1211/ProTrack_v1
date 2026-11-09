@@ -213,39 +213,6 @@ const ActivateAccount = () => {
                         }}
                     >
 
-                        {/* Security Badge */}
-
-                        <div
-                            style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                background:
-                                    "rgba(255,255,255,0.08)",
-                                border:
-                                    "1px solid rgba(255,255,255,0.15)",
-                                borderRadius: "50px",
-                                padding: "5px 14px",
-                                marginBottom: "16px",
-                            }}
-                        >
-
-                            <span
-                                style={{
-                                    fontSize: "10px",
-                                    color:
-                                        "rgba(255,255,255,0.7)",
-                                    fontWeight: 600,
-                                    letterSpacing: "0.1em",
-                                    textTransform:
-                                        "uppercase",
-                                }}
-                            >
-                                🔒 Institutional-Grade Security
-                            </span>
-
-                        </div>
-
 
                         {/* Heading */}
 
