@@ -1,12 +1,12 @@
 from decimal import Decimal
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from departments.models import Department
-from procurement.models import PurchaseRequest
+from compliance.models import ItemCategory, ProcurementCategory, StandardizedItem
+from procurement.models import Product, PurchaseRequest
 from planning.models import APP, DepartmentBudget, FiscalYear, PPMP, PPMPItem
 from planning.utils import synchronize_apps_for_ppmp
 from planning.views import add_ppmp_items, delete_ppmp_item, update_ppmp_item
@@ -46,6 +46,19 @@ class APPBudgetSynchronizationTests(TestCase):
             specification="A4", reason="Office use", quantity=2,
             unit="ream", estimated_unit_cost=Decimal("150.00"),
             status="FOR_REVIEW"
+        )
+        procurement_category = ProcurementCategory.objects.create(name="Supplies")
+        item_category = ItemCategory.objects.create(
+            tenant=self.tenant, procurement_category=procurement_category,
+            name="Office Supplies"
+        )
+        standardized_item = StandardizedItem.objects.create(
+            tenant=self.tenant, item_category=item_category, name="Paper"
+        )
+        self.product = Product.objects.create(
+            tenant=self.tenant, name="Paper", procurement_category=procurement_category,
+            item_category=item_category, standardized_item=standardized_item,
+            unit="ream", status="APPROVED"
         )
         self.factory = APIRequestFactory()
 
@@ -137,18 +150,12 @@ class APPBudgetSynchronizationTests(TestCase):
         app.refresh_from_db()
         self.assertEqual(app.total_budget, Decimal("337.05"))
 
-    @patch("planning.views.Product.objects")
-    def test_quantity_and_unit_cost_updates_synchronize_app(self, product_manager):
+    def test_quantity_and_unit_cost_updates_synchronize_app(self):
         app = self.make_app(status="SUBMITTED")
         app.ppmps.add(self.ppmp)
-        product_manager.select_related.return_value.get.return_value = SimpleNamespace(
-            id="fake-product", status="APPROVED", name="Paper"
-        )
-        product_id = "00000000-0000-0000-0000-000000000001"
-
         response = self.invoke(
             update_ppmp_item, "patch", "/items/",
-            {"product": product_id, "quantity": 3,
+            {"product": str(self.product.id), "quantity": 3,
              "quarter_allocations": [{"quarter": "Q1", "quantity": 3}]},
             self.item.id,
         )
@@ -158,7 +165,7 @@ class APPBudgetSynchronizationTests(TestCase):
 
         response = self.invoke(
             update_ppmp_item, "patch", "/items/",
-            {"product": product_id, "estimated_unit_cost": "175.25"},
+            {"product": str(self.product.id), "estimated_unit_cost": "175.25"},
             self.item.id,
         )
         self.assertEqual(response.status_code, 200)

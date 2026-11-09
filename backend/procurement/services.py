@@ -360,14 +360,14 @@ def submit_pr(pr, user):
         is_active = True,
     )
 
-    for staff in procurement_staff:
-        notify_user(
-            user=staff,
-            title="New Purchase Request",
-            message=f"Purchase Request {pr.pr_number} has been submitted for review.",
-            notification_type="PR_SUBMITTED",
-            reference_id=pr.id,
-        )
+    # for staff in procurement_staff:
+    #     notify_user(
+    #         user=staff,
+    #         title="New Purchase Request",
+    #         message=f"Purchase Request {pr.pr_number} has been submitted for review.",
+    #         notification_type="PR_SUBMITTED",
+    #         reference_id=pr.id,
+    #     )
 
     return pr
 

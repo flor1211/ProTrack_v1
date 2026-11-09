@@ -557,13 +557,13 @@ def close_rfq(request, rfq_id):
             }, status=404
         )
     
-    if timezone.now() < rfq.closing_date:
-        return Response(
-            {
-                "success": False,
-                "message": "The RFQ cannot be closed before its closing date."
-            }, status=400
-        )
+    # if timezone.now() < rfq.closing_date:
+    #     return Response(
+    #         {
+    #             "success": False,
+    #             "message": "The RFQ cannot be closed before its closing date."
+    #         }, status=400
+    #     )
 
     rfq.status = "CLOSED"
     rfq.save(update_fields=["status"])
