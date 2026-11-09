@@ -1,3 +1,214 @@
-from django.test import TestCase
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
-# Create your tests here.
+from django.test import TestCase
+from rest_framework.test import APIRequestFactory, force_authenticate
+
+from departments.models import Department
+from procurement.models import PurchaseRequest
+from planning.models import APP, DepartmentBudget, FiscalYear, PPMP, PPMPItem
+from planning.utils import synchronize_apps_for_ppmp
+from planning.views import add_ppmp_items, delete_ppmp_item, update_ppmp_item
+from tenants.models import Tenant
+from users.models import User
+from procurement.services import validate_pr_budget
+
+
+class APPBudgetSynchronizationTests(TestCase):
+    def setUp(self):
+        self.tenant = Tenant.objects.create(
+            organization_name="Tenant One", subdomain="tenant-one"
+        )
+        self.department = Department.objects.create(
+            tenant=self.tenant, name="Engineering", code="ENG"
+        )
+        self.user = User.objects.create_user(
+            username="dept-head", password="pw", tenant=self.tenant,
+            department=self.department, role="DEPARTMENT_HEAD"
+        )
+        self.fiscal_year = FiscalYear.objects.create(
+            tenant=self.tenant, year=2026,
+            start_date="2026-01-01", end_date="2026-12-31"
+        )
+        self.budget = DepartmentBudget.objects.create(
+            tenant=self.tenant, department=self.department,
+            fiscal_year=self.fiscal_year,
+            source_of_funds="General Fund", allocated_budget=Decimal("10000.00")
+        )
+        self.ppmp = PPMP.objects.create(
+            tenant=self.tenant, department=self.department,
+            department_budget=self.budget, created_by=self.user,
+            fiscal_year=2026, total_budget=Decimal("300.00")
+        )
+        self.item = PPMPItem.objects.create(
+            ppmp=self.ppmp, requested_product_name="Paper",
+            specification="A4", reason="Office use", quantity=2,
+            unit="ream", estimated_unit_cost=Decimal("150.00"),
+            status="FOR_REVIEW"
+        )
+        self.factory = APIRequestFactory()
+
+    def make_app(self, status="DRAFT", fiscal_year=2026, tenant=None):
+        return APP.objects.create(
+            tenant=tenant or self.tenant, fiscal_year=fiscal_year,
+            status=status, total_budget=Decimal("0.00")
+        )
+
+    def invoke(self, view, method, path, data, *args):
+        request = getattr(self.factory, method)(path, data, format="json")
+        force_authenticate(request, user=self.user)
+        return view(request, *args)
+
+    def test_sync_updates_each_app_status(self):
+        for status in ("DRAFT", "SUBMITTED", "APPROVED", "REJECTED"):
+            with self.subTest(status=status):
+                app = self.make_app(status=status)
+                app.ppmps.add(self.ppmp)
+                self.ppmp.total_budget = Decimal("345.67")
+                self.ppmp.save(update_fields=["total_budget"])
+
+                synchronize_apps_for_ppmp(self.ppmp)
+
+                app.refresh_from_db()
+                self.assertEqual(app.total_budget, Decimal("345.67"))
+                app.delete()  # APP is unique per tenant and fiscal year.
+
+    def test_sync_sums_multiple_ppmps_and_updates_every_association(self):
+        app = self.make_app()
+        other_ppmp = PPMP.objects.create(
+            tenant=self.tenant, department=self.department,
+            department_budget=self.budget, created_by=self.user,
+            fiscal_year=2026, total_budget=Decimal("125.25")
+        )
+        app.ppmps.add(self.ppmp, other_ppmp)
+        # The through relation supports multiple APPs; this second APP uses
+        # another tenant because of the existing per-tenant/FY uniqueness rule.
+        other_tenant = Tenant.objects.create(
+            organization_name="Tenant Two", subdomain="tenant-two"
+        )
+        second_app = self.make_app(tenant=other_tenant)
+        second_app.ppmps.add(self.ppmp)
+
+        self.ppmp.total_budget = Decimal("200.00")
+        self.ppmp.save(update_fields=["total_budget"])
+        synchronize_apps_for_ppmp(self.ppmp)
+
+        app.refresh_from_db()
+        second_app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("325.25"))
+        # Cross-tenant associations are ignored by the tenant boundary.
+        self.assertEqual(second_app.total_budget, Decimal("0.00"))
+
+    def test_sync_excludes_other_tenants_and_fiscal_years(self):
+        app = self.make_app()
+        app.ppmps.add(self.ppmp)
+        wrong_year_app = self.make_app(fiscal_year=2027)
+        wrong_year_app.ppmps.add(self.ppmp)
+        other_tenant = Tenant.objects.create(
+            organization_name="Other", subdomain="other"
+        )
+        wrong_tenant_app = self.make_app(tenant=other_tenant)
+        wrong_tenant_app.ppmps.add(self.ppmp)
+
+        self.ppmp.total_budget = Decimal("789.10")
+        self.ppmp.save(update_fields=["total_budget"])
+        synchronize_apps_for_ppmp(self.ppmp)
+
+        app.refresh_from_db()
+        wrong_year_app.refresh_from_db()
+        wrong_tenant_app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("789.10"))
+        self.assertEqual(wrong_year_app.total_budget, Decimal("0.00"))
+        self.assertEqual(wrong_tenant_app.total_budget, Decimal("0.00"))
+
+    def test_add_item_synchronizes_attached_app(self):
+        app = self.make_app(status="APPROVED")
+        app.ppmps.add(self.ppmp)
+        response = self.invoke(
+            add_ppmp_items, "post", "/items/",
+            {"requested_product_name": "Pens", "specification": "Blue",
+             "reason": "Office", "quantity": 3, "unit": "box",
+             "estimated_unit_cost": "12.35",
+             "quarter_allocations": [{"quarter": "Q1", "quantity": 3}]},
+            self.ppmp.id,
+        )
+        self.assertEqual(response.status_code, 201)
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("337.05"))
+
+    @patch("planning.views.Product.objects")
+    def test_quantity_and_unit_cost_updates_synchronize_app(self, product_manager):
+        app = self.make_app(status="SUBMITTED")
+        app.ppmps.add(self.ppmp)
+        product_manager.select_related.return_value.get.return_value = SimpleNamespace(
+            id="fake-product", status="APPROVED", name="Paper"
+        )
+        product_id = "00000000-0000-0000-0000-000000000001"
+
+        response = self.invoke(
+            update_ppmp_item, "patch", "/items/",
+            {"product": product_id, "quantity": 3,
+             "quarter_allocations": [{"quarter": "Q1", "quantity": 3}]},
+            self.item.id,
+        )
+        self.assertEqual(response.status_code, 200)
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("450.00"))
+
+        response = self.invoke(
+            update_ppmp_item, "patch", "/items/",
+            {"product": product_id, "estimated_unit_cost": "175.25"},
+            self.item.id,
+        )
+        self.assertEqual(response.status_code, 200)
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("525.75"))
+
+    def test_delete_item_synchronizes_app(self):
+        app = self.make_app(status="REJECTED")
+        app.ppmps.add(self.ppmp)
+        response = self.invoke(
+            delete_ppmp_item, "delete", "/items/", {}, self.item.id
+        )
+        self.assertEqual(response.status_code, 200)
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("0.00"))
+
+    @patch("planning.views.synchronize_apps_for_ppmp", side_effect=RuntimeError("sync failed"))
+    def test_sync_failure_rolls_back_item_and_budget_updates(self, _sync):
+        app = self.make_app()
+        app.ppmps.add(self.ppmp)
+        with self.assertRaises(RuntimeError):
+            self.invoke(
+                add_ppmp_items, "post", "/items/",
+                {"requested_product_name": "Pens", "specification": "Blue",
+                 "reason": "Office", "quantity": 3, "unit": "box",
+                 "estimated_unit_cost": "12.35",
+                 "quarter_allocations": [{"quarter": "Q1", "quantity": 3}]},
+                self.ppmp.id,
+            )
+        self.ppmp.refresh_from_db()
+        app.refresh_from_db()
+        self.assertEqual(self.ppmp.total_budget, Decimal("300.00"))
+        self.assertEqual(app.total_budget, Decimal("0.00"))
+        self.assertEqual(self.ppmp.items.count(), 1)
+
+    def test_pr_budget_validation_uses_synchronized_app_total(self):
+        app = self.make_app(status="APPROVED")
+        app.ppmps.add(self.ppmp)
+        self.ppmp.total_budget = Decimal("500.00")
+        self.ppmp.save(update_fields=["total_budget"])
+        synchronize_apps_for_ppmp(self.ppmp)
+        pr = PurchaseRequest.objects.create(
+            tenant=self.tenant, department=self.department, app=app,
+            created_by=self.user, pr_number="PR-TEST-1", purpose="Supplies",
+            total_amount=Decimal("450.00")
+        )
+
+        app.refresh_from_db()
+        self.assertEqual(app.total_budget, Decimal("500.00"))
+        validate_pr_budget(pr)
+        pr.total_amount = Decimal("500.01")
+        with self.assertRaises(ValueError):
+            validate_pr_budget(pr)

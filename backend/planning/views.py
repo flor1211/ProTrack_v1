@@ -67,6 +67,7 @@ from .utils import (
     get_total_ppmp_planned_budget,
 
     get_reserved_ppmp_item_quantity,
+    synchronize_apps_for_ppmp,
 )
 
 @api_view(["POST"])
@@ -876,6 +877,7 @@ def ppmp_detail(request, ppmp_id):
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
+@transaction.atomic
 def add_ppmp_items(request, ppmp_id):
 
     try:
@@ -1244,6 +1246,7 @@ def add_ppmp_items(request, ppmp_id):
     ppmp.save(
         update_fields=["total_budget"]
     )
+    synchronize_apps_for_ppmp(ppmp)
 
     product_label = (
         product.name
@@ -1276,6 +1279,7 @@ def add_ppmp_items(request, ppmp_id):
 
 @api_view(["PATCH"])
 @permission_classes([IsDepartmentHead])
+@transaction.atomic
 def update_ppmp_item(request, item_id):
 
     try:
@@ -1768,6 +1772,7 @@ def update_ppmp_item(request, item_id):
             
     ppmp.total_budget = new_ppmp_total
     ppmp.save(update_fields=["total_budget"])
+    synchronize_apps_for_ppmp(ppmp)
 
     if is_rejected_new_product:
         create_audit_log(
@@ -1828,6 +1833,7 @@ def update_ppmp_item(request, item_id):
 
 @api_view(["DELETE"])
 @permission_classes([IsAuthenticated, CanManagePPMP])
+@transaction.atomic
 def delete_ppmp_item(request, item_id):
     try:
         item = PPMPItem.objects.select_related(
@@ -1880,6 +1886,7 @@ def delete_ppmp_item(request, item_id):
     )
 
     ppmp.save(update_fields=["total_budget"])
+    synchronize_apps_for_ppmp(ppmp)
     
     create_audit_log(
         tenant=request.user.tenant,
@@ -3048,6 +3055,7 @@ def app_detail(request, app_id):
 
 @api_view(["PATCH"])
 @permission_classes([IsProcurementStaff])
+@transaction.atomic
 def attach_ppmps_to_app(request, app_id):
 
     try:

@@ -1,6 +1,6 @@
 from django.db.models import Sum
 from compliance.models import ItemCategorization
-from .models import PPMP
+from .models import APP, PPMP
 
 def generate_ppmp_number(ppmp):
     department_code = ppmp.department.code
@@ -49,6 +49,25 @@ def get_total_ppmp_planned_budget(department_budget, exclude_ppmp=None):
         ppmp.total_budget
         for ppmp in ppmps
     )
+
+
+def synchronize_apps_for_ppmp(ppmp):
+    """Recalculate every same-tenant, same-fiscal-year APP containing PPMP."""
+    apps = APP.objects.filter(
+        tenant_id=ppmp.tenant_id,
+        fiscal_year=ppmp.fiscal_year,
+        ppmps__id=ppmp.id,
+    ).distinct()
+
+    for app in apps:
+        app.total_budget = sum(
+            attached_ppmp.total_budget
+            for attached_ppmp in app.ppmps.filter(
+                tenant_id=ppmp.tenant_id,
+                fiscal_year=ppmp.fiscal_year,
+            )
+        )
+        app.save(update_fields=["total_budget"])
 
 
 def get_reserved_ppmp_item_quantity(ppmp_item):
