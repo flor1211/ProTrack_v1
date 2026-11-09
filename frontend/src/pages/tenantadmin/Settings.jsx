@@ -48,7 +48,7 @@ import {
 import { getCurrentUser } from "../../services/authService";
 
 import { uploadTenantLogo } from '../../services/uploadService';
-import { useTenant } from "../../contexts/TenantContext";
+import { DEFAULT_PRIMARY_COLOR, useTenant } from "../../contexts/TenantContext";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -57,10 +57,6 @@ const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const WHITE = "#FFFFFF";
-
-/* Default institution brand color — this is DATA (saved to the tenant profile),
-   not the page theme, so it keeps its original value. */
-const DEFAULT_PRIMARY_COLOR = "#7A1620";
 
 /* Explicit font stack — matches Bootstrap's default so cards, tables,
    and buttons all render the SAME typeface as the other pages. */

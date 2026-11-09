@@ -3,7 +3,7 @@ import api from "../services/api";
 
 const TenantContext = createContext();
 
-const DEFAULT_PRIMARY_COLOR = "#8B0000";
+export const DEFAULT_PRIMARY_COLOR = "#8B0000";
 const DEFAULT_SECONDARY_COLOR = "#FFFFFF";
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
