@@ -4,7 +4,11 @@ import fs from "fs";
 import path from "path";
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
+
+  const env = {
+ 	...loadEnv(mode, process.cwd(), ""),
+  	...process.env,
+  };
 
   const generateServiceWorker = () => ({
     name: "generate-firebase-service-worker",
