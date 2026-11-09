@@ -1,7 +1,5 @@
 from io import BytesIO
 
-import requests
-
 import re
 
 from django.http import HttpResponse
@@ -24,6 +22,7 @@ from rest_framework.response import Response
 from notifications.services import notify_user
 
 from users.models import User
+from tenants.logo_service import add_docx_tenant_logo, reportlab_tenant_logo
 from rfq.models import RFQ
 
 from suppliers.models import SupplierProfile
@@ -2084,27 +2083,15 @@ def download_po_pdf(request, po_id):
     # 1. Control row: logo | Reference | Effectivity | Revision
     # ------------------------------------------------------------------
     logo_cell = para(tenant.organization_name or "", "POCellCenter")
-    logo_url = str(getattr(tenant, "logo_url", None) or "").strip()
-    if logo_url.startswith(("https://", "http://")):
-        try:
-            logo_response = requests.get(
-                logo_url,
-                timeout=(4, 12),
-                allow_redirects=True,
-                headers={"User-Agent": "Mozilla/5.0 ProTrack-PDF/1.0"},
-            )
-            logo_response.raise_for_status()
-            logo_bytes = logo_response.content
-            if not logo_bytes or len(logo_bytes) > 5_000_000:
-                raise ValueError("Tenant logo is empty or exceeds the 5 MB limit.")
-            logo_stream = BytesIO(logo_bytes)
-            logo_stream.seek(0)
-            logo_cell = Image(
-                logo_stream, width=40, height=40, kind="proportional", hAlign="CENTER"
-            )
-        except Exception:
-            # Don't break PO export if the logo URL is stale or unreachable.
-            logo_cell = para(tenant.organization_name or "", "POCellCenter")
+    logo_image = reportlab_tenant_logo(
+        tenant,
+        width=40,
+        height=40,
+        kind="proportional",
+        hAlign="CENTER",
+    )
+    if logo_image:
+        logo_cell = logo_image
 
     control = Table(
         [[
@@ -2816,33 +2803,10 @@ def download_po_docx(request, po_id):
 
     logo_cell = c[0]
     org_name = tenant.organization_name or ""
-    logo_url = str(getattr(tenant, "logo_url", None) or "").strip()
-    logo_added = False
-    if logo_url.startswith(("https://", "http://")):
-        try:
-            import requests
-
-            logo_response = requests.get(
-                logo_url,
-                timeout=(4, 12),
-                allow_redirects=True,
-                headers={"User-Agent": "Mozilla/5.0 ProTrack-Word/1.0"},
-            )
-            logo_response.raise_for_status()
-            logo_bytes = logo_response.content
-            content_type = logo_response.headers.get("Content-Type", "")
-            if (
-                logo_bytes
-                and len(logo_bytes) <= 5_000_000
-                and content_type.startswith("image/")
-            ):
-                logo_par = logo_cell.paragraphs[0]
-                logo_par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                logo_par.paragraph_format.space_after = Pt(0)
-                logo_par.add_run().add_picture(BytesIO(logo_bytes), width=Pt(40))
-                logo_added = True
-        except Exception:
-            logo_added = False
+    logo_par = logo_cell.paragraphs[0]
+    logo_par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    logo_par.paragraph_format.space_after = Pt(0)
+    logo_added = add_docx_tenant_logo(logo_par, tenant, width=Pt(40))
     if not logo_added:
         write(logo_cell, org_name, size=8, align=WD_ALIGN_PARAGRAPH.CENTER)
 

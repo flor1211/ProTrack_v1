@@ -5,6 +5,8 @@ from users.models import User
 from departments.models import Department
 
 class BrandingSerializer(serializers.ModelSerializer):
+    # Logo changes must go through the dedicated Storage-backed endpoints.
+    logo_url = serializers.CharField(read_only=True, allow_null=True, required=False)
 
     class Meta:
         model = Tenant

@@ -3,7 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "react-bootstrap-icons";
 
 import SuperAdminLayout from "../../../layouts/SuperAdminLayout";
-import { getTenant } from "../../../services/superadminService";
+import {
+    getTenant,
+    getTenantLogoPreview,
+} from "../../../services/superadminService";
 
 const TenantDetails = () => {
 
@@ -13,11 +16,67 @@ const TenantDetails = () => {
     const [tenant, setTenant] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [privateLogoUrl, setPrivateLogoUrl] = useState(null);
+    const [logoPreviewLoading, setLogoPreviewLoading] = useState(false);
+    const [logoPreviewError, setLogoPreviewError] = useState(false);
 
 
     useEffect(() => {
         fetchTenant();
     }, [tenantId]);
+
+    useEffect(() => {
+        let active = true;
+        let objectUrl = null;
+        const logoUrl = tenant?.logo_url;
+
+        setPrivateLogoUrl(null);
+        setLogoPreviewError(false);
+
+        if (!logoUrl || /^https?:\/\//i.test(logoUrl)) {
+            setLogoPreviewLoading(false);
+            return undefined;
+        }
+
+        let isPrivatePreviewRoute = false;
+        try {
+            const logoPath = new URL(logoUrl, window.location.origin).pathname;
+            const expectedPath = `/api/superadmin/tenants/${tenant?.id}/logo/preview/`;
+            isPrivatePreviewRoute = logoPath.replace(/\/$/, "") === expectedPath.replace(/\/$/, "");
+        } catch {
+            isPrivatePreviewRoute = false;
+        }
+
+        if (!isPrivatePreviewRoute || !tenant?.id) {
+            setLogoPreviewLoading(false);
+            setLogoPreviewError(true);
+            return undefined;
+        }
+
+        setLogoPreviewLoading(true);
+        getTenantLogoPreview(tenant.id)
+            .then((blob) => {
+                if (!active) return;
+                if (!(blob instanceof Blob) || blob.size === 0 || !blob.type.startsWith("image/")) {
+                    throw new Error("Logo preview is unavailable.");
+                }
+                objectUrl = URL.createObjectURL(blob);
+                setPrivateLogoUrl(objectUrl);
+            })
+            .catch((previewError) => {
+                if (!active) return;
+                console.warn("Unable to load tenant logo preview:", previewError);
+                setLogoPreviewError(true);
+            })
+            .finally(() => {
+                if (active) setLogoPreviewLoading(false);
+            });
+
+        return () => {
+            active = false;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+    }, [tenant?.id, tenant?.logo_url]);
 
 
     const fetchTenant = async () => {
@@ -91,6 +150,11 @@ const TenantDetails = () => {
     if (!tenant) {
         return null;
     }
+
+    const isLegacyLogoUrl = /^https?:\/\//i.test(tenant.logo_url || "");
+    const displayedLogoUrl = isLegacyLogoUrl
+        ? tenant.logo_url
+        : privateLogoUrl;
 
 
     return (
@@ -181,12 +245,15 @@ const TenantDetails = () => {
                                             "#6366F1",
                                 }}
                             >
-                                {tenant.logo_url ? (
+                                {displayedLogoUrl && !logoPreviewError ? (
                                     <img
-                                        src={tenant.logo_url}
+                                        src={displayedLogoUrl}
                                         alt={`${tenant.organization_name} logo`}
                                         style={styles.logoImage}
+                                        onError={() => setLogoPreviewError(true)}
                                     />
+                                ) : logoPreviewLoading ? (
+                                    <span style={styles.logoPlaceholder}>…</span>
                                 ) : (
                                     <span style={styles.logoPlaceholder}>
                                         ?

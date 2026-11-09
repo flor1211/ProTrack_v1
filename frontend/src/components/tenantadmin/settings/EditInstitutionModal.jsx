@@ -6,6 +6,7 @@ import {
     Camera,
     Save,
     Image as ImageIcon,
+    Trash2,
     MapPin,
     Globe2,
     Palette,
@@ -21,6 +22,13 @@ const INK = "#292322";
 const WHITE = "#FFFFFF";
 
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
+
+const revokePreviewObjectUrl = (objectUrlRef) => {
+    if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+    }
+};
 
 const FormLabel = ({ children, required = false }) => (
     <label
@@ -211,12 +219,15 @@ const EditInstitutionModal = ({
     initialData,
     onSave,
     onLogoUpload,
+    onLogoDelete,
     onClose,
     focusPhoto,
 }) => {
     const [form, setForm] = useState({});
     const [saving, setSaving] = useState(false);
+    const [deletingLogo, setDeletingLogo] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
     const [error, setError] = useState("");
 
     const [previewUrl, setPreviewUrl] = useState("");
@@ -225,25 +236,32 @@ const EditInstitutionModal = ({
 
     const fileInputRef = useRef(null);
     const bsModalRef = useRef(null);
+    const previewObjectUrlRef = useRef(null);
+    const wasOpenRef = useRef(false);
+    const savedProfileRef = useRef(null);
 
     useEffect(() => {
-        if (!initialData) {
-            setForm({});
-            setPreviewUrl("");
+        if (open && !wasOpenRef.current) {
+            revokePreviewObjectUrl(previewObjectUrlRef);
+            setForm({ ...(initialData || {}) });
+            setPreviewUrl(initialData?.logoUrl || "");
             setSelectedLogo(null);
-            return;
+            setSuccess(false);
+            setSuccessMessage("");
+            setError("");
+            savedProfileRef.current = null;
+        } else if (!open && wasOpenRef.current) {
+            revokePreviewObjectUrl(previewObjectUrlRef);
+            setSelectedLogo(null);
         }
 
-        setForm({
-            ...initialData,
-        });
-
-        setPreviewUrl(initialData.logoUrl || "");
-
-        setSelectedLogo(null);
-        setSuccess(false);
-        setError("");
+        wasOpenRef.current = open;
     }, [initialData, open]);
+
+
+    useEffect(() => () => {
+        revokePreviewObjectUrl(previewObjectUrlRef);
+    }, []);
 
 
     useEffect(() => {
@@ -323,11 +341,15 @@ const EditInstitutionModal = ({
             return;
         }
 
+        revokePreviewObjectUrl(previewObjectUrlRef);
         const objectUrl = URL.createObjectURL(file);
 
+        previewObjectUrlRef.current = objectUrl;
         setSelectedLogo(file);
         setPreviewUrl(objectUrl);
         setError("");
+        setSuccess(false);
+        setSuccessMessage("");
 
         event.target.value = "";
     };
@@ -337,6 +359,35 @@ const EditInstitutionModal = ({
             bsModalRef.current.hide();
         } else if (onClose) {
             onClose();
+        }
+    };
+
+
+    const handleLogoDelete = async () => {
+        if (!form.logoUrl || !onLogoDelete) return;
+        if (!window.confirm("Remove the institution logo?")) return;
+
+        try {
+            setDeletingLogo(true);
+            setError("");
+            setSuccess(false);
+            setSuccessMessage("");
+            await onLogoDelete();
+
+            revokePreviewObjectUrl(previewObjectUrlRef);
+            setSelectedLogo(null);
+            setPreviewUrl("");
+            setForm((current) => ({ ...current, logoUrl: "" }));
+            setSuccessMessage("Institution logo removed successfully.");
+        } catch (err) {
+            console.error("Failed to remove institution logo:", err);
+            setError(
+                err?.response?.data?.message ||
+                err?.message ||
+                "Failed to remove institution logo. Please try again."
+            );
+        } finally {
+            setDeletingLogo(false);
         }
     };
 
@@ -352,41 +403,84 @@ const EditInstitutionModal = ({
             return;
         }
 
+        const saveData = {
+            name: form.name,
+            address: form.address,
+            primaryColor: form.primaryColor,
+            secondaryColor: form.secondaryColor,
+        };
+        const shouldSaveProfile = JSON.stringify(savedProfileRef.current) !== JSON.stringify(saveData);
+        const logoToUpload = selectedLogo;
+        let profileSaved = false;
+        let logoSaved = false;
+        let profileError = null;
+        let logoError = null;
+
         try {
             setSaving(true);
             setError("");
+            setSuccess(false);
+            setSuccessMessage("");
 
-            const saveData = {
-                name: form.name,
-                address: form.address,
-                primaryColor: form.primaryColor,
-                secondaryColor: form.secondaryColor,
-            };
-
-            await onSave(saveData);
-
-            if (selectedLogo && onLogoUpload) {
-                await onLogoUpload(selectedLogo);
+            if (shouldSaveProfile) {
+                try {
+                    await onSave(saveData);
+                    savedProfileRef.current = saveData;
+                    profileSaved = true;
+                } catch (err) {
+                    profileError = err;
+                }
             }
 
+            if (logoToUpload && onLogoUpload) {
+                try {
+                    const logoUrl = await onLogoUpload(logoToUpload);
+                    revokePreviewObjectUrl(previewObjectUrlRef);
+                    setSelectedLogo(null);
+                    setPreviewUrl(logoUrl || "");
+                    setForm((current) => ({ ...current, logoUrl: logoUrl || "" }));
+                    logoSaved = true;
+                } catch (err) {
+                    logoError = err;
+                }
+            }
+
+            if (profileError || logoError) {
+                const detail = (err) =>
+                    err?.response?.data?.message || err?.message || "Please try again.";
+                let message;
+
+                if (profileError && logoError) {
+                    message = `Institution details and logo could not be saved. Details: ${detail(profileError)} Logo: ${detail(logoError)}`;
+                } else if (profileError && logoSaved) {
+                    message = `Logo uploaded successfully, but institution details were not saved: ${detail(profileError)}`;
+                } else if (profileError) {
+                    message = `Institution details were not saved: ${detail(profileError)}`;
+                } else if (profileSaved) {
+                    message = `Institution details were saved, but the logo upload failed: ${detail(logoError)}`;
+                } else {
+                    message = `Logo upload failed: ${detail(logoError)}`;
+                }
+
+                setError(message);
+                return;
+            }
+
+            if (profileSaved && logoSaved) {
+                setSuccessMessage("Institution profile and logo updated successfully.");
+            } else if (logoSaved) {
+                setSuccessMessage("Institution logo uploaded successfully.");
+            } else if (profileSaved) {
+                setSuccessMessage("Institution profile updated successfully.");
+            } else {
+                setSuccessMessage("Institution profile is up to date.");
+            }
             setSuccess(true);
 
             setTimeout(() => {
                 setSuccess(false);
                 closeModal();
             }, 900);
-
-        } catch (err) {
-            console.error(
-                "Failed to save institution profile:",
-                err
-            );
-
-            setError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Failed to save institution profile. Please try again."
-            );
         } finally {
             setSaving(false);
         }
@@ -612,6 +706,7 @@ const EditInstitutionModal = ({
 
                                 <button
                                     type="button"
+                                    disabled={saving || deletingLogo}
                                     onClick={() =>
                                         fileInputRef.current?.click()
                                     }
@@ -639,6 +734,7 @@ const EditInstitutionModal = ({
                                     ref={fileInputRef}
                                     type="file"
                                     accept="image/png,image/jpeg,image/jpg,image/webp"
+                                    disabled={saving || deletingLogo}
                                     style={{ display: "none", }}
                                     onChange={
                                         handleLogoSelect
@@ -670,6 +766,7 @@ const EditInstitutionModal = ({
 
                                 <button
                                     type="button"
+                                    disabled={saving || deletingLogo}
                                     onClick={() =>
                                         fileInputRef.current?.click()
                                     }
@@ -690,6 +787,31 @@ const EditInstitutionModal = ({
                                     <ImageIcon size={12} />
                                     Change Logo
                                 </button>
+
+                                {form.logoUrl && !selectedLogo && onLogoDelete && (
+                                    <button
+                                        type="button"
+                                        disabled={saving || deletingLogo}
+                                        onClick={handleLogoDelete}
+                                        style={{
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: 6,
+                                            marginLeft: 8,
+                                            padding: "6px 10px",
+                                            borderRadius: 6,
+                                            border: "1px solid #F2C7CC",
+                                            backgroundColor: "#FFF1F2",
+                                            color: "#8B1E2B",
+                                            fontSize: 11.5,
+                                            fontWeight: 600,
+                                            cursor: saving || deletingLogo ? "not-allowed" : "pointer",
+                                        }}
+                                    >
+                                        <Trash2 size={12} />
+                                        {deletingLogo ? "Removing..." : "Remove Logo"}
+                                    </button>
+                                )}
 
                                 <span
                                     style={{
@@ -1096,7 +1218,7 @@ const EditInstitutionModal = ({
                             </div>
                         )}
 
-                        {success && (
+                        {successMessage && (
                             <div
                                 style={{
                                     display:
@@ -1126,8 +1248,7 @@ const EditInstitutionModal = ({
                                     size={15}
                                 />
 
-                                Institution profile updated
-                                successfully.
+                                {successMessage}
                             </div>
                         )}
                     </div>
@@ -1156,6 +1277,7 @@ const EditInstitutionModal = ({
                         <PrimaryButton
                             disabled={
                                 saving ||
+                                deletingLogo ||
                                 success
                             }
                             onClick={handleSubmit}
@@ -1164,7 +1286,9 @@ const EditInstitutionModal = ({
 
                             {saving
                                 ? "Saving..."
-                                : "Save Changes"}
+                                : deletingLogo
+                                    ? "Removing Logo..."
+                                    : "Save Changes"}
                         </PrimaryButton>
                     </div>
                 </div>

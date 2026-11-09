@@ -1,6 +1,8 @@
 from rest_framework import serializers
+from django.urls import reverse
 
 from tenants.models import Tenant
+from tenants.logo_service import private_logo_path
 from users.models import User
 from departments.models import Department
 
@@ -8,6 +10,7 @@ class TenantSerializer(serializers.ModelSerializer):
 
     user_count = serializers.SerializerMethodField()
     admin = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Tenant
@@ -29,6 +32,16 @@ class TenantSerializer(serializers.ModelSerializer):
         return User.objects.filter(
             tenant=obj
         ).count()
+
+    def get_logo_url(self, obj):
+        value = obj.logo_url
+        if not value:
+            return None
+        if value.startswith(("https://", "http://")):
+            return value
+        if private_logo_path(value, obj.id):
+            return reverse("superadmin-tenant-logo-preview", kwargs={"tenant_id": obj.id})
+        return None
 
     def get_admin(self, obj):
         admin = User.objects.filter(
@@ -56,12 +69,6 @@ class CreateTenantSerializer(serializers.Serializer):
     admin_last_name = serializers.CharField(max_length=150)
     admin_email = serializers.EmailField()
     admin_username = serializers.CharField(max_length=150)
-
-    logo_url = serializers.CharField(
-        required = False,
-        allow_blank = True,
-        allow_null = True
-    )
 
     primary_color = serializers.CharField(max_length = 20, required = False)
     secondary_color = serializers.CharField(max_length = 20, required = False)

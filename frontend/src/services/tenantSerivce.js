@@ -10,6 +10,22 @@ export const updateInstitutionProfile = async (data) => {
     return response.data;
 };
 
+export const uploadTenantLogo = async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post(
+        "/tenant/branding/logo/upload/",
+        formData
+    );
+    return response.data;
+};
+
+export const deleteTenantLogo = async () => {
+    const response = await api.delete("/tenant/branding/logo/delete/");
+    return response.data;
+};
+
 export const updateMyProfile = async (data) => {
     const response = await api.patch("/tenant/profile/update/", data);
     return response.data;

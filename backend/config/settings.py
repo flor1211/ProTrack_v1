@@ -232,6 +232,12 @@ CATEGORIZATION_API_KEY= os.getenv('CATEGORIZATION_API_KEY')
 GEMINI_CHAT_API_KEY = os.getenv('GEMINI_CHAT_API_KEY')
 RESEND_API_KEY = os.getenv('RESEND_API_KEY')
 
+# Privileged Supabase Storage access is backend-only. The service validates
+# required values lazily when storage operations are first requested.
+SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip()
+SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
+SUPABASE_STORAGE_BUCKET = os.getenv('SUPABASE_STORAGE_BUCKET', 'protrack-uploads').strip()
+
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL")
 BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "ProTrack")

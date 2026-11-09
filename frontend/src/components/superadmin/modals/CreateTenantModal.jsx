@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     X,
     Building,
@@ -10,8 +10,10 @@ import {
     People,
 } from "react-bootstrap-icons";
 
-import { uploadTenantLogo } from "../../../services/uploadService";
-import { createTenant } from "../../../services/superadminService";
+import {
+    createTenant,
+    uploadTenantLogo,
+} from "../../../services/superadminService";
 
 const CreateTenantModal = ({
     onClose,
@@ -26,7 +28,6 @@ const CreateTenantModal = ({
         admin_last_name: "",
         admin_email: "",
         admin_username: "",
-        logo_url: "",
         primary_color: "#6366F1",
         secondary_color: "#FFFFFF",
     });
@@ -36,6 +37,11 @@ const CreateTenantModal = ({
 
     const [logoFile, setLogoFile] = useState(null);
     const [logoPreview, setLogoPreview] = useState(null);
+    const [createdTenant, setCreatedTenant] = useState(null);
+
+    useEffect(() => () => {
+        if (logoPreview) URL.revokeObjectURL(logoPreview);
+    }, [logoPreview]);
 
 
     const handleChange = (e) => {
@@ -55,26 +61,58 @@ const CreateTenantModal = ({
         setLogoPreview(previewUrl);
     };
 
+    const uploadLogoForCreatedTenant = async (tenant) => {
+        if (!logoFile) {
+            onCreated(tenant);
+            return;
+        }
+
+        try {
+            const response = await uploadTenantLogo(tenant.id, logoFile);
+            if (!response?.success) {
+                throw new Error(response?.message || "Logo upload failed.");
+            }
+            onCreated({
+                ...tenant,
+                logo_url: response?.data?.logo_url || null,
+            });
+        } catch (err) {
+            console.error("Tenant created, but logo upload failed:", err);
+            setCreatedTenant(tenant);
+            setError(
+                `Tenant created successfully, but the logo upload failed. You can retry or continue without a logo. ${err?.response?.data?.message || err?.message || ""}`.trim()
+            );
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
         setError("");
 
         try {
-
-            let logoUrl = form.logo_url;
-            if (logoFile) {
-                logoUrl = await uploadTenantLogo(logoFile, "tenant_logo");
+            if (createdTenant) {
+                await uploadLogoForCreatedTenant(createdTenant);
+                return;
             }
 
-            console.log(logoUrl);
+            const response = await createTenant(form);
 
-            const response = await createTenant({
-                ...form,
-                logo_url: logoUrl,
-            });
+            if (!response?.success) {
+                throw new Error(response?.message || "Failed to create tenant.");
+            }
 
-            if (response.success) onCreated(response.data);
+            const tenant = response?.data?.tenant;
+            if (!tenant?.id) {
+                throw new Error("Tenant was created, but its ID was not returned.");
+            }
+
+            if (!logoFile) {
+                onCreated(tenant);
+                return;
+            }
+
+            await uploadLogoForCreatedTenant(tenant);
 
         } catch (err) {
             console.error("Failed to create tenant:", err);
@@ -173,7 +211,7 @@ const CreateTenantModal = ({
                                             placeholder="Enter institution name"
                                             style={styles.input}
                                             required
-                                            disabled={saving}
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
                                     </Field>
 
@@ -185,7 +223,7 @@ const CreateTenantModal = ({
                                             placeholder="nu-lipa"
                                             style={styles.input}
                                             required
-                                            disabled={saving}
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
                                     </Field>
 
@@ -198,7 +236,7 @@ const CreateTenantModal = ({
                                         onChange={handleChange}
                                         placeholder="Enter institution address"
                                         style={styles.input}
-                                        disabled={saving}
+                                        disabled={saving || Boolean(createdTenant)}
                                     />
                                 </Field>
                             </Section>
@@ -228,7 +266,7 @@ const CreateTenantModal = ({
                                             placeholder="e.g. Jose"
                                             style={styles.input}
                                             required
-                                            disabled={saving}
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
                                     </Field>
 
@@ -248,7 +286,7 @@ const CreateTenantModal = ({
                                             placeholder="e.g. Rizal"
                                             style={styles.input}
                                             required
-                                            disabled={saving}
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
                                     </Field>
 
@@ -289,9 +327,7 @@ const CreateTenantModal = ({
                                                     styles.iconInputField
                                                 }
                                                 required
-                                                disabled={
-                                                    saving
-                                                }
+                                                disabled={saving || Boolean(createdTenant)}
                                             />
 
                                         </div>
@@ -314,7 +350,7 @@ const CreateTenantModal = ({
                                             placeholder="admin"
                                             style={styles.input}
                                             required
-                                            disabled={saving}
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
                                     </Field>
 
@@ -373,6 +409,7 @@ const CreateTenantModal = ({
                                             onChange={handleLogoChange}
                                             style={{ display: "none" }}
                                             id="tenant-logo-upload"
+                                            disabled={saving || Boolean(createdTenant)}
                                         />
 
                                     </Field>
@@ -392,7 +429,7 @@ const CreateTenantModal = ({
                                                     value={form.primary_color}
                                                     onChange={handleChange}
                                                     style={styles.colorPicker}
-                                                    disabled={saving}
+                                                    disabled={saving || Boolean(createdTenant)}
                                                 />
 
                                                 <input
@@ -401,7 +438,7 @@ const CreateTenantModal = ({
                                                     value={form.primary_color}
                                                     onChange={handleChange}
                                                     style={styles.colorField}
-                                                    disabled={saving}
+                                                    disabled={saving || Boolean(createdTenant)}
                                                 />
 
                                             </div>
@@ -416,7 +453,7 @@ const CreateTenantModal = ({
                                                     value={form.secondary_color}
                                                     onChange={handleChange}
                                                     style={styles.colorPicker}
-                                                    disabled={saving}
+                                                    disabled={saving || Boolean(createdTenant)}
                                                 />
                                                 <input
                                                     type="text"
@@ -424,7 +461,7 @@ const CreateTenantModal = ({
                                                     value={form.secondary_color}
                                                     onChange={handleChange}
                                                     style={styles.colorField}
-                                                    disabled={saving}
+                                                    disabled={saving || Boolean(createdTenant)}
                                                 />
                                             </div>
                                         </Field>
@@ -592,6 +629,17 @@ const CreateTenantModal = ({
 
                     <div style={styles.footer}>
 
+                        {createdTenant && (
+                            <button
+                                type="button"
+                                onClick={() => onCreated(createdTenant)}
+                                style={styles.cancelButton}
+                                disabled={saving}
+                            >
+                                Continue Without Logo
+                            </button>
+                        )}
+
                         <button
                             type="button"
                             onClick={onClose}
@@ -617,8 +665,8 @@ const CreateTenantModal = ({
                             <Check size={14} />
 
                             {saving
-                                ? "Creating..."
-                                : "Activate & Onboard"}
+                                ? (createdTenant ? "Uploading Logo..." : "Creating...")
+                                : (createdTenant ? "Retry Logo Upload" : "Activate & Onboard")}
 
                         </button>
 

@@ -24,6 +24,8 @@ import {
 import {
     getInstitutionProfile,
     updateInstitutionProfile,
+    uploadTenantLogo,
+    deleteTenantLogo,
     updateMyProfile,
     getDocumentRequirements,
     createDocumentRequirement,
@@ -47,7 +49,6 @@ import {
 
 import { getCurrentUser } from "../../services/authService";
 
-import { uploadTenantLogo } from '../../services/uploadService';
 import { DEFAULT_PRIMARY_COLOR, useTenant } from "../../contexts/TenantContext";
 
 /* ---------- Design tokens ---------- */
@@ -638,7 +639,6 @@ const Settings = () => {
 
             setInstitution(response.data);
             updateTenantBranding(response.data);
-            setShowEditInstitution(false);
 
         } catch (err) {
             console.error("Failed to update institutional profile:", err);
@@ -649,21 +649,39 @@ const Settings = () => {
     const handleLogoUpload = async (file) => {
         if (!file) return;
 
-        const logoUrl = await uploadTenantLogo(file);
-
-        const response = await updateInstitutionProfile({
-            logo_url: logoUrl,
-        });
+        const response = await uploadTenantLogo(file);
 
         if (!response?.success) {
             throw new Error(
                 response?.message ||
-                "Failed to save institution logo."
+                "Failed to upload institution logo."
             );
         }
 
-        setInstitution(response.data);
-        updateTenantBranding(response.data);
+        const logoUrl = response?.data?.logo_url ?? null;
+        setInstitution((current) => current ? {
+            ...current,
+            logo_url: logoUrl,
+        } : current);
+        updateTenantBranding({ logo_url: logoUrl });
+        return logoUrl;
+    };
+
+    const handleLogoDelete = async () => {
+        const response = await deleteTenantLogo();
+
+        if (!response?.success) {
+            throw new Error(
+                response?.message ||
+                "Failed to remove institution logo."
+            );
+        }
+
+        setInstitution((current) => current ? {
+            ...current,
+            logo_url: null,
+        } : current);
+        updateTenantBranding({ logo_url: null });
     };
 
     const handleAdminProfileSave = async (form) => {
@@ -1421,6 +1439,7 @@ const Settings = () => {
                 }}
                 onSave={handleInstitutionSave}
                 onLogoUpload={handleLogoUpload}
+                onLogoDelete={handleLogoDelete}
                 onClose={() => setShowEditInstitution(false)}
             />
 

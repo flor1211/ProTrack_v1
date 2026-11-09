@@ -6,6 +6,8 @@ from .views import (
     create_tenant,
     list_tenants,
     tenant_detail,
+    upload_tenant_logo,
+    tenant_logo_preview,
     update_tenant,
     update_tenant_status,
 
@@ -23,6 +25,8 @@ urlpatterns = [
 
     path('tenants/', list_tenants),
     path('tenants/<uuid:tenant_id>/', tenant_detail),
+    path('tenants/<uuid:tenant_id>/logo/upload/', upload_tenant_logo, name='superadmin-tenant-logo-upload'),
+    path('tenants/<uuid:tenant_id>/logo/preview/', tenant_logo_preview, name='superadmin-tenant-logo-preview'),
     path('tenants/<uuid:tenant_id>/update/', update_tenant),
     path('tenants/<uuid:tenant_id>/status/', update_tenant_status),
 

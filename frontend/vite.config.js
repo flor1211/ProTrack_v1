@@ -71,6 +71,14 @@ export default defineConfig(({ mode }) => {
   });
 
   return {
+    server: {
+      proxy: {
+        "/api": {
+          target: env.VITE_DJANGO_PROXY_TARGET || "http://127.0.0.1:8000",
+          changeOrigin: false,
+        },
+      },
+    },
     plugins: [
       react(),
       generateServiceWorker(),

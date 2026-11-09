@@ -11,6 +11,9 @@ from datetime import timedelta
 from django.utils import timezone
 from django.contrib.auth.hashers import make_password
 from django.core.mail import EmailMultiAlternatives
+from email.mime.image import MIMEImage
+
+from tenants.logo_service import get_private_tenant_logo
 
 
 def generate_password_reset_code(user):
@@ -36,6 +39,8 @@ def send_password_reset_email(user, code):
     print("=== EMAIL THREAD STARTED ===")
 
     try:
+        logo_asset = get_private_tenant_logo(user.tenant) if user.tenant else None
+        logo_html = ""
 
         body = (
             "You requested to reset your ProTrack password.\n\n"
@@ -50,8 +55,17 @@ def send_password_reset_email(user, code):
             to=[user.email],
         )
 
+        if logo_asset:
+            logo_bytes, content_type = logo_asset
+            image_subtype = content_type.split("/", 1)[1]
+            image_part = MIMEImage(logo_bytes, _subtype=image_subtype)
+            image_part.add_header("Content-ID", "<protrack-tenant-logo>")
+            image_part.add_header("Content-Disposition", "inline", filename=f"tenant-logo.{image_subtype}")
+            email.attach(image_part)
+            logo_html = '<div style="text-align:center;"><img src="cid:protrack-tenant-logo" alt="Tenant logo" style="max-height:80px;margin-bottom:20px;" /></div>'
+
         email.attach_alternative(
-            f"""
+            f"""{logo_html}
             <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
 
                 <h2 style="color:#dc3545;">
@@ -106,7 +120,7 @@ def send_password_reset_email(user, code):
         email.send(fail_silently=False)
         print("Email sent successfully!")
     
-    except Exception as e:
+    except Exception:
         raise
 
 def send_user_invitation_email(user, invitation_link, tenant_name):
@@ -166,4 +180,3 @@ def send_user_invitation_email(user, invitation_link, tenant_name):
     email.send(fail_silently=False)
 
 
-    

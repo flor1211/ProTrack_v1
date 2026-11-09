@@ -18,6 +18,12 @@ from .utils import (
 )
 
 from tenants.models import Tenant
+from tenants.logo_service import (
+    TenantLogoUpdateError,
+    private_tenant_logo_response,
+    replace_tenant_logo,
+)
+from core.storage.service import StorageError, StorageInvalidFileError
 from users.models import User
 from departments.models import Department
 from auditlogs.models import AuditLog
@@ -68,7 +74,8 @@ def create_tenant(request):
                 organization_name = data['organization_name'],
                 subdomain = data['subdomain'],
                 address = data['address'],
-                logo_url = data.get('logo_url'),
+                # Logo uploads happen after creation, once the tenant UUID exists.
+                logo_url = None,
                 primary_color = data.get('primary_color', '#0d6efd'),
                 secondary_color = data.get('secondary_color', '#FFFFFF')
             )
@@ -155,6 +162,39 @@ def tenant_detail(request, tenant_id):
         'success': True,
         'data': serializer.data
     })
+
+
+@api_view(['POST'])
+@permission_classes([IsSuperAdmin])
+def upload_tenant_logo(request, tenant_id):
+    tenant = get_object_or_404(Tenant, id=tenant_id)
+    file_obj = request.FILES.get('file')
+    if file_obj is None:
+        return Response({
+            'success': False,
+            'message': 'A logo file is required.'
+        }, status=400)
+    try:
+        replace_tenant_logo(tenant, file_obj)
+    except StorageInvalidFileError as exc:
+        return Response({'success': False, 'message': str(exc)}, status=400)
+    except TenantLogoUpdateError:
+        return Response({'success': False, 'message': 'Logo could not be saved.'}, status=500)
+    except StorageError:
+        return Response({'success': False, 'message': 'Logo upload failed.'}, status=503)
+
+    logo_url = TenantSerializer(tenant).data['logo_url']
+    return Response({
+        'success': True,
+        'data': {'logo_url': logo_url},
+    }, status=201)
+
+
+@api_view(['GET'])
+@permission_classes([IsSuperAdmin])
+def tenant_logo_preview(request, tenant_id):
+    tenant = get_object_or_404(Tenant, id=tenant_id)
+    return private_tenant_logo_response(tenant)
 
 @api_view(['PATCH'])
 @permission_classes([IsSuperAdmin])

@@ -1,8 +1,11 @@
 ### not integrated - currently using GOOGLE SMTP
 
+import base64
+
 import resend
 
 from django.conf import settings
+from tenants.logo_service import get_private_tenant_logo
 
 resend.api_key = settings.RESEND_API_KEY
 
@@ -158,20 +161,23 @@ def send_password_reset_email(user, code):
         else "#fd0d0d"
     )
 
-    logo_url = (
-        user.tenant.logo_url
-        if user.tenant
-        else None
-    )
-
     logo_html = ""
-
-    if logo_url:
+    attachments = []
+    logo_asset = get_private_tenant_logo(user.tenant) if user.tenant else None
+    if logo_asset:
+        logo_bytes, content_type = logo_asset
+        image_subtype = content_type.split("/", 1)[1]
+        attachments.append({
+            "content": base64.b64encode(logo_bytes).decode("ascii"),
+            "filename": f"tenant-logo.{image_subtype}",
+            "content_type": content_type,
+            "content_id": "protrack-tenant-logo",
+        })
 
         logo_html = f"""
         <div style="text-align:center;">
             <img
-                src="{logo_url}"
+                src="cid:protrack-tenant-logo"
                 alt="{tenant_name}"
                 style="
                     max-height:80px;
@@ -258,10 +264,12 @@ def send_password_reset_email(user, code):
                     </small>
 
                 </div>
-            """
+            """,
+
+            "attachments": attachments,
         })
 
         print(f"Password reset email sent to {user.email}")
 
-    except Exception as e:
-        print("RESEND ERROR:", e)
+    except Exception:
+        print("RESEND ERROR: Password reset email delivery failed.")

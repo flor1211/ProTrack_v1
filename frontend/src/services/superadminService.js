@@ -1,5 +1,14 @@
 import api from "./api";
 
+const tenantUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const encodeTenantId = (tenantId) => {
+    if (typeof tenantId !== "string" || !tenantUuidPattern.test(tenantId)) {
+        throw new TypeError("A valid tenant UUID is required.");
+    }
+    return encodeURIComponent(tenantId);
+};
+
 export const getDashboard = async () => {
     const response = await api.get("/superadmin/dashboard/");
     return response.data;
@@ -12,6 +21,27 @@ export const getTenants = async () => {
 
 export const getTenant = async (tenantId) => {
     const response = await api.get(`/superadmin/tenants/${tenantId}`);
+    return response.data;
+};
+
+export const uploadTenantLogo = async (tenantId, file) => {
+    const safeTenantId = encodeTenantId(tenantId);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post(
+        `/superadmin/tenants/${safeTenantId}/logo/upload/`,
+        formData
+    );
+    return response.data;
+};
+
+export const getTenantLogoPreview = async (tenantId) => {
+    const safeTenantId = encodeTenantId(tenantId);
+    const response = await api.get(
+        `/superadmin/tenants/${safeTenantId}/logo/preview/`,
+        { responseType: "blob" }
+    );
     return response.data;
 };
 
