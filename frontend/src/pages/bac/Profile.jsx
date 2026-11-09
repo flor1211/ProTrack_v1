@@ -19,7 +19,7 @@ import {
 
 import { getCurrentUser, changePassword } from "../../services/authService";
 
-const maroon = "#7A1620";
+const brandPrimary = "var(--brand-primary)";
 const borderColor = "#E8E1DF";
 const textMuted = "#8A8482";
 const textDark = "#2A2523";
@@ -43,7 +43,8 @@ const iconBadgeStyle = {
     width: 34,
     height: 34,
     borderRadius: 8,
-    background: "#F3E7E7",
+    background: "var(--brand-accent-soft)",
+    color: "var(--brand-accent)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -53,7 +54,7 @@ const iconBadgeStyle = {
 const sectionTitleStyle = {
     fontWeight: 700,
     margin: 0,
-    color: maroon,
+    color: brandPrimary,
     fontSize: 16,
 };
 
@@ -106,9 +107,9 @@ const primaryButtonStyle = {
     display: "inline-flex",
     alignItems: "center",
     gap: 6,
-    background: maroon,
-    color: "#fff",
-    border: `1px solid ${maroon}`,
+    background: brandPrimary,
+    color: "var(--brand-primary-foreground)",
+    border: `1px solid ${brandPrimary}`,
     borderRadius: 8,
     padding: "9px 18px",
     fontSize: 13,
@@ -415,8 +416,8 @@ const Profile = () => {
                                 width: 96,
                                 height: 96,
                                 borderRadius: "50%",
-                                background: maroon,
-                                color: "#fff",
+                                background: brandPrimary,
+                                color: "var(--brand-primary-foreground)",
                                 fontSize: 30,
                                 fontWeight: 700,
                                 display: "flex",
@@ -443,7 +444,7 @@ const Profile = () => {
                             style={{
                                 fontSize: 13,
                                 fontWeight: 700,
-                                color: maroon,
+                                color: brandPrimary,
                                 marginTop: 2,
                                 marginBottom: 8,
                             }}
@@ -475,21 +476,21 @@ const Profile = () => {
                             }}
                         >
                             <InfoRow
-                                icon={<Person size={14} color={maroon} />}
+                                icon={<Person size={14} color={brandPrimary} />}
                                 label="Username"
                             >
                                 {profile?.username || "-"}
                             </InfoRow>
 
                             <InfoRow
-                                icon={<Clock size={14} color={maroon} />}
+                                icon={<Clock size={14} color={brandPrimary} />}
                                 label="Last Login"
                             >
                                 {formatLastLogin()}
                             </InfoRow>
 
                             <InfoRow
-                                icon={<ShieldCheck size={14} color={maroon} />}
+                                icon={<ShieldCheck size={14} color={brandPrimary} />}
                                 label="Role"
                             >
                                 {formatRole(profile?.role)}
@@ -819,7 +820,7 @@ const Profile = () => {
                                         marginBottom: 18,
                                     }}
                                 >
-                                    <ShieldCheck size={14} color={maroon} />
+                                    <ShieldCheck size={14} color={brandPrimary} />
                                     <span>
                                         Your password must be at least 12
                                         characters.

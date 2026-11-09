@@ -18,7 +18,7 @@ import { getQuotationDetails } from "../../../services/quotationEvaluationServic
 const BAC_RFQ_LIST_ROUTE = "/bac/rfq";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -86,7 +86,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -151,38 +151,38 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconDepartments = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconFile = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 3h8l4 4v14H6V3z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 3h8l4 4v14H6V3z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v4h4M9 12h6M9 16h4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -217,19 +217,19 @@ const IconEye = () => (
 
 const IconCalendarClock = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M3 9.5h18" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 3v4M16 3v4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
-        <path d="M12 13v3l2 1" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M12 13v3l2 1" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconUsers = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="9" cy="8" r="3" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M3 20v-1a5 5 0 0 1 10 0v1" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
-        <circle cx="17" cy="9" r="2.5" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M16 14.5a4 4 0 0 1 5 4V20" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="9" cy="8" r="3" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M3 20v-1a5 5 0 0 1 10 0v1" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
+        <circle cx="17" cy="9" r="2.5" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M16 14.5a4 4 0 0 1 5 4V20" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
@@ -296,8 +296,8 @@ const InfoField = ({ label, children, cols = "col-md-3", plain = false }) => (
 
 const Th = ({ children, className = "" }) => (
     <th
-        className={`text-uppercase small fw-semibold py-3 text-white ${className}`}
-        style={{ backgroundColor: CRIMSON, whiteSpace: "nowrap" }}
+        className={`text-uppercase small fw-semibold py-3 ${className}`}
+        style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", whiteSpace: "nowrap" }}
     >
         {children}
     </th>
@@ -321,7 +321,7 @@ const SectionCard = ({ title, children }) => (
     <div className="border rounded mb-4">
         <div
             className="d-flex align-items-center gap-2 px-3 py-3"
-            style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+            style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
         >
             <span className="fw-bold">{title}</span>
         </div>
@@ -635,7 +635,7 @@ const BACRFQDetails = () => {
             </div>
 
             <div className="d-flex flex-wrap gap-2 mb-3" role="tablist" aria-label="RFQ details sections">
-                {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={activeTab === key} onClick={() => setActiveTab(key)} className="btn btn-sm" style={{ border: `1px solid ${activeTab === key ? CRIMSON : BORDER}`, background: activeTab === key ? CRIMSON : "#fff", color: activeTab === key ? "#fff" : INK, borderRadius: 7, padding: "9px 14px", fontWeight: 600 }}>{label}</button>)}
+                {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={activeTab === key} onClick={() => setActiveTab(key)} className="btn btn-sm" style={{ border: `1px solid ${activeTab === key ? CRIMSON : BORDER}`, background: activeTab === key ? CRIMSON : "#fff", color: activeTab === key ? "var(--brand-primary-foreground)" : INK, borderRadius: 7, padding: "9px 14px", fontWeight: 600 }}>{label}</button>)}
             </div>
 
             {activeTab === "overview" && <>
@@ -677,13 +677,13 @@ const BACRFQDetails = () => {
 
             {activeTab === "quotations" && <TableCard title="Submitted Quotations" subtitle={`${quotations.length} quotation${quotations.length === 1 ? "" : "s"}`}>
                 <div className="table-responsive"><table className="table align-middle mb-0"><thead><tr><Th className="ps-3">Supplier</Th><Th className="text-end">Total Amount</Th><Th>Submitted</Th><Th>Status</Th><Th className="text-center">Action</Th></tr></thead><tbody>
-                    {quotations.length === 0 ? <tr><td colSpan="5" className="text-center py-5 text-muted">No quotations submitted yet.</td></tr> : quotations.map((quotation, index) => <tr key={quotation.quotation_id ?? quotation.id ?? index}><td className="ps-3"><div className="fw-semibold">{quotation.company_name || quotation.supplier_name || "Unnamed Supplier"}</div><div className="small text-muted">{quotation.email || "No email"}</div></td><td className="text-end text-nowrap fw-semibold">{formatCurrency(quotation.total_amount)}</td><td className="text-nowrap">{formatDate(quotation.submitted_at, true)}</td><td><StatusBadge config={getPillConfig(quotationStatusColors, quotation.status)} /></td><td className="text-center"><button type="button" className="btn btn-sm" onClick={() => handleViewQuotation(quotation.quotation_id ?? quotation.id)} disabled={loadingQuotation} style={{ backgroundColor: CRIMSON, color: "#fff", fontWeight: 600 }}><IconEye /> View</button></td></tr>)}
+                    {quotations.length === 0 ? <tr><td colSpan="5" className="text-center py-5 text-muted">No quotations submitted yet.</td></tr> : quotations.map((quotation, index) => <tr key={quotation.quotation_id ?? quotation.id ?? index}><td className="ps-3"><div className="fw-semibold">{quotation.company_name || quotation.supplier_name || "Unnamed Supplier"}</div><div className="small text-muted">{quotation.email || "No email"}</div></td><td className="text-end text-nowrap fw-semibold">{formatCurrency(quotation.total_amount)}</td><td className="text-nowrap">{formatDate(quotation.submitted_at, true)}</td><td><StatusBadge config={getPillConfig(quotationStatusColors, quotation.status)} /></td><td className="text-center"><button type="button" className="btn btn-sm" onClick={() => handleViewQuotation(quotation.quotation_id ?? quotation.id)} disabled={loadingQuotation} style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)", fontWeight: 600 }}><IconEye /> View</button></td></tr>)}
                 </tbody></table></div>
             </TableCard>}
 
-            <PublishRFQModal show={showPublishModal} onClose={() => setShowPublishModal(false)} onConfirm={handlePublish} loading={publishing} rfqNumber={rfq.rfq_number} />
-            <CloseRFQModal show={showCloseModal} onClose={() => setShowCloseModal(false)} onConfirm={handleCloseRFQ} loading={closing} rfqNumber={rfq.rfq_number} />
-            <ViewQuotationModal show={showQuotationModal} quotation={selectedQuotation} onClose={() => { setShowQuotationModal(false); setSelectedQuotation(null); }} />
+            <PublishRFQModal tenantTheme show={showPublishModal} onClose={() => setShowPublishModal(false)} onConfirm={handlePublish} loading={publishing} rfqNumber={rfq.rfq_number} />
+            <CloseRFQModal tenantTheme show={showCloseModal} onClose={() => setShowCloseModal(false)} onConfirm={handleCloseRFQ} loading={closing} rfqNumber={rfq.rfq_number} />
+            <ViewQuotationModal tenantTheme show={showQuotationModal} quotation={selectedQuotation} onClose={() => { setShowQuotationModal(false); setSelectedQuotation(null); }} />
             <style>{`@media (max-width: 1100px) { .bac-rfq-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; } } @media (max-width: 600px) { .bac-rfq-kpi-grid { grid-template-columns: 1fr !important; } }`}</style>
         </BACLayout>
     );

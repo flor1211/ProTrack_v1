@@ -10,8 +10,9 @@ import {
     getApprovedProducts,
 } from "../../../services/planningService";
 
-const CRIMSON = "#7a1620";
-const CRIMSON_DARK = "#5e1018";
+const CRIMSON = "var(--brand-primary)";
+const CRIMSON_DARK = "var(--brand-primary-hover)";
+const SEMANTIC_RED = "#C0392B";
 const BORDER = "#e8e6e1";
 const MUTED = "#6b7280";
 const INK = "#1a1a1a";
@@ -573,6 +574,7 @@ export default function PPMPItemModal({
 
     const modal = (
         <div
+            className="department-ppmp-item-modal"
             style={{
                 position: "fixed",
                 inset: 0,
@@ -596,6 +598,12 @@ export default function PPMPItemModal({
                         to {
                             transform: rotate(360deg);
                         }
+                    }
+                    .department-ppmp-item-modal input:focus:not(.is-invalid):not(.is-valid),
+                    .department-ppmp-item-modal select:focus:not(.is-invalid):not(.is-valid),
+                    .department-ppmp-item-modal textarea:focus:not(.is-invalid):not(.is-valid) {
+                        border-color: var(--brand-primary) !important;
+                        box-shadow: 0 0 0 3px var(--brand-primary-soft) !important;
                     }
                 `}
             </style>
@@ -760,8 +768,8 @@ export default function PPMPItemModal({
                                             marginTop: "7px",
                                             padding: "10px 11px",
                                             borderRadius: "8px",
-                                            backgroundColor: "#faf2f3",
-                                            border: `1px solid #ead2d5`,
+                                            backgroundColor: "var(--brand-primary-soft)",
+                                            border: "1px solid var(--brand-primary-border)",
                                             color: CRIMSON,
                                             fontSize: "11px",
                                             lineHeight: 1.5,
@@ -1165,7 +1173,7 @@ export default function PPMPItemModal({
                                         fontWeight: 700,
                                         color: quarterAllocationValid
                                             ? "#26734d"
-                                            : CRIMSON,
+                                            : SEMANTIC_RED,
                                     }}
                                 >
                                     {quarterTotal} /{" "}
@@ -1229,7 +1237,7 @@ export default function PPMPItemModal({
                                     color:
                                         quarterAllocationValid
                                             ? "#26734d"
-                                            : CRIMSON,
+                                            : SEMANTIC_RED,
                                     fontSize: "12px",
                                     fontWeight: 600,
                                 }}
@@ -1301,11 +1309,11 @@ export default function PPMPItemModal({
                                     borderRadius: "8px",
                                     border: "none",
                                     backgroundColor: loading
-                                        ? "#c9a0a4"
+                                        ? "var(--brand-primary-border)"
                                         : CRIMSON,
                                     fontSize: "14px",
                                     fontWeight: 600,
-                                    color: "#fff",
+                                    color: "var(--brand-primary-foreground)",
                                     cursor: loading
                                         ? "not-allowed"
                                         : "pointer",

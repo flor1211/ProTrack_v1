@@ -13,7 +13,7 @@ import {
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens (same as BACPRDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -55,7 +55,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
@@ -249,7 +249,7 @@ const PPMPDetails = () => {
                 <div className="p-5 text-center">
                     <div
                         className="spinner-border"
-                        style={{ color: "#8B0000" }}
+                        style={{ color: "var(--brand-primary)" }}
                     />
                 </div>
             </DepartmentLayout>
@@ -317,9 +317,9 @@ const PPMPDetails = () => {
      */
 
     const iconButtonStyle = {
-        border: "1px solid #8B0000",
-        color: "#FFFFFF",
-        backgroundColor: "#8B0000",
+        border: "1px solid var(--brand-primary-border)",
+        color: "var(--brand-primary-foreground)",
+        backgroundColor: "var(--brand-primary)",
         borderRadius: "6px",
         width: "30px",
         height: "30px",
@@ -395,7 +395,7 @@ const PPMPDetails = () => {
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                    style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold">PPMP Information</span>
                 </div>
@@ -434,7 +434,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="PPMP Budget" cols="col-md-3">
-                            <span style={{ color: "#8B0000" }}>
+                            <span style={{ color: "var(--brand-primary)" }}>
                                 {formatCurrency(ppmp.total_budget)}
                             </span>
                         </InfoField>
@@ -467,7 +467,7 @@ const PPMPDetails = () => {
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                    style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold">Item Status</span>
                 </div>
@@ -541,7 +541,7 @@ const PPMPDetails = () => {
                     className="d-flex justify-content-between align-items-center px-3 py-3"
                     style={{
                         backgroundColor: "#ffffff",
-                        color: "#8B0000",
+                        color: "var(--brand-primary)",
                         borderRadius:
                             "0.375rem 0.375rem 0 0",
                     }}
@@ -559,10 +559,10 @@ const PPMPDetails = () => {
                                 className="btn d-flex align-items-center gap-2"
                                 onClick={handleAdd}
                                 style={{
-                                    backgroundColor: "#8B0000",
-                                    color: "#FFFFFF",
+                                    backgroundColor: "var(--brand-primary)",
+                                    color: "var(--brand-primary-foreground)",
                                     border:
-                                        "1px solid #8B0000",
+                                        "1px solid var(--brand-primary-border)",
                                 }}
                             >
                                 Add Item
@@ -581,65 +581,65 @@ const PPMPDetails = () => {
                             <tr
                                 style={{
                                     backgroundColor:
-                                        "#8B0000",
+                                        "var(--brand-primary)",
                                 }}
                             >
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 ps-3 text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 ps-3"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Product
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Specification
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Classification
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Qty
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Unit
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                         whiteSpace:
                                             "nowrap",
                                     }}
@@ -648,10 +648,10 @@ const PPMPDetails = () => {
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                         whiteSpace:
                                             "nowrap",
                                     }}
@@ -660,20 +660,20 @@ const PPMPDetails = () => {
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-center text-white"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                     }}
                                 >
                                     Quarter
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                         width: "160px",
                                         whiteSpace:
                                             "nowrap",
@@ -683,10 +683,10 @@ const PPMPDetails = () => {
                                 </th>
 
                                 <th
-                                    className="text-uppercase small fw-semibold py-3 text-white text-center"
-                                    style={{
+                                    className="text-uppercase small fw-semibold py-3 text-center"
+                                    style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
-                                            "#8B0000",
+                                            "var(--brand-primary)",
                                         width: "110px",
                                     }}
                                 >
@@ -740,7 +740,7 @@ const PPMPDetails = () => {
                                                                 fontSize:
                                                                     "11px",
                                                                 color:
-                                                                    "#8B0000",
+                                                                    "var(--brand-primary)",
                                                                 marginTop:
                                                                     "3px",
                                                             }}
@@ -1085,9 +1085,9 @@ const PPMPDetails = () => {
                                                 index + 1
                                                 ? {
                                                     backgroundColor:
-                                                        "#8B0000",
+                                                        "var(--brand-primary)",
                                                     borderColor:
-                                                        "#8B0000",
+                                                        "var(--brand-primary)",
                                                 }
                                                 : {}
                                         }

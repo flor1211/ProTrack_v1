@@ -4,9 +4,11 @@ const steps = [
     { id: 3, title: "Review", description: "Review & Submit" },
 ];
 
+const PRIMARY_FOREGROUND = "var(--pr-brand-primary-foreground, #FFFFFF)";
+
 const PurchaseRequestStepper = ({ currentStep }) => {
 
-    const maroon = "#7A1620";
+    const maroon = "var(--pr-brand-primary, #7A1620)";
     const green = "#1E8E4C";
     const gray = "#B5B5B5";
     const lineGray = "#E5E5E5";
@@ -42,7 +44,7 @@ const PurchaseRequestStepper = ({ currentStep }) => {
                                     justifyContent: "center",
                                     fontWeight: 700,
                                     fontSize: "16px",
-                                    color: "#FFFFFF",
+                                    color: active ? PRIMARY_FOREGROUND : "#FFFFFF",
                                     backgroundColor: circleColor,
                                     transition: "background-color 0.2s ease",
                                 }}

@@ -1026,7 +1026,7 @@ const AuditLogs = () => {
                     log.description || "-",
                 ]);
 
-                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD", "PROCUREMENT_STAFF"].includes(user?.role);
+                const usesTenantBranding = ["TENANT_ADMIN", "PROCUREMENT_HEAD", "PROCUREMENT_STAFF", "BAC_MEMBER", "DEPARTMENT_HEAD"].includes(user?.role);
                 printReport({
                     title: "Audit Logs",
                     columns: exportColumns,
@@ -1603,9 +1603,21 @@ const AuditLogs = () => {
                     </ProcurementStaffLayout>
                 );
             case "DEPARTMENT_HEAD":
-                return <DepartmentLayout>{content}</DepartmentLayout>;
+                return (
+                    <DepartmentLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </DepartmentLayout>
+                );
             case "BAC_MEMBER":
-                return <BACLayout>{content}</BACLayout>;
+                return (
+                    <BACLayout>
+                        <div style={{ display: "contents", "--shared-page-primary": "var(--brand-primary)", "--shared-page-foreground": "var(--brand-primary-foreground)" }}>
+                            {content}
+                        </div>
+                    </BACLayout>
+                );
             default:
                 return <div className="p-5">Unknown role: {user?.role || "NO ROLE"}</div>;
         }

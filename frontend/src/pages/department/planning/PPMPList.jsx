@@ -11,7 +11,7 @@ import { getPPMPs } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -155,7 +155,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -198,7 +198,7 @@ const styles = {
         padding: "0.35rem 1.0rem",
         fontSize: "0.75rem",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "inline-flex",
         alignItems: "center",
@@ -213,23 +213,23 @@ const styles = {
 /* ---------- KPI icons (same style as Purchase Request List) ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M9 11h6M9 15h6" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 11h6M9 15h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconPen = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z" stroke="#8B0000" strokeWidth="1.7" strokeLinejoin="round" />
-        <path d="M13 6.5l4.5 4.5" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M13 6.5l4.5 4.5" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
@@ -251,14 +251,14 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 9l6 6 6-6" stroke="var(--brand-primary-foreground)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -402,7 +402,7 @@ const XLSX_STYLES = `${XML_HEAD}
 </numFmts>
 <fonts count="7">
 <font><sz val="11"/><name val="Calibri"/></font>
-<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FF__TENANT_FOREGROUND__"/><name val="Calibri"/></font>
 <font><b/><sz val="11"/><name val="Calibri"/></font>
 <font><b/><sz val="11"/><color rgb="FF1E7E34"/><name val="Calibri"/></font>
 <font><b/><sz val="11"/><color rgb="FF8A6D00"/><name val="Calibri"/></font>
@@ -412,7 +412,7 @@ const XLSX_STYLES = `${XML_HEAD}
 <fills count="7">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FF8B0000"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF__TENANT_BRAND__"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EA"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFFF3CD"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF1F1F1"/><bgColor indexed="64"/></patternFill></fill>
@@ -453,6 +453,10 @@ const toExcelSerial = (date) =>
  * rows:    array of arrays of cells -> { type: "text" | "number" | "date", value, style }
  */
 const buildXlsxBlob = ({ sheetName, columns, rows }) => {
+    const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
+    const foreground = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#FFFFFF";
+    const brandHex = brand.replace("#", "").toUpperCase();
+    const foregroundHex = foreground.replace("#", "").toUpperCase();
     const letter = (index) => String.fromCharCode(65 + index);
     const lastCol = letter(columns.length - 1);
     const lastRow = rows.length + 1;
@@ -534,7 +538,7 @@ const buildXlsxBlob = ({ sheetName, columns, rows }) => {
             { name: "_rels/.rels", content: rootRels },
             { name: "xl/workbook.xml", content: workbookXml },
             { name: "xl/_rels/workbook.xml.rels", content: workbookRels },
-            { name: "xl/styles.xml", content: XLSX_STYLES },
+            { name: "xl/styles.xml", content: XLSX_STYLES.replace("__TENANT_BRAND__", brandHex).replace("__TENANT_FOREGROUND__", foregroundHex) },
             { name: "xl/worksheets/sheet1.xml", content: sheetXml },
         ],
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -695,6 +699,8 @@ const PPMPList = () => {
     /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
+        const brandPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
+        const brandForeground = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#FFFFFF";
 
         const generated = new Date().toLocaleDateString("en-US", {
             year: "numeric",
@@ -729,16 +735,16 @@ const PPMPList = () => {
     @page { size: A4 landscape; margin: 14mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; font-family: ${fontFamily}; color: ${INK}; }
-    h1 { margin: 0 0 4px; font-size: 20px; color: ${CRIMSON}; }
+    h1 { margin: 0 0 4px; font-size: 20px; color: ${brandPrimary}; }
     .meta { margin: 0 0 14px; font-size: 12px; color: ${MUTED}; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     thead { display: table-header-group; }
-    th { background: ${CRIMSON}; color: #fff; text-transform: uppercase; font-size: 11px;
-         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${CRIMSON}; text-align: center; }
+    th { background: ${brandPrimary}; color: ${brandForeground}; text-transform: uppercase; font-size: 11px;
+         letter-spacing: 0.03em; padding: 9px 10px; border: 1px solid ${brandPrimary}; text-align: center; }
     td { padding: 8px 10px; border: 1px solid ${BORDER}; vertical-align: middle; }
     tr { page-break-inside: avoid; }
     tbody tr:nth-child(even) td { background: #FAF8F6; }
-    td.pr { font-weight: 700; color: ${CRIMSON}; white-space: nowrap; }
+    td.pr { font-weight: 700; color: ${brandPrimary}; white-space: nowrap; }
     td.num { text-align: right; white-space: nowrap; }
     td.center { text-align: center; }
     .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
@@ -940,7 +946,7 @@ const PPMPList = () => {
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                    style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold">All PPMPs</span>
                 </div>
@@ -951,40 +957,40 @@ const PPMPList = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: "var(--brand-primary)" }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     PPMP Number
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Fiscal Year
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     PPMP Type
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Source of Funds
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Total Budget
                                 </th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Date Created
                                 </th>
 
-                                {/* <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>
+                                {/* <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Status
                                 </th> */}
 
                                 <th
                                     width="150"
-                                    className="text-uppercase small fw-semibold py-3 text-center pe-3 text-white"
-                                    style={{ backgroundColor: "#8B0000" }}
+                                    className="text-uppercase small fw-semibold py-3 text-center pe-3"
+                                    style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}
                                 >
                                     Action
                                 </th>
@@ -1010,7 +1016,7 @@ const PPMPList = () => {
 
                                                 <div
                                                     className="spinner-border"
-                                                    style={{ color: "#8B0000" }}
+                                                    style={{ color: "var(--brand-primary)" }}
                                                 />
 
                                             </td>
@@ -1163,7 +1169,7 @@ const PPMPList = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", borderColor: "var(--brand-primary)" } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}

@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 /* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--pr-brand-primary, #8B0000)";
+const SEMANTIC_RED = "#8B0000";
 const BODY = "#212529"; // default body / table text
 const VALUE = "#000000"; // bold info values
 const NAME = "#1F2329"; // titles & item names
 const MUTED = "#8A8A8A"; // labels & subtitles
 const SECONDARY = "#6B7280"; // secondary / empty-state text
 const BORDER = "#E5E1DC";
+const PRIMARY_FOREGROUND = "var(--pr-brand-primary-foreground, #FFFFFF)";
 
 const FS_BASE = "1rem"; // values, body, table cells, section titles
 const FS_SUBTEXT = "0.88rem"; // subtitles & helper text
@@ -120,7 +122,7 @@ const ReviewStep = ({
     const thStyle = {
         padding: "14px 18px",
         textAlign: "left",
-        color: "#FFFFFF",
+        color: PRIMARY_FOREGROUND,
         fontSize: FS_LABEL,
         fontWeight: 600,
         textTransform: "uppercase",
@@ -295,7 +297,7 @@ const ReviewStep = ({
                                 <h4
                                     style={{
                                         ...budgetValueStyle,
-                                        color: remainingBudget >= 0 ? "#1E7E34" : CRIMSON,
+                                        color: remainingBudget >= 0 ? "#1E7E34" : SEMANTIC_RED,
                                     }}
                                 >
                                     {formatCurrency(remainingBudget)}
@@ -336,7 +338,7 @@ const ReviewStep = ({
                             fontSize: FS_BADGE,
                             fontWeight: 600,
                             backgroundColor: CRIMSON,
-                            color: "#FFFFFF",
+                            color: PRIMARY_FOREGROUND,
                             fontFamily,
                         }}
                     >
@@ -368,7 +370,7 @@ const ReviewStep = ({
                             <table style={{ width: "100%", borderCollapse: "collapse" }}>
 
                                 <thead>
-                                    <tr style={{ backgroundColor: CRIMSON }}>
+                                    <tr style={{ backgroundColor: CRIMSON, color: PRIMARY_FOREGROUND }}>
                                         <th style={{ ...thStyle, paddingLeft: "18px", width: "19%" }}>PPMP</th>
                                         <th style={{ ...thStyle, width: "15%" }}>Item</th>
                                         <th style={{ ...thStyle, width: "30%" }}>Specification</th>

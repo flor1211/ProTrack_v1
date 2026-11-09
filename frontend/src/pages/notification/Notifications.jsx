@@ -886,9 +886,21 @@ const Notifications = () => {
                     </ProcurementStaffLayout>
                 );
             case "DEPARTMENT_HEAD":
-                return <DepartmentLayout>{content}</DepartmentLayout>;
+                return (
+                    <DepartmentLayout>
+                        <div style={{ display: "contents", "--shared-notification-primary": "var(--brand-primary)", "--shared-notification-foreground": "var(--brand-primary-foreground)", "--shared-notification-primary-soft": "var(--brand-primary-soft)" }}>
+                            {content}
+                        </div>
+                    </DepartmentLayout>
+                );
             case "BAC_MEMBER":
-                return <BACLayout>{content}</BACLayout>;
+                return (
+                    <BACLayout>
+                        <div style={{ display: "contents", "--shared-notification-primary": "var(--brand-primary)", "--shared-notification-foreground": "var(--brand-primary-foreground)", "--shared-notification-primary-soft": "var(--brand-primary-soft)" }}>
+                            {content}
+                        </div>
+                    </BACLayout>
+                );
             case "SUPPLIER":
                 return <SupplierLayout>{content}</SupplierLayout>;
             default:

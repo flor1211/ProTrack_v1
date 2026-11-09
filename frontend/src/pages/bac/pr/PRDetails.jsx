@@ -12,7 +12,7 @@ import {
 const BAC_LIST_ROUTE = "/bac/pr";
 
 /* ---------- Design tokens ---------- */
-const CRIMSON = "#8B0000";
+const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -36,7 +36,7 @@ const styles = {
         padding: "0 18px",
         fontSize: "15px",
         fontWeight: 600,
-        color: "#FFFFFF",
+        color: "var(--brand-primary-foreground)",
         backgroundColor: CRIMSON,
         display: "flex",
         alignItems: "center",
@@ -66,7 +66,7 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="#8B0000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
     </button>
 );
@@ -263,7 +263,7 @@ const BACPRDetails = () => {
 
                 <div className="border rounded">
                     <div className="text-center py-5">
-                        <div className="spinner-border" style={{ color: "#8B0000" }} />
+                        <div className="spinner-border" style={{ color: "var(--brand-primary)" }} />
                     </div>
                 </div>
             </BACLayout>
@@ -398,7 +398,7 @@ const BACPRDetails = () => {
 
                 <div
                     className="d-flex align-items-center gap-2 px-3 py-3"
-                    style={{ backgroundColor: "#ffffff", color: "#8B0000", borderRadius: "0.375rem 0.375rem 0 0" }}
+                    style={{ backgroundColor: "#ffffff", color: "var(--brand-primary)", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
                     <span className="fw-bold">Purchase Request Information</span>
                 </div>
@@ -464,7 +464,7 @@ const BACPRDetails = () => {
                     className="d-flex align-items-center justify-content-between px-3 py-3"
                     style={{ backgroundColor: "#ffffff", borderRadius: "0.375rem 0.375rem 0 0" }}
                 >
-                    <span className="fw-bold" style={{ color: "#8B0000" }}>Procurement Items</span>
+                    <span className="fw-bold" style={{ color: "var(--brand-primary)" }}>Procurement Items</span>
                 </div>
 
                 <div className="table-responsive">
@@ -473,17 +473,17 @@ const BACPRDetails = () => {
 
                         <thead>
 
-                            <tr style={{ backgroundColor: "#8B0000" }}>
+                            <tr style={{ backgroundColor: "var(--brand-primary)" }}>
 
-                                <th className="text-uppercase small fw-semibold py-3 ps-3 text-white" style={{ backgroundColor: "#8B0000" }}>Item</th>
+                                <th className="text-uppercase small fw-semibold py-3 ps-3 " style={{ backgroundColor: "var(--brand-primary)" }}>Item</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white" style={{ backgroundColor: "#8B0000" }}>Specification</th>
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)" }}>Specification</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-center" style={{ backgroundColor: "#8B0000" }}>Qty</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: "var(--brand-primary)" }}>Qty</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 text-white text-end" style={{ backgroundColor: "#8B0000" }}>Unit Cost</th>
+                                <th className="text-uppercase small fw-semibold py-3 text-end" style={{ backgroundColor: "var(--brand-primary)" }}>Unit Cost</th>
 
-                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-white text-end" style={{ backgroundColor: "#8B0000" }}>Total</th>
+                                <th className="text-uppercase small fw-semibold py-3 pe-3 text-end" style={{ backgroundColor: "var(--brand-primary)" }}>Total</th>
 
                             </tr>
 
@@ -569,7 +569,7 @@ const BACPRDetails = () => {
                             <li className={`page-item ${safePage === index + 1 ? "active" : ""}`} key={index + 1}>
                                 <button
                                     className="page-link"
-                                    style={safePage === index + 1 ? { backgroundColor: "#8B0000", borderColor: "#8B0000" } : {}}
+                                    style={safePage === index + 1 ? { backgroundColor: "var(--brand-primary)", borderColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)" } : {}}
                                     onClick={() => setCurrentPage(index + 1)}
                                 >
                                     {index + 1}
