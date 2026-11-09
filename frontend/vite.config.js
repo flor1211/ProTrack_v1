@@ -6,8 +6,8 @@ import path from "path";
 export default defineConfig(({ mode }) => {
 
   const env = {
- 	...loadEnv(mode, process.cwd(), ""),
-  	...process.env,
+    ...loadEnv(mode, process.cwd(), ""),
+    ...process.env,
   };
 
   const generateServiceWorker = () => ({

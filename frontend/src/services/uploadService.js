@@ -14,7 +14,7 @@ export const uploadSupplierLogo =
             error
         } = await supabase.storage
 
-            .from("protrackv2-storage")
+            .from("protrack-uploads")
 
             .upload(
                 fileName,
@@ -28,7 +28,7 @@ export const uploadSupplierLogo =
             data
         } = supabase.storage
 
-            .from("protrackv2-storage")
+            .from("protrack-uploads")
 
             .getPublicUrl(
                 fileName
@@ -51,7 +51,7 @@ export const uploadFile =
             error
         } = await supabase.storage
 
-            .from("protrackv2-storage")
+            .from("protrack-uploads")
 
             .upload(
                 fileName,
@@ -65,7 +65,7 @@ export const uploadFile =
             data
         } = supabase.storage
 
-            .from("protrackv2-storage")
+            .from("protrack-uploads")
 
             .getPublicUrl(
                 fileName
@@ -78,12 +78,12 @@ export const uploadTenantLogo = async (file, folder = "tenant_logo") => {
 
     const fileName = `${folder}/${Date.now()}-${file.name}`;
 
-    const { error } = await supabase.storage.from('protrackv2-storage')
+    const { error } = await supabase.storage.from('protrack-uploads')
         .upload(fileName, file);
 
     if (error) throw error;
 
-    const { data } = supabase.storage.from("protrackv2-storage").getPublicUrl(fileName);
+    const { data } = supabase.storage.from("protrack-uploads").getPublicUrl(fileName);
 
     return data.publicUrl;
 }
