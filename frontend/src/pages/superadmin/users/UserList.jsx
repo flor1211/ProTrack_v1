@@ -109,7 +109,7 @@ const UserList = () => {
 
     const formatRole = (role) => {
 
-        if (!role) return "—";
+        if (!role) return "-";
         return role
             .replaceAll("_", " ")
             .toLowerCase()
@@ -119,7 +119,7 @@ const UserList = () => {
     };
 
     const formatDate = (date) => {
-        if (!date) return "—";
+        if (!date) return "-";
         return new Date(date)
             .toLocaleDateString(
                 "en-US",

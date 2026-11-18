@@ -59,7 +59,7 @@ const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const WHITE = "#FFFFFF";
 
-/* Explicit font stack — matches Bootstrap's default so cards, tables,
+/* Explicit font stack - matches Bootstrap's default so cards, tables,
    and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -151,7 +151,7 @@ const Th = ({ children, className = "" }) => (
     </th>
 );
 
-/* Table section — same layout as the Fiscal Year pages:
+/* Table section - same layout as the Fiscal Year pages:
    [ card: title bar + crimson-header table ]  then the footer BELOW the card.
    The header stays visible when empty; 10 rows per page. */
 const PAGE_SIZE = 10;
@@ -1142,45 +1142,45 @@ const Settings = () => {
                     }
                     loading={documentsLoading}
                     error={documentsError}
-                            columns={["Document", "Description", "Document No.", "Required?", "Status", "Action"]}
-                            rows={documentRequirements}
-                            emptyText="No document requirements configured."
-                            label="documents"
-                            renderRow={(document) => (
-                                <tr key={document.id}>
+                    columns={["Document", "Description", "Document No.", "Required?", "Status", "Action"]}
+                    rows={documentRequirements}
+                    emptyText="No document requirements configured."
+                    label="documents"
+                    renderRow={(document) => (
+                        <tr key={document.id}>
 
-                                    <td className="ps-3 fw-semibold text-nowrap">
-                                        {document.name}
-                                    </td>
+                            <td className="ps-3 fw-semibold text-nowrap">
+                                {document.name}
+                            </td>
 
-                                    <td style={{ maxWidth: "260px", color: MUTED }}>
-                                        {document.description || "-"}
-                                    </td>
+                            <td style={{ maxWidth: "260px", color: MUTED }}>
+                                {document.description || "-"}
+                            </td>
 
-                                    <td>
-                                        {document.document_number_label || "-"}
-                                    </td>
+                            <td>
+                                {document.document_number_label || "-"}
+                            </td>
 
-                                    <td>
-                                        <Pill on={document.is_required} onLabel="Yes" offLabel="Optional" />
-                                    </td>
+                            <td>
+                                <Pill on={document.is_required} onLabel="Yes" offLabel="Optional" />
+                            </td>
 
-                                    <td>
-                                        <Pill on={document.is_active} onLabel="Active" offLabel="Not Active" />
-                                    </td>
+                            <td>
+                                <Pill on={document.is_active} onLabel="Active" offLabel="Not Active" />
+                            </td>
 
-                                    <td className="text-center pe-3">
-                                        <EditButton
-                                            onClick={() => {
-                                                setEditingDocument(document);
-                                                setShowDocumentModal(true);
-                                            }}
-                                        />
-                                    </td>
+                            <td className="text-center pe-3">
+                                <EditButton
+                                    onClick={() => {
+                                        setEditingDocument(document);
+                                        setShowDocumentModal(true);
+                                    }}
+                                />
+                            </td>
 
-                                </tr>
-                            )}
-                        />
+                        </tr>
+                    )}
+                />
 
                 {/* Item Categories */}
                 <DataTableSection
@@ -1198,41 +1198,41 @@ const Settings = () => {
                     }
                     loading={itemCategoriesLoading}
                     error={itemCategoriesError}
-                            columns={["Procurement Category", "Item Category", "Description", "Status", "Action"]}
-                            rows={itemCategories}
-                            emptyText="No item categories configured."
-                            label="item categories"
-                            renderRow={(itemCategory) => (
-                                <tr key={itemCategory.id}>
+                    columns={["Procurement Category", "Item Category", "Description", "Status", "Action"]}
+                    rows={itemCategories}
+                    emptyText="No item categories configured."
+                    label="item categories"
+                    renderRow={(itemCategory) => (
+                        <tr key={itemCategory.id}>
 
-                                    <td className="ps-3 fw-semibold">
-                                        {itemCategory.procurement_category_name || "-"}
-                                    </td>
+                            <td className="ps-3 fw-semibold">
+                                {itemCategory.procurement_category_name || "-"}
+                            </td>
 
-                                    <td className="fw-semibold">
-                                        {itemCategory.name}
-                                    </td>
+                            <td className="fw-semibold">
+                                {itemCategory.name}
+                            </td>
 
-                                    <td style={{ maxWidth: "260px", color: MUTED }}>
-                                        {itemCategory.description || "-"}
-                                    </td>
+                            <td style={{ maxWidth: "260px", color: MUTED }}>
+                                {itemCategory.description || "-"}
+                            </td>
 
-                                    <td>
-                                        <Pill on={itemCategory.active} onLabel="Active" offLabel="Inactive" />
-                                    </td>
+                            <td>
+                                <Pill on={itemCategory.active} onLabel="Active" offLabel="Inactive" />
+                            </td>
 
-                                    <td className="text-center pe-3">
-                                        <EditButton
-                                            onClick={() => {
-                                                setEditingItemCategory(itemCategory);
-                                                setShowItemCategoryModal(true);
-                                            }}
-                                        />
-                                    </td>
+                            <td className="text-center pe-3">
+                                <EditButton
+                                    onClick={() => {
+                                        setEditingItemCategory(itemCategory);
+                                        setShowItemCategoryModal(true);
+                                    }}
+                                />
+                            </td>
 
-                                </tr>
-                            )}
-                        />
+                        </tr>
+                    )}
+                />
 
                 {/* Budget Objects */}
                 <DataTableSection
@@ -1250,41 +1250,41 @@ const Settings = () => {
                     }
                     loading={budgetObjectsLoading}
                     error={budgetObjectsError}
-                            columns={["Code", "Name", "Description", "Status", "Action"]}
-                            rows={budgetObjects}
-                            emptyText="No budget objects configured."
-                            label="budget objects"
-                            renderRow={(budgetObject) => (
-                                <tr key={budgetObject.id}>
+                    columns={["Code", "Name", "Description", "Status", "Action"]}
+                    rows={budgetObjects}
+                    emptyText="No budget objects configured."
+                    label="budget objects"
+                    renderRow={(budgetObject) => (
+                        <tr key={budgetObject.id}>
 
-                                    <td className="ps-3 fw-semibold">
-                                        {budgetObject.code}
-                                    </td>
+                            <td className="ps-3 fw-semibold">
+                                {budgetObject.code}
+                            </td>
 
-                                    <td className="fw-semibold">
-                                        {budgetObject.name}
-                                    </td>
+                            <td className="fw-semibold">
+                                {budgetObject.name}
+                            </td>
 
-                                    <td style={{ maxWidth: "260px", color: MUTED }}>
-                                        {budgetObject.description || "-"}
-                                    </td>
+                            <td style={{ maxWidth: "260px", color: MUTED }}>
+                                {budgetObject.description || "-"}
+                            </td>
 
-                                    <td>
-                                        <Pill on={budgetObject.active} onLabel="Active" offLabel="Inactive" />
-                                    </td>
+                            <td>
+                                <Pill on={budgetObject.active} onLabel="Active" offLabel="Inactive" />
+                            </td>
 
-                                    <td className="text-center pe-3">
-                                        <EditButton
-                                            onClick={() => {
-                                                setEditingBudgetObject(budgetObject);
-                                                setShowBudgetModal(true);
-                                            }}
-                                        />
-                                    </td>
+                            <td className="text-center pe-3">
+                                <EditButton
+                                    onClick={() => {
+                                        setEditingBudgetObject(budgetObject);
+                                        setShowBudgetModal(true);
+                                    }}
+                                />
+                            </td>
 
-                                </tr>
-                            )}
-                        />
+                        </tr>
+                    )}
+                />
 
                 {/* Procurement Rules */}
                 <DataTableSection
@@ -1302,100 +1302,100 @@ const Settings = () => {
                     }
                     loading={rulesLoading}
                     error={rulesError}
-                            columns={[
-                                "Category",
-                                "Procurement Method",
-                                "Amount Range",
-                                "BAC",
-                                "Posting",
-                                "Bid Security",
-                                "Priority",
-                                "Status",
-                                "Action",
-                            ]}
-                            rows={procurementRules}
-                            emptyText="No procurement rules configured."
-                            label="procurement rules"
-                            renderRow={(rule) => (
-                                <tr key={rule.id}>
+                    columns={[
+                        "Category",
+                        "Procurement Method",
+                        "Amount Range",
+                        "BAC",
+                        "Posting",
+                        "Bid Security",
+                        "Priority",
+                        "Status",
+                        "Action",
+                    ]}
+                    rows={procurementRules}
+                    emptyText="No procurement rules configured."
+                    label="procurement rules"
+                    renderRow={(rule) => (
+                        <tr key={rule.id}>
 
-                                    <td className="ps-3 fw-semibold">
-                                        {rule.procurement_category_name || "-"}
-                                    </td>
+                            <td className="ps-3 fw-semibold">
+                                {rule.procurement_category_name || "-"}
+                            </td>
 
-                                    <td>
-                                        <div className="fw-semibold">
-                                            {rule.procurement_method || "-"}
-                                        </div>
+                            <td>
+                                <div className="fw-semibold">
+                                    {rule.procurement_method || "-"}
+                                </div>
 
-                                        <div
-                                            className="small fw-bold text-uppercase"
-                                            style={{ color: CRIMSON, letterSpacing: "0.25px", fontSize: "0.68rem" }}
-                                        >
-                                            {rule.rule_type_display ||
-                                                (rule.rule_type === "AMOUNT_AND_CONDITION"
-                                                    ? "Amount + Conditions"
-                                                    : "Amount Based")}
-                                        </div>
+                                <div
+                                    className="small fw-bold text-uppercase"
+                                    style={{ color: CRIMSON, letterSpacing: "0.25px", fontSize: "0.68rem" }}
+                                >
+                                    {rule.rule_type_display ||
+                                        (rule.rule_type === "AMOUNT_AND_CONDITION"
+                                            ? "Amount + Conditions"
+                                            : "Amount Based")}
+                                </div>
 
-                                        {rule.legal_reference && (
-                                            <div
-                                                className="small"
-                                                style={{ color: MUTED, fontSize: "0.7rem", lineHeight: 1.35 }}
-                                            >
-                                                {rule.legal_reference}
-                                            </div>
-                                        )}
-                                    </td>
+                                {rule.legal_reference && (
+                                    <div
+                                        className="small"
+                                        style={{ color: MUTED, fontSize: "0.7rem", lineHeight: 1.35 }}
+                                    >
+                                        {rule.legal_reference}
+                                    </div>
+                                )}
+                            </td>
 
-                                    <td className="text-nowrap">
-                                        {formatAmount(rule.minimum_amount)}
-                                        {" - "}
-                                        {formatAmount(rule.maximum_amount)}
-                                    </td>
+                            <td className="text-nowrap">
+                                {formatAmount(rule.minimum_amount)}
+                                {" - "}
+                                {formatAmount(rule.maximum_amount)}
+                            </td>
 
-                                    <td>
-                                        <Pill on={rule.requires_bac} onLabel="Required" offLabel="No" />
-                                    </td>
+                            <td>
+                                <Pill on={rule.requires_bac} onLabel="Required" offLabel="No" />
+                            </td>
 
-                                    <td>
-                                        <Pill on={rule.require_public_posting} onLabel="Required" offLabel="No" />
-                                    </td>
+                            <td>
+                                <Pill on={rule.require_public_posting} onLabel="Required" offLabel="No" />
+                            </td>
 
-                                    <td>
-                                        <Pill on={rule.requires_bid_security} onLabel="Required" offLabel="No" />
-                                    </td>
+                            <td>
+                                <Pill on={rule.requires_bid_security} onLabel="Required" offLabel="No" />
+                            </td>
 
-                                    <td>
-                                        <span
-                                            className="badge rounded-pill px-3 py-2"
-                                            style={{
-                                                backgroundColor: "#EAEAEA",
-                                                color: "#555555",
-                                                fontWeight: 600,
-                                                fontSize: "0.75rem",
-                                            }}
-                                        >
-                                            {rule.priority}
-                                        </span>
-                                    </td>
+                            <td>
+                                <span
+                                    className="badge rounded-pill px-3 py-2"
+                                    style={{
+                                        backgroundColor: "#EAEAEA",
+                                        color: "#555555",
+                                        fontWeight: 600,
+                                        fontSize: "0.75rem",
+                                    }}
+                                >
+                                    {rule.priority}
+                                </span>
+                            </td>
 
-                                    <td>
-                                        <Pill on={rule.active} onLabel="Active" offLabel="Inactive" />
-                                    </td>
+                            <td>
+                                <Pill on={rule.active} onLabel="Active" offLabel="Inactive" />
+                            </td>
 
-                                    <td className="text-center pe-3">
-                                        <EditButton
-                                            onClick={() => {
-                                                setEditingRule(rule);
-                                                setShowRuleModal(true);
-                                            }}
-                                        />
-                                    </td>
+                            <td className="text-center pe-3">
+                                <EditButton
+                                    onClick={() => {
+                                        setEditingRule(rule);
+                                        setShowRuleModal(true);
+                                    }}
+                                />
+                            </td>
 
-                                </tr>
-                            )}
-                        />
+                        </tr>
+                    )}
+                />
 
             </div>
 

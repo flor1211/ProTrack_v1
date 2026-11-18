@@ -12,7 +12,7 @@ const CRIMSON = "#8B0000";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as PPMPManagementList. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -165,31 +165,31 @@ const styles = {
 /* ---------- Icons ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCalendar = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M3 9.5h18" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 3v4M16 3v4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M3 9.5h18" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 3v4M16 3v4" stroke="#8B0000" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCrossCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7"/>
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="#8B0000" strokeWidth="1.7" />
+        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#8B0000" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
 );
 
@@ -211,8 +211,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -227,11 +227,11 @@ const statusOptions = ["ALL", "BAC_REVIEW", "BAC_RECOMMENDED", "BAC_REJECTED", "
 
 const statusLabel = (status) =>
     status === "ALL" ? "All Status" :
-    status === "BAC_REVIEW" ? "Waiting for Review" :
-    status === "BAC_RECOMMENDED" ? "Recommended" :
-    status === "BAC_REJECTED" ? "Rejected" :
-    status === "BAC_RETURNED" ? "Returned" :
-    status.replaceAll("_", " ");
+        status === "BAC_REVIEW" ? "Waiting for Review" :
+            status === "BAC_RECOMMENDED" ? "Recommended" :
+                status === "BAC_REJECTED" ? "Rejected" :
+                    status === "BAC_RETURNED" ? "Returned" :
+                        status.replaceAll("_", " ");
 
 const BACReviewList = () => {
 

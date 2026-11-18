@@ -718,7 +718,7 @@ const MyQuotations = () => {
 
                         </div>
 
-                        {/* Search / filter / date range / export bar — matches RFQList exactly,
+                        {/* Search / filter / date range / export bar - matches RFQList exactly,
                             including the mobile "Filters" collapse toggle */}
                         <div className="mq-search-bar" style={styles.searchBar}>
 

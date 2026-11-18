@@ -251,7 +251,7 @@ const responsiveCss = `
 
 /* ---------- Search / filter bar ----------
    Desktop/tablet (>768px): search input, select, date range, and export
-   button all sit in one row exactly as designed — the wrapper divs below
+   button all sit in one row exactly as designed - the wrapper divs below
    use "display: contents" so they don't add any layout of their own.
    Mobile (<=768px): collapses to a compact "Search + Filters toggle" row.
    The dropdown / date range / export button hide behind the toggle so
@@ -408,7 +408,7 @@ const responsiveCss = `
 }
 
 /* ---------- RFQ table: fits its own container, never scrolls sideways ----------
-   table-layout:fixed with percentage columns is applied unconditionally —
+   table-layout:fixed with percentage columns is applied unconditionally -
    percentages size against the table's actual container (which may be
    narrower than the browser window, e.g. inside a sidebar layout), so this
    guarantees no overflow regardless of viewport width. */
@@ -478,7 +478,7 @@ const responsiveCss = `
 }
 
 /* Below this point there just isn't room for full labels, so abbreviate
-   and shrink further — the columns themselves never lose their percentage
+   and shrink further - the columns themselves never lose their percentage
    share, so the table still can't overflow */
 @media (max-width: 768px) {
     .rfq-col-no { width: 15%; }
@@ -550,30 +550,30 @@ const responsiveCss = `
 /* ---------- Icons ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke={CRIMSON} strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke={CRIMSON} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconAward = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="8" r="5" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5" stroke={CRIMSON} strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="12" cy="8" r="5" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5" stroke={CRIMSON} strokeWidth="1.7" strokeLinejoin="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke={CRIMSON} strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke={CRIMSON} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -586,14 +586,14 @@ const IconSearch = () => (
 
 const IconFilter = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 5h16M7 12h10M10 19h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M4 5h16M7 12h10M10 19h4" stroke={CRIMSON} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 

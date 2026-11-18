@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.db.models import Q
 
 from django.core.exceptions import ValidationError
 from decimal import Decimal
@@ -211,6 +212,28 @@ class DepartmentBudget(models.Model):
 
 class PPMP(models.Model):
 
+    PROCUREMENT_CLASSIFICATION_CHOICES = [
+        ("GOODS", "Goods"),
+        ("INFRASTRUCTURE_PROJECTS", "Infrastructure Projects"),
+        ("CONSULTING_SERVICES", "Consulting Services"),
+    ]
+
+    PROCUREMENT_CLASSIFICATION_STATUS_CHOICES = [
+        ("NOT_ANALYZED", "Not Analyzed"),
+        ("PENDING_REVIEW", "Pending Review"),
+        ("MANUAL_REVIEW", "Manual Review Required"),
+        ("APPROVED", "Approved"),
+        ("REJECTED", "Rejected"),
+        ("OUTDATED", "Outdated"),
+    ]
+
+    PROCUREMENT_CLASSIFICATION_REVIEW_STATUS_CHOICES = [
+        ("PENDING_REVIEW", "Pending Review"),
+        ("MANUAL_REVIEW", "Manual Review Required"),
+        ("APPROVED", "Approved"),
+        ("REJECTED", "Rejected"),
+    ]
+
     STATUS_CHOICES = [
         ('DRAFT', 'Draft'),
     ]
@@ -325,12 +348,234 @@ class PPMP(models.Model):
         blank=True
     )
 
+    proposed_procurement_classification = models.CharField(
+        max_length=40,
+        choices=PROCUREMENT_CLASSIFICATION_CHOICES,
+        null=True,
+        blank=True,
+    )
+
+    ai_procurement_classification = models.CharField(
+        max_length=40,
+        choices=PROCUREMENT_CLASSIFICATION_CHOICES,
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_confidence = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_reasoning = models.TextField(blank=True)
+
+    procurement_classification_status = models.CharField(
+        max_length=20,
+        choices=PROCUREMENT_CLASSIFICATION_STATUS_CHOICES,
+        default="NOT_ANALYZED",
+    )
+
+    final_procurement_classification = models.CharField(
+        max_length=40,
+        choices=PROCUREMENT_CLASSIFICATION_CHOICES,
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_source = models.CharField(
+        max_length=10,
+        choices=[("AI", "AI"), ("MANUAL", "Manual")],
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_analyzed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_reviewed_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_procurement_classifications",
+    )
+
+    procurement_classification_data_hash = models.CharField(
+        max_length=64,
+        blank=True,
+    )
+
+    procurement_classification_guidance_hash = models.CharField(
+        max_length=64,
+        blank=True,
+    )
+
+    procurement_classification_review_notes = models.TextField(blank=True)
+
+    procurement_classification_analysis_started_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    procurement_classification_analysis_token = models.UUIDField(
+        null=True,
+        blank=True,
+    )
+
     remarks = models.TextField(
         null = True,
         blank = True
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(proposed_procurement_classification__isnull=True)
+                    | Q(proposed_procurement_classification__in=[
+                        "GOODS", "INFRASTRUCTURE_PROJECTS", "CONSULTING_SERVICES"
+                    ])
+                ),
+                name="ppmp_proposed_classification_allowed",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(ai_procurement_classification__isnull=True)
+                    | Q(ai_procurement_classification__in=[
+                        "GOODS", "INFRASTRUCTURE_PROJECTS", "CONSULTING_SERVICES"
+                    ])
+                ),
+                name="ppmp_ai_classification_allowed",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(final_procurement_classification__isnull=True)
+                    | Q(final_procurement_classification__in=[
+                        "GOODS", "INFRASTRUCTURE_PROJECTS", "CONSULTING_SERVICES"
+                    ])
+                ),
+                name="ppmp_final_classification_allowed",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(procurement_classification_confidence__isnull=True)
+                    | Q(
+                        procurement_classification_confidence__gte=0,
+                        procurement_classification_confidence__lte=100,
+                    )
+                ),
+                name="ppmp_classification_confidence_range",
+            ),
+        ]
+
+
+class PPMPProcurementClassificationAnalysis(models.Model):
+    """Analysis/review snapshots retained when a PPMP is reanalyzed."""
+
+    CLASSIFICATION_CHOICES = PPMP.PROCUREMENT_CLASSIFICATION_CHOICES
+    STATUS_CHOICES = PPMP.PROCUREMENT_CLASSIFICATION_REVIEW_STATUS_CHOICES
+    VALIDITY_STATUS_CHOICES = [
+        ("CURRENT", "Current"),
+        ("OUTDATED", "Outdated"),
+        ("SUPERSEDED", "Superseded"),
+    ]
+
+    ppmp = models.ForeignKey(
+        PPMP,
+        on_delete=models.CASCADE,
+        related_name="procurement_classification_analyses",
+    )
+    proposed_classification = models.CharField(
+        max_length=40,
+        choices=CLASSIFICATION_CHOICES,
+        null=True,
+        blank=True,
+    )
+    recommended_classification = models.CharField(
+        max_length=40,
+        choices=CLASSIFICATION_CHOICES,
+    )
+    confidence = models.DecimalField(max_digits=5, decimal_places=2)
+    reasoning = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    validity_status = models.CharField(
+        max_length=12,
+        choices=VALIDITY_STATUS_CHOICES,
+        default="CURRENT",
+    )
+    invalidated_at = models.DateTimeField(null=True, blank=True)
+    final_classification = models.CharField(
+        max_length=40,
+        choices=CLASSIFICATION_CHOICES,
+        null=True,
+        blank=True,
+    )
+    classification_source = models.CharField(
+        max_length=10,
+        choices=[("AI", "AI"), ("MANUAL", "Manual")],
+        null=True,
+        blank=True,
+    )
+    data_hash = models.CharField(max_length=64)
+    guidance_hash = models.CharField(max_length=64, blank=True)
+    guidance_snapshot = models.JSONField(default=list)
+    review_notes = models.TextField(blank=True)
+    analyzed_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="ppmp_classification_analyses",
+    )
+    analyzed_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_ppmp_classification_analyses",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-analyzed_at", "-pk"]
+        indexes = [
+            models.Index(
+                fields=["ppmp", "-analyzed_at"],
+                name="ppmp_class_analysis_latest_idx",
+            )
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(confidence__gte=0, confidence__lte=100),
+                name="ppmp_class_history_confidence_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(recommended_classification__in=[
+                    "GOODS", "INFRASTRUCTURE_PROJECTS", "CONSULTING_SERVICES"
+                ]),
+                name="ppmp_history_recommendation_allowed",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(final_classification__isnull=True)
+                    | Q(final_classification__in=[
+                        "GOODS", "INFRASTRUCTURE_PROJECTS", "CONSULTING_SERVICES"
+                    ])
+                ),
+                name="ppmp_history_final_classification_allowed",
+            ),
+        ]
 
 class PPMPItem(models.Model):
 

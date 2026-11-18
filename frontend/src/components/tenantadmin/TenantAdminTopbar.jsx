@@ -42,7 +42,7 @@ const TenantAdminTopbar = ({ user, onToggleSidebar }) => {
                 zIndex: 100,
             }}>
 
-                {/* Left — Hamburger + Title */}
+                {/* Left - Hamburger + Title */}
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
                     <button
                         className="tenant-topbar__icon-button"
@@ -64,7 +64,7 @@ const TenantAdminTopbar = ({ user, onToggleSidebar }) => {
                     </div>
                 </div>
 
-                {/* Right — Notif + Tenant Dropdown */}
+                {/* Right - Notif + Tenant Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
 
                     <NotificationDropdown />
@@ -163,7 +163,7 @@ const TenantAdminTopbar = ({ user, onToggleSidebar }) => {
 
             </div>
 
-            {/* Logout confirmation modal — exact same as sidebar */}
+            {/* Logout confirmation modal - exact same as sidebar */}
             {showLogoutModal && (
                 <div style={styles.modalOverlay} onClick={() => setShowLogoutModal(false)}>
                     <div style={styles.modalBox} onClick={(e) => e.stopPropagation()}>

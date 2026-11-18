@@ -25,7 +25,7 @@ const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helve
 
 /* ============================================================
    RESPONSIVE STYLES
-   Same container-query approach as DocumentDetails — a browser
+   Same container-query approach as DocumentDetails - a browser
    media query wouldn't react to SupplierLayout's sidebar eating
    horizontal space, so this uses container queries on the page
    wrapper instead.
@@ -33,7 +33,7 @@ const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helve
    Breakpoints match DocumentDetails exactly, per spec:
    - 900px: grid collapses to one column, top bar wraps, the
      mock preview area shrinks a bit. Buttons stay their normal
-     size here — they just wrap onto their own line if needed.
+     size here - they just wrap onto their own line if needed.
    - 480px (true mobile): action buttons go full-width and stack,
      the "ACTION REQUIRED" pill goes full-width too, and the
      footer (zoom/print row + fingerprint text) stacks instead of
@@ -327,7 +327,7 @@ const styles = {
         letterSpacing: "0.03em",
     },
 
-    /* Right — Document Viewer */
+    /* Right - Document Viewer */
     docPanel: {
         borderRadius: "14px",
         border: `1px solid ${BORDER}`,
@@ -632,7 +632,7 @@ const ViewExpired = () => {
 
                         </div>
 
-                        {/* Right — Document Viewer */}
+                        {/* Right - Document Viewer */}
                         <div style={styles.docPanel}>
                             <div style={styles.docPanelHeader}>
                                 <div style={styles.docHeaderLeft}>

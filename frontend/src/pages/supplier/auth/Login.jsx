@@ -165,7 +165,7 @@ const SupplierLogin = () => {
                 }}>
                     <div style={{ width: "90%", maxWidth: "380px" }}>
 
-                        {/* Form Card — logo, heading, and subtitle now live
+                        {/* Form Card - logo, heading, and subtitle now live
                             inside this card instead of on the panel
                             background, so they stay legible even when
                             the panel switches to the maroon gradient

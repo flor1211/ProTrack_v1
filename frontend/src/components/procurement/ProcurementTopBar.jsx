@@ -45,7 +45,7 @@ const ProcurementTopBar = ({ user, onToggleSidebar }) => {
                 zIndex: 100,
             }}>
 
-                {/* Left — Hamburger */}
+                {/* Left - Hamburger */}
                 <button
                     className="tenant-topbar__icon-button"
                     onClick={onToggleSidebar}
@@ -57,7 +57,7 @@ const ProcurementTopBar = ({ user, onToggleSidebar }) => {
                     <FaBars size={19} />
                 </button>
 
-                {/* Right — Notif + Dropdown */}
+                {/* Right - Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
                     <NotificationDropdown />

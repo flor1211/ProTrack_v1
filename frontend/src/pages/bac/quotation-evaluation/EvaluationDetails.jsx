@@ -23,7 +23,7 @@ const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const GREEN = "#1E7E34";
 const RED = "#C0392B";
-/* Explicit font stack — matches Bootstrap's default so cards, tables,
+/* Explicit font stack - matches Bootstrap's default so cards, tables,
    and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -130,51 +130,51 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
 const IconBuildings = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <rect x="3" y="10" width="6" height="10" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9.5" y="4" width="6" height="16" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="16" y="8" width="5" height="12" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
 const IconEnvelope = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M4 6.5l8 6 8-6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <rect x="3" y="5" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M4 6.5l8 6 8-6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconFileText = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 9h8M8 13h8M8 17h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 9h8M8 13h8M8 17h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconTrendUp = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M3 17l6-6 4 4 8-8" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M15 7h6v6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M3 17l6-6 4 4 8-8" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M15 7h6v6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconInfo = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M12 11v5" stroke="var(--brand-primary)" strokeWidth="1.9" strokeLinecap="round"/>
-        <circle cx="12" cy="7.8" r="1.1" fill="var(--brand-primary)"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M12 11v5" stroke="var(--brand-primary)" strokeWidth="1.9" strokeLinecap="round" />
+        <circle cx="12" cy="7.8" r="1.1" fill="var(--brand-primary)" />
     </svg>
 );
 
 const IconClose = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 6l12 12M18 6L6 18" stroke="#555555" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M6 6l12 12M18 6L6 18" stroke="#555555" strokeWidth="2" strokeLinecap="round" />
     </svg>
 );
 
@@ -201,7 +201,7 @@ const formatDate = (date, includeTime = false) => {
 };
 
 /*
- * URL of the uploaded quotation file. Checks the common field names —
+ * URL of the uploaded quotation file. Checks the common field names -
  * if your API uses a different one, add it to this list.
  */
 const getQuotationDocumentUrl = (quotation) =>
@@ -272,7 +272,7 @@ const Th = ({ children, className = "", style = {} }) => (
     </th>
 );
 
-/* Crimson button with white text — used for table action buttons */
+/* Crimson button with white text - used for table action buttons */
 const ActionButton = ({ children, onClick, disabled = false }) => (
     <button
         type="button"

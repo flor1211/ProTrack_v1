@@ -382,7 +382,7 @@ const QuotationDetails = () => {
                                 <span>{notice.text}</span>
                             </div>
 
-                            {/* View Status button — hidden for CANCELLED */}
+                            {/* View Status button - hidden for CANCELLED */}
                             {quotation.noticeRoute && (
                                 <Link
                                     to={quotation.noticeRoute}
@@ -441,7 +441,7 @@ const QuotationDetails = () => {
 
                             </section>
 
-                        
+
                         </div>
 
                         {/* History & Progress (below Remarks) */}

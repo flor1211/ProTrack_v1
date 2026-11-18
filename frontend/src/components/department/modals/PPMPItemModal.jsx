@@ -873,7 +873,7 @@ export default function PPMPItemModal({
                                             }}
                                         >
                                             {selectedProduct.procurement_category ||
-                                                "—"}
+                                                "-"}
                                         </div>
                                     </div>
 
@@ -890,7 +890,7 @@ export default function PPMPItemModal({
                                             }}
                                         >
                                             {selectedProduct.item_category ||
-                                                "—"}
+                                                "-"}
                                         </div>
                                     </div>
 
@@ -907,7 +907,7 @@ export default function PPMPItemModal({
                                             }}
                                         >
                                             {selectedProduct.standardized_item ||
-                                                "—"}
+                                                "-"}
                                         </div>
                                     </div>
                                 </div>

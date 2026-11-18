@@ -364,7 +364,7 @@ const StatusBadge = ({ status }) => {
 };
 
 const formatDate = (date) => {
-    if (!date) return "—";
+    if (!date) return "-";
 
     return new Date(date).toLocaleDateString("en-US", {
         month: "short",
@@ -375,7 +375,7 @@ const formatDate = (date) => {
 
 const formatAmount = (amount) => {
     if (amount === null || amount === undefined || amount === "") {
-        return "—";
+        return "-";
     }
 
     return Number(amount).toLocaleString("en-US", {
@@ -385,7 +385,7 @@ const formatAmount = (amount) => {
 };
 
 const formatActivityTime = (date) => {
-    if (!date) return "—";
+    if (!date) return "-";
 
     const activityDate = new Date(date);
     const now = new Date();

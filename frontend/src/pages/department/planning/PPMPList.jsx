@@ -317,7 +317,7 @@ const crc32 = (bytes) => {
     return (c ^ 0xffffffff) >>> 0;
 };
 
-/* Minimal ZIP writer (stored, no compression) — an .xlsx is just a ZIP of XML files */
+/* Minimal ZIP writer (stored, no compression) - an .xlsx is just a ZIP of XML files */
 const buildZip = (files, mimeType) => {
     const encoder = new TextEncoder();
     const chunks = [];
@@ -641,7 +641,7 @@ const PPMPList = () => {
         });
     }, [ppmps, search, dateFrom, dateTo]);
 
-    /* ---------- Export (PDF / Excel) — exports the currently filtered list ---------- */
+    /* ---------- Export (PDF / Excel) - exports the currently filtered list ---------- */
     const downloadBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -697,7 +697,7 @@ const PPMPList = () => {
         downloadBlob(blob, `ppmp-list-${Date.now()}.xlsx`);
     };
 
-    /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
+    /* PDF: opens the browser's print dialog with a styled report - choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
         const brandPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
@@ -1084,7 +1084,7 @@ const PPMPList = () => {
                                                 </td>
 
                                                 <td className="text-center">
-                                                    {ppmp.source_of_funds || "—"}
+                                                    {ppmp.source_of_funds || "-"}
                                                 </td>
 
                                                 <td className="fw-bold text-center">

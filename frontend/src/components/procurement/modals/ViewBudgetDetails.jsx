@@ -107,7 +107,7 @@ const statusBadge = (status) => {
     if (status === "CLOSED") {
         return { label: "Closed", bg: "#EAEAEA", color: "#555555" };
     }
-    return { label: status || "—", bg: "#FFF3CD", color: "#8A6D00" };
+    return { label: status || "-", bg: "#FFF3CD", color: "#8A6D00" };
 };
 
 const formatCurrency = (value) =>
@@ -117,10 +117,10 @@ const formatCurrency = (value) =>
     });
 
 const formatDate = (date) => {
-    if (!date) return "—";
+    if (!date) return "-";
 
     const parsed = new Date(date);
-    if (Number.isNaN(parsed.getTime())) return "—";
+    if (Number.isNaN(parsed.getTime())) return "-";
 
     return parsed.toLocaleDateString("en-PH", {
         year: "numeric",
@@ -442,7 +442,7 @@ export default function ViewBudgetDetails({ show, onClose, budgetId }) {
                                     >
                                         <StatBlock
                                             label="Department"
-                                            value={budget.department_name || "—"}
+                                            value={budget.department_name || "-"}
                                         />
 
                                         <StatBlock
@@ -450,13 +450,13 @@ export default function ViewBudgetDetails({ show, onClose, budgetId }) {
                                             value={
                                                 budget.fiscal_year?.year
                                                     ? `FY ${budget.fiscal_year.year}`
-                                                    : "—"
+                                                    : "-"
                                             }
                                         />
 
                                         <StatBlock
                                             label="Source of Funds"
-                                            value={budget.source_of_funds || "—"}
+                                            value={budget.source_of_funds || "-"}
                                         />
 
                                         <StatBlock label="Status">

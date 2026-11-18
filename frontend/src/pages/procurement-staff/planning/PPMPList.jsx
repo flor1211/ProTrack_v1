@@ -7,6 +7,7 @@ import PageHeader from "../../../components/procurement/ProcurementPageHeader";
 
 import { attachPPMPs, getAllPPMP, getAPPs } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
+import { getProcurementClassificationListState } from "../../../utils/procurementClassification";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -14,7 +15,7 @@ const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const GREEN = "#1E7E34";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -212,30 +213,30 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconList = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M14 3v5h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M9 13h6M9 17h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v5h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 13h6M9 17h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconPeso = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="var(--brand-primary)" strokeWidth="1.5" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 8h4.5a2.5 2.5 0 0 1 0 5H9m0 0V7m0 4v6m-1.5-8H14M7.5 12H14" stroke="var(--brand-primary)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -257,14 +258,14 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -752,30 +753,12 @@ const PPMPManagementList = () => {
     const [exportOpen, setExportOpen] = useState(false);
     const [exporting, setExporting] = useState(false);
     const exportMenuRef = useRef(null);
+    const pageControllerRef = useRef(null);
+    const listRequestInFlightRef = useRef(false);
+    const listRequestSequenceRef = useRef(0);
+    const appsRequestInFlightRef = useRef(false);
 
     const pageSize = 10;
-
-    useEffect(() => {
-        fetchPPMPs();
-        fetchAPPs();
-
-        const refreshLists = () => {
-            if (document.visibilityState === "visible") {
-                fetchPPMPs({ silent: true });
-                fetchAPPs();
-            }
-        };
-        const intervalId = window.setInterval(refreshLists, 15000);
-        window.addEventListener("focus", refreshLists);
-        return () => {
-            window.clearInterval(intervalId);
-            window.removeEventListener("focus", refreshLists);
-        };
-    }, []);
-
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [search, statusFilter, dateFrom, dateTo]);
 
     /* Close the export menu when clicking outside of it */
     useEffect(() => {
@@ -789,16 +772,21 @@ const PPMPManagementList = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const fetchPPMPs = async ({ silent = false } = {}) => {
+    const fetchPPMPs = async ({ silent = false, signal = pageControllerRef.current?.signal } = {}) => {
+        if (listRequestInFlightRef.current) return;
+        listRequestInFlightRef.current = true;
+        const requestSequence = ++listRequestSequenceRef.current;
         try {
             if (!silent) setLoading(true);
             setErrorMessage("");
 
-            const response = await getAllPPMP();
-            setPPMPs(response?.data?.data || []);
+            const response = await getAllPPMP({ signal });
+            if (!signal?.aborted && requestSequence === listRequestSequenceRef.current) {
+                setPPMPs(response?.data?.data || []);
+            }
         } catch (error) {
-            console.error("Failed to load PPMPs:", error);
-            if (!silent) {
+            if (!signal?.aborted) console.error("Failed to load PPMPs:", error);
+            if (!signal?.aborted && !silent && requestSequence === listRequestSequenceRef.current) {
                 setPPMPs([]);
                 setErrorMessage(
                     error?.response?.data?.message ||
@@ -806,23 +794,59 @@ const PPMPManagementList = () => {
                 );
             }
         } finally {
-            if (!silent) setLoading(false);
+            listRequestInFlightRef.current = false;
+            if (!signal?.aborted && !silent) setLoading(false);
         }
     };
 
-    const fetchAPPs = async () => {
+    const fetchAPPs = async (signal = pageControllerRef.current?.signal) => {
+        if (appsRequestInFlightRef.current) return;
+        appsRequestInFlightRef.current = true;
         try {
             setAppsError("");
-            const response = await getAPPs();
-            setAPPs(response?.data?.data || []);
+            const response = await getAPPs({ signal });
+            if (!signal?.aborted) setAPPs(response?.data?.data || []);
         } catch (error) {
-            console.error("Failed to load APPs for PPMP attachment:", error);
-            setAPPs([]);
-            setAppsError("Unable to load eligible APPs.");
+            if (!signal?.aborted) {
+                console.error("Failed to load APPs for PPMP attachment:", error);
+                setAPPs([]);
+                setAppsError("Unable to load eligible APPs.");
+            }
         } finally {
-            setAppsLoaded(true);
+            appsRequestInFlightRef.current = false;
+            if (!signal?.aborted) setAppsLoaded(true);
         }
     };
+
+    useEffect(() => {
+        const controller = new AbortController();
+        pageControllerRef.current = controller;
+        let pollInFlight = false;
+
+        const refreshLists = async (initial = false) => {
+            if (pollInFlight || document.visibilityState !== "visible") return;
+            pollInFlight = true;
+            try {
+                await Promise.all([
+                    fetchPPMPs({ silent: !initial, signal: controller.signal }),
+                    fetchAPPs(controller.signal),
+                ]);
+            } finally {
+                pollInFlight = false;
+            }
+        };
+
+        refreshLists(true);
+        const intervalId = window.setInterval(() => refreshLists(), 15000);
+        const handleFocus = () => refreshLists();
+        window.addEventListener("focus", handleFocus);
+        return () => {
+            window.clearInterval(intervalId);
+            window.removeEventListener("focus", handleFocus);
+            controller.abort();
+            pageControllerRef.current = null;
+        };
+    }, []);
 
     const handleAttachPPMP = async (ppmp, app) => {
         if (attachingPPMPId) return;
@@ -914,7 +938,7 @@ const PPMPManagementList = () => {
         safePage * pageSize
     );
 
-    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    /* ---------- Export (Excel / PDF) - exports the currently filtered list ---------- */
     const buildExportRows = () =>
         filteredPPMPs.map((ppmp) => {
             const colors = getStatusColors(ppmp.status);
@@ -1008,7 +1032,10 @@ const PPMPManagementList = () => {
                     <input
                         type="text"
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setCurrentPage(1);
+                        }}
                         placeholder="Search PPMP number, department, FY..."
                         style={styles.searchInput}
                     />
@@ -1016,7 +1043,10 @@ const PPMPManagementList = () => {
 
                 <select
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
+                    onChange={(e) => {
+                        setStatusFilter(e.target.value);
+                        setCurrentPage(1);
+                    }}
                     style={styles.select}
                 >
                     {statusOptions.map((opt) => (
@@ -1031,7 +1061,10 @@ const PPMPManagementList = () => {
                     <input
                         type="date"
                         value={dateFrom}
-                        onChange={(e) => setDateFrom(e.target.value)}
+                        onChange={(e) => {
+                            setDateFrom(e.target.value);
+                            setCurrentPage(1);
+                        }}
                         style={styles.dateInput}
                     />
                 </div>
@@ -1041,7 +1074,10 @@ const PPMPManagementList = () => {
                     <input
                         type="date"
                         value={dateTo}
-                        onChange={(e) => setDateTo(e.target.value)}
+                        onChange={(e) => {
+                            setDateTo(e.target.value);
+                            setCurrentPage(1);
+                        }}
                         style={styles.dateInput}
                     />
                 </div>
@@ -1128,6 +1164,7 @@ const PPMPManagementList = () => {
                             <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">PPMP No.</Th>
+                                <Th>Procurement Classification</Th>
                                 <Th>Department</Th>
                                 <Th className="text-center">FY</Th>
                                 <Th className="text-center">Type</Th>
@@ -1145,13 +1182,13 @@ const PPMPManagementList = () => {
 
                             {loading ? (
                                 <tr>
-                                    <td colSpan="9" className="text-center py-5">
+                                    <td colSpan="10" className="text-center py-5">
                                         <div className="spinner-border" style={{ color: CRIMSON }} />
                                     </td>
                                 </tr>
                             ) : visiblePPMPs.length === 0 ? (
                                 <tr>
-                                    <td colSpan="9" className="text-center py-4 text-muted">
+                                    <td colSpan="10" className="text-center py-4 text-muted">
                                         No PPMPs found.
                                     </td>
                                 </tr>
@@ -1162,79 +1199,101 @@ const PPMPManagementList = () => {
                                     );
                                     const attached = matchingAPP &&
                                         (ppmp.attached_app_ids || []).some((appId) => appId === matchingAPP.id);
+                                    const classification = getProcurementClassificationListState(ppmp);
                                     return (
-                                    <tr key={ppmp.id}>
+                                        <tr key={ppmp.id}>
 
-                                        <td className="ps-3 text-nowrap fw-bold">
-                                            {ppmp.ppmp_number || "-"}
-                                        </td>
+                                            <td className="ps-3 text-nowrap fw-bold">
+                                                {ppmp.ppmp_number || "-"}
+                                            </td>
 
-                                        <td>{getDepartmentName(ppmp)}</td>
+                                            <td style={{ minWidth: "155px" }}>
+                                                <span
+                                                    className="badge rounded-pill px-2 py-2"
+                                                    title={classification.label}
+                                                    style={{
+                                                        backgroundColor: {
+                                                            neutral: "#F3F4F6", info: "#EAF3FB", review: "#FFF3CD",
+                                                            warning: "#FFF0E0", danger: "#FCE8E8", success: "#E7F4EA",
+                                                        }[classification.tone],
+                                                        color: {
+                                                            neutral: "#5B6470", info: "#245B80", review: "#765B00",
+                                                            warning: "#8A4B08", danger: "#9D2929", success: "#216B38",
+                                                        }[classification.tone],
+                                                        whiteSpace: "normal",
+                                                        lineHeight: 1.2,
+                                                    }}
+                                                >
+                                                    {classification.label}
+                                                </span>
+                                            </td>
 
-                                        <td className="text-center">{getFiscalYear(ppmp)}</td>
+                                            <td>{getDepartmentName(ppmp)}</td>
 
-                                        <td className="text-center">{getPPMPType(ppmp)}</td>
+                                            <td className="text-center">{getFiscalYear(ppmp)}</td>
 
-                                        <td>{ppmp.source_of_funds || "-"}</td>
+                                            <td className="text-center">{getPPMPType(ppmp)}</td>
 
-                                        <td className="text-center text-nowrap fw-bold">
-                                            {formatCurrency(ppmp.total_budget)}
-                                        </td>
+                                            <td>{ppmp.source_of_funds || "-"}</td>
 
-                                        <td className="text-center text-nowrap">
-                                            {formatDate(ppmp.created_at)}
-                                        </td>
+                                            <td className="text-center text-nowrap fw-bold">
+                                                {formatCurrency(ppmp.total_budget)}
+                                            </td>
 
-                                        <td className="text-center">
-                                            <StatusBadge status={ppmp.status} />
-                                        </td>
+                                            <td className="text-center text-nowrap">
+                                                {formatDate(ppmp.created_at)}
+                                            </td>
 
-                                        <td className="text-center pe-3">
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm"
-                                                onClick={() => navigate(`/staff/ppmps/${ppmp.id}`)}
-                                                style={{
-                                                    backgroundColor: CRIMSON,
-                                                    color: "#fff",
-                                                    borderRadius: "6px",
-                                                    padding: "0.35rem 1.0rem",
-                                                    fontSize: "0.8rem",
-                                                    fontWeight: 600,
-                                                    whiteSpace: "nowrap",
-                                                }}
-                                            >
-                                                VIEW PPMP
-                                            </button>
-                                            {matchingAPP && !attached ? (
+                                            <td className="text-center">
+                                                <StatusBadge status={ppmp.status} />
+                                            </td>
+
+                                            <td className="text-center pe-3">
                                                 <button
                                                     type="button"
-                                                    className="btn btn-sm ms-2"
-                                                    onClick={() => handleAttachPPMP(ppmp, matchingAPP)}
-                                                    disabled={Boolean(attachingPPMPId)}
+                                                    className="btn btn-sm"
+                                                    onClick={() => navigate(`/staff/ppmps/${ppmp.id}`)}
                                                     style={{
-                                                        border: `1px solid ${CRIMSON}`,
-                                                        color: CRIMSON,
-                                                        backgroundColor: "#fff",
+                                                        backgroundColor: CRIMSON,
+                                                        color: "#fff",
                                                         borderRadius: "6px",
-                                                        padding: "0.35rem 0.7rem",
+                                                        padding: "0.35rem 1.0rem",
                                                         fontSize: "0.8rem",
                                                         fontWeight: 600,
                                                         whiteSpace: "nowrap",
                                                     }}
                                                 >
-                                                    {attachingPPMPId === ppmp.id ? "ATTACHING..." : "ATTACH PPMP"}
+                                                    VIEW PPMP
                                                 </button>
-                                            ) : !matchingAPP ? (
-                                                <div className="small text-muted mt-1">
-                                                    {!appsLoaded ? "Checking eligible APP..." : appsError || `No APP for FY ${ppmp.fiscal_year}`}
-                                                </div>
-                                            ) : (
-                                                <div className="small text-success mt-1">Attached to APP</div>
-                                            )}
-                                        </td>
+                                                {matchingAPP && !attached ? (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm ms-2"
+                                                        onClick={() => handleAttachPPMP(ppmp, matchingAPP)}
+                                                        disabled={Boolean(attachingPPMPId)}
+                                                        style={{
+                                                            border: `1px solid ${CRIMSON}`,
+                                                            color: CRIMSON,
+                                                            backgroundColor: "#fff",
+                                                            borderRadius: "6px",
+                                                            padding: "0.35rem 0.7rem",
+                                                            fontSize: "0.8rem",
+                                                            fontWeight: 600,
+                                                            whiteSpace: "nowrap",
+                                                        }}
+                                                    >
+                                                        {attachingPPMPId === ppmp.id ? "ATTACHING..." : "ATTACH PPMP"}
+                                                    </button>
+                                                ) : !matchingAPP ? (
+                                                    <div className="small text-muted mt-1">
+                                                        {!appsLoaded ? "Checking eligible APP..." : appsError || `No APP for FY ${ppmp.fiscal_year}`}
+                                                    </div>
+                                                ) : (
+                                                    <div className="small text-success mt-1">Attached to APP</div>
+                                                )}
+                                            </td>
 
-                                    </tr>
+                                        </tr>
                                     );
                                 })
                             )}

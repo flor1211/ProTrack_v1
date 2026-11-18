@@ -51,7 +51,7 @@ const GREEN_MUTED = "#3f9163";
 const fontFamily = "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif";
 
 /* =====================================================================
-   ABOUT / TERMS / PRIVACY — content
+   ABOUT / TERMS / PRIVACY - content
    ===================================================================== */
 
 const ROLES = [
@@ -675,7 +675,7 @@ const ResponsiveStyles = () => (
 
         /* Tablet-ish range: content here is short (badges, one rep
            line, short labels), so the two-col and three-col grids
-           stay as columns — only the three-col grid narrows from
+           stay as columns - only the three-col grid narrows from
            3 to 2 (its third card wraps to its own row). The Edit
            Profile button never stretches full-width; it just gets
            more compact so it doesn't look oversized. */
@@ -728,7 +728,7 @@ const ResponsiveStyles = () => (
             }
         }
 
-        /* Narrower still: two columns no longer have enough room —
+        /* Narrower still: two columns no longer have enough room -
            titles wrap and field values get cut off on the right
            edge. Stack both grids to a single column so every panel
            gets the full container width. The Edit Profile button
@@ -753,7 +753,7 @@ const ResponsiveStyles = () => (
             }
         }
 
-        /* True mobile: extra tightening on top of the 760px stack —
+        /* True mobile: extra tightening on top of the 760px stack -
            smaller logo, tighter badges, tighter spacing. */
         @container ptd (max-width: 480px) {
             .ptd-hero-card {
@@ -1087,7 +1087,7 @@ const styles = {
         margin: 0,
     },
 
-    /* Accreditation — Active Status (green, matches reference) */
+    /* Accreditation - Active Status (green, matches reference) */
     statusBox: {
         display: "flex",
         alignItems: "center",

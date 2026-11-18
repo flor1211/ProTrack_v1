@@ -117,6 +117,17 @@ export const submitPPMP = (id) => {
     return api.patch(`/planning/ppmps/${id}/submit/`);
 };
 
+export const setPPMPProposedProcurementClassification = (ppmpId, classification) => {
+    return api.patch(
+        `/planning/${ppmpId}/procurement-classification/proposed/`,
+        { proposed_procurement_classification: classification }
+    );
+};
+
+export const analyzePPMPProcurementClassification = (ppmpId) => {
+    return api.post(`/planning/${ppmpId}/procurement-classification/analyze/`);
+};
+
 // =============================
 // PPMP Items
 // =============================
@@ -147,13 +158,17 @@ export const deletePPMPItem = (itemId) => {
 // PROCUREMENT STAFF
 
 // Get all PPMPs for Procurement Staff
-export const getAllPPMP = async () => {
-    const response = await api.get("/planning/ppmps/all/");
+export const getAllPPMP = async (config = {}) => {
+    const response = await api.get("/planning/ppmps/all/", config);
     return response;
 };
 
-export const getPPMPDetailsProcurement = async (id) => {
-    return api.get(`/planning/ppmps/${id}/`);
+export const getPPMPDetailsProcurement = async (id, config = {}) => {
+    return api.get(`/planning/ppmps/${id}/`, config);
+};
+
+export const reviewPPMPProcurementClassification = async (id, payload) => {
+    return api.post(`/planning/${id}/procurement-classification/review/`, payload);
 };
 
 // Get PPMP items that need review
@@ -240,8 +255,8 @@ export const getProductEditOptions = () => {
 // APP SERVICES
 // =========================
 
-export const getAPPs = () => {
-    return api.get("/planning/apps/");
+export const getAPPs = (config = {}) => {
+    return api.get("/planning/apps/", config);
 };
 
 export const getAPPDetails = (id) => {

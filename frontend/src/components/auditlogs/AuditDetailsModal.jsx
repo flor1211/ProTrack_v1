@@ -18,7 +18,7 @@ const AuditLogDetailsModal = ({
 
     const formatDate = (date) => {
 
-        if (!date) return "—";
+        if (!date) return "-";
 
         return new Date(date).toLocaleString(
             "en-PH",
@@ -35,7 +35,7 @@ const AuditLogDetailsModal = ({
 
     const formatRole = (role) => {
 
-        if (!role) return "—";
+        if (!role) return "-";
 
         return role
             .replaceAll("_", " ")
@@ -93,7 +93,7 @@ const AuditLogDetailsModal = ({
                                 styles.actionBadge
                             }
                         >
-                            {log.action || "—"}
+                            {log.action || "-"}
                         </span>
 
                         <span
@@ -101,7 +101,7 @@ const AuditLogDetailsModal = ({
                                 styles.moduleBadge
                             }
                         >
-                            {log.module || "—"}
+                            {log.module || "-"}
                         </span>
 
                     </div>
@@ -180,7 +180,7 @@ const AuditLogDetailsModal = ({
                             label="Module"
                             value={
                                 log.module ||
-                                "—"
+                                "-"
                             }
                         />
 
@@ -190,7 +190,7 @@ const AuditLogDetailsModal = ({
                             label="Record ID"
                             value={
                                 log.record_id ||
-                                "—"
+                                "-"
                             }
                             mono
                         />

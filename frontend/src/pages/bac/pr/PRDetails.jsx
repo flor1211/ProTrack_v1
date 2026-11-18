@@ -17,7 +17,7 @@ const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so cards, tables,
+/* Explicit font stack - matches Bootstrap's default so cards, tables,
    and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -67,15 +67,15 @@ const BackButton = ({ onClick }) => (
         }}
     >
         <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M8 2L2 8L8 14" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
     </button>
 );
 
 const IconPlay = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="#FFFFFF" strokeWidth="2"/>
-        <path d="M10 8.5l5 3.5-5 3.5v-7z" fill="#FFFFFF"/>
+        <circle cx="12" cy="12" r="9" stroke="#FFFFFF" strokeWidth="2" />
+        <path d="M10 8.5l5 3.5-5 3.5v-7z" fill="#FFFFFF" />
     </svg>
 );
 

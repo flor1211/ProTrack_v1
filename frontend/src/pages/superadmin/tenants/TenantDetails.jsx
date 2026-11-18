@@ -371,7 +371,7 @@ const Info = ({
         </div>
 
         <div style={styles.value}>
-            {value || "—"}
+            {value || "-"}
         </div>
 
     </div>
@@ -382,7 +382,7 @@ const Info = ({
 const formatDate = (date) => {
 
     if (!date) {
-        return "—";
+        return "-";
     }
 
     return new Date(date).toLocaleDateString(

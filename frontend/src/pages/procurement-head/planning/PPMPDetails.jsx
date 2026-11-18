@@ -37,7 +37,7 @@ const formatCurrency = (amount) =>
     });
 
 const formatStatus = (status) => {
-    if (!status) return "—";
+    if (!status) return "-";
 
     return status
         .replaceAll("_", " ")
@@ -45,11 +45,11 @@ const formatStatus = (status) => {
 };
 
 const formatDate = (value) => {
-    if (!value) return "—";
+    if (!value) return "-";
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return "-";
 
     return date.toLocaleString();
 };
@@ -174,7 +174,7 @@ const getStatusLabel = (status) => {
         case "REJECTED":
             return "Rejected";
         default:
-            return status || "—";
+            return status || "-";
     }
 };
 
@@ -232,7 +232,7 @@ const PPMPDetails = () => {
         item?.requested_product_name ||
         item?.product_name ||
         item?.product?.name ||
-        "—";
+        "-";
 
     /* ---------- Product actions ---------- */
     const handleApproveProduct = async (product) => {
@@ -423,7 +423,7 @@ const PPMPDetails = () => {
                             className="mb-0 fw-bold"
                             style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
-                            {ppmp.ppmp_number || "—"}
+                            {ppmp.ppmp_number || "-"}
                         </h3>
                     </div>
 
@@ -456,15 +456,15 @@ const PPMPDetails = () => {
                     <div className="row g-4">
 
                         <InfoField label="PPMP Number">
-                            {ppmp.ppmp_number || "—"}
+                            {ppmp.ppmp_number || "-"}
                         </InfoField>
 
                         <InfoField label="Fiscal Year">
-                            FY {ppmp.fiscal_year || "—"}
+                            FY {ppmp.fiscal_year || "-"}
                         </InfoField>
 
                         <InfoField label="Department">
-                            {ppmp.department_name || "—"}
+                            {ppmp.department_name || "-"}
                         </InfoField>
 
                         <InfoField label="PPMP Type">
@@ -474,7 +474,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Source of Funds">
-                            {ppmp.source_of_funds || "—"}
+                            {ppmp.source_of_funds || "-"}
                         </InfoField>
 
                         <InfoField label="Status">
@@ -502,7 +502,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Created By" cols="col-md-6">
-                            {ppmp.created_by_name || "—"}
+                            {ppmp.created_by_name || "-"}
                         </InfoField>
 
                         <InfoField label="Date Created" cols="col-md-6">
@@ -743,7 +743,8 @@ const PPMPDetails = () => {
                                         ...thStyle,
                                         width: "160px",
                                         whiteSpace: "nowrap",
-                                     color: "var(--brand-primary-foreground)",}}
+                                        color: "var(--brand-primary-foreground)",
+                                    }}
                                 >
                                     Status
                                 </th>
@@ -823,17 +824,17 @@ const PPMPDetails = () => {
                                     const procurementCategory =
                                         getRelatedName(item.procurement_category) ||
                                         product?.procurement_category_name ||
-                                        "—";
+                                        "-";
 
                                     const itemCategory =
                                         getRelatedName(item.item_category) ||
                                         product?.item_category_name ||
-                                        "—";
+                                        "-";
 
                                     const standardizedItem =
                                         getRelatedName(item.standardized_item) ||
                                         product?.standardized_item_name ||
-                                        "—";
+                                        "-";
 
                                     return (
                                         <tr key={item.id}>
@@ -870,7 +871,7 @@ const PPMPDetails = () => {
                                                         lineHeight: "1.4",
                                                     }}
                                                 >
-                                                    {item.specification || "—"}
+                                                    {item.specification || "-"}
                                                 </div>
 
                                                 {item.reason && (
@@ -924,12 +925,12 @@ const PPMPDetails = () => {
 
                                             {/* Quantity */}
                                             <td className="text-center">
-                                                {item.quantity ?? "—"}
+                                                {item.quantity ?? "-"}
                                             </td>
 
                                             {/* Unit */}
                                             <td className="text-center">
-                                                {item.unit || "—"}
+                                                {item.unit || "-"}
                                             </td>
 
                                             {/* Unit Cost */}
@@ -973,7 +974,7 @@ const PPMPDetails = () => {
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    "—"
+                                                    "-"
                                                 )}
                                             </td>
 

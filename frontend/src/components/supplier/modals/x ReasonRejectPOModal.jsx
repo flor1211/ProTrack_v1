@@ -38,7 +38,7 @@ const ReasonRejectPOModal = ({ show, onClose, po, onConfirm }) => {
 
     return (
         <>
-            {/* Step 2 — Reason form. Hide while Step 3 confirmation is open */}
+            {/* Step 2 - Reason form. Hide while Step 3 confirmation is open */}
             {!showConfirmation && (
                 <div
                     className="modal d-block"
@@ -51,14 +51,14 @@ const ReasonRejectPOModal = ({ show, onClose, po, onConfirm }) => {
                             style={{ borderRadius: "12px", border: "none", overflow: "hidden", borderBottom: "4px solid #8B0000" }}
                         >
                             <div className="d-flex justify-content-between align-items-center px-4 pt-4 pb-2" style={{ backgroundColor: "#fff", color: "#8B0000" }}>
-                        <h5 className="mb-0 fw-bold">Decline Purchase Order</h5>
-                        <button
-                            type="button"
-                            className="btn-close"
-                            style={{ filter: "brightness(0) saturate(100%) invert(11%) sepia(89%) saturate(7064%) hue-rotate(352deg) brightness(95%) contrast(102%)" }}
-                            onClick={onClose}
-                        ></button>
-                    </div>
+                                <h5 className="mb-0 fw-bold">Decline Purchase Order</h5>
+                                <button
+                                    type="button"
+                                    className="btn-close"
+                                    style={{ filter: "brightness(0) saturate(100%) invert(11%) sepia(89%) saturate(7064%) hue-rotate(352deg) brightness(95%) contrast(102%)" }}
+                                    onClick={onClose}
+                                ></button>
+                            </div>
                             <div className="px-4 pt-5 pb-4">
                                 <div
                                     className="d-flex align-items-center justify-content-center mx-auto mb-4 position-relative"
@@ -144,7 +144,7 @@ const ReasonRejectPOModal = ({ show, onClose, po, onConfirm }) => {
                 </div>
             )}
 
-            {/* Step 3 — Confirmation before final submit */}
+            {/* Step 3 - Confirmation before final submit */}
             <ConfirmationReasonRejectPOModal
                 show={showConfirmation}
                 onClose={handleCloseConfirmation}

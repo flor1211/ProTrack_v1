@@ -130,7 +130,7 @@ const formatCurrency = (amount) =>
     });
 
 const formatStatus = (status) => {
-    if (!status) return "—";
+    if (!status) return "-";
 
     return status
         .replaceAll("_", " ")
@@ -139,11 +139,11 @@ const formatStatus = (status) => {
 };
 
 const formatDate = (value) => {
-    if (!value) return "—";
+    if (!value) return "-";
 
     const date = new Date(value);
 
-    if (Number.isNaN(date.getTime())) return "—";
+    if (Number.isNaN(date.getTime())) return "-";
 
     return date.toLocaleDateString("en-PH", {
         year: "numeric",
@@ -400,14 +400,14 @@ const DepartmentBudgetDetails = () => {
                         className="mb-0 fw-bold"
                         style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                     >
-                        {budget.department_name || "—"}
+                        {budget.department_name || "-"}
                     </h3>
 
                     <p
                         className="mb-0 mt-1"
                         style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}
                     >
-                        FY {budget.fiscal_year?.year ?? "—"} •{" "}
+                        FY {budget.fiscal_year?.year ?? "-"} •{" "}
                         {formatCurrency(budget.allocated_budget)}
                     </p>
                 </div>
@@ -434,15 +434,15 @@ const DepartmentBudgetDetails = () => {
                 <div className="px-4 pb-3 pt-2">
                     <div className="row g-4">
                         <InfoField label="Department">
-                            {budget.department_name || "—"}
+                            {budget.department_name || "-"}
                         </InfoField>
 
                         <InfoField label="Fiscal Year">
-                            FY {budget.fiscal_year?.year ?? "—"}
+                            FY {budget.fiscal_year?.year ?? "-"}
                         </InfoField>
 
                         <InfoField label="Source of Funds">
-                            {budget.source_of_funds || "—"}
+                            {budget.source_of_funds || "-"}
                         </InfoField>
 
                         <InfoField label="Status">

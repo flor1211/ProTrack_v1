@@ -190,7 +190,7 @@ const EditProfileModal = ({ open, initialData, onSave, onLogoUpload, onClose, fo
 
     const initials =
         `${(form.firstName || "").trim().charAt(0)}${(form.lastName || "").trim().charAt(0)}`.toUpperCase() ||
-        "—";
+        "-";
 
     return (
         <div className="modal fade" id="editProfileModal" tabIndex="-1">
@@ -273,7 +273,7 @@ const EditProfileModal = ({ open, initialData, onSave, onLogoUpload, onClose, fo
                             msOverflowStyle: "none",
                         }}
                     >
-                        {/* Top card — avatar initials + name/role summary */}
+                        {/* Top card - avatar initials + name/role summary */}
                         <div
                             style={{
                                 display: "flex",

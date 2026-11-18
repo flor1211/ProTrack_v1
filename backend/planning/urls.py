@@ -20,6 +20,9 @@ from .views import (
     create_ppmp,
     list_ppmps,
     ppmp_detail,
+    set_ppmp_proposed_classification,
+    analyze_ppmp_procurement_classification,
+    review_ppmp_procurement_classification,
     procurement_list_ppmps,
     procurement_ppmp_detail,
     procurement_items_for_review,
@@ -71,6 +74,9 @@ urlpatterns = [
     path('ppmps/<uuid:ppmp_id>/', procurement_ppmp_detail),
     path('create/', create_ppmp),
     path('<uuid:ppmp_id>/', ppmp_detail),
+    path('<uuid:ppmp_id>/procurement-classification/proposed/', set_ppmp_proposed_classification),
+    path('<uuid:ppmp_id>/procurement-classification/analyze/', analyze_ppmp_procurement_classification),
+    path('<uuid:ppmp_id>/procurement-classification/review/', review_ppmp_procurement_classification),
 
 
     path('<uuid:ppmp_id>/items/', add_ppmp_items),

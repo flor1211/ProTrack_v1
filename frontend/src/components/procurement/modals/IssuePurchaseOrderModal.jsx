@@ -452,12 +452,12 @@ const IssuePurchaseOrderModal = ({
                 >
                     <DetailRow
                         label="PO Number"
-                        value={purchaseOrder?.po_number || "—"}
+                        value={purchaseOrder?.po_number || "-"}
                     />
 
                     <DetailRow
                         label="Supplier"
-                        value={purchaseOrder?.supplier || "—"}
+                        value={purchaseOrder?.supplier || "-"}
                     />
 
                     <DetailRow

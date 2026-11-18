@@ -557,7 +557,7 @@ const DocumentDetails = () => {
                     {/* Main grid */}
                     <div className="dd-main-grid" style={styles.mainGrid}>
 
-                        {/* Left — Document Information (always first, sits on top when stacked) */}
+                        {/* Left - Document Information (always first, sits on top when stacked) */}
                         <div style={styles.infoPanel}>
                             <h2 style={styles.infoPanelTitle}>Document Information</h2>
 
@@ -637,7 +637,7 @@ const DocumentDetails = () => {
                             )}
                         </div>
 
-                        {/* Right — Document Viewer (drops below the info panel when stacked) */}
+                        {/* Right - Document Viewer (drops below the info panel when stacked) */}
                         <div style={styles.docPanel}>
 
                             <div style={styles.docPanelHeader}>
@@ -658,7 +658,7 @@ const DocumentDetails = () => {
                                 </div>
                             </div>
 
-                            {/* Preview area — real file. Height/size on the
+                            {/* Preview area - real file. Height/size on the
                                 iframe and image is overridden via the
                                 dd-preview-frame / dd-preview-image classes
                                 (see ResponsiveStyles) once the container

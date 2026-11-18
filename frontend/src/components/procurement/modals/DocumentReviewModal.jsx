@@ -19,7 +19,7 @@ const formatDateOnly = (dateValue) => {
     const parsed = match
         ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
         : new Date(dateValue);
-    if (Number.isNaN(parsed.getTime())) return "—";
+    if (Number.isNaN(parsed.getTime())) return "-";
     return parsed.toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
@@ -350,8 +350,8 @@ const DocumentReviewModal = ({ supplierId, documentId, show, onClose, onUpdated,
                                 padding: "10px 12px",
                                 borderRadius: "8px",
                                 border: `1px solid ${document.is_expired || document.status === "EXPIRED"
-                                        ? "#e8b4b4"
-                                        : BORDER
+                                    ? "#e8b4b4"
+                                    : BORDER
                                     }`,
                                 backgroundColor:
                                     document.is_expired || document.status === "EXPIRED"

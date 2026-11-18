@@ -26,8 +26,8 @@ const CreateUserModal = ({ show, onClose, onCreate }) => {
             email: form.email,
             role: form.role,
             roleFull: form.role === "Proc Staff" ? "Procurement Staff" : "Department User",
-            department: form.department || "—",
-            departmentFull: form.department || "—",
+            department: form.department || "-",
+            departmentFull: form.department || "-",
         });
         setForm(emptyForm);
         setShowPassword(false);
@@ -130,7 +130,7 @@ const CreateUserModal = ({ show, onClose, onCreate }) => {
                                         value={form.role}
                                         onChange={handleChange("role")}
                                     >
-                                        <option value="">— Select role —</option>
+                                        <option value="">- Select role -</option>
                                         <option value="Dept User">Department User</option>
                                         <option value="Proc Staff">Procurement Staff</option>
                                     </select>
@@ -146,7 +146,7 @@ const CreateUserModal = ({ show, onClose, onCreate }) => {
                                         value={form.department}
                                         onChange={handleChange("department")}
                                     >
-                                        <option value="">— Select department —</option>
+                                        <option value="">- Select department -</option>
                                         <option value="CICS">CICS</option>
                                         <option value="COE">COE</option>
                                         <option value="CBA">CBA</option>

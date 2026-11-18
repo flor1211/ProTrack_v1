@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 /**
- * Reusable alert modal for auth screens — replaces window.alert() so error /
+ * Reusable alert modal for auth screens - replaces window.alert() so error /
  * success / info messages match the tenant branding instead of the
  * native browser "localhost says" popup.
  *

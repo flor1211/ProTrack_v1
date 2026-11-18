@@ -555,7 +555,7 @@ const AuditLogs = () => {
                                             {/* Module */}
 
                                             <td style={styles.td}>
-                                                {log.module || "—"}
+                                                {log.module || "-"}
                                             </td>
 
 
@@ -568,7 +568,7 @@ const AuditLogs = () => {
                                                         styles.actionBadge
                                                     }
                                                 >
-                                                    {log.action || "—"}
+                                                    {log.action || "-"}
                                                 </span>
 
                                             </td>
@@ -588,7 +588,7 @@ const AuditLogs = () => {
                                                     }
                                                 >
                                                     {log.description ||
-                                                        "—"}
+                                                        "-"}
                                                 </div>
                                             </td>
 
@@ -810,7 +810,7 @@ const FilterSelect = ({
 
 const formatDate = (date) => {
 
-    if (!date) return "—";
+    if (!date) return "-";
 
     return new Date(date).toLocaleString(
         "en-PH",
@@ -827,7 +827,7 @@ const formatDate = (date) => {
 
 const formatRole = (role) => {
 
-    if (!role) return "—";
+    if (!role) return "-";
 
     return role
         .replaceAll("_", " ")

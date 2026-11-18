@@ -12,7 +12,7 @@ const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -193,23 +193,23 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconQueue = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M12 7v5l3 2" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M12 7v5l3 2" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -231,14 +231,14 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -310,7 +310,7 @@ const crc32 = (bytes) => {
     return (c ^ 0xffffffff) >>> 0;
 };
 
-/* Minimal ZIP writer (stored, no compression) — an .xlsx is just a ZIP of XML files */
+/* Minimal ZIP writer (stored, no compression) - an .xlsx is just a ZIP of XML files */
 const buildZip = (files, mimeType) => {
     const encoder = new TextEncoder();
     const chunks = [];
@@ -612,7 +612,7 @@ const BACPRList = () => {
         });
     }, [activities, search, statusFilter, dateFrom, dateTo]);
 
-    /* ---------- Export (PDF / Excel) — exports the currently filtered list ---------- */
+    /* ---------- Export (PDF / Excel) - exports the currently filtered list ---------- */
     const downloadBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -645,7 +645,7 @@ const BACPRList = () => {
         downloadBlob(buildXlsxBlob(buildExportRows()), `bac-queue-${Date.now()}.xlsx`);
     };
 
-    /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
+    /* PDF: opens the browser's print dialog with a styled report - choose "Save as PDF" */
     const exportPdf = () => {
         const exportBrandPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";
         const exportBrandForeground = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary-foreground").trim() || "#FFFFFF";
@@ -998,82 +998,83 @@ const BACPRList = () => {
 
                                             return (
 
-                                            <tr
-                                                key={activity.id}
-                                                onClick={() =>
-                                                    navigate(
-                                                        `/bac/procurement/${pr.id}`
-                                                    )
-                                                }
-                                                style={{ cursor: "pointer" }}
-                                            >
+                                                <tr
+                                                    key={activity.id}
+                                                    onClick={() =>
+                                                        navigate(
+                                                            `/bac/procurement/${pr.id}`
+                                                        )
+                                                    }
+                                                    style={{ cursor: "pointer" }}
+                                                >
 
-                                                <td className="ps-3 fw-bold" style={{ color: CRIMSON }}>
+                                                    <td className="ps-3 fw-bold" style={{ color: CRIMSON }}>
 
-                                                    {pr.pr_number || "-"}
+                                                        {pr.pr_number || "-"}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    {pr.department || "-"}
+                                                        {pr.department || "-"}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    {formatMethod(activity.procurement_method)}
+                                                        {formatMethod(activity.procurement_method)}
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-nowrap">
+                                                    <td className="text-nowrap">
 
-                                                    {formatCurrency(pr.total_amount)}
+                                                        {formatCurrency(pr.total_amount)}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
+                                                        <span
+                                                            className="badge rounded-pill px-3 py-2"
+                                                            style={{
+                                                                backgroundColor: badge.bg,
+                                                                color: badge.color,
+                                                                fontWeight: 600,
+                                                                fontSize: "0.75rem",
+                                                            }}
+                                                        >
+                                                            {badge.label}
+                                                        </span>
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-center">
+                                                    <td className="text-center">
 
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={(event) => {
-                                                            event.stopPropagation();
-                                                            navigate(`/bac/pr/${pr.id}`);
-                                                        }}
-                                                        style={{
-                                                            backgroundColor: "var(--brand-primary)",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                        }}
-                                                    >
-                                                        OPEN
-                                                    </button>
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={(event) => {
+                                                                event.stopPropagation();
+                                                                navigate(`/bac/pr/${pr.id}`);
+                                                            }}
+                                                            style={{
+                                                                backgroundColor: "var(--brand-primary)",
+                                                                color: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 1.0rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                            }}
+                                                        >
+                                                            OPEN
+                                                        </button>
 
-                                                </td>
+                                                    </td>
 
-                                            </tr>
+                                                </tr>
 
-                                        );})
+                                            );
+                                        })
 
                             }
 

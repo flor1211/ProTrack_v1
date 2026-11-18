@@ -1137,7 +1137,7 @@ const Dashboard = () => {
                     <div style={{ marginTop: "20px" }}>
 
                         {/* =====================================================
-                            FISCAL YEAR — details left, filter right (single panel)
+                            FISCAL YEAR - details left, filter right (single panel)
                         ===================================================== */}
 
                         <div className="ta-fy-panel" style={styles.fyPanel}>

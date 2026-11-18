@@ -6,6 +6,7 @@ from django.db.models import (
     DecimalField,
 )
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from rest_framework import serializers
 
@@ -18,6 +19,12 @@ from .models import (
     PPMPItem,
     PPMPItemQuarter,
     APP
+)
+from .procurement_classification_service import (
+    CLASSIFICATION_ANALYSIS_LEASE_SECONDS,
+    AuthoritativeGuidanceUnavailable,
+    get_authoritative_classification_guidance,
+    ppmp_classification_fingerprint,
 )
 
 from compliance.models import ItemCategorization
@@ -406,7 +413,114 @@ class PPMPItemSerializer(serializers.ModelSerializer):
             "pending_product",
         ]
 
-class PPMPListSerializer(serializers.ModelSerializer):
+class PPMPClassificationStateSerializerMixin:
+    def _latest_classification_analysis(self, obj):
+        if hasattr(obj, "classification_latest_analysis_pk"):
+            if obj.classification_latest_analysis_pk is None:
+                return None
+            return {
+                "status": obj.classification_latest_analysis_status,
+                "validity_status": obj.classification_latest_analysis_validity,
+                "recommended_classification": obj.classification_latest_analysis_recommendation,
+                "data_hash": obj.classification_latest_analysis_data_hash,
+                "guidance_hash": obj.classification_latest_analysis_guidance_hash,
+            }
+
+        prefetched = getattr(obj, "_prefetched_objects_cache", {}).get(
+            "procurement_classification_analyses"
+        )
+        if prefetched is not None:
+            latest = max(prefetched, key=lambda analysis: (analysis.analyzed_at, analysis.pk), default=None)
+        else:
+            latest = obj.procurement_classification_analyses.order_by(
+                "-analyzed_at", "-pk"
+            ).first()
+        if latest is None:
+            return None
+        return {
+            "status": latest.status,
+            "validity_status": latest.validity_status,
+            "recommended_classification": latest.recommended_classification,
+            "data_hash": latest.data_hash,
+            "guidance_hash": latest.guidance_hash,
+        }
+
+    def _classification_state(self, obj):
+        cache = getattr(self, "_classification_state_cache", None)
+        if cache is None:
+            cache = self._classification_state_cache = {}
+        if obj.pk in cache:
+            return cache[obj.pk]
+
+        now = timezone.now()
+        started_at = obj.procurement_classification_analysis_started_at
+        analysis_in_progress = bool(
+            obj.procurement_classification_analysis_token
+            and started_at
+            and (now - started_at).total_seconds() < CLASSIFICATION_ANALYSIS_LEASE_SECONDS
+        )
+        latest = self._latest_classification_analysis(obj)
+        validity = latest["validity_status"] if latest else None
+
+        if latest and validity == "CURRENT":
+            guidance = self.context.get("classification_guidance")
+            if "classification_guidance" not in self.context:
+                try:
+                    guidance = get_authoritative_classification_guidance()
+                except AuthoritativeGuidanceUnavailable:
+                    guidance = None
+            current_fingerprint = (
+                ppmp_classification_fingerprint(obj, guidance_hash=guidance["hash"])
+                if guidance and obj.procurement_classification_data_hash
+                else None
+            )
+
+            if (
+                current_fingerprint is None
+                or current_fingerprint != obj.procurement_classification_data_hash
+                or current_fingerprint != latest["data_hash"]
+                or guidance["hash"] != obj.procurement_classification_guidance_hash
+                or guidance["hash"] != latest["guidance_hash"]
+                or latest["recommended_classification"] != obj.ai_procurement_classification
+            ):
+                validity = "OUTDATED"
+
+        review_eligible = bool(
+            latest
+            and validity == "CURRENT"
+            and not analysis_in_progress
+            and obj.procurement_classification_status in ("PENDING_REVIEW", "MANUAL_REVIEW")
+            and latest["status"] in ("PENDING_REVIEW", "MANUAL_REVIEW")
+            and latest["recommended_classification"] == obj.ai_procurement_classification
+        )
+        state = {
+            "validity": validity,
+            "is_current": validity == "CURRENT",
+            "analysis_in_progress": analysis_in_progress,
+            "review_eligible": review_eligible,
+        }
+        cache[obj.pk] = state
+        return state
+
+    def get_procurement_classification_recommendation_validity(self, obj):
+        return self._classification_state(obj)["validity"]
+
+    def get_procurement_classification_is_current(self, obj):
+        return self._classification_state(obj)["is_current"]
+
+    def get_procurement_classification_analysis_in_progress(self, obj):
+        return self._classification_state(obj)["analysis_in_progress"]
+
+    def get_procurement_classification_review_eligible(self, obj):
+        return self._classification_state(obj)["review_eligible"]
+
+
+class PPMPListSerializer(PPMPClassificationStateSerializerMixin, serializers.ModelSerializer):
+
+    procurement_classification_recommendation_validity = serializers.SerializerMethodField()
+    procurement_classification_is_current = serializers.SerializerMethodField()
+    procurement_classification_analysis_in_progress = serializers.SerializerMethodField()
+    procurement_classification_review_eligible = serializers.SerializerMethodField()
 
     department_name = serializers.CharField(
         source="department.name",
@@ -424,6 +538,17 @@ class PPMPListSerializer(serializers.ModelSerializer):
             "created_by",
             "created_by_name",
             "attached_app_ids",
+
+            "proposed_procurement_classification",
+            "ai_procurement_classification",
+            "procurement_classification_confidence",
+            "procurement_classification_status",
+            "final_procurement_classification",
+            "procurement_classification_source",
+            "procurement_classification_recommendation_validity",
+            "procurement_classification_is_current",
+            "procurement_classification_analysis_in_progress",
+            "procurement_classification_review_eligible",
 
             "fiscal_year",
 
@@ -443,6 +568,16 @@ class PPMPListSerializer(serializers.ModelSerializer):
             "created_by",
             "created_by_name",
             "attached_app_ids",
+            "proposed_procurement_classification",
+            "ai_procurement_classification",
+            "procurement_classification_confidence",
+            "procurement_classification_status",
+            "final_procurement_classification",
+            "procurement_classification_source",
+            "procurement_classification_recommendation_validity",
+            "procurement_classification_is_current",
+            "procurement_classification_analysis_in_progress",
+            "procurement_classification_review_eligible",
 
             "fiscal_year",
 
@@ -460,6 +595,12 @@ class PPMPListSerializer(serializers.ModelSerializer):
         return obj.created_by.get_full_name()
 
     def get_attached_app_ids(self, obj):
+        prefetched_apps = getattr(obj, "_prefetched_objects_cache", {}).get("apps")
+        if prefetched_apps is not None:
+            return [
+                app.pk for app in prefetched_apps
+                if app.tenant_id == obj.tenant_id and app.fiscal_year == obj.fiscal_year
+            ]
         return list(
             obj.apps.filter(
                 tenant_id=obj.tenant_id,
@@ -468,7 +609,12 @@ class PPMPListSerializer(serializers.ModelSerializer):
         )
 
 
-class PPMPSerializer(serializers.ModelSerializer):
+class PPMPSerializer(PPMPClassificationStateSerializerMixin, serializers.ModelSerializer):
+
+    procurement_classification_recommendation_validity = serializers.SerializerMethodField()
+    procurement_classification_is_current = serializers.SerializerMethodField()
+    procurement_classification_analysis_in_progress = serializers.SerializerMethodField()
+    procurement_classification_review_eligible = serializers.SerializerMethodField()
 
     items = PPMPItemSerializer(
         many=True,
@@ -508,6 +654,20 @@ class PPMPSerializer(serializers.ModelSerializer):
             "total_budget",
 
             "project_description",
+            "proposed_procurement_classification",
+            "ai_procurement_classification",
+            "procurement_classification_confidence",
+            "procurement_classification_reasoning",
+            "procurement_classification_status",
+            "final_procurement_classification",
+            "procurement_classification_source",
+            "procurement_classification_analyzed_at",
+            "procurement_classification_reviewed_at",
+            "procurement_classification_reviewed_by",
+            "procurement_classification_recommendation_validity",
+            "procurement_classification_is_current",
+            "procurement_classification_analysis_in_progress",
+            "procurement_classification_review_eligible",
             "remarks",
             "created_at",
 
@@ -523,6 +683,19 @@ class PPMPSerializer(serializers.ModelSerializer):
             "department_budget",
             "ppmp_number",
             "status",
+            "ai_procurement_classification",
+            "procurement_classification_confidence",
+            "procurement_classification_reasoning",
+            "procurement_classification_status",
+            "final_procurement_classification",
+            "procurement_classification_source",
+            "procurement_classification_analyzed_at",
+            "procurement_classification_reviewed_at",
+            "procurement_classification_reviewed_by",
+            "procurement_classification_recommendation_validity",
+            "procurement_classification_is_current",
+            "procurement_classification_analysis_in_progress",
+            "procurement_classification_review_eligible",
             "total_budget",
             "created_at",
             "items",
@@ -589,6 +762,12 @@ class APPPPMPSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    procurement_classification = serializers.CharField(
+        source="final_procurement_classification",
+        read_only=True,
+        allow_null=True,
+    )
+
     class Meta:
         model = PPMP
         fields = [
@@ -599,6 +778,8 @@ class APPPPMPSerializer(serializers.ModelSerializer):
             "ppmp_type",
             "source_of_funds",
             "total_budget",
+            "procurement_classification",
+            "procurement_classification_status",
         ]
 
 class APPListSerializer(serializers.ModelSerializer):

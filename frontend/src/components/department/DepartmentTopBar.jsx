@@ -45,7 +45,7 @@ const Header = ({ onToggleSidebar }) => {
                 zIndex: 100,
             }}>
 
-                {/* Left — Hamburger + Title */}
+                {/* Left - Hamburger + Title */}
                 <button
                     className="tenant-topbar__icon-button"
                     onClick={onToggleSidebar}
@@ -57,7 +57,7 @@ const Header = ({ onToggleSidebar }) => {
                     <FaBars size={19} />
                 </button>
 
-                {/* Right — Notif + Dropdown */}
+                {/* Right - Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
                     <NotificationDropdown />
