@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import BudgetObjectCell from "../BudgetObjectCell";
 
 /* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
 const CRIMSON = "var(--pr-brand-primary, #8B0000)";
@@ -89,6 +90,8 @@ const ItemsStep = ({
                 item.item_name,
                 item.specification,
                 item.ppmp_number,
+                item.budget_object_code,
+                item.budget_object_name,
             ]
                 .filter(Boolean)
                 .join(" ")
@@ -154,7 +157,11 @@ const ItemsStep = ({
             return;
         }
 
-        if (Number(item.available_quantity || 0) <= 0) {
+        if (
+            Number(item.available_quantity || 0) <= 0 ||
+            item.budget_object_review_required ||
+            !item.budget_object_code
+        ) {
             return;
         }
 
@@ -166,6 +173,12 @@ const ItemsStep = ({
                 product_name: item.product_name,
                 item_name: item.item_name,
                 specification: item.specification,
+                budget_object_code: item.budget_object_code,
+                budget_object_name: item.budget_object_name,
+                budget_object_source: item.budget_object_source,
+                budget_object_confidence: item.budget_object_confidence,
+                budget_object_reasoning: item.budget_object_reasoning,
+                budget_object_review_required: item.budget_object_review_required,
                 unit: item.unit,
                 available_quantity: item.available_quantity,
                 quantity: 1,
@@ -686,7 +699,9 @@ const ItemsStep = ({
                                             const unavailable =
                                                 Number(
                                                     item.available_quantity || 0
-                                                ) <= 0;
+                                                ) <= 0 ||
+                                                item.budget_object_review_required ||
+                                                !item.budget_object_code;
 
                                             return (
                                                 <div
@@ -744,6 +759,17 @@ const ItemsStep = ({
                                                             >
                                                                 {item.specification ||
                                                                     "-"}
+                                                            </div>
+                                                            <div className="mt-2">
+                                                                <BudgetObjectCell
+                                                                    code={item.budget_object_code}
+                                                                    name={item.budget_object_name}
+                                                                    source={item.budget_object_source}
+                                                                    confidence={item.budget_object_confidence}
+                                                                    reasoning={item.budget_object_reasoning}
+                                                                    reviewRequired={item.budget_object_review_required || !item.budget_object_code}
+                                                                    variant="detailed"
+                                                                />
                                                             </div>
                                                         </div>
 
@@ -873,9 +899,9 @@ const ItemsStep = ({
                                                                 fontFamily,
                                                             }}
                                                         >
-                                                            No available
-                                                            quantity remaining
-                                                            for this PPMP item.
+                                                            {Number(item.available_quantity || 0) <= 0
+                                                                ? "No available quantity remaining for this PPMP item."
+                                                                : "A valid Budget Object classification is required before adding this item."}
                                                         </div>
                                                     )}
                                                 </div>
@@ -974,6 +1000,17 @@ const ItemsStep = ({
                                                         >
                                                             {item.specification ||
                                                                 "-"}
+                                                        </div>
+                                                        <div className="mt-2">
+                                                            <BudgetObjectCell
+                                                                code={item.budget_object_code}
+                                                                name={item.budget_object_name}
+                                                                source={item.budget_object_source}
+                                                                confidence={item.budget_object_confidence}
+                                                                reasoning={item.budget_object_reasoning}
+                                                                reviewRequired={item.budget_object_review_required}
+                                                                variant="detailed"
+                                                            />
                                                         </div>
                                                     </div>
 

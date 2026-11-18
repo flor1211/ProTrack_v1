@@ -9,6 +9,7 @@ from .context_service import (
 )
 
 from .models import (
+    BudgetObject,
     ProcurementCategory,
     StandardizedItem,
 )
@@ -48,7 +49,48 @@ def get_available_categories(tenant):
         })
     return categories
 
-def categorize_product_with_ai(product_name, specification, reason, tenant):
+def get_available_budget_objects(tenant):
+    return list(
+        BudgetObject.objects.filter(tenant=tenant, active=True)
+        .order_by("code")
+        .values("id", "code", "name", "description")
+    )
+
+
+def resolve_budget_object_recommendation(recommendation, tenant):
+    """Resolve an AI code only against active Budget Objects for this tenant."""
+    if not isinstance(recommendation, dict):
+        recommendation = {}
+
+    code = recommendation.get("code")
+    budget_record = None
+    if isinstance(code, str) and code.strip():
+        budget_record = BudgetObject.objects.filter(
+            tenant=tenant, active=True, code=code.strip()
+        ).first()
+
+    try:
+        confidence = float(recommendation.get("confidence", 0))
+        if not 0 <= confidence <= 100:
+            raise ValueError
+    except (TypeError, ValueError):
+        confidence = 0
+        budget_record = None
+
+    reasoning = str(recommendation.get("reasoning") or "")
+    if code and budget_record is None:
+        reasoning = (reasoning + " AI classification did not match an active Budget Object configured for this tenant.").strip()
+
+    return {
+        "code": budget_record.code if budget_record else None,
+        "name": budget_record.name if budget_record else None,
+        "reasoning": reasoning,
+        "confidence": confidence,
+        "record_id": str(budget_record.id) if budget_record else None,
+    }
+
+
+def categorize_product_with_ai(product_name, specification, reason, tenant, unit=None):
 
     ngpa_context = build_ngpa_context()
 
@@ -68,6 +110,8 @@ def categorize_product_with_ai(product_name, specification, reason, tenant):
         f"- {name}"
         for name in standardized_items
     )
+
+    available_budget_objects = get_available_budget_objects(tenant)
 
     model = genai.GenerativeModel(ai_model)
 
@@ -91,6 +135,12 @@ def categorize_product_with_ai(product_name, specification, reason, tenant):
 
         Reason / Purpose:
         {reason or "Not provided"}
+
+        Unit:
+        {unit or "Not provided"}
+
+        Available Budget Objects (select only by code; IDs are reference data):
+        {json.dumps(available_budget_objects, indent=2, default=str)}
 
         KNOWLEDGE BASE RULES:
         - Use the Reference Knowledge Base as the primary reference
@@ -128,6 +178,19 @@ def categorize_product_with_ai(product_name, specification, reason, tenant):
         5. Provide a confidence score from 0 to 100.
 
         6. Explain the reasoning for the classification.
+
+        BUDGET OBJECT CLASSIFICATION RULES:
+        - Budget Object is a separate financial classification from Procurement Category.
+        - Consider product name, specification, purpose, unit, procurement/item category,
+          and relevant official procurement/budget guidance in the Reference Knowledge Base.
+        - Distinguish equipment, supplies, services, and other applicable classifications.
+        - Do not assign Capital Outlay solely because an item is equipment-related.
+        - Do not use MOOE as a default when uncertain.
+        - Select only a code from Available Budget Objects for this tenant.
+        - If there is insufficient evidence, or no suitable active option exists,
+          return budget_object.code as null, explain the uncertainty, and use low confidence.
+        - Provide budget_object.reasoning and an independent budget_object.confidence
+          from 0 to 100. Low confidence means manual review is required.
 
         STANDARDIZED ITEM RULES:
 
@@ -185,6 +248,11 @@ def categorize_product_with_ai(product_name, specification, reason, tenant):
             "item_category": "",
             "standardized_item": null,
             "suggested_standardized_item": null,
+            "budget_object": {{
+                "code": null,
+                "reasoning": "",
+                "confidence": 0
+            }},
             "confidence": 0,
             "reasoning": ""
         }}
@@ -203,7 +271,21 @@ def categorize_product_with_ai(product_name, specification, reason, tenant):
                 .strip()
         )
 
-    return json.loads(text)
+    result = json.loads(text)
+    if not isinstance(result, dict):
+        raise ValueError("Gemini categorization response must be a JSON object.")
+
+    # Resolve only by an active code in this tenant. Never trust a model supplied ID.
+    result["budget_object"] = resolve_budget_object_recommendation(
+        result.get("budget_object"), tenant
+    )
+    if not available_budget_objects:
+        result["budget_object"]["reasoning"] = (
+            "No active Budget Objects are configured for this tenant. "
+            + result["budget_object"]["reasoning"]
+        ).strip()
+
+    return result
 
 def categorize_item_with_ai(item_name, tenant):
 
@@ -226,6 +308,8 @@ def categorize_item_with_ai(item_name, tenant):
         for name in standardized_items
     )
 
+    available_budget_objects = get_available_budget_objects(tenant)
+
     model = genai.GenerativeModel(ai_model)
 
     prompt = f"""
@@ -237,6 +321,7 @@ def categorize_item_with_ai(item_name, tenant):
                     indent=2
                 )}
                 Procurement Item: {item_name}
+                Available Budget Objects: {json.dumps(available_budget_objects, indent=2, default=str)}
 
                 KNOWLEDGE BASE RULES:
                 - Use the Reference Knowledge Base as the primary reference
@@ -258,6 +343,14 @@ def categorize_item_with_ai(item_name, tenant):
                 in the Reference Knowledge Base.
                 5. Provide a confidence score from 0 to 100.
                 6. Explain the reasoning for the classification.
+
+                Budget Object is distinct from Procurement Category. Classify it using
+                the item, available specifications/purpose (if provided), and relevant
+                Knowledge Base guidance. Do not assign CO solely because an item is
+                equipment and do not default uncertain cases to MOOE. Select only an
+                available tenant Budget Object code. If uncertain or no options exist,
+                return code null with low confidence and explain why. Return independent
+                Budget Object reasoning and confidence (0-100).
 
                 STANDARDIZED ITEM RULES:
 
@@ -302,6 +395,7 @@ def categorize_item_with_ai(item_name, tenant):
                     "item_category":"",
                     "standardized_item":null,
                     "suggested_standardized_item": null,
+                    "budget_object": {{"code": null, "reasoning": "", "confidence": 0}},
                     "confidence":0,
                     "reasoning":""
                 }}
@@ -322,7 +416,18 @@ def categorize_item_with_ai(item_name, tenant):
                 .strip()
             )
         
-    return json.loads(text)
+    result = json.loads(text)
+    if not isinstance(result, dict):
+        raise ValueError("Gemini categorization response must be a JSON object.")
+    result["budget_object"] = resolve_budget_object_recommendation(
+        result.get("budget_object"), tenant
+    )
+    if not available_budget_objects:
+        result["budget_object"]["reasoning"] = (
+            "No active Budget Objects are configured for this tenant. "
+            + result["budget_object"]["reasoning"]
+        ).strip()
+    return result
 
 def categorize_items_with_ai(items, tenant):
 
@@ -344,6 +449,8 @@ def categorize_items_with_ai(items, tenant):
         for name in standardized_items
     )
 
+    available_budget_objects = get_available_budget_objects(tenant)
+
     model = genai.GenerativeModel(ai_model)
 
     items_text = "\n\n".join(
@@ -352,6 +459,8 @@ def categorize_items_with_ai(items, tenant):
             ID: {item["id"]}
             Item: {item["item_name"]}
             Description: {item.get("description", "")}
+            Unit: {item.get("unit", "Not provided")}
+            Purpose: {item.get("reason", "Not provided")}
             """
             for item in items
         ]
@@ -363,6 +472,7 @@ def categorize_items_with_ai(items, tenant):
         Reference Knowledge Base: {ngpa_context}
         Available Categories:  {json.dumps(available_categories, indent=2)}
         Procurement Items: {items_text}
+        Available Budget Objects: {json.dumps(available_budget_objects, indent=2, default=str)}
 
         KNOWLEDGE BASE RULES:
         - Use the Reference Knowledge Base as the primary reference
@@ -387,6 +497,13 @@ def categorize_items_with_ai(items, tenant):
         7. Explain the reasoning for EVERY item.
         8. Do NOT skip, merge, or duplicate procurement items.
         9. Return exactly ONE result for EACH procurement item.
+
+        For each item, classify Budget Object separately from Procurement Category.
+        Consider item, description/specification, purpose, unit, and relevant Knowledge
+        Base guidance. Do not assign CO solely because it is equipment and never default
+        uncertain cases to MOOE. Select only an active code in Available Budget Objects.
+        If uncertain or no option exists, return null code with low confidence and a
+        reason. Include an independent budget_object confidence (0-100).
 
         STANDARDIZED ITEM RULES:
 
@@ -433,6 +550,7 @@ def categorize_items_with_ai(items, tenant):
                 "procurement_category":"",
                 "item_category":"",
                 "standardized_item": null,
+                "budget_object": {{"code": null, "reasoning": "", "confidence": 0}},
                 "confidence":0,
                 "reasoning":""
             }}
@@ -460,4 +578,17 @@ def categorize_items_with_ai(items, tenant):
                 .strip()
             )
         
-    return json.loads(text)
+    results = json.loads(text)
+    if not isinstance(results, list):
+        raise ValueError("Gemini batch categorization response must be a JSON array.")
+    for result in results:
+        if isinstance(result, dict):
+            result["budget_object"] = resolve_budget_object_recommendation(
+                result.get("budget_object"), tenant
+            )
+            if not available_budget_objects:
+                result["budget_object"]["reasoning"] = (
+                    "No active Budget Objects are configured for this tenant. "
+                    + result["budget_object"]["reasoning"]
+                ).strip()
+    return results

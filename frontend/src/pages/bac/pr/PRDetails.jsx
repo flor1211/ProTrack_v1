@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import BACLayout from "../../../layouts/BACLayout";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPRDetails,
@@ -478,6 +479,8 @@ const BACPRDetails = () => {
 
                                 <th className="text-uppercase small fw-semibold py-3 ps-3 " style={{ backgroundColor: "var(--brand-primary)" }}>Item</th>
 
+                                <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)" }}>Budget Object</th>
+
                                 <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: "var(--brand-primary)" }}>Specification</th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: "var(--brand-primary)" }}>Qty</th>
@@ -498,7 +501,7 @@ const BACPRDetails = () => {
 
                                     (
                                         <tr>
-                                            <td colSpan="5" className="text-center py-4 text-muted">
+                                            <td colSpan="6" className="text-center py-4 text-muted">
                                                 No procurement items found.
                                             </td>
                                         </tr>
@@ -514,6 +517,18 @@ const BACPRDetails = () => {
 
                                                 {item.item_name}
 
+                                            </td>
+
+                                            <td>
+                                                <BudgetObjectCell
+                                                    code={item.budget_object_code}
+                                                    name={item.budget_object_name}
+                                                    source={item.budget_object_source}
+                                                    confidence={item.budget_object_confidence}
+                                                    reasoning={item.budget_object_reasoning}
+                                                    reviewRequired={item.budget_object_review_required}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             <td>

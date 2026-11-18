@@ -5,6 +5,7 @@ import {
     editProduct,
     getProductEditOptions,
 } from "../../../services/planningService";
+import BudgetObjectCell from "../../procurement/BudgetObjectCell";
 import { useAlert } from "../../../contexts/useAlert";
 
 const CRIMSON = "var(--brand-primary)";
@@ -359,6 +360,19 @@ const EditProductModal = ({
                         </div>
                     ) : (
                         <>
+                            <div className="mb-4">
+                                <Form.Label className="fw-semibold">Budget Object</Form.Label>
+                                <BudgetObjectCell
+                                    code={product?.budget_object_code}
+                                    name={product?.budget_object_name}
+                                    source={product?.budget_object_source}
+                                    confidence={product?.budget_object_confidence}
+                                    reasoning={product?.budget_object_reasoning}
+                                    reviewRequired={product?.budget_object_review_required}
+                                    variant="detailed"
+                                />
+                            </div>
+
                             <div className="mb-4">
                                 <Form.Label className="fw-semibold">
                                     Product Name

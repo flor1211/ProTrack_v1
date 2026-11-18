@@ -9,6 +9,8 @@ import {
     analyzePPMPItemAI,
     approvePPMPItemAI,
     rejectPPMPItemAI,
+    getPPMPBudgetObjects,
+    resolvePPMPItemBudgetObject,
 } from "../../../services/planningService";
 
 const CRIMSON = "var(--brand-primary)";
@@ -106,6 +108,11 @@ export default function PPMPItemReviewModal({
     const [analyzing, setAnalyzing] = useState(false);
     const [approving, setApproving] = useState(false);
     const [rejecting, setRejecting] = useState(false);
+    const [resolvingBudgetObject, setResolvingBudgetObject] = useState(false);
+    const [budgetObjects, setBudgetObjects] = useState([]);
+    const [selectedBudgetObjectId, setSelectedBudgetObjectId] = useState("");
+    const [loadingBudgetObjects, setLoadingBudgetObjects] = useState(false);
+    const [budgetObjectsError, setBudgetObjectsError] = useState("");
 
     const [showRejectForm, setShowRejectForm] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
@@ -122,7 +129,28 @@ export default function PPMPItemReviewModal({
         setLoading(true);
         try {
             const response = await getPPMPItemReviewDetail(item.id);
-            setReviewItem(response.data?.data || null);
+            const data = response.data?.data || null;
+            setReviewItem(data);
+            if (data?.ai_review?.budget_object_review_required) {
+                setLoadingBudgetObjects(true);
+                setBudgetObjectsError("");
+                try {
+                    const budgetResponse = await getPPMPBudgetObjects();
+                    setBudgetObjects(budgetResponse.data?.data || []);
+                } catch (budgetError) {
+                    setBudgetObjects([]);
+                    setBudgetObjectsError(
+                        budgetError.response?.data?.message ||
+                        "Unable to load active Budget Objects. Try again or contact your administrator."
+                    );
+                } finally {
+                    setLoadingBudgetObjects(false);
+                }
+            } else {
+                setBudgetObjects([]);
+                setSelectedBudgetObjectId("");
+                setBudgetObjectsError("");
+            }
         } catch (err) {
 
             console.error(
@@ -148,6 +176,9 @@ export default function PPMPItemReviewModal({
         setReviewItem(null);
         setShowRejectForm(false);
         setRejectionReason("");
+        setBudgetObjects([]);
+        setSelectedBudgetObjectId("");
+        setBudgetObjectsError("");
     };
 
     const handleClose = () => {
@@ -155,7 +186,8 @@ export default function PPMPItemReviewModal({
             loading ||
             analyzing ||
             approving ||
-            rejecting
+            rejecting ||
+            resolvingBudgetObject
         ) {
             return;
         }
@@ -163,6 +195,32 @@ export default function PPMPItemReviewModal({
         resetModal();
         onClose();
 
+    };
+
+    const handleResolveBudgetObject = async () => {
+        if (!reviewItem?.id || !selectedBudgetObjectId) return;
+        setResolvingBudgetObject(true);
+        try {
+            await resolvePPMPItemBudgetObject(
+                reviewItem.id,
+                selectedBudgetObjectId
+            );
+            showAlert({
+                type: "success",
+                title: "Budget Object Resolved",
+                message: "The manual selection was saved separately from the AI recommendation.",
+            });
+            setSelectedBudgetObjectId("");
+            await loadReviewItem();
+        } catch (err) {
+            showAlert({
+                type: "error",
+                title: "Budget Object Resolution Failed",
+                message: err.response?.data?.message || "Unable to resolve this Budget Object.",
+            });
+        } finally {
+            setResolvingBudgetObject(false);
+        }
     };
 
     const handleAnalyze = async () => {
@@ -1266,6 +1324,100 @@ export default function PPMPItemReviewModal({
 
                                         </div>
 
+                                        {!aiAnalysis.budget_object_review_required && (
+                                            <div
+                                                style={{
+                                                    marginTop: "12px",
+                                                    padding: "12px",
+                                                    border: `1px solid ${BORDER}`,
+                                                    borderRadius: "10px",
+                                                    backgroundColor: "#fff",
+                                                }}
+                                            >
+                                                <div style={{ ...fieldLabelStyle, color: CRIMSON }}>
+                                                    {aiAnalysis.budget_object_resolution_source === "MANUAL"
+                                                        ? "Manually resolved Budget Object"
+                                                        : "AI Budget Object recommendation"}
+                                                </div>
+                                                <div style={{ fontSize: "13px", color: INK, fontWeight: 600, marginTop: "4px" }}>
+                                                    {aiAnalysis.budget_object_code || aiAnalysis.budget_object || "No Budget Object"}
+                                                    {aiAnalysis.budget_object_name ? ` — ${aiAnalysis.budget_object_name}` : ""}
+                                                </div>
+                                                {aiAnalysis.budget_object_resolution_source === "MANUAL" && (
+                                                    <div className="small mt-1" style={{ color: CRIMSON }}>
+                                                        Selected by {aiAnalysis.budget_object_resolved_by || "Procurement Staff"}
+                                                    </div>
+                                                )}
+                                                <div className="small text-muted mt-1">
+                                                    Original AI recommendation: {aiAnalysis.ai_budget_object_code || "None"}
+                                                    {aiAnalysis.budget_object_confidence != null
+                                                        ? ` · ${formatConfidence(aiAnalysis.budget_object_confidence)} confidence`
+                                                        : " · no confidence returned"}
+                                                </div>
+                                                {aiAnalysis.budget_object_reasoning && (
+                                                    <div className="small text-muted mt-1">
+                                                        AI reasoning: {aiAnalysis.budget_object_reasoning}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {aiAnalysis.budget_object_review_required && (
+                                            <div
+                                                style={{
+                                                    marginTop: "12px",
+                                                    padding: "12px",
+                                                    border: "1px solid #d6a72c",
+                                                    borderRadius: "10px",
+                                                    backgroundColor: "#fffaf0",
+                                                }}
+                                            >
+                                                <div style={{ ...fieldLabelStyle, color: "#805b00" }}>
+                                                    Budget Object requires manual review
+                                                </div>
+                                                <div style={{ fontSize: "12px", color: INK, lineHeight: 1.5 }}>
+                                                    AI recommendation: {aiAnalysis.ai_budget_object_code || "none"}
+                                                    {aiAnalysis.budget_object_confidence != null
+                                                        ? ` · ${formatConfidence(aiAnalysis.budget_object_confidence)}`
+                                                        : " · no confidence returned"}
+                                                    {aiAnalysis.budget_object_reasoning
+                                                        ? ` — ${aiAnalysis.budget_object_reasoning}`
+                                                        : ""}
+                                                </div>
+                                                <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+                                                    <select
+                                                        value={selectedBudgetObjectId}
+                                                        onChange={(event) => setSelectedBudgetObjectId(event.target.value)}
+                                                        disabled={resolvingBudgetObject || loadingBudgetObjects || budgetObjects.length === 0}
+                                                        style={{ flex: 1, minWidth: 0, padding: "9px", border: `1px solid ${BORDER}`, borderRadius: "8px" }}
+                                                    >
+                                                        <option value="">Select active Budget Object</option>
+                                                        {budgetObjects.map((budgetObject) => (
+                                                            <option key={budgetObject.id} value={budgetObject.id}>
+                                                                {budgetObject.code} — {budgetObject.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <HoverButton
+                                                        type="button"
+                                                        variant="solid"
+                                                        onClick={handleResolveBudgetObject}
+                                                        disabled={resolvingBudgetObject || loadingBudgetObjects || !selectedBudgetObjectId}
+                                                        style={{ border: "none", borderRadius: "8px", padding: "0 12px", backgroundColor: CRIMSON, color: "#fff", fontWeight: 600, opacity: resolvingBudgetObject || !selectedBudgetObjectId ? 0.6 : 1 }}
+                                                    >
+                                                        {resolvingBudgetObject ? "Saving..." : "Resolve Budget Object"}
+                                                    </HoverButton>
+                                                </div>
+                                                {budgetObjects.length === 0 && (
+                                                    <div style={{ marginTop: "8px", fontSize: "12px", color: STATUS_DANGER }}>
+                                                        {loadingBudgetObjects
+                                                            ? "Loading active Budget Objects…"
+                                                            : budgetObjectsError || "No active Budget Objects are configured for this tenant. Standardization cannot be approved."}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
 
                                         {aiAnalysis.suggested_standardized_item && (
                                             <div
@@ -1752,7 +1904,8 @@ export default function PPMPItemReviewModal({
                                                 }
                                                 disabled={
                                                     approving ||
-                                                    rejecting
+                                                    rejecting ||
+                                                    resolvingBudgetObject
                                                 }
                                             >
                                                 Reject
@@ -1808,7 +1961,9 @@ export default function PPMPItemReviewModal({
                                                 }
                                                 disabled={
                                                     approving ||
-                                                    rejecting
+                                                    rejecting ||
+                                                    resolvingBudgetObject ||
+                                                    aiAnalysis.budget_object_review_required
                                                 }
                                             >
 

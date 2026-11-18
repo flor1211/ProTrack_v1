@@ -227,6 +227,33 @@ class ItemCategorization(models.Model):
         blank=True
     )
 
+    budget_object_reasoning = models.TextField(blank=True, default="")
+
+    budget_object_confidence = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    resolved_budget_object = models.ForeignKey(
+        "compliance.BudgetObject",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="manually_resolved_categorizations",
+    )
+
+    budget_object_resolved_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="resolved_budget_object_categorizations",
+    )
+
+    budget_object_resolved_at = models.DateTimeField(null=True, blank=True)
+
     suggested_item_category = models.ForeignKey(
         ItemCategory,
         on_delete = models.SET_NULL,

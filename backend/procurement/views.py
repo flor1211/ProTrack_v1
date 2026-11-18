@@ -72,6 +72,7 @@ from .permissions import (
 from compliance.analysis_service import (
     analyze_product_request,
 )
+from planning.utils import get_effective_budget_object
 
 from io import BytesIO
 from decimal import Decimal, InvalidOperation
@@ -823,6 +824,7 @@ def pending_products(request):
             "procurement_category",
             "item_category",
             "standardized_item",
+            "budget_object",
             "created_by"
         )
         .order_by("-created_at")
@@ -842,6 +844,16 @@ def pending_products(request):
             ),
             "standardized_item": (
                 product.standardized_item.name
+            ),
+            "budget_object": (
+                {
+                    "id": str(product.budget_object_id),
+                    "code": product.budget_object.code,
+                    "name": product.budget_object.name,
+                    "source": product.budget_object_source,
+                }
+                if product.budget_object_id
+                else None
             ),
             "unit": product.unit,
             "status": product.status,
@@ -888,6 +900,42 @@ def approve_product(request, product_id):
                 "message": "Only pending products can be approved."
             }, status=400
         )
+
+    ppmp_item = product.source_ppmp_item
+    if ppmp_item:
+        if ppmp_item.ppmp.tenant_id != request.user.tenant_id:
+            return Response(
+                {"success": False, "message": "The source PPMP item belongs to another tenant."},
+                status=400,
+            )
+        categorization = ppmp_item.categorizations.order_by("-analyzed_at").first()
+        if not categorization:
+            return Response(
+                {"success": False, "message": "A PPMP Budget Object classification is required before Product approval."},
+                status=409,
+            )
+        effective_budget_object, _source = get_effective_budget_object(
+            categorization, request.user.tenant
+        )
+        if not effective_budget_object:
+            return Response(
+                {
+                    "success": False,
+                    "budget_object_review_required": True,
+                    "message": "Resolve the PPMP item's Budget Object before Product approval.",
+                },
+                status=409,
+            )
+        if (
+            product.budget_object_id != effective_budget_object.id
+            or product.budget_object_source not in ["AI", "MANUAL"]
+            or product.budget_object.tenant_id != request.user.tenant_id
+            or not product.budget_object.active
+        ):
+            return Response(
+                {"success": False, "message": "The Product Budget Object does not match its PPMP classification."},
+                status=409,
+            )
 
     with transaction.atomic():
 

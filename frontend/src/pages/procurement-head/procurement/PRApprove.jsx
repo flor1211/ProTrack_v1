@@ -26,6 +26,7 @@ import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
 import ApprovePRModal from "../../../components/procurement/modals/ApprovePRModal";
 import RejectPRModal from "../../../components/procurement/modals/RejectPRModal";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPRDetails,
@@ -1683,6 +1684,15 @@ const PRApprove = () => {
                                     </th>
                                     <th
                                         style={{
+                                            backgroundColor: CRIMSON,
+                                            color: "#FFFFFF",
+                                            padding: "11px 14px",
+                                        }}
+                                    >
+                                        Budget Object
+                                    </th>
+                                    <th
+                                        style={{
                                             backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)",
                                             color: "#FFFFFF",
                                             padding: "11px 14px",
@@ -1734,6 +1744,17 @@ const PRApprove = () => {
                                             }}
                                         >
                                             {item.item_name}
+                                        </td>
+                                        <td style={{ padding: "12px 14px", fontSize: "13px" }}>
+                                            <BudgetObjectCell
+                                                code={item.budget_object_code}
+                                                name={item.budget_object_name}
+                                                source={item.budget_object_source}
+                                                confidence={item.budget_object_confidence}
+                                                reasoning={item.budget_object_reasoning}
+                                                reviewRequired={item.budget_object_review_required}
+                                                variant="detailed"
+                                            />
                                         </td>
                                         <td
                                             style={{

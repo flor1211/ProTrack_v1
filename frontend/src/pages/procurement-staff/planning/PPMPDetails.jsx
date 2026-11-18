@@ -6,6 +6,7 @@ import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
 
 import PPMPItemReviewModal from "../../../components/planning/ppmp/PPMPItemReviewModal";
 import AssignStandardizedItemModal from "../../../components/planning/ppmp/AssignStandardizedItemModal";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPPMPDetailsProcurement,
@@ -536,6 +537,7 @@ const PPMPDetails = () => {
                             <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
                                 <Th align="text-start" className="ps-3" style={{ minWidth: "180px" }}>Item</Th>
                                 <Th align="text-start" style={{ minWidth: "240px" }}>Specification</Th>
+                                <Th align="text-start" style={{ minWidth: "160px" }}>Budget Object</Th>
                                 <Th>Qty</Th>
                                 <Th>Unit</Th>
                                 <Th>Unit Cost</Th>
@@ -549,7 +551,7 @@ const PPMPDetails = () => {
                         <tbody>
                             {visibleItems.length === 0 ? (
                                 <tr>
-                                    <td colSpan="9" className="text-center py-4 text-muted">
+                                    <td colSpan="10" className="text-center py-4 text-muted">
                                         No items found.
                                     </td>
                                 </tr>
@@ -598,6 +600,21 @@ const PPMPDetails = () => {
                                                         <strong>Purpose:</strong> {item.reason}
                                                     </div>
                                                 )}
+                                            </td>
+
+                                            <td>
+                                                <BudgetObjectCell
+                                                    code={item.budget_object_code || item.pending_product?.budget_object_code || item.product_rejection?.budget_object_code}
+                                                    name={item.budget_object_name || item.pending_product?.budget_object_name || item.product_rejection?.budget_object_name}
+                                                    source={item.budget_object_source || item.pending_product?.budget_object_source || item.product_rejection?.budget_object_source}
+                                                    confidence={item.budget_object_confidence}
+                                                    reasoning={item.budget_object_reasoning}
+                                                    reviewRequired={item.budget_object_review_required}
+                                                    recommendationCode={item.ai_budget_object_code}
+                                                    recommendationName={item.ai_budget_object_name}
+                                                    pendingStatus={item.standardization_status || (item.status === "FOR_REVIEW" ? "PENDING" : null)}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             {/* Quantity */}
@@ -765,6 +782,7 @@ const PPMPDetails = () => {
                 loading={assignLoading}
                 onClose={handleCloseAssignModal}
                 onAssign={handleAssignStandardizedItem}
+                onResolved={() => loadPPMP({ silent: true })}
             />
 
         </ProcurementLayout>

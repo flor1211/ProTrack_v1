@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import BACPageHeader from '../../components/bac/BACPageHeader';
 import BACLayout from "../../layouts/BACLayout";
+import BudgetObjectCell from "../../components/procurement/BudgetObjectCell";
 
 import {
     getPRDetails,
@@ -484,6 +485,8 @@ const BACReviewDetails = () => {
 
                                             <th>Item</th>
 
+                                            <th>Budget Object</th>
+
                                             <th>Specification</th>
 
                                             <th className="text-center">
@@ -516,6 +519,18 @@ const BACReviewDetails = () => {
 
                                                     {item.item_name}
 
+                                                </td>
+
+                                                <td>
+                                                    <BudgetObjectCell
+                                                        code={item.budget_object_code}
+                                                        name={item.budget_object_name}
+                                                        source={item.budget_object_source}
+                                                        confidence={item.budget_object_confidence}
+                                                        reasoning={item.budget_object_reasoning}
+                                                        reviewRequired={item.budget_object_review_required}
+                                                        variant="detailed"
+                                                    />
                                                 </td>
 
                                                 <td>
@@ -559,7 +574,7 @@ const BACReviewDetails = () => {
                                         <tr>
 
                                             <td
-                                                colSpan="5"
+                                                colSpan="6"
                                                 className="text-end fw-bold fs-5"
                                             >
 

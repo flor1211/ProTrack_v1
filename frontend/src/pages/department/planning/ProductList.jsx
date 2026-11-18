@@ -3,6 +3,7 @@ import { PackagePlus, Search, RefreshCw, X } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PageHeader from "../../../components/department/PageHeader";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 
 import { getApprovedProducts } from "../../../services/planningService";
@@ -70,6 +71,8 @@ const ProductList = () => {
                 product.item_category,
                 product.standardized_item,
                 product.unit,
+                product.budget_object_code,
+                product.budget_object_name,
             ]
                 .filter(Boolean)
                 .some((value) =>
@@ -356,6 +359,10 @@ const ProductList = () => {
                                         </th>
 
                                         <th>
+                                            Budget Object
+                                        </th>
+
+                                        <th>
                                             Unit
                                         </th>
                                     </tr>
@@ -384,6 +391,17 @@ const ProductList = () => {
 
                                             <td>
                                                 {product.standardized_item || "—"}
+                                            </td>
+
+                                            <td>
+                                                <BudgetObjectCell
+                                                    code={product.budget_object_code}
+                                                    name={product.budget_object_name}
+                                                    source={product.budget_object_source}
+                                                    confidence={product.budget_object_confidence}
+                                                    reasoning={product.budget_object_reasoning}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             <td>

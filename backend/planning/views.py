@@ -2,6 +2,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from django.db import transaction
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
 from django.db.models import Sum, Count, Prefetch
@@ -31,7 +32,7 @@ from procurement.models import (
     Product
 )
 
-from compliance.models import StandardizedItem
+from compliance.models import BudgetObject, StandardizedItem
 
 from compliance.analysis_service import analyze_ppmp_item
 
@@ -70,6 +71,7 @@ from .utils import (
     get_reserved_ppmp_item_quantity,
     synchronize_apps_for_ppmp,
     synchronize_app_budget,
+    get_effective_budget_object,
 )
 
 @api_view(["POST"])
@@ -2075,7 +2077,7 @@ def procurement_ppmp_item_review_detail(request, item_id):
             .get(
                 id=item_id,
                 ppmp__tenant=request.user.tenant,
-                status="FOR_REVIEW",
+                status__in=["FOR_REVIEW", "REJECTED"],
             )
         )
 
@@ -2205,6 +2207,21 @@ def assign_standardized_item(request, item_id):
                 ),
             },
             status=400,
+        )
+
+    effective_budget_object, budget_object_source = get_effective_budget_object(
+        categorization, request.user.tenant
+    )
+    if not effective_budget_object:
+        return Response(
+            {
+                "success": False,
+                "budget_object_review_required": True,
+                "message": (
+                    "Resolve the Budget Object before assigning a standardized item."
+                ),
+            },
+            status=409,
         )
 
     # ---------------------------------------------------------
@@ -2394,6 +2411,8 @@ def assign_standardized_item(request, item_id):
                 categorization.suggested_item_category
             ),
             standardized_item=standardized_item,
+            budget_object=effective_budget_object,
+            budget_object_source=budget_object_source,
             unit=item.unit,
             status="PENDING",
             created_by=request.user,
@@ -2451,6 +2470,12 @@ def assign_standardized_item(request, item_id):
                     "standardized_item": (
                         product.standardized_item.name
                     ),
+                    "budget_object": {
+                        "id": str(product.budget_object_id),
+                        "code": product.budget_object.code,
+                        "name": product.budget_object.name,
+                        "source": product.budget_object_source,
+                    },
                     "unit": product.unit,
                 },
             },
@@ -2512,6 +2537,123 @@ def analyze_ppmp_item_ai(request, item_id):
         "success": True,
         "message": "PPMP item analyzed successfully.",
         "data": serializer.data,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def resolve_ppmp_item_budget_object(request, item_id):
+    """Record Procurement Staff's explicit resolution without altering AI output."""
+    try:
+        item = PPMPItem.objects.get(
+            id=item_id,
+            ppmp__tenant=request.user.tenant,
+            status__in=["FOR_REVIEW", "REJECTED"],
+        )
+    except PPMPItem.DoesNotExist:
+        return Response(
+            {"success": False, "message": "PPMP item is not available for classification review."},
+            status=404,
+        )
+
+    categorization = item.categorizations.order_by("-analyzed_at").first()
+    if not categorization:
+        return Response(
+            {"success": False, "message": "Analyze this PPMP item before resolving its Budget Object."},
+            status=400,
+        )
+    if categorization.standardization_status == "APPROVED":
+        return Response(
+            {"success": False, "message": "An approved standardization cannot be manually reclassified."},
+            status=400,
+        )
+
+    existing_choice, choice_source = get_effective_budget_object(
+        categorization, request.user.tenant
+    )
+    if existing_choice and choice_source == "AI" and not categorization.resolved_budget_object_id:
+        return Response(
+            {"success": False, "message": "This AI Budget Object does not require manual resolution."},
+            status=400,
+        )
+
+    budget_object_id = request.data.get("budget_object_id")
+    try:
+        budget_object = BudgetObject.objects.get(
+            id=budget_object_id,
+            tenant=request.user.tenant,
+            active=True,
+        )
+    except (BudgetObject.DoesNotExist, ValueError, TypeError, DjangoValidationError):
+        return Response(
+            {"success": False, "message": "Select an active Budget Object belonging to your tenant."},
+            status=400,
+        )
+
+    categorization.resolved_budget_object = budget_object
+    categorization.budget_object_resolved_by = request.user
+    categorization.budget_object_resolved_at = timezone.now()
+    categorization.save(update_fields=[
+        "resolved_budget_object",
+        "budget_object_resolved_by",
+        "budget_object_resolved_at",
+    ])
+
+    create_audit_log(
+        tenant=request.user.tenant,
+        user=request.user,
+        module="COMPLIANCE",
+        action="PPMP_BUDGET_OBJECT_MANUALLY_RESOLVED",
+        record_id=categorization.id,
+        description=(
+            f'Budget Object for PPMP item "{item.requested_product_name}" '
+            f'manually resolved to {budget_object.code} - {budget_object.name}. '
+            f'AI recommendation retained: '
+            f'{categorization.suggested_budget_object.code if categorization.suggested_budget_object_id else "none"}.'
+        ),
+    )
+
+    return Response({
+        "success": True,
+        "message": "Budget Object manually resolved. The AI recommendation and confidence were preserved.",
+        "data": {
+            "categorization_id": str(categorization.id),
+            "standardization_status": categorization.standardization_status,
+            "budget_object": {
+                "id": str(budget_object.id),
+                "code": budget_object.code,
+                "name": budget_object.name,
+                "source": "MANUAL",
+            },
+            "ai_recommendation": {
+                "id": str(categorization.suggested_budget_object_id) if categorization.suggested_budget_object_id else None,
+                "code": categorization.suggested_budget_object.code if categorization.suggested_budget_object_id else None,
+                "confidence": categorization.budget_object_confidence,
+                "reasoning": categorization.budget_object_reasoning,
+            },
+        },
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def available_ppmp_budget_objects(request):
+    budget_objects = BudgetObject.objects.filter(
+        tenant=request.user.tenant,
+        active=True,
+    ).order_by("code")
+    return Response({
+        "success": True,
+        "count": budget_objects.count(),
+        "data": [
+            {
+                "id": str(item.id),
+                "code": item.code,
+                "name": item.name,
+                "description": item.description,
+            }
+            for item in budget_objects
+        ],
     })
 
 @api_view(["POST"])
@@ -2577,8 +2719,56 @@ def approve_ppmp_item_ai(request, item_id):
             }, status=400
         )
 
+    effective_budget_object, budget_object_source = get_effective_budget_object(
+        categorization, request.user.tenant
+    )
+    if not effective_budget_object:
+        return Response(
+            {
+                "success": False,
+                "budget_object_review_required": True,
+                "message": (
+                    "Resolve the Budget Object using the manual resolution action "
+                    "before accepting standardization."
+                ),
+            },
+            status=409,
+        )
+
     # CASE 1: EXISTING PRODUCT
     if item.product:
+
+        if item.product.tenant_id != request.user.tenant_id:
+            return Response(
+                {"success": False, "message": "The linked Product belongs to another tenant."},
+                status=400,
+            )
+        if item.product.budget_object_id and (
+            item.product.budget_object_id != effective_budget_object.id
+        ):
+            return Response(
+                {
+                    "success": False,
+                    "message": "The linked Product has a different Budget Object. Resolve the Product classification before approval.",
+                },
+                status=409,
+            )
+
+        if item.product.budget_object_id and (
+            not item.product.budget_object.active
+            or item.product.budget_object.tenant_id != request.user.tenant_id
+        ):
+            return Response(
+                {"success": False, "message": "The linked Product has an inactive or cross-tenant Budget Object."},
+                status=409,
+            )
+        if (
+            not item.product.budget_object_id
+            and item.product.source_ppmp_item_id == item.id
+        ):
+            item.product.budget_object = effective_budget_object
+            item.product.budget_object_source = budget_object_source
+            item.product.save(update_fields=["budget_object", "budget_object_source", "updated_at"])
 
         categorization.standardization_status = "APPROVED"
         categorization.save(update_fields=["standardization_status"])
@@ -2754,6 +2944,8 @@ def approve_ppmp_item_ai(request, item_id):
             procurement_category=categorization.suggested_procurement_category,
             item_category=categorization.suggested_item_category,
             standardized_item=standardized_item,
+            budget_object=effective_budget_object,
+            budget_object_source=budget_object_source,
             unit=item.unit,
             status="PENDING",
             created_by=request.user,
@@ -2796,6 +2988,12 @@ def approve_ppmp_item_ai(request, item_id):
                     "procurement_category": product.procurement_category.name,
                     "item_category": product.item_category.name,
                     "standardized_item": product.standardized_item.name,
+                    "budget_object": {
+                        "id": str(product.budget_object_id),
+                        "code": product.budget_object.code,
+                        "name": product.budget_object.name,
+                        "source": product.budget_object_source,
+                    },
                     "unit": product.unit,
                 }
             }

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import EditProductModal from "../../../components/planning/ppmp/EditProductModal";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPPMPDetailsHead,
@@ -703,6 +704,13 @@ const PPMPDetails = () => {
                                 </th>
 
                                 <th
+                                    className="text-uppercase small fw-semibold py-3 "
+                                    style={thStyle}
+                                >
+                                    Budget Object
+                                </th>
+
+                                <th
                                     className="text-uppercase small fw-semibold py-3 text-center "
                                     style={thStyle}
                                 >
@@ -763,7 +771,7 @@ const PPMPDetails = () => {
                             {visibleItems.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan="10"
+                                        colSpan="11"
                                         className="text-center py-4 text-muted"
                                     >
                                         No items found.
@@ -809,6 +817,18 @@ const PPMPDetails = () => {
                                                 null,
                                             standardized_item_name:
                                                 rawProduct.standardized_item_name || null,
+                                            budget_object_code:
+                                                rawProduct.budget_object_code || item.budget_object_code || null,
+                                            budget_object_name:
+                                                rawProduct.budget_object_name || item.budget_object_name || null,
+                                            budget_object_source:
+                                                rawProduct.budget_object_source || item.budget_object_source || null,
+                                            budget_object_confidence:
+                                                rawProduct.budget_object_confidence ?? item.budget_object_confidence ?? null,
+                                            budget_object_reasoning:
+                                                rawProduct.budget_object_reasoning || item.budget_object_reasoning || "",
+                                            budget_object_review_required:
+                                                rawProduct.budget_object_review_required ?? item.budget_object_review_required ?? false,
                                             unit: rawProduct.unit || item.unit || "",
                                             status: rawProduct.status || null,
                                             rejection_reason: rawProduct.rejection_reason || null,
@@ -920,6 +940,21 @@ const PPMPDetails = () => {
                                                         </div>
                                                     </div>
                                                 )}
+                                            </td>
+
+                                            <td>
+                                                <BudgetObjectCell
+                                                    code={product?.budget_object_code || item.budget_object_code}
+                                                    name={product?.budget_object_name || item.budget_object_name}
+                                                    source={product?.budget_object_source || item.budget_object_source}
+                                                    confidence={product?.budget_object_confidence ?? item.budget_object_confidence}
+                                                    reasoning={product?.budget_object_reasoning || item.budget_object_reasoning}
+                                                    reviewRequired={product?.budget_object_review_required ?? item.budget_object_review_required}
+                                                    recommendationCode={product?.ai_budget_object_code || item.ai_budget_object_code}
+                                                    recommendationName={product?.ai_budget_object_name || item.ai_budget_object_name}
+                                                    pendingStatus={product?.standardization_status || item.standardization_status || (item.status === "FOR_REVIEW" ? "PENDING" : null)}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             {/* Quantity */}

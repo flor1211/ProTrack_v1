@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import BudgetObjectCell from "../BudgetObjectCell";
 
 /* ---------- Design tokens (same type scale as PPMPDetails) ---------- */
 const CRIMSON = "var(--pr-brand-primary, #8B0000)";
@@ -371,9 +372,10 @@ const ReviewStep = ({
 
                                 <thead>
                                     <tr style={{ backgroundColor: CRIMSON, color: PRIMARY_FOREGROUND }}>
-                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "19%" }}>PPMP</th>
-                                        <th style={{ ...thStyle, width: "15%" }}>Item</th>
-                                        <th style={{ ...thStyle, width: "30%" }}>Specification</th>
+                                        <th style={{ ...thStyle, paddingLeft: "18px", width: "16%" }}>PPMP</th>
+                                        <th style={{ ...thStyle, width: "14%" }}>Item</th>
+                                        <th style={{ ...thStyle, width: "16%" }}>Budget Object</th>
+                                        <th style={{ ...thStyle, width: "26%" }}>Specification</th>
                                         <th style={{ ...thStyle, textAlign: "center", width: "7%" }}>Qty</th>
                                         <th style={{ ...thStyle, textAlign: "center", width: "7%" }}>Unit</th>
                                         <th style={{ ...thStyle, textAlign: "center", width: "10%" }}>Unit Cost</th>
@@ -398,6 +400,17 @@ const ReviewStep = ({
                                             <td style={{ ...tdStyle, fontWeight: 600, color: NAME }}>
                                                 {item.product_name}
                                             </td>
+                                            <td style={tdStyle}>
+                                                <BudgetObjectCell
+                                                    code={item.budget_object_code}
+                                                    name={item.budget_object_name}
+                                                    source={item.budget_object_source}
+                                                    confidence={item.budget_object_confidence}
+                                                    reasoning={item.budget_object_reasoning}
+                                                    reviewRequired={item.budget_object_review_required}
+                                                    variant="detailed"
+                                                />
+                                            </td>
                                             <td style={{ ...tdStyle, lineHeight: 1.4 }}>
                                                 {item.specification || "-"}
                                             </td>
@@ -420,7 +433,7 @@ const ReviewStep = ({
                                 <tfoot>
                                     <tr style={{ borderTop: "2px solid #F0F0F0" }}>
                                         <td
-                                            colSpan="6"
+                                            colSpan="7"
                                             style={{
                                                 padding: "16px 18px",
                                                 textAlign: "right",

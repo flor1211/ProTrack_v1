@@ -162,7 +162,7 @@ export const getPPMPItemsForReview = async () => {
     return response;
 };
 
-// Get one PPMP item for review
+// Get one PPMP item for 0
 export const getPPMPItemReviewDetail = async (itemId) => {
     const response = await api.get(`/planning/ppmps/items/for-review/${itemId}/`);
     return response;
@@ -178,6 +178,17 @@ export const analyzePPMPItemAI = async (itemId) => {
 export const approvePPMPItemAI = async (itemId) => {
     const response = await api.post(`/planning/ppmps/items/for-review/${itemId}/approve/`);
     return response;
+};
+
+export const getPPMPBudgetObjects = async () => {
+    return api.get("/planning/ppmps/items/for-review/budget-objects/");
+};
+
+export const resolvePPMPItemBudgetObject = async (itemId, budgetObjectId) => {
+    return api.post(
+        `/planning/ppmps/items/for-review/${itemId}/resolve-budget-object/`,
+        { budget_object_id: budgetObjectId }
+    );
 };
 
 // Reject AI analysis

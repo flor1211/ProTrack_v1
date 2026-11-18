@@ -53,6 +53,26 @@ class Product(models.Model):
         related_name="products"
     )
 
+    BUDGET_OBJECT_SOURCE_CHOICES = [
+        ("AI", "AI recommendation"),
+        ("MANUAL", "Manual resolution"),
+    ]
+
+    budget_object = models.ForeignKey(
+        "compliance.BudgetObject",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="products",
+    )
+
+    budget_object_source = models.CharField(
+        max_length=10,
+        choices=BUDGET_OBJECT_SOURCE_CHOICES,
+        null=True,
+        blank=True,
+    )
+
     unit = models.CharField(
         max_length=50
     )

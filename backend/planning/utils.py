@@ -2,6 +2,33 @@ from django.db.models import Sum
 from compliance.models import ItemCategorization
 from .models import APP, PPMP
 
+
+def get_effective_budget_object(categorization, tenant):
+    """Return a valid manual resolution, or a sufficiently confident AI choice."""
+    manual_choice = categorization.resolved_budget_object
+    if categorization.resolved_budget_object_id:
+        if (
+            manual_choice
+            and manual_choice.active
+            and manual_choice.tenant_id == tenant.id
+        ):
+            return manual_choice, "MANUAL"
+        # A stale manual choice must be resolved again; do not fall back to AI.
+        return None, None
+
+    ai_choice = categorization.suggested_budget_object
+    confidence = categorization.budget_object_confidence
+    if (
+        ai_choice
+        and ai_choice.active
+        and ai_choice.tenant_id == tenant.id
+        and confidence is not None
+        and confidence >= 70
+    ):
+        return ai_choice, "AI"
+
+    return None, None
+
 def generate_ppmp_number(ppmp):
     department_code = ppmp.department.code
     fiscal_year = ppmp.fiscal_year

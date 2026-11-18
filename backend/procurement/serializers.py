@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from planning.utils import get_effective_budget_object
 from django.db.models import Sum
 
 from planning.models import PPMPItem
@@ -89,6 +90,38 @@ class ProductSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    budget_object_code = serializers.CharField(
+        source="budget_object.code", read_only=True, allow_null=True
+    )
+
+    budget_object_name = serializers.CharField(
+        source="budget_object.name", read_only=True, allow_null=True
+    )
+
+    budget_object_confidence = serializers.SerializerMethodField()
+    budget_object_reasoning = serializers.SerializerMethodField()
+
+    def _get_source_categorization(self, product):
+        source_item = product.source_ppmp_item
+        if not source_item or source_item.ppmp.tenant_id != product.tenant_id:
+            return None
+        cache_attr = "_serializer_latest_budget_object_categorization"
+        if not hasattr(source_item, cache_attr):
+            setattr(
+                source_item,
+                cache_attr,
+                source_item.categorizations.order_by("-analyzed_at").first(),
+            )
+        return getattr(source_item, cache_attr)
+
+    def get_budget_object_confidence(self, product):
+        categorization = self._get_source_categorization(product)
+        return categorization.budget_object_confidence if categorization else None
+
+    def get_budget_object_reasoning(self, product):
+        categorization = self._get_source_categorization(product)
+        return categorization.budget_object_reasoning if categorization else ""
+
     class Meta:
         model = Product
 
@@ -101,12 +134,22 @@ class ProductSerializer(serializers.ModelSerializer):
             "item_category_name",
             "standardized_item",
             "standardized_item_name",
+            "budget_object",
+            "budget_object_code",
+            "budget_object_name",
+            "budget_object_source",
+            "budget_object_confidence",
+            "budget_object_reasoning",
             "unit",
             "status",
             "created_by",
             "approved_by",
             "approved_at",
             "rejection_reason",
+            "budget_object",
+            "budget_object_code",
+            "budget_object_name",
+            "budget_object_source",
             "created_at",
             "updated_at",
         ]
@@ -127,6 +170,12 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
 
     line_total = serializers.ReadOnlyField()
     standardized_item = serializers.SerializerMethodField()
+    budget_object_code = serializers.SerializerMethodField()
+    budget_object_name = serializers.SerializerMethodField()
+    budget_object_source = serializers.SerializerMethodField()
+    budget_object_confidence = serializers.SerializerMethodField()
+    budget_object_reasoning = serializers.SerializerMethodField()
+    budget_object_review_required = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseRequestItem
@@ -139,6 +188,12 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
             "unit_cost",
             "line_total",
             "standardized_item",
+            "budget_object_code",
+            "budget_object_name",
+            "budget_object_source",
+            "budget_object_confidence",
+            "budget_object_reasoning",
+            "budget_object_review_required",
         ]
 
     def get_standardized_item(self, obj):
@@ -146,6 +201,68 @@ class PurchaseRequestItemSerializer(serializers.ModelSerializer):
             return None
 
         return obj.standardized_item.name
+
+    def _get_budget_object(self, obj):
+        ppmp_item = obj.ppmp_item
+        if not ppmp_item:
+            return None, None
+        product = ppmp_item.product
+        if product and product.budget_object_id:
+            budget_object = product.budget_object
+            if (
+                budget_object.active
+                and budget_object.tenant_id == product.tenant_id
+                and budget_object.tenant_id == ppmp_item.ppmp.tenant_id
+            ):
+                return budget_object, product.budget_object_source
+        categorization = ppmp_item.categorizations.order_by("-analyzed_at").first()
+        if not categorization:
+            return None, None
+        return get_effective_budget_object(categorization, ppmp_item.ppmp.tenant)
+
+    def get_budget_object_code(self, obj):
+        budget_object, _source = self._get_budget_object(obj)
+        return budget_object.code if budget_object else None
+
+    def get_budget_object_name(self, obj):
+        budget_object, _source = self._get_budget_object(obj)
+        return budget_object.name if budget_object else None
+
+    def get_budget_object_source(self, obj):
+        _budget_object, source = self._get_budget_object(obj)
+        return source
+
+    def _get_source_categorization(self, obj):
+        ppmp_item = obj.ppmp_item
+        if not ppmp_item or ppmp_item.ppmp.tenant_id != obj.purchase_request.tenant_id:
+            return None
+        cache_attr = "_serializer_latest_budget_object_categorization"
+        if not hasattr(ppmp_item, cache_attr):
+            setattr(
+                ppmp_item,
+                cache_attr,
+                ppmp_item.categorizations.order_by("-analyzed_at").first(),
+            )
+        return getattr(ppmp_item, cache_attr)
+
+    def get_budget_object_confidence(self, obj):
+        categorization = self._get_source_categorization(obj)
+        return categorization.budget_object_confidence if categorization else None
+
+    def get_budget_object_reasoning(self, obj):
+        categorization = self._get_source_categorization(obj)
+        return categorization.budget_object_reasoning if categorization else ""
+
+    def get_budget_object_review_required(self, obj):
+        budget_object, _source = self._get_budget_object(obj)
+        if budget_object:
+            return False
+        categorization = self._get_source_categorization(obj)
+        if not categorization:
+            return False
+        return get_effective_budget_object(
+            categorization, obj.purchase_request.tenant
+        )[0] is None
 
 class PurchaseRequestDetailsSerializer(serializers.ModelSerializer):
 
@@ -498,6 +615,31 @@ class CreatePRItemSerializer(serializers.ModelSerializer):
         if ppmp_item.product.status != "APPROVED":
             raise serializers.ValidationError(
                 "The Product linked to this PPMP Item is not approved."
+            )
+
+        if ppmp_item.product.tenant_id != pr.tenant_id:
+            raise serializers.ValidationError(
+                "The Product linked to this PPMP Item belongs to another tenant."
+            )
+
+        categorization = ppmp_item.categorizations.order_by("-analyzed_at").first()
+        effective_budget_object = None
+        if categorization:
+            effective_budget_object, _source = get_effective_budget_object(
+                categorization, pr.tenant
+            )
+        product_budget_object = ppmp_item.product.budget_object
+        if not effective_budget_object:
+            raise serializers.ValidationError(
+                "A valid tenant Budget Object classification is required before adding this PPMP item to a Purchase Request."
+            )
+        if product_budget_object and (
+            not product_budget_object.active
+            or product_budget_object.tenant_id != pr.tenant_id
+            or product_budget_object.id != effective_budget_object.id
+        ):
+            raise serializers.ValidationError(
+                "The Product Budget Object does not match the PPMP item's current classification."
             )
 
         quantity = attrs.get("quantity")

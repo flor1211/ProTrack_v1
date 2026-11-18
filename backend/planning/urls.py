@@ -25,6 +25,8 @@ from .views import (
     procurement_items_for_review,
     procurement_ppmp_item_review_detail,
     analyze_ppmp_item_ai,
+    resolve_ppmp_item_budget_object,
+    available_ppmp_budget_objects,
     approve_ppmp_item_ai,
     reject_ppmp_item_ai,
 
@@ -78,6 +80,8 @@ urlpatterns = [
     path('items/for-review/', procurement_items_for_review),
     path('items/for-review/<uuid:item_id>/', procurement_ppmp_item_review_detail),
     path('items/for-review/<uuid:item_id>/analyze/', analyze_ppmp_item_ai),
+    path('items/for-review/<uuid:item_id>/resolve-budget-object/', resolve_ppmp_item_budget_object),
+    path('items/for-review/budget-objects/', available_ppmp_budget_objects),
     path('items/for-review/<uuid:item_id>/approve/', approve_ppmp_item_ai),
     path('items/for-review/<uuid:item_id>/reject/', reject_ppmp_item_ai),
 

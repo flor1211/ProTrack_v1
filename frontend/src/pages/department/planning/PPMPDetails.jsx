@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPPMPDetails,
@@ -616,6 +617,13 @@ const PPMPDetails = () => {
                                 </th>
 
                                 <th
+                                    className="text-uppercase small fw-semibold py-3"
+                                    style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}
+                                >
+                                    Budget Object
+                                </th>
+
+                                <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
                                     style={{ color: "var(--brand-primary-foreground)",
                                         backgroundColor:
@@ -701,7 +709,7 @@ const PPMPDetails = () => {
                             {visibleItems.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan="10"
+                                        colSpan="11"
                                         className="text-center py-4 text-muted"
                                     >
                                         No items added.
@@ -855,6 +863,21 @@ const PPMPDetails = () => {
                                                     </div>
                                                 )}
 
+                                            </td>
+
+                                            <td>
+                                                <BudgetObjectCell
+                                                    code={item.budget_object_code || item.pending_product?.budget_object_code}
+                                                    name={item.budget_object_name || item.pending_product?.budget_object_name}
+                                                    source={item.budget_object_source || item.pending_product?.budget_object_source}
+                                                    confidence={item.budget_object_confidence}
+                                                    reasoning={item.budget_object_reasoning}
+                                                    reviewRequired={item.budget_object_review_required}
+                                                    recommendationCode={item.ai_budget_object_code}
+                                                    recommendationName={item.ai_budget_object_name}
+                                                    pendingStatus={item.standardization_status || (item.status === "FOR_REVIEW" ? "PENDING" : null)}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             {/* Quantity */}

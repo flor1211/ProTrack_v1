@@ -18,7 +18,6 @@ from .gemini_service import (
 from .validation_service import (
     validate_categorization,
     determine_compliance_status,
-    determine_budget_object
 )
 
 from auditlogs.utils import (
@@ -87,7 +86,13 @@ def create_item_categorization(item, result, user, force=False):
         standardization_status = 'PENDING'
 
     validation = validate_categorization(procurement_category, item_category)
-    budget_object = determine_budget_object(procurement_category, item_category, user.tenant)
+    budget_object_data = result.get("budget_object") or {}
+    budget_object = None
+    if budget_object_data.get("record_id"):
+        from .models import BudgetObject
+        budget_object = BudgetObject.objects.filter(
+            id=budget_object_data["record_id"], tenant=user.tenant, active=True
+        ).first()
     ai_review = determine_compliance_status(result['confidence'])
 
     final_status = validation['status']
@@ -102,6 +107,8 @@ def create_item_categorization(item, result, user, force=False):
             ppmp_item = item,
             suggested_procurement_category = procurement_category,
             suggested_budget_object = budget_object,
+            budget_object_reasoning=budget_object_data.get("reasoning", ""),
+            budget_object_confidence=budget_object_data.get("confidence"),
             suggested_item_category = item_category,
             suggested_standardized_item = suggested_standardized_item,
             standardization_status = standardization_status,
@@ -139,7 +146,8 @@ def analyze_product_request(product_request, user):
         product_name=product_request.product_name,
         specification = product_request.specification,
         reason = product_request.reason,
-        tenant=user.tenant
+        tenant=user.tenant,
+        unit=product_request.suggested_unit,
     )
 
     return create_product_categorization(
@@ -221,7 +229,8 @@ def analyze_ppmp_item(ppmp_item, user):
         product_name=ppmp_item.requested_product_name,
         specification=ppmp_item.specification,
         reason=ppmp_item.reason,
-        tenant=user.tenant
+        tenant=user.tenant,
+        unit=ppmp_item.unit,
     )
 
     procurement_category = (
@@ -252,11 +261,13 @@ def analyze_ppmp_item(ppmp_item, user):
         item_category
     )
 
-    budget_object = determine_budget_object(
-        procurement_category,
-        item_category,
-        user.tenant
-    )
+    budget_object_data = result.get("budget_object") or {}
+    budget_object = None
+    if budget_object_data.get("record_id"):
+        from .models import BudgetObject
+        budget_object = BudgetObject.objects.filter(
+            id=budget_object_data["record_id"], tenant=user.tenant, active=True
+        ).first()
 
     ai_review = determine_compliance_status(
         result["confidence"]
@@ -269,10 +280,17 @@ def analyze_ppmp_item(ppmp_item, user):
         final_status = ai_review["status"]
         final_notes = ai_review["message"]
 
+    budget_confidence = budget_object_data.get("confidence") or 0
+    if budget_object is None or budget_confidence < 70:
+        final_status = "MANUAL_REVIEW"
+        final_notes = "Budget Object classification requires manual review."
+
     categorization = ItemCategorization.objects.create(
         ppmp_item=ppmp_item,
         suggested_procurement_category=procurement_category,
         suggested_budget_object=budget_object,
+        budget_object_reasoning=budget_object_data.get("reasoning", ""),
+        budget_object_confidence=budget_confidence,
         suggested_item_category=item_category,
         suggested_standardized_item=suggested_standardized_item,
         standardization_status=standardization_status,

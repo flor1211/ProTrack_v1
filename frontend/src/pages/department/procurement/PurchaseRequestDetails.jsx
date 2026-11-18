@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
+import BudgetObjectCell from "../../../components/procurement/BudgetObjectCell";
 
 import {
     getPurchaseRequestDetails,
@@ -948,6 +949,10 @@ const PurchaseRequestDetails = () => {
                                             Item
                                         </th>
 
+                                        <th style={{ ...thStyle, width: "20%" }}>
+                                            Budget Object
+                                        </th>
+
                                         <th style={{ ...thStyle, width: "40%" }}>
                                             Specification
                                         </th>
@@ -982,6 +987,18 @@ const PurchaseRequestDetails = () => {
 
                                                 {item.item_name}
 
+                                            </td>
+
+                                            <td style={tdStyle}>
+                                                <BudgetObjectCell
+                                                    code={item.budget_object_code}
+                                                    name={item.budget_object_name}
+                                                    source={item.budget_object_source}
+                                                    confidence={item.budget_object_confidence}
+                                                    reasoning={item.budget_object_reasoning}
+                                                    reviewRequired={item.budget_object_review_required}
+                                                    variant="detailed"
+                                                />
                                             </td>
 
                                             <td style={tdStyle}>
@@ -1025,7 +1042,7 @@ const PurchaseRequestDetails = () => {
                                     <tr style={{ borderTop: "2px solid #F0F0F0" }}>
 
                                         <td
-                                            colSpan="5"
+                                            colSpan="6"
                                             style={{
                                                 padding: "16px 18px",
                                                 textAlign: "right",
