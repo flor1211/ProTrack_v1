@@ -354,13 +354,13 @@ export default function PPMPItemReviewModal({
             value === undefined ||
             value === ""
         ) {
-            return "—";
+            return "-";
         }
 
         const number = Number(value);
 
         if (Number.isNaN(number)) {
-            return "—";
+            return "-";
         }
 
         const percentage =
@@ -718,7 +718,7 @@ export default function PPMPItemReviewModal({
                                                 reviewItem.requested_product_name ||
                                                 reviewItem.item_name ||
                                                 reviewItem.product_name ||
-                                                "—"
+                                                "-"
                                             }
                                         </div>
 
@@ -898,7 +898,7 @@ export default function PPMPItemReviewModal({
                                         >
                                             {
                                                 reviewItem.quantity ??
-                                                "—"
+                                                "-"
                                             }
                                         </div>
 
@@ -925,7 +925,7 @@ export default function PPMPItemReviewModal({
                                         >
                                             {
                                                 reviewItem.unit ||
-                                                "—"
+                                                "-"
                                             }
                                         </div>
 
@@ -1256,7 +1256,7 @@ export default function PPMPItemReviewModal({
                                                             }}
                                                         >
                                                             {value ||
-                                                                "—"}
+                                                                "-"}
                                                         </div>
 
                                                     </div>
@@ -1436,7 +1436,7 @@ export default function PPMPItemReviewModal({
                                             >
                                                 {
                                                     aiAnalysis.compliance_status ||
-                                                    "—"
+                                                    "-"
                                                 }
                                             </span>
 

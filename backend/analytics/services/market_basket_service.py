@@ -220,7 +220,7 @@ def analyze_market_basket(
     strongest_rule = formatted_rules[0] if formatted_rules else None
 
     print("\n" + "=" * 100)
-    print("PROTRACK MARKET BASKET ANALYSIS — CALCULATION DETAILS")
+    print("PROTRACK MARKET BASKET ANALYSIS - CALCULATION DETAILS")
     print("=" * 100)
 
     total_transactions = len(cleaned_transactions)

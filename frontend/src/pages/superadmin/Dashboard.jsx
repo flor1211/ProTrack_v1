@@ -103,7 +103,7 @@ const Dashboard = () => {
                     label="Total Tenants"
                     value={
                         loading
-                            ? "—"
+                            ? "-"
                             : stats.total_tenants
                     }
                     onClick={() =>
@@ -117,7 +117,7 @@ const Dashboard = () => {
                     label="Total Users"
                     value={
                         loading
-                            ? "—"
+                            ? "-"
                             : stats.total_users
                     }
                     onClick={() =>
@@ -131,7 +131,7 @@ const Dashboard = () => {
                     label="Active Tenants"
                     value={
                         loading
-                            ? "—"
+                            ? "-"
                             : stats.active_tenants
                     }
                     onClick={() =>
@@ -147,7 +147,7 @@ const Dashboard = () => {
                     label="Inactive Tenants"
                     value={
                         loading
-                            ? "—"
+                            ? "-"
                             : stats.inactive_tenants
                     }
                     onClick={() =>
@@ -564,7 +564,7 @@ const Dashboard = () => {
                                                     }
                                                 >
                                                     {log.module ||
-                                                        "—"}
+                                                        "-"}
                                                 </span>
 
                                             </td>
@@ -794,12 +794,12 @@ const formatRole = (role) => {
 const formatDateTime = (date) => {
 
     if (!date) {
-        return "—";
+        return "-";
     }
 
     const value = new Date(date);
     if (Number.isNaN(value.getTime())) {
-        return "—";
+        return "-";
     }
 
     return value.toLocaleString(

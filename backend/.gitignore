@@ -2,6 +2,26 @@
 config/
 compliance/
 
+# Keep the shared UACS reference model, its migrations, importer, and tests.
+!compliance/
+compliance/*
+!compliance/migrations/
+compliance/migrations/*
+!compliance/migrations/0033_uacsobjectcode.py
+!compliance/migrations/0034_remove_uacsobjectcode_uacs_selectable_active_object_only_and_more.py
+!compliance/migrations/0035_remove_uacsobjectcode_uacs_selectable_active_object_only_and_more.py
+!compliance/migrations/0036_alter_uacsobjectcode_source_version.py
+!compliance/management/
+compliance/management/*
+!compliance/management/__init__.py
+!compliance/management/commands/
+compliance/management/commands/*
+!compliance/management/commands/__init__.py
+!compliance/management/commands/import_uacs_object_codes.py
+!compliance/test_uacs_object_codes.py
+!compliance/test_uacs_catalogue_api.py
+!compliance/uacs_service.py
+
 
 # Data Feed
 feed.sql

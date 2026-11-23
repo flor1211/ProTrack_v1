@@ -19,7 +19,7 @@ const ViewUserModal = ({
 
     const formatRole = (role) => {
 
-        if (!role) return "—";
+        if (!role) return "-";
 
         return role
             .replaceAll("_", " ")

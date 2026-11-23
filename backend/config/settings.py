@@ -244,6 +244,22 @@ PROTRACK_LEGAL_POLICY_VERSIONS = {
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 CATEGORIZATION_API_KEY= os.getenv('CATEGORIZATION_API_KEY')
 GEMINI_CHAT_API_KEY = os.getenv('GEMINI_CHAT_API_KEY')
+
+
+def _positive_int_from_env(name, default):
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default
+
+
+GEMINI_UACS_TIMEOUT_SECONDS = _positive_int_from_env(
+    "GEMINI_UACS_TIMEOUT_SECONDS",
+    90,
+)
+
+
 RESEND_API_KEY = os.getenv('RESEND_API_KEY')
 
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")

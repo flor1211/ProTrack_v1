@@ -773,7 +773,7 @@ const Dashboard = () => {
                         </div>
 
                         {/* =====================================================
-                            STATUS CHARTS — Purchase Requests / Quotations
+                            STATUS CHARTS - Purchase Requests / Quotations
                         ===================================================== */}
 
                         <div className="bac-chart-grid" style={styles.chartGrid}>

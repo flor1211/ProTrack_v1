@@ -164,7 +164,7 @@ const MyProfile = () => {
 
     const formatRole = (role) => {
         if (!role) {
-            return "—";
+            return "-";
         }
         return role
             .replaceAll("_", " ")
@@ -276,7 +276,7 @@ const MyProfile = () => {
                                 }
                             >
                                 {profile.email ||
-                                    "—"}
+                                    "-"}
                             </div>
 
 
@@ -411,7 +411,7 @@ const MyProfile = () => {
                                     label="Username"
                                     value={
                                         profile.username ||
-                                        "—"
+                                        "-"
                                     }
                                 />
 
@@ -425,7 +425,7 @@ const MyProfile = () => {
                                     label="Email Address"
                                     value={
                                         profile.email ||
-                                        "—"
+                                        "-"
                                     }
                                 />
 

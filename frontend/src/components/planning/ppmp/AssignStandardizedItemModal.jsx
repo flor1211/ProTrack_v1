@@ -348,7 +348,7 @@ const AssignStandardizedItemModal = ({
                                                 >
                                                     {standardizedItem.name}
                                                     {standardizedItem.category
-                                                        ? ` — ${standardizedItem.category}`
+                                                        ? ` - ${standardizedItem.category}`
                                                         : ""}
                                                 </option>
                                             )

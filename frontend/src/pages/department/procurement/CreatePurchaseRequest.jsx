@@ -48,7 +48,7 @@ const CreatePurchaseRequest = () => {
         overflow: "hidden",
     };
 
-    // Back button + title row — same pattern as PurchaseRequestDetails' PageTitleRow.
+    // Back button + title row - same pattern as PurchaseRequestDetails' PageTitleRow.
     // Replaces the old "Cancel" button; navigates back to the PR list.
     const PageTitleRow = ({ subtitle }) => (
 
@@ -268,152 +268,152 @@ const CreatePurchaseRequest = () => {
 
             <div style={{ "--pr-brand-primary": "var(--brand-primary)", "--pr-brand-primary-foreground": "var(--brand-primary-foreground)" }}>
 
-            <PageTitleRow subtitle="Complete the steps below to prepare and submit your Purchase Request." />
+                <PageTitleRow subtitle="Complete the steps below to prepare and submit your Purchase Request." />
 
-            {/* ===================================== */}
-            {/* Stepper — its own card, separate from the step content */}
-            {/* ===================================== */}
+                {/* ===================================== */}
+                {/* Step-er - its own card, separate from the step content */}
+                {/* ===================================== */}
 
-            <div style={{ ...cardStyle, marginBottom: "20px" }}>
+                <div style={{ ...cardStyle, marginBottom: "20px" }}>
 
-                <div style={{ padding: "24px" }}>
+                    <div style={{ padding: "24px" }}>
 
-                    <PurchaseRequestStepper
-                        currentStep={step}
-                    />
+                        <PurchaseRequestStepper
+                            currentStep={step}
+                        />
+
+                    </div>
 
                 </div>
 
-            </div>
+                {/* ===================================== */}
+                {/* Step content */}
+                {/* ===================================== */}
 
-            {/* ===================================== */}
-            {/* Step content */}
-            {/* ===================================== */}
+                <div>
 
-            <div>
+                    {step === 1 && (
 
-                {step === 1 && (
+                        <InformationStep
+                            formData={formData}
+                            setFormData={setFormData}
+                            approvedApp={approvedApp}
+                            budgetSummary={budgetSummary}
+                        />
 
-                    <InformationStep
-                        formData={formData}
-                        setFormData={setFormData}
-                        approvedApp={approvedApp}
-                        budgetSummary={budgetSummary}
-                    />
+                    )}
 
-                )}
+                    {step === 2 && (
 
-                {step === 2 && (
+                        <ItemsStep
+                            availableItems={availableItems}
+                            selectedItems={selectedItems}
+                            setSelectedItems={setSelectedItems}
+                            selectedPpmp={selectedPpmp}
+                            setSelectedPpmp={setSelectedPpmp}
+                        />
 
-                    <ItemsStep
-                        availableItems={availableItems}
-                        selectedItems={selectedItems}
-                        setSelectedItems={setSelectedItems}
-                        selectedPpmp={selectedPpmp}
-                        setSelectedPpmp={setSelectedPpmp}
-                    />
+                    )}
 
-                )}
+                    {step === 3 && (
 
-                {step === 3 && (
+                        <ReviewStep
+                            formData={formData}
+                            approvedApp={approvedApp}
+                            selectedItems={selectedItems}
+                            selectedPpmp={selectedPpmp}
+                            confirmed={confirmed}
+                            setConfirmed={setConfirmed}
+                        />
 
-                    <ReviewStep
-                        formData={formData}
-                        approvedApp={approvedApp}
-                        selectedItems={selectedItems}
-                        selectedPpmp={selectedPpmp}
-                        confirmed={confirmed}
-                        setConfirmed={setConfirmed}
-                    />
+                    )}
 
-                )}
+                </div>
 
-            </div>
+                {/* ===================================== */}
+                {/* Actions */}
+                {/* ===================================== */}
 
-            {/* ===================================== */}
-            {/* Actions */}
-            {/* ===================================== */}
+                <div
+                    style={{
+                        marginTop: "24px",
+                        paddingTop: "20px",
+                        borderTop: "1px solid #E5E5E5",
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: "12px",
+                    }}
+                >
 
-            <div
-                style={{
-                    marginTop: "24px",
-                    paddingTop: "20px",
-                    borderTop: "1px solid #E5E5E5",
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: "12px",
-                }}
-            >
+                    {step > 1 && (
 
-                {step > 1 && (
+                        <button
+                            type="button"
+                            style={{
+                                backgroundColor: "#FFFFFF",
+                                color: "var(--brand-primary)",
+                                border: "1.5px solid var(--brand-primary)",
+                                borderRadius: "8px",
+                                padding: "10px 22px",
+                                fontWeight: 600,
+                                fontSize: "14px",
+                                cursor: "pointer",
+                            }}
+                            onClick={previousStep}
+                        >
+                            Back
+                        </button>
 
-                    <button
-                        type="button"
-                        style={{
-                            backgroundColor: "#FFFFFF",
-                            color: "var(--brand-primary)",
-                            border: "1.5px solid var(--brand-primary)",
-                            borderRadius: "8px",
-                            padding: "10px 22px",
-                            fontWeight: 600,
-                            fontSize: "14px",
-                            cursor: "pointer",
-                        }}
-                        onClick={previousStep}
-                    >
-                        Back
-                    </button>
+                    )}
 
-                )}
+                    {step < 3 ? (
+                        <button
+                            type="button"
+                            style={{
+                                backgroundColor: "var(--brand-primary)",
+                                color: "var(--brand-primary-foreground)",
+                                border: "none",
+                                borderRadius: "8px",
+                                padding: "10px 22px",
+                                fontWeight: 600,
+                                fontSize: "14px",
+                                cursor: "pointer",
+                            }}
+                            onClick={nextStep}
+                        >
+                            Next
+                        </button>
+                    ) : (
+                        <button
+                            style={{
+                                backgroundColor: "var(--brand-primary)",
+                                color: "var(--brand-primary-foreground)",
+                                border: "none",
+                                borderRadius: "8px",
+                                padding: "10px 22px",
+                                fontWeight: 600,
+                                fontSize: "14px",
+                                cursor: !confirmed || loading ? "not-allowed" : "pointer",
+                                opacity: !confirmed || loading ? 0.6 : 1,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                            }}
+                            onClick={handleSubmit}
+                            disabled={!confirmed || loading}
+                        >
+                            {loading ? (
+                                <>
+                                    <span className="spinner-border spinner-border-sm"></span>
+                                    Submitting...
+                                </>
+                            ) : (
+                                "Submit Purchase Request"
+                            )}
+                        </button>
+                    )}
 
-                {step < 3 ? (
-                    <button
-                        type="button"
-                        style={{
-                            backgroundColor: "var(--brand-primary)",
-                            color: "var(--brand-primary-foreground)",
-                            border: "none",
-                            borderRadius: "8px",
-                            padding: "10px 22px",
-                            fontWeight: 600,
-                            fontSize: "14px",
-                            cursor: "pointer",
-                        }}
-                        onClick={nextStep}
-                    >
-                        Next
-                    </button>
-                ) : (
-                    <button
-                        style={{
-                            backgroundColor: "var(--brand-primary)",
-                            color: "var(--brand-primary-foreground)",
-                            border: "none",
-                            borderRadius: "8px",
-                            padding: "10px 22px",
-                            fontWeight: 600,
-                            fontSize: "14px",
-                            cursor: !confirmed || loading ? "not-allowed" : "pointer",
-                            opacity: !confirmed || loading ? 0.6 : 1,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                        }}
-                        onClick={handleSubmit}
-                        disabled={!confirmed || loading}
-                    >
-                        {loading ? (
-                            <>
-                                <span className="spinner-border spinner-border-sm"></span>
-                                Submitting...
-                            </>
-                        ) : (
-                            "Submit Purchase Request"
-                        )}
-                    </button>
-                )}
-
-            </div>
+                </div>
 
             </div>
 

@@ -332,7 +332,7 @@ const responsiveCss = `
 }
 
 /* ---------- PO table: fits its own container, never scrolls sideways ----------
-   table-layout:fixed with percentage columns is applied unconditionally —
+   table-layout:fixed with percentage columns is applied unconditionally -
    percentages size against the table's actual container (which may be
    narrower than the browser window, e.g. inside a sidebar layout), so this
    guarantees no overflow regardless of viewport width. */
@@ -392,7 +392,7 @@ const responsiveCss = `
 }
 
 /* Below this point there just isn't room for full labels, so abbreviate
-   and shrink further — the columns themselves never lose their percentage
+   and shrink further - the columns themselves never lose their percentage
    share, so the table still can't overflow */
 @media (max-width: 768px) {
     .po-col-details { width: 15%; }
@@ -704,7 +704,7 @@ const PurchaseOrderList = () => {
 
                 </div>
 
-                {/* Search / filter / date range / export bar — collapses behind a
+                {/* Search / filter / date range / export bar - collapses behind a
                     "Filters" toggle on mobile, same as RFQList */}
                 <div className="po-search-bar" style={styles.searchBar}>
 

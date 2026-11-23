@@ -24,7 +24,7 @@ const SHARED_FOREGROUND = "var(--shared-page-foreground, #fff)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -331,7 +331,7 @@ const buildCsvBlob = (headers, rows) => {
     return new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
 };
 
-/* ---------- Styled Excel (.xlsx) — an .xlsx is a ZIP of XML ---------- */
+/* ---------- Styled Excel (.xlsx) - an .xlsx is a ZIP of XML ---------- */
 const CRC_TABLE = (() => {
     const table = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -932,7 +932,7 @@ const AuditLogs = () => {
         setExportOpen((open) => !open);
     };
 
-    /* ---------- Export (CSV / PDF) — exports every record matching the current filters ---------- */
+    /* ---------- Export (CSV / PDF) - exports every record matching the current filters ---------- */
     const fetchAllLogs = async () => {
         const baseParams = {};
 
@@ -1062,21 +1062,21 @@ const AuditLogs = () => {
         setCurrentPage(1);
     };
 
-    /* Pill colors — RFQ palette for the shared meanings, same soft tone for the rest */
+    /* Pill colors - RFQ palette for the shared meanings, same soft tone for the rest */
     const getActionStyle = (action) => {
         const normalized = action?.toUpperCase();
 
-        // Green — approvals
+        // Green - approvals
         if (normalized?.includes("APPROVED") || normalized === "AWARDED") {
             return { backgroundColor: "#E6F4EA", color: "#1E7E34" };
         }
 
-        // Teal — accepted / completed
+        // Teal - accepted / completed
         if (normalized === "ACCEPTED" || normalized === "COMPLETED" || normalized === "DELIVERED") {
             return { backgroundColor: "#D9F2EE", color: "#0D7A70" };
         }
 
-        // Red — rejections / negative outcomes
+        // Red - rejections / negative outcomes
         if (
             normalized?.includes("REJECTED") ||
             normalized === "NOT_AWARDED" ||
@@ -1086,12 +1086,12 @@ const AuditLogs = () => {
             return { backgroundColor: "#FCE6E6", color: "#C0392B" };
         }
 
-        // Yellow — submissions / pending states
+        // Yellow - submissions / pending states
         if (normalized?.includes("SUBMITTED") || normalized === "PUBLISHED" || normalized === "PENDING") {
             return { backgroundColor: "#FFF3CD", color: "#8A6D00" };
         }
 
-        // Light blue — creation-type actions
+        // Light blue - creation-type actions
         if (
             normalized === "ISSUED" ||
             normalized === "GENERATED" ||
@@ -1101,7 +1101,7 @@ const AuditLogs = () => {
             return { backgroundColor: "#E0F3F8", color: "#1E6F86" };
         }
 
-        // Light purple — review / modification actions
+        // Light purple - review / modification actions
         if (
             normalized === "RECOMMENDED" ||
             normalized === "UPDATED" ||
@@ -1111,17 +1111,17 @@ const AuditLogs = () => {
             return { backgroundColor: "#EDE9FE", color: "#6D3FC4" };
         }
 
-        // Cyan — closed / archived
+        // Cyan - closed / archived
         if (normalized === "CLOSED" || normalized === "ARCHIVED" || normalized === "FINALIZED") {
             return { backgroundColor: "#D7F1F7", color: "#0E6F86" };
         }
 
-        // Orange — returned / revised / resubmitted
+        // Orange - returned / revised / resubmitted
         if (normalized === "RETURNED" || normalized === "REVISED" || normalized === "RESUBMITTED") {
             return { backgroundColor: "#FDE9D7", color: "#9A4B0E" };
         }
 
-        // Pink — flagged / escalated
+        // Pink - flagged / escalated
         if (normalized === "FLAGGED" || normalized === "ESCALATED") {
             return { backgroundColor: "#FCE7F3", color: "#B0245F" };
         }
@@ -1396,7 +1396,7 @@ const AuditLogs = () => {
                                         </td>
 
                                         <td className="pe-3" style={{ maxWidth: "420px" }}>
-                                            {log.description || "—"}
+                                            {log.description || "-"}
                                         </td>
 
                                     </tr>
@@ -1503,7 +1503,7 @@ const AuditLogs = () => {
                                                 wordBreak: "break-all",
                                             }}
                                         >
-                                            {selectedLog.record_id || "—"}
+                                            {selectedLog.record_id || "-"}
                                         </div>
                                     </InfoField>
 

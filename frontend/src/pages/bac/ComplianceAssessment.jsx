@@ -19,7 +19,7 @@ const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const GREEN = "#1E7E34";
 const AMBER = "#8A6D00";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as PPMPManagementList. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -71,7 +71,7 @@ const BackButton = ({ onClick }) => (
     </button>
 );
 
-// Chevron icon for the "View AI Explanation" toggle — rotates when open
+// Chevron icon for the "View AI Explanation" toggle - rotates when open
 const ChevronIcon = ({ open }) => (
     <svg
         width="12"
@@ -88,7 +88,7 @@ const ChevronIcon = ({ open }) => (
     </svg>
 );
 
-// Reusable action button — replaces the mismatched inline btn styles at the
+// Reusable action button - replaces the mismatched inline btn styles at the
 // bottom of the page (square corners, no hover state, inconsistent radius).
 const ActionButton = ({ variant, children, ...props }) => {
     const [hover, setHover] = useState(false);
@@ -126,7 +126,7 @@ const ActionButton = ({ variant, children, ...props }) => {
     );
 };
 
-// Compact inline stat used inside the AI Explanation panel — replaces the
+// Compact inline stat used inside the AI Explanation panel - replaces the
 // tall, mostly-empty sidebar card that used to stretch to match the
 // reasoning text column's height.
 const StatPill = ({ label, children }) => (
@@ -151,7 +151,7 @@ const ComplianceAssessment = () => {
     const [showReturnModal, setShowReturnModal] = useState(false);
     const [showRejectModal, setShowRejectModal] = useState(false);
 
-    // Controls which item explanations are open — keyed by uid
+    // Controls which item explanations are open - keyed by uid
     const [openItems, setOpenItems] = useState({});
 
     // Collapsed by default: rule requirements, BAC advisory, and executive
@@ -422,7 +422,7 @@ const ComplianceAssessment = () => {
 
                 <div className="p-4">
 
-                    {/* Hero Metrics — icon badge + tint that follow the actual value
+                    {/* Hero Metrics - icon badge + tint that follow the actual value
                         (green/amber/crimson) instead of three identical gray boxes */}
                     <div className="row g-3 mb-3">
                         <div className="col-md-4">
@@ -522,7 +522,7 @@ const ComplianceAssessment = () => {
                         </div>
                     </div>
 
-                    {/* Toggle — bordered button, sits right before the detail
+                    {/* Toggle - bordered button, sits right before the detail
                         sections it reveals. Rule requirements, advisory, and
                         executive summary stay collapsed until asked for. */}
                     <button
@@ -549,7 +549,7 @@ const ComplianceAssessment = () => {
                     {showFullAnalysis && (
                         <div>
 
-                            {/* Procurement Rule — bordered cards with a check/x icon,
+                            {/* Procurement Rule - bordered cards with a check/x icon,
                                 one per requirement */}
                             <div className="mb-4">
                                 <div className="text-uppercase small fw-bold text-muted mb-3">
@@ -588,7 +588,7 @@ const ComplianceAssessment = () => {
 
                             <hr />
 
-                            {/* BAC Advisory — color now matches the actual recommendation
+                            {/* BAC Advisory - color now matches the actual recommendation
                                 (was previously hardcoded green even for a rejection advisory) */}
                             <div className="mb-4">
                                 <div className="text-uppercase small fw-bold text-muted mb-1">
@@ -630,7 +630,7 @@ const ComplianceAssessment = () => {
                 </div>
                 <div className="pb-2" style={{ overflowX: "hidden" }}>
                     <table className="table align-middle mb-0" style={{ fontFamily, tableLayout: "fixed", width: "100%" }}>
-                        {/* Explicit column widths — fixes the huge empty gap that used
+                        {/* Explicit column widths - fixes the huge empty gap that used
                             to appear in the Item column when the table auto-sized. */}
                         <colgroup>
                             <col style={{ width: "24%" }} />
@@ -727,7 +727,7 @@ const ComplianceAssessment = () => {
                                                                 {item.reasoning}
                                                             </p>
 
-                                                            {/* Compact horizontal stats — replaces the tall sidebar
+                                                            {/* Compact horizontal stats - replaces the tall sidebar
                                                                 card that used to stretch and leave empty space.
                                                                 CSS grid with two equal columns guarantees both
                                                                 boxes are always exactly the same width. */}

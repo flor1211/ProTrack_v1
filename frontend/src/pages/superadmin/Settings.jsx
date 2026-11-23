@@ -780,7 +780,7 @@ const SuperAdminSettings = () => {
                                                     title={record.content}
                                                 >
 
-                                                    {record.content || "—"}
+                                                    {record.content || "-"}
 
                                                 </div>
 
@@ -809,7 +809,7 @@ const SuperAdminSettings = () => {
                                                 ) : (
 
                                                     <span className="muted-text">
-                                                        —
+                                                        -
                                                     </span>
 
                                                 )}

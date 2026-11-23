@@ -5,15 +5,32 @@ from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from departments.models import Department
-from compliance.models import ItemCategory, ProcurementCategory, StandardizedItem
+from compliance.models import (
+    ItemCategory,
+    ProcurementCategory,
+    StandardizedItem,
+    UACSObjectCode,
+)
 from procurement.models import Product, PurchaseRequest
-from planning.models import APP, DepartmentBudget, FiscalYear, PPMP, PPMPItem
+from planning.models import (
+    APP,
+    DepartmentBudget,
+    FiscalYear,
+    PPMP,
+    PPMPItem,
+)
 from planning.utils import synchronize_apps_for_ppmp
 from planning.views import (
     add_ppmp_items,
     attach_ppmps_to_app,
     delete_ppmp_item,
     update_ppmp_item,
+    submit_app,
+    approve_app,
+    reject_app,
+    create_ppmp,
+    procurement_list_ppmps,
+    procurement_ppmp_detail,
 )
 from auditlogs.models import AuditLog
 from tenants.models import Tenant
@@ -42,10 +59,36 @@ class APPBudgetSynchronizationTests(TestCase):
             fiscal_year=self.fiscal_year,
             source_of_funds="General Fund", allocated_budget=Decimal("10000.00")
         )
+        self.uacs_group = UACSObjectCode.objects.create(
+            level=UACSObjectCode.LEVEL_GROUP,
+            classification="Expenses",
+            sub_class="Maintenance and Other Operating Expenses",
+            group="Office Supplies",
+            uacs_code="5020300000",
+            source_file="test.xlsx",
+            source_version="app-eligibility-test",
+            source_row_number=1,
+            source_sha256="a" * 64,
+        )
+        self.uacs_object_code = UACSObjectCode.objects.create(
+            level=UACSObjectCode.LEVEL_OBJECT_CODE,
+            parent=self.uacs_group,
+            classification=self.uacs_group.classification,
+            sub_class=self.uacs_group.sub_class,
+            group=self.uacs_group.group,
+            object_code="Office Supplies",
+            uacs_code="5020301000",
+            is_selectable=True,
+            source_file="test.xlsx",
+            source_version="app-eligibility-test",
+            source_row_number=2,
+            source_sha256="b" * 64,
+        )
         self.ppmp = PPMP.objects.create(
             tenant=self.tenant, department=self.department,
             department_budget=self.budget, created_by=self.user,
-            fiscal_year=2026, total_budget=Decimal("300.00")
+            fiscal_year=2026, total_budget=Decimal("300.00"),
+            selected_uacs_object_code=self.uacs_object_code,
         )
         self.item = PPMPItem.objects.create(
             ppmp=self.ppmp, requested_product_name="Paper",
@@ -193,7 +236,8 @@ class APPBudgetSynchronizationTests(TestCase):
         existing = PPMP.objects.create(
             tenant=self.tenant, department=self.department,
             department_budget=self.budget, created_by=self.user,
-            fiscal_year=2026, total_budget=Decimal("75.00")
+            fiscal_year=2026, total_budget=Decimal("75.00"),
+            selected_uacs_object_code=self.uacs_object_code,
         )
         app.ppmps.add(existing)
         app.total_budget = existing.total_budget

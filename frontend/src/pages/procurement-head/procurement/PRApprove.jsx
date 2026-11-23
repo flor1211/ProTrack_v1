@@ -1303,14 +1303,14 @@ const PRApprove = () => {
                 </div>
             </div>
 
-            {/* DIRECT ACQUISITION — PROCUREMENT HEAD */}
+            {/* DIRECT ACQUISITION - PROCUREMENT HEAD */}
             {purchaseRequest?.status === "APPROVED" &&
                 String(activity?.procurement_method || "").trim().toUpperCase().replace(/\s+/g, "_") === "DIRECT_ACQUISITION" &&
                 activity?.status === "IN_PROGRESS" && (
                     <div style={{ ...cardStyle, marginBottom: "16px" }}>
                         <div style={sectionHeaderStyle}>
                             <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
-                                <Users size={17} /> Direct Acquisition — Supplier Selection
+                                <Users size={17} /> Direct Acquisition - Supplier Selection
                             </h5>
                         </div>
                         <div style={{ padding: "18px" }}>
@@ -1347,7 +1347,7 @@ const PRApprove = () => {
                                         {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
                                             <select required value={selectedDirectSupplierId} onChange={e => setSelectedDirectSupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
                                                 <option value="">Choose a verified supplier</option>
-                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` - ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
                                             </select>
                                         )}
                                         {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}
@@ -1370,14 +1370,14 @@ const PRApprove = () => {
                     </div>
                 )}
 
-            {/* DIRECT SALES — PROCUREMENT HEAD */}
+            {/* DIRECT SALES - PROCUREMENT HEAD */}
             {purchaseRequest?.status === "APPROVED" &&
                 String(activity?.procurement_method || "").trim().toUpperCase().replace(/\s+/g, "_") === "DIRECT_SALES" &&
                 activity?.status === "IN_PROGRESS" && (
                     <div style={{ ...cardStyle, marginBottom: "16px" }}>
                         <div style={sectionHeaderStyle}>
                             <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
-                                <Users size={17} /> Direct Sales — Supplier Selection
+                                <Users size={17} /> Direct Sales - Supplier Selection
                             </h5>
                         </div>
                         <div style={{ padding: "18px" }}>
@@ -1412,7 +1412,7 @@ const PRApprove = () => {
                                         {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
                                             <select required value={selectedDirectSalesSupplierId} onChange={e => setSelectedDirectSalesSupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
                                                 <option value="">Choose a verified supplier</option>
-                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` - ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
                                             </select>
                                         )}
                                         {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}
@@ -1437,14 +1437,14 @@ const PRApprove = () => {
                     </div>
                 )}
 
-            {/* NEGOTIATED PROCUREMENT — AWARD APPROVAL */}
+            {/* NEGOTIATED PROCUREMENT - AWARD APPROVAL */}
             {purchaseRequest?.status === "APPROVED" &&
                 String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "NEGOTIATED_PROCUREMENT" &&
                 ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
                     <div style={{ ...cardStyle, marginBottom: "16px" }}>
                         <div style={sectionHeaderStyle}>
                             <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
-                                <CheckCircle2 size={17} /> Negotiated Procurement — Award Review
+                                <CheckCircle2 size={17} /> Negotiated Procurement - Award Review
                             </h5>
                         </div>
                         <div style={{ padding: "18px", display: "grid", gap: 13 }}>
@@ -1506,12 +1506,12 @@ const PRApprove = () => {
                     </div>
                 )}
 
-            {/* REPEAT ORDER — Procurement Head review and PO generation */}
+            {/* REPEAT ORDER - Procurement Head review and PO generation */}
             {purchaseRequest?.status === "APPROVED" &&
                 String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "REPEAT_ORDER" &&
                 ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
                     <div style={{ ...cardStyle, marginBottom: 16 }}>
-                        <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Repeat Order — Review</h5></div>
+                        <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Repeat Order - Review</h5></div>
                         <div style={{ padding: 18, display: "grid", gap: 12 }}>
                             {repeatOrderError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{repeatOrderError}</div>}
                             {repeatOrderMessage && <div role="status" style={{ padding: 11, background: "#E3F6E8", borderRadius: 8, color: GREEN, fontSize: 13 }}>{repeatOrderMessage}</div>}
@@ -1534,30 +1534,30 @@ const PRApprove = () => {
                     </div>
                 )}
 
-            {/* UNSOLICITED OFFER WITH BID MATCHING — PROCUREMENT HEAD */}
+            {/* UNSOLICITED OFFER WITH BID MATCHING - PROCUREMENT HEAD */}
             {purchaseRequest?.status === "APPROVED" && ["UNSOLICITED_OFFER_WITH_BID_MATCHING", "UNSOLICITED_OFFER_BID_MATCHING"].includes(String(activity?.procurement_method || "").trim().toUpperCase().replace(/[\s-]+/g, "_")) && ["AWARD_RECOMMENDED", "AWARDED"].includes(activity?.status) && (
                 <div style={{ ...cardStyle, marginBottom: "16px" }}>
-                    <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Unsolicited Offer with Bid Matching — Award Review</h5></div>
+                    <div style={sectionHeaderStyle}><h5 style={{ margin: 0, color: CRIMSON, fontSize: 15, fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={17} /> Unsolicited Offer with Bid Matching - Award Review</h5></div>
                     <div style={{ padding: 18, display: "grid", gap: 12 }}>
                         {unsolicitedAwardError && <div role="alert" style={{ padding: 11, background: "#FCE6E6", borderRadius: 8, color: RED, fontSize: 13 }}>{unsolicitedAwardError}</div>}
                         {unsolicitedAwardMessage && <div role="status" style={{ padding: 11, background: "#E3F6E8", borderRadius: 8, color: GREEN, fontSize: 13 }}>{unsolicitedAwardMessage}</div>}
-                        <div><span style={labelStyle}>Original offeror</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_original_supplier_name || "-"} — {formatCurrency(activity?.unsolicited_original_offer_amount)}</div><div style={{ color: MUTED, fontSize: 12.5, marginTop: 4 }}>{activity?.unsolicited_original_offer_description}</div></div>
-                        <div><span style={labelStyle}>Competing offers</span>{(activity?.unsolicited_competing_offers || []).map(o => <div key={o.id} style={{ padding: 9, marginTop: 6, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 13 }}><strong>{o.supplier_name}</strong> — {formatCurrency(o.offer_amount)}<div style={{ color: MUTED, whiteSpace: "pre-wrap" }}>{o.offer_basis}</div></div>)}</div>
-                        <div><span style={labelStyle}>Matching outcome</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_matching_decision || "-"}{activity?.unsolicited_matching_amount ? ` — ${formatCurrency(activity.unsolicited_matching_amount)}` : ""}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_matching_notes}</div></div>
-                        <div><span style={labelStyle}>Recommended award</span><div style={{ color: INK, fontSize: 13, fontWeight: 700 }}>{activity?.unsolicited_award_supplier_name || "-"} — {formatCurrency(activity?.unsolicited_award_amount)}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_award_basis}</div></div>
+                        <div><span style={labelStyle}>Original offeror</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_original_supplier_name || "-"} - {formatCurrency(activity?.unsolicited_original_offer_amount)}</div><div style={{ color: MUTED, fontSize: 12.5, marginTop: 4 }}>{activity?.unsolicited_original_offer_description}</div></div>
+                        <div><span style={labelStyle}>Competing offers</span>{(activity?.unsolicited_competing_offers || []).map(o => <div key={o.id} style={{ padding: 9, marginTop: 6, border: `1px solid ${BORDER}`, borderRadius: 8, fontSize: 13 }}><strong>{o.supplier_name}</strong> - {formatCurrency(o.offer_amount)}<div style={{ color: MUTED, whiteSpace: "pre-wrap" }}>{o.offer_basis}</div></div>)}</div>
+                        <div><span style={labelStyle}>Matching outcome</span><div style={{ color: INK, fontSize: 13 }}>{activity?.unsolicited_matching_decision || "-"}{activity?.unsolicited_matching_amount ? ` - ${formatCurrency(activity.unsolicited_matching_amount)}` : ""}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_matching_notes}</div></div>
+                        <div><span style={labelStyle}>Recommended award</span><div style={{ color: INK, fontSize: 13, fontWeight: 700 }}>{activity?.unsolicited_award_supplier_name || "-"} - {formatCurrency(activity?.unsolicited_award_amount)}</div><div style={{ color: MUTED, fontSize: 13, whiteSpace: "pre-wrap", marginTop: 5 }}>{activity?.unsolicited_award_basis}</div></div>
                         {activity?.status === "AWARD_RECOMMENDED" ? <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div style={{ color: MUTED, fontSize: 12.5 }}>Verify the competing offer comparison and documented matching outcome before approval.</div><button type="button" onClick={handleApproveUnsolicitedAward} disabled={approvingUnsolicitedAward} style={{ ...primaryButton, opacity: approvingUnsolicitedAward ? 0.65 : 1 }}>{approvingUnsolicitedAward ? "Approving…" : "Approve Award"}</button></div> : <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><div style={{ padding: 10, borderRadius: 8, background: "#E3F6E8", color: GREEN, fontSize: 13, fontWeight: 700 }}>Award approved.</div>{activity?.purchase_order_id || activity?.purchase_order ? <span style={{ color: MUTED, fontSize: 13 }}>A Purchase Order is already associated with this activity.</span> : <button type="button" onClick={handleGenerateUnsolicitedPO} disabled={generatingUnsolicitedPO} style={primaryButton}>{generatingUnsolicitedPO ? "Generating…" : "Generate Draft Purchase Order"}</button>}</div>}
                     </div>
                 </div>
             )}
 
-            {/* DIRECT PROCUREMENT FOR STI — PROCUREMENT HEAD */}
+            {/* DIRECT PROCUREMENT FOR STI - PROCUREMENT HEAD */}
             {purchaseRequest?.status === "APPROVED" &&
                 ["DIRECT_PROCUREMENT_STI", "DIRECT_PROCUREMENT_FOR_SCIENCE_TECHNOLOGY_AND_INNOVATION"].includes(String(activity?.procurement_method || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")) &&
                 ["IN_PROGRESS", "BAC_IN_PROGRESS"].includes(activity?.status) && (
                     <div style={{ ...cardStyle, marginBottom: "16px" }}>
                         <div style={sectionHeaderStyle}>
                             <h5 style={{ margin: 0, color: CRIMSON, fontSize: "15px", fontWeight: 700, fontFamily, display: "flex", alignItems: "center", gap: 8 }}>
-                                <Users size={17} /> Direct Procurement for STI — Supplier & Offer
+                                <Users size={17} /> Direct Procurement for STI - Supplier & Offer
                             </h5>
                         </div>
                         <div style={{ padding: "18px" }}>
@@ -1588,7 +1588,7 @@ const PRApprove = () => {
                                         {loadingDirectAcquisitionSuppliers ? <div style={{ color: MUTED, fontSize: 13 }}>Loading verified suppliers...</div> : (
                                             <select required value={selectedSTISupplierId} onChange={e => setSelectedSTISupplierId(e.target.value)} style={{ width: "100%", padding: 11, border: `1px solid ${BORDER}`, borderRadius: 8 }}>
                                                 <option value="">Choose a verified supplier</option>
-                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` — ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
+                                                {directAcquisitionSuppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.company_name}{supplier.contact_person ? ` - ${supplier.contact_person}` : ""}{supplier.email ? ` (${supplier.email})` : ""}</option>)}
                                             </select>
                                         )}
                                         {!loadingDirectAcquisitionSuppliers && directAcquisitionSuppliers.length === 0 && <div style={{ marginTop: 6, color: MUTED, fontSize: 12 }}>No verified suppliers available.</div>}

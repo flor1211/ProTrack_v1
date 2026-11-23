@@ -311,7 +311,7 @@ const AuditLogs = () => {
                     }}
                 >
                     <h6 style={{ margin: 0, fontWeight: 700, fontSize: 15.5, color: CRIMSON }}>
-                        Audit Log —{" "}
+                        Audit Log -{" "}
                         {new Date(date + "T00:00:00").toLocaleDateString("en-US", {
                             month: "long",
                             day: "numeric",

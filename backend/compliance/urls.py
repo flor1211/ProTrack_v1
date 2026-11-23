@@ -43,6 +43,7 @@ from .views import (
     analyze_ppmp_item,
     analyze_all_ppmp_items,
     ppmp_item_analysis, # get only
+    list_uacs_object_codes,
 
 
     # Chatbot
@@ -53,6 +54,8 @@ from .views import (
 )
 
 urlpatterns = [
+
+    path("uacs-object-codes/", list_uacs_object_codes, name="uacs-object-code-list"),
 
     # AI Knowledge Base
 

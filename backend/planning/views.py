@@ -1,6 +1,8 @@
 from decimal import Decimal
 from uuid import UUID
+import logging
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -24,7 +26,8 @@ from .models import (
     PPMP,
     PPMPItem,
     PPMPItemQuarter,
-    APP
+    APP,
+    PPMPUACSAnalysis,
 ) 
 
 from procurement.models import (
@@ -32,9 +35,12 @@ from procurement.models import (
 )
 
 from compliance.models import StandardizedItem
+from compliance.uacs_service import (
+    validate_uacs_object_code_selection,
+    validate_uacs_sub_object_code_selection,
+)
 
 from compliance.analysis_service import analyze_ppmp_item
-
 from .serializers import (
     FiscalYearSerializer,
     FiscalYearDetailsSerializer,
@@ -46,12 +52,23 @@ from .serializers import (
     PPMPListSerializer,
     PPMPSerializer,
     PPMPItemSerializer,
+    PPMPUACSAnalysisSerializer,
 
     PPMPItemAIReviewSerializer,
 
     APPListSerializer,
     APPSerializer,
     ApprovedAPPSerializer
+)
+
+from .uacs_analysis_service import (
+    InvalidAIRecommendation,
+    MissingPPMPContext,
+    NoEligibleUACSCandidates,
+    build_ppmp_uacs_context,
+    ppmp_uacs_context_fingerprint,
+    recommend_uacs_object_code,
+    retrieve_ranked_uacs_candidates,
 )
 
 from .permissions import (
@@ -71,6 +88,8 @@ from .utils import (
     synchronize_apps_for_ppmp,
     synchronize_app_budget,
 )
+
+logger = logging.getLogger(__name__)
 
 @api_view(["POST"])
 @permission_classes([IsTenantAdmin])
@@ -763,7 +782,7 @@ def create_ppmp(request):
         fiscal_year=fiscal_year.year,
         ppmp_type=ppmp_type,
         source_of_funds=source_of_funds,
-        project_description = project_description
+        project_description=project_description,
     )
 
     ppmp.ppmp_number = generate_ppmp_number(ppmp)
@@ -798,10 +817,22 @@ def list_ppmps(request):
         )
         .select_related(
             "department",
-            # "department_budget",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
+            "created_by",
         )
         .only(
             "id",
+            "selected_uacs_object_code",
+            "selected_uacs_object_code__id",
+            "selected_uacs_object_code__object_code",
+            "selected_uacs_object_code__uacs_code",
+            "selected_uacs_object_code__sub_class",
+            "selected_uacs_object_code__group",
+            "selected_uacs_sub_object_code",
+            "selected_uacs_sub_object_code__id",
+            "selected_uacs_sub_object_code__uacs_code",
+            "selected_uacs_sub_object_code__sub_object_code",
             "department__id",
             "department__name",
             "created_by",
@@ -815,10 +846,14 @@ def list_ppmps(request):
             "total_budget",
             "created_at",
         )
-        # .prefetch_related(
-        #     "items",
-        #     "items__quarter_allocations",
-        # )
+        .prefetch_related(
+            Prefetch(
+                "apps",
+                queryset=APP.objects.filter(
+                    tenant_id=request.user.tenant_id
+                ).only("id", "tenant", "fiscal_year"),
+            ),
+        )
         .order_by(
             "-fiscal_year",
             "-created_at",
@@ -845,6 +880,8 @@ def ppmp_detail(request, ppmp_id):
                 "department",
                 "department_budget",
                 "created_by",
+                "selected_uacs_object_code",
+                "selected_uacs_sub_object_code",
             )
             .prefetch_related(
                 "items",
@@ -876,6 +913,286 @@ def ppmp_detail(request, ppmp_id):
         "success": True,
         "data": serializer.data
     })
+
+
+def _ppmp_for_department_head(request, ppmp_id, lock=False):
+    queryset = PPMP.objects.filter(
+        id=ppmp_id,
+        tenant=request.user.tenant,
+        created_by=request.user,
+        department=request.user.department,
+    )
+    if lock:
+        queryset = queryset.select_for_update(of=("self",))
+    return queryset.first()
+
+
+
+@api_view(["PATCH"])
+@permission_classes([IsDepartmentHead])
+@transaction.atomic
+def set_ppmp_uacs_object_code(request, ppmp_id):
+    ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
+
+    if not ppmp:
+        return Response(
+            {"success": False, "message": "PPMP not found."},
+            status=404,
+        )
+
+    if ppmp.status != "DRAFT":
+        return Response(
+            {"success": False, "message": "Only draft PPMPs can be modified."},
+            status=400,
+        )
+
+    if "selected_uacs_object_code" not in request.data:
+        return Response(
+            {
+                "success": False,
+                "message": "selected_uacs_object_code is required.",
+            },
+            status=400,
+        )
+
+    proposed_object_code = request.data["selected_uacs_object_code"]
+
+    # Clearing the parent also clears the selected child.
+    if proposed_object_code is None:
+        ppmp.selected_uacs_object_code = None
+        ppmp.selected_uacs_sub_object_code = None
+
+    else:
+        if "selected_uacs_sub_object_code" not in request.data:
+            return Response(
+                {
+                    "success": False,
+                    "message": "A Sub-Object Code is required.",
+                },
+                status=400,
+            )
+
+        proposed_sub_object_code = request.data[
+            "selected_uacs_sub_object_code"
+        ]
+
+        if proposed_sub_object_code is None:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Please select a Sub-Object Code.",
+                },
+                status=400,
+            )
+
+        try:
+            selected_sub_object = validate_uacs_sub_object_code_selection(
+                proposed_sub_object_code,
+                proposed_object_code,
+            )
+
+            ppmp.selected_uacs_object_code = selected_sub_object.parent
+            ppmp.selected_uacs_sub_object_code = selected_sub_object
+
+        except ValidationError as exc:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Invalid UACS selection.",
+                    "errors": exc.messages,
+                },
+                status=400,
+            )
+
+    ppmp.save(
+        update_fields=[
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
+        ]
+    )
+
+    return Response(
+        {
+            "success": True,
+            "data": PPMPSerializer(ppmp).data,
+        }
+    )
+
+
+
+@api_view(["POST"])
+@permission_classes([IsDepartmentHead])
+def analyze_ppmp_uacs(request, ppmp_id):
+    # Hold a short lock while confirming the PPMP state and collecting context.
+    with transaction.atomic():
+        ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
+        if not ppmp:
+            return Response({"success": False, "message": "PPMP not found."}, status=404)
+        if ppmp.status != "DRAFT":
+            return Response(
+                {"success": False, "message": "Only draft PPMPs can be analyzed."},
+                status=400,
+            )
+        try:
+            context = build_ppmp_uacs_context(ppmp)
+        except MissingPPMPContext as exc:
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "MISSING_PPMP_CONTEXT",
+                    "message": str(exc),
+                },
+                status=400,
+            )
+        context_fingerprint = ppmp_uacs_context_fingerprint(context)
+
+    try:
+        candidates = retrieve_ranked_uacs_candidates(context)
+    except NoEligibleUACSCandidates as exc:
+        return Response(
+            {
+                "success": False,
+                "error_code": "NO_ELIGIBLE_UACS_CANDIDATES",
+                "message": str(exc),
+            },
+            status=503,
+        )
+    except Exception:
+        logger.exception("Unable to retrieve eligible UACS Object Code candidates")
+        return Response(
+            {
+                "success": False,
+                "error_code": "UACS_CANDIDATE_RETRIEVAL_FAILED",
+                "message": "Eligible UACS Object Code candidates could not be retrieved.",
+            },
+            status=503,
+        )
+
+    try:
+        recommendation = recommend_uacs_object_code(context, candidates)
+    except InvalidAIRecommendation as exc:
+        return Response(
+            {
+                "success": False,
+                "error_code": "INVALID_AI_RESPONSE",
+                "message": str(exc),
+            },
+            status=502,
+        )
+    except Exception:
+        logger.exception("PPMP UACS Gemini analysis failed for PPMP %s", ppmp_id)
+        return Response(
+            {
+                "success": False,
+                "error_code": "UACS_AI_ANALYSIS_FAILED",
+                "message": "UACS recommendation analysis failed; no analysis record was saved.",
+            },
+            status=502,
+        )
+
+    with transaction.atomic():
+        ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
+        if not ppmp:
+            return Response({"success": False, "message": "PPMP not found."}, status=404)
+        if ppmp.status != "DRAFT":
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "PPMP_NO_LONGER_EDITABLE",
+                    "message": "PPMP state changed during analysis; no record was saved.",
+                },
+                status=409,
+            )
+        try:
+            current_context = build_ppmp_uacs_context(ppmp)
+        except MissingPPMPContext:
+            current_context = None
+        if (
+            current_context is None
+            or ppmp_uacs_context_fingerprint(current_context) != context_fingerprint
+        ):
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "PPMP_CHANGED_DURING_ANALYSIS",
+                    "message": "PPMP content changed during analysis; analyze the updated PPMP again.",
+                },
+                status=409,
+            )
+
+        recommended_object_code = recommendation.get("recommended_uacs_object_code")
+        recommended_sub_object_code = recommendation.get(
+            "recommended_uacs_sub_object_code"
+        )
+        if (recommended_object_code is None) != (recommended_sub_object_code is None):
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "INVALID_AI_RESPONSE",
+                    "message": "The UACS recommendation must include both Object Code levels or neither.",
+                },
+                status=502,
+            )
+
+        if recommended_object_code is not None:
+            try:
+                recommended_object_code = validate_uacs_object_code_selection(
+                    recommended_object_code.pk
+                )
+                recommended_sub_object_code = validate_uacs_sub_object_code_selection(
+                    recommended_sub_object_code.pk,
+                    recommended_object_code,
+                )
+            except ValidationError:
+                return Response(
+                    {
+                        "success": False,
+                        "error_code": "UACS_RECOMMENDATION_NO_LONGER_ELIGIBLE",
+                        "message": "The recommended Object Code/Sub-Object Code pair is no longer eligible; no record was saved.",
+                    },
+                    status=409,
+                )
+
+        analysis = PPMPUACSAnalysis.objects.create(
+            ppmp=ppmp,
+            recommended_uacs_object_code=recommended_object_code,
+            recommended_uacs_sub_object_code=recommended_sub_object_code,
+            reasoning=recommendation["reasoning"],
+            analyzed_by=request.user,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "data": PPMPUACSAnalysisSerializer(analysis).data,
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def ppmp_uacs_analysis(request, ppmp_id):
+    ppmp = _ppmp_for_department_head(request, ppmp_id)
+    if not ppmp:
+        return Response({"success": False, "message": "PPMP not found."}, status=404)
+
+    history = list(
+        PPMPUACSAnalysis.objects.filter(ppmp=ppmp)
+        .select_related("recommended_uacs_object_code", "analyzed_by")
+        .order_by("-analyzed_at", "-pk")
+    )
+    serialized_history = PPMPUACSAnalysisSerializer(history, many=True).data
+    return Response(
+        {
+            "success": True,
+            "analyzed": bool(history),
+            "data": {
+                "latest": serialized_history[0] if serialized_history else None,
+                "history": serialized_history,
+            },
+        }
+    )
+
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
@@ -1935,11 +2252,24 @@ def procurement_list_ppmps(request):
         )
         .select_related(
             "department",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
             # "department_budget",
             "created_by",
         ) 
         .only(
             "id",
+            "tenant",
+            "selected_uacs_object_code",
+            "selected_uacs_object_code__id",
+            "selected_uacs_object_code__object_code",
+            "selected_uacs_object_code__uacs_code",
+            "selected_uacs_object_code__sub_class",
+            "selected_uacs_object_code__group",
+            "selected_uacs_sub_object_code",
+            "selected_uacs_sub_object_code__id",
+            "selected_uacs_sub_object_code__uacs_code",
+            "selected_uacs_sub_object_code__sub_object_code",
             "department__id",
             "department__name",
             "created_by__id",
@@ -1952,18 +2282,21 @@ def procurement_list_ppmps(request):
             "status",
             "total_budget",
             "created_at",
+            "project_description",
+            "remarks",
         )
-        # .prefetch_related(
-        #     "items",
-        #     "items__quarter_allocations",
-        # )
+        .prefetch_related(Prefetch(
+            "apps",
+            queryset=APP.objects.filter(
+                tenant_id=request.user.tenant_id
+            ).only("id", "tenant", "fiscal_year"),
+        ))
         .order_by(
             "-fiscal_year",
             "department__name",
             "ppmp_number",
         )
     )
-
     serializer = PPMPListSerializer(ppmps, many=True)
 
     return Response({
@@ -1976,7 +2309,7 @@ def procurement_list_ppmps(request):
 @permission_classes([CanManagePPMP])
 def procurement_ppmp_detail(request, ppmp_id):
     try:
-        ppmp = (
+        ppmp_queryset = (
             PPMP.objects
             .filter(
                 id=ppmp_id,
@@ -1986,17 +2319,21 @@ def procurement_ppmp_detail(request, ppmp_id):
                 "department",
                 "department_budget",
                 "created_by",
+                "selected_uacs_object_code",
+                "selected_uacs_sub_object_code",
             )
             .prefetch_related(
-                "items",
-                "items__product",
+                Prefetch(
+                    "items",
+                    queryset=PPMPItem.objects.select_related("product").order_by("id"),
+                ),
                 "items__product__procurement_category",
                 "items__product__item_category",
                 "items__product__standardized_item",
                 "items__quarter_allocations",
             )
-            .get()
         )
+        ppmp = ppmp_queryset.get()
 
     except PPMP.DoesNotExist:
         return Response(
@@ -3066,6 +3403,26 @@ def app_detail(request, app_id):
         "data": serializer.data
     })
 
+
+def _find_ppmps_without_uacs_selection(ppmps):
+    """APP eligibility uses the saved PPMP selection, including historical links."""
+    return [
+        {
+            "id": str(ppmp.id),
+            "ppmp_number": ppmp.ppmp_number,
+            "reason": (
+                "PPMP has no complete UACS Object Code and "
+                "Sub-Object Code selection."
+            ),
+        }
+        for ppmp in ppmps
+        if (
+            ppmp.selected_uacs_object_code_id is None
+            or ppmp.selected_uacs_sub_object_code_id is None
+        )
+    ]
+
+
 @api_view(["PATCH"])
 @permission_classes([IsProcurementStaff])
 @transaction.atomic
@@ -3087,7 +3444,7 @@ def attach_ppmps_to_app(request, app_id):
         )
 
     requested_ids = request.data.get("ppmp_ids")
-    eligible_ppmps = PPMP.objects.filter(
+    eligible_ppmps = PPMP.objects.select_for_update(of=("self",)).filter(
         tenant_id=app.tenant_id,
         fiscal_year=app.fiscal_year,
     ).order_by("department__name", "ppmp_number")
@@ -3118,6 +3475,17 @@ def attach_ppmps_to_app(request, app_id):
         # Backwards-compatible bulk action: attach every eligible PPMP,
         # additively, while leaving all existing relationships intact.
         selected_ppmps = list(eligible_ppmps)
+
+    ineligible_ppmps = _find_ppmps_without_uacs_selection(selected_ppmps)
+    if ineligible_ppmps:
+        return Response({
+            "success": False,
+            "message": (
+                "Every PPMP must have a selected UACS Object Code "
+                "and Sub-Object Code before it can be attached to an APP."
+            ),
+            "ineligible_ppmps": ineligible_ppmps,
+        }, status=400)
 
     already_attached = set(
         app.ppmps.filter(id__in=[ppmp.id for ppmp in selected_ppmps])
@@ -3157,11 +3525,12 @@ def attach_ppmps_to_app(request, app_id):
     )
 @api_view(['PATCH'])
 @permission_classes([IsProcurementStaff])
+@transaction.atomic
 def submit_app(request, app_id):
 
     try:
 
-        app = APP.objects.get(
+        app = APP.objects.select_for_update().get(
             id = app_id,
             tenant = request.user.tenant
         )
@@ -3177,6 +3546,17 @@ def submit_app(request, app_id):
         return Response(
             {'error': 'Only draft APP cna be submitted'}, status = 400
         )
+
+    ppmps = list(
+        app.ppmps.select_for_update(of=("self",)).order_by("id")
+    )
+    ineligible = _find_ppmps_without_uacs_selection(ppmps)
+    if ineligible:
+        return Response({
+            "success": False,
+            "message": "APP cannot be submitted until every attached PPMP has a selected UACS Object Code.",
+            "ineligible_ppmps": ineligible,
+        }, status=400)
     
     app.status = 'SUBMITTED'
     app.submitted_at = timezone.now()
@@ -3198,12 +3578,14 @@ def submit_app(request, app_id):
 
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
+@transaction.atomic
 def approve_app(request, app_id):
 
     try:
         
-        app = APP.objects.get(
+        app = APP.objects.select_for_update().get(
             id = app_id,
+            tenant=request.user.tenant,
             status = 'SUBMITTED'
         )
     
@@ -3212,6 +3594,17 @@ def approve_app(request, app_id):
         return Response(
             {'error': 'APP not found'}, status = 404
         )
+
+    ppmps = list(
+        app.ppmps.select_for_update(of=("self",)).order_by("id")
+    )
+    ineligible = _find_ppmps_without_uacs_selection(ppmps)
+    if ineligible:
+        return Response({
+            "success": False,
+            "message": "APP cannot be approved until every attached PPMP has a selected UACS Object Code.",
+            "ineligible_ppmps": ineligible,
+        }, status=400)
     
     app.status = 'APPROVED'
     app.approved_at = timezone.now()
@@ -3234,14 +3627,16 @@ def approve_app(request, app_id):
 
 @api_view(['PATCH'])
 @permission_classes([IsProcurementHead])
+@transaction.atomic
 def reject_app(request, app_id):
 
     remarks = request.data.get('remarks', '')
 
     try:
         
-        app = APP.objects.get(
+        app = APP.objects.select_for_update().get(
             id = app_id,
+            tenant=request.user.tenant,
             status = 'SUBMITTED'
         )
     

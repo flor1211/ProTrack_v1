@@ -14,7 +14,7 @@ const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as PPMPManagementList. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -171,31 +171,31 @@ const styles = {
 
 const IconLayers = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M3 13l9 5 9-5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M12 3l9 5-9 5-9-5 9-5z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M3 13l9 5 9-5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
     </svg>
 );
 
 const IconWallet = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="6" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M3 10h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <circle cx="17" cy="14" r="1.3" fill="var(--brand-primary)"/>
+        <rect x="3" y="6" width="18" height="14" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M3 10h18" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <circle cx="17" cy="14" r="1.3" fill="var(--brand-primary)" />
     </svg>
 );
 
 const IconClipboard = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconPiggyBank = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <circle cx="9" cy="12" r="0.8" fill="var(--brand-primary)"/>
+        <path d="M4 12a7 7 0 0 1 7-7h4a5 5 0 0 1 5 5v1l2 1-2 1v1a3 3 0 0 1-3 3h-1v2h-3v-2H9a5 5 0 0 1-5-5v0z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <circle cx="9" cy="12" r="0.8" fill="var(--brand-primary)" />
     </svg>
 );
 
@@ -217,8 +217,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -268,7 +268,7 @@ const crc32 = (bytes) => {
     return (c ^ 0xffffffff) >>> 0;
 };
 
-/* Minimal ZIP writer (stored, no compression) — an .xlsx is just a ZIP of XML files */
+/* Minimal ZIP writer (stored, no compression) - an .xlsx is just a ZIP of XML files */
 const buildZip = (files, mimeType) => {
     const encoder = new TextEncoder();
     const chunks = [];
@@ -569,7 +569,7 @@ const DepartmentBudgetList = () => {
         });
     }, [budgets, search, activeTab]);
 
-    /* ---------- Export (PDF / Excel) — exports the currently filtered list ---------- */
+    /* ---------- Export (PDF / Excel) - exports the currently filtered list ---------- */
     const downloadBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -627,7 +627,7 @@ const DepartmentBudgetList = () => {
         downloadBlob(blob, `department-budgets-${Date.now()}.xlsx`);
     };
 
-    /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
+    /* PDF: opens the browser's print dialog with a styled report - choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
         const brandPrimary = getComputedStyle(document.documentElement)
@@ -976,64 +976,65 @@ const DepartmentBudgetList = () => {
 
                                     return (
 
-                                    <tr key={budget.id}>
+                                        <tr key={budget.id}>
 
-                                        <td className="ps-3 fw-bold">{budget.department_name}</td>
+                                            <td className="ps-3 fw-bold">{budget.department_name}</td>
 
-                                        <td>FY {budget.fiscal_year.year}</td>
+                                            <td>FY {budget.fiscal_year.year}</td>
 
-                                        <td className="fw-semibold">
-                                            {formatCurrency(
-                                                budget.allocated_budget
-                                            )}
-                                        </td>
+                                            <td className="fw-semibold">
+                                                {formatCurrency(
+                                                    budget.allocated_budget
+                                                )}
+                                            </td>
 
-                                        <td className="fw-semibold">
-                                            {formatCurrency(
-                                                budget.remaining_budget
-                                            )}
-                                        </td>
+                                            <td className="fw-semibold">
+                                                {formatCurrency(
+                                                    budget.remaining_budget
+                                                )}
+                                            </td>
 
-                                        <td>
+                                            <td>
 
-                                            <span
-                                                className="badge rounded-pill px-3 py-2"
-                                                style={{
-                                                    backgroundColor: badge.bg,
-                                                    color: badge.color,
-                                                    fontWeight: 600,
-                                                    fontSize: "0.75rem",
-                                                }}
-                                            >
-                                                {badge.label}
-                                            </span>
+                                                <span
+                                                    className="badge rounded-pill px-3 py-2"
+                                                    style={{
+                                                        backgroundColor: badge.bg,
+                                                        color: badge.color,
+                                                        fontWeight: 600,
+                                                        fontSize: "0.75rem",
+                                                    }}
+                                                >
+                                                    {badge.label}
+                                                </span>
 
-                                        </td>
+                                            </td>
 
-                                        <td className="text-center">
+                                            <td className="text-center">
 
-                                            <button
-                                                type="button"
-                                                onClick={() => setSelectedBudgetId(budget.id)}
-                                                className="btn btn-sm"
-                                                style={{
-                                                    backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)",
-                                                    color: "#fff",
-                                                    borderRadius: "6px",
-                                                    padding: "0.35rem 1.0rem",
-                                                    fontSize: "0.8rem",
-                                                    fontWeight: 600,
-                                                    whiteSpace: "nowrap",
-                                                }}
-                                            >
-                                                VIEW DETAILS
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedBudgetId(budget.id)}
+                                                    className="btn btn-sm"
+                                                    style={{
+                                                        backgroundColor: "var(--brand-primary)", color: "var(--brand-primary-foreground)",
+                                                        color: "#fff",
+                                                        borderRadius: "6px",
+                                                        padding: "0.35rem 1.0rem",
+                                                        fontSize: "0.8rem",
+                                                        fontWeight: 600,
+                                                        whiteSpace: "nowrap",
+                                                    }}
+                                                >
+                                                    VIEW DETAILS
+                                                </button>
 
-                                        </td>
+                                            </td>
 
-                                    </tr>
+                                        </tr>
 
-                                );})
+                                    );
+                                })
 
                             )}
 

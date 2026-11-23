@@ -14,7 +14,7 @@ const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
 const GREEN = "#1E7E34";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -242,30 +242,30 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconList = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M14 3v5h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M9 13h6M9 17h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M14 3v5h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M9 13h6M9 17h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconClock = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M12 7v5l3.5 2" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M12 7v5l3.5 2" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconEdit = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 20h9" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <path d="M12 20h9" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -287,20 +287,20 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconPlus = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round"/>
+        <path d="M12 5v14M5 12h14" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
 );
 
@@ -861,7 +861,7 @@ const APPList = () => {
         safePage * pageSize
     );
 
-    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    /* ---------- Export (Excel / PDF) - exports the currently filtered list ---------- */
     const buildExportRows = () =>
         filteredApps.map((app) => {
             const colors = getStatusColors(app.status);
@@ -1078,95 +1078,95 @@ const APPList = () => {
 
                 <div className="table-responsive">
 
-    <table
-        className="table table-sm align-middle mb-0"
-        style={{ tableLayout: "fixed", fontSize: "0.9rem", fontFamily }}
-    >
+                    <table
+                        className="table table-sm align-middle mb-0"
+                        style={{ tableLayout: "fixed", fontSize: "0.9rem", fontFamily }}
+                    >
 
-        <colgroup>
-            <col style={{ width: "20%" }} />
-            <col style={{ width: "24%" }} />
-            <col style={{ width: "22%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "16%" }} />
-        </colgroup>
+                        <colgroup>
+                            <col style={{ width: "20%" }} />
+                            <col style={{ width: "24%" }} />
+                            <col style={{ width: "22%" }} />
+                            <col style={{ width: "18%" }} />
+                            <col style={{ width: "16%" }} />
+                        </colgroup>
 
-        <thead>
+                        <thead>
 
-            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
+                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
-                <Th className="ps-3 text-start">Fiscal Year</Th>
-                <Th className="text-center">Total Budget</Th>
-                <Th className="text-center">Created</Th>
-                <Th className="text-center">Status</Th>
-                <Th className="text-center pe-3">Action</Th>
+                                <Th className="ps-3 text-start">Fiscal Year</Th>
+                                <Th className="text-center">Total Budget</Th>
+                                <Th className="text-center">Created</Th>
+                                <Th className="text-center">Status</Th>
+                                <Th className="text-center pe-3">Action</Th>
 
-            </tr>
+                            </tr>
 
-        </thead>
+                        </thead>
 
-        <tbody>
+                        <tbody>
 
-            {loading ? (
-                <tr>
-                    <td colSpan="5" className="text-center py-4">
-                        <div className="spinner-border spinner-border-sm" style={{ color: CRIMSON }} />
-                    </td>
-                </tr>
-            ) : visibleApps.length === 0 ? (
-                <tr>
-                    <td colSpan="5" className="text-center py-3 text-muted">
-                        No Annual Procurement Plans found.
-                    </td>
-                </tr>
-            ) : (
-                visibleApps.map((app) => (
-                    <tr key={app.id}>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="5" className="text-center py-4">
+                                        <div className="spinner-border spinner-border-sm" style={{ color: CRIMSON }} />
+                                    </td>
+                                </tr>
+                            ) : visibleApps.length === 0 ? (
+                                <tr>
+                                    <td colSpan="5" className="text-center py-3 text-muted">
+                                        No Annual Procurement Plans found.
+                                    </td>
+                                </tr>
+                            ) : (
+                                visibleApps.map((app) => (
+                                    <tr key={app.id}>
 
-                        <td className="ps-3 py-2 text-nowrap fw-bold">
-                            FY {app.fiscal_year ?? "-"}
-                        </td>
+                                        <td className="ps-3 py-2 text-nowrap fw-bold">
+                                            FY {app.fiscal_year ?? "-"}
+                                        </td>
 
-                        <td className="py-2 text-center text-nowrap fw-bold">
-                            {formatCurrency(app.total_budget)}
-                        </td>
+                                        <td className="py-2 text-center text-nowrap fw-bold">
+                                            {formatCurrency(app.total_budget)}
+                                        </td>
 
-                        <td className="py-2 text-center text-nowrap">
-                            {formatDate(app.created_at)}
-                        </td>
+                                        <td className="py-2 text-center text-nowrap">
+                                            {formatDate(app.created_at)}
+                                        </td>
 
-                        <td className="py-2 text-center">
-                            <StatusBadge status={app.status} />
-                        </td>
+                                        <td className="py-2 text-center">
+                                            <StatusBadge status={app.status} />
+                                        </td>
 
-                        <td className="py-2 text-center pe-3">
-                            <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => navigate(`/staff/apps/${app.id}`)}
-                                style={{
-                                    backgroundColor: CRIMSON,
-                                    color: "#fff",
-                                    borderRadius: "6px",
-                                    padding: "0.3rem 0.9rem",
-                                    fontSize: "0.78rem",
-                                    fontWeight: 600,
-                                    whiteSpace: "nowrap",
-                                }}
-                            >
-                                {app.status === "DRAFT" ? "MANAGE APP" : "VIEW APP"}
-                            </button>
-                        </td>
+                                        <td className="py-2 text-center pe-3">
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm"
+                                                onClick={() => navigate(`/staff/apps/${app.id}`)}
+                                                style={{
+                                                    backgroundColor: CRIMSON,
+                                                    color: "#fff",
+                                                    borderRadius: "6px",
+                                                    padding: "0.3rem 0.9rem",
+                                                    fontSize: "0.78rem",
+                                                    fontWeight: 600,
+                                                    whiteSpace: "nowrap",
+                                                }}
+                                            >
+                                                {app.status === "DRAFT" ? "MANAGE APP" : "VIEW APP"}
+                                            </button>
+                                        </td>
 
-                    </tr>
-                ))
-            )}
+                                    </tr>
+                                ))
+                            )}
 
-        </tbody>
+                        </tbody>
 
-    </table>
+                    </table>
 
-</div>
+                </div>
 
             </div>
 

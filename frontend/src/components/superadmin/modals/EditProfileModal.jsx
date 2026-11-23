@@ -395,7 +395,7 @@ const EditProfileModal = ({
 
                                 <span>
                                     {profile?.username ||
-                                        "—"}
+                                        "-"}
                                 </span>
 
                                 <Lock

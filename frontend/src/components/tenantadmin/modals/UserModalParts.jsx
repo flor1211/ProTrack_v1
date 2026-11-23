@@ -194,13 +194,13 @@ export const StatusPill = ({ active }) => (
 export const getInitials = (user) =>
     `${(user?.first_name || "").trim().charAt(0)}${(user?.last_name || "")
         .trim()
-        .charAt(0)}`.toUpperCase() || "—";
+        .charAt(0)}`.toUpperCase() || "-";
 
 export const getFullName = (user) =>
     `${user?.first_name || ""} ${user?.last_name || ""}`.trim();
 
 export const formatRole = (role) => {
-    if (!role) return "—";
+    if (!role) return "-";
     return role
         .replaceAll("_", " ")
         .toLowerCase()

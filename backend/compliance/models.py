@@ -1,5 +1,6 @@
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from tenants.models import Tenant
@@ -58,6 +59,128 @@ class BudgetObject(models.Model):
 
     def __str__(self):
         return f"{self.code} - {self.name}"
+
+
+class UACSObjectCode(models.Model):
+    """A versioned node imported from the official UACS object-code workbook."""
+
+    LEVEL_CLASSIFICATION = "CLASSIFICATION"
+    LEVEL_SUB_CLASS = "SUB_CLASS"
+    LEVEL_GROUP = "GROUP"
+    LEVEL_OBJECT_CODE = "OBJECT_CODE"
+    LEVEL_SUB_OBJECT_CODE = "SUB_OBJECT_CODE"
+    LEVEL_CHOICES = [
+        (LEVEL_CLASSIFICATION, "Classification"),
+        (LEVEL_SUB_CLASS, "Sub-Class"),
+        (LEVEL_GROUP, "Group"),
+        (LEVEL_OBJECT_CODE, "Object Code"),
+        (LEVEL_SUB_OBJECT_CODE, "Sub-Object Code"),
+    ]
+
+    STATUS_ACTIVE = "Active"
+    STATUS_INACTIVE = "Inactive"
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, "Active"),
+        (STATUS_INACTIVE, "Inactive"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    level = models.CharField(max_length=20, choices=LEVEL_CHOICES)
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="children",
+    )
+
+    classification = models.CharField(max_length=100, blank=True, default="")
+    sub_class = models.CharField(max_length=255, blank=True, default="")
+    group = models.CharField(max_length=255, blank=True, default="")
+    object_code = models.CharField(max_length=255, blank=True, default="")
+    sub_object_code = models.CharField(max_length=255, blank=True, default="")
+    uacs_code = models.CharField(max_length=10, db_index=True)
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        null=True,
+        blank=True,
+    )
+    is_selectable = models.BooleanField(default=False)
+    is_current = models.BooleanField(default=True)
+
+    source_file = models.CharField(max_length=255)
+    source_version = models.CharField(max_length=64)
+    source_row_number = models.PositiveIntegerField()
+    source_sha256 = models.CharField(max_length=64)
+    imported_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["uacs_code", "level", "source_row_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_version", "source_row_number"],
+                name="unique_uacs_source_version_row",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_selectable=False)
+                    | models.Q(
+                        level="OBJECT_CODE",
+                        parent__isnull=False,
+                        is_current=True,
+                    )
+                ),
+                name="uacs_selectable_current_object_with_parent",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if not self.is_selectable:
+            return
+
+        errors = {}
+        if self.level != self.LEVEL_OBJECT_CODE:
+            errors["level"] = "Only Object Code records can be selectable."
+        if not self.parent_id:
+            errors["parent"] = "A selectable Object Code must have a resolved parent."
+        elif self.parent.level != self.LEVEL_GROUP:
+            errors["parent"] = "A selectable Object Code must belong to a Group."
+        elif any(
+            getattr(self.parent, field) != getattr(self, field)
+            for field in ("classification", "sub_class", "group")
+        ):
+            errors["parent"] = "The parent Group must match the Object Code hierarchy."
+        if not self.is_current:
+            errors["is_current"] = "Archived UACS records cannot be selectable."
+        elif self.pk and not any(
+            child.uacs_code.startswith(self.uacs_code.rstrip("0"))
+            and all(
+                getattr(child, field) == getattr(self, field)
+                for field in ("classification", "sub_class", "group", "object_code")
+            )
+            for child in self.children.filter(
+                level=self.LEVEL_SUB_OBJECT_CODE,
+                status=self.STATUS_ACTIVE,
+                is_current=True,
+            )
+        ):
+            errors["is_selectable"] = (
+                "An Object Code needs an Active Sub-Object Code to be selectable."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def __str__(self):
+        label = (
+            self.object_code
+            or self.group
+            or self.sub_class
+            or self.classification
+            or self.sub_object_code
+        )
+        return f"{self.uacs_code} - {label}"
 
 class ProcurementRule(models.Model):
 

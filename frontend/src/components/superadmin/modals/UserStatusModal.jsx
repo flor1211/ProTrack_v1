@@ -197,7 +197,7 @@ const UserStatusModal = ({
                             </div>
 
                             <div style={styles.username}>
-                                @{user.username || "—"}
+                                @{user.username || "-"}
                             </div>
 
                         </div>

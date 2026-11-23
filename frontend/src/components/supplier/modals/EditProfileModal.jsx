@@ -184,7 +184,7 @@ const EditProfileModal = ({
             .charAt(0)}${(form.last_name || "")
                 .trim()
                 .charAt(0)}`
-            .toUpperCase() || "—";
+            .toUpperCase() || "-";
 
     return (
         <Modal

@@ -260,30 +260,30 @@ const styles = {
 
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="4" width="12" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M9 11h6M9 15h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="6" y="4" width="12" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 11h6M9 15h6" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconPen = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
-        <path d="M13 6.5l4.5 4.5" stroke="var(--brand-primary)" strokeWidth="1.7"/>
+        <path d="M4 20l4.2-.9L19 8.3a1.7 1.7 0 000-2.4l-1.9-1.9a1.7 1.7 0 00-2.4 0L4 14.8 3 20z" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d="M13 6.5l4.5 4.5" stroke="var(--brand-primary)" strokeWidth="1.7" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCrossCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
 );
 
@@ -305,20 +305,20 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="var(--brand-primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="var(--brand-primary-foreground)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 9l6 6 6-6" stroke="var(--brand-primary-foreground)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconPlus = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 5v14M5 12h14" stroke="var(--brand-primary-foreground)" strokeWidth="2.2" strokeLinecap="round"/>
+        <path d="M12 5v14M5 12h14" stroke="var(--brand-primary-foreground)" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
 );
 
@@ -391,7 +391,7 @@ const crc32 = (bytes) => {
     return (c ^ 0xffffffff) >>> 0;
 };
 
-/* Minimal ZIP writer (stored, no compression) — an .xlsx is just a ZIP of XML files */
+/* Minimal ZIP writer (stored, no compression) - an .xlsx is just a ZIP of XML files */
 const buildZip = (files, mimeType) => {
     const encoder = new TextEncoder();
     const chunks = [];
@@ -758,7 +758,7 @@ const PurchaseRequestList = () => {
     const safePage = Math.min(currentPage, pageCount);
     const visiblePurchaseRequests = filteredPurchaseRequests.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-    /* ---------- Export (PDF / Excel) — exports the currently filtered list ---------- */
+    /* ---------- Export (PDF / Excel) - exports the currently filtered list ---------- */
     const downloadBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -808,7 +808,7 @@ const PurchaseRequestList = () => {
         downloadBlob(blob, `purchase-requests-${Date.now()}.xlsx`);
     };
 
-    /* PDF: opens the browser's print dialog with a styled report — choose "Save as PDF" */
+    /* PDF: opens the browser's print dialog with a styled report - choose "Save as PDF" */
     const exportPdf = () => {
         const rows = buildExportRows();
         const brandPrimary = getComputedStyle(document.documentElement).getPropertyValue("--brand-primary").trim() || "#8B0000";

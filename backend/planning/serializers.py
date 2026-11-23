@@ -17,10 +17,11 @@ from .models import (
     PPMP,
     PPMPItem,
     PPMPItemQuarter,
+    PPMPUACSAnalysis,
     APP
 )
-
-from compliance.models import ItemCategorization
+from compliance.models import ItemCategorization, UACSObjectCode
+from compliance.serializers import UACSObjectCodeSerializer
 
 from procurement.models import PurchaseRequestItem
 
@@ -406,11 +407,32 @@ class PPMPItemSerializer(serializers.ModelSerializer):
             "pending_product",
         ]
 
+class PPMPListSubObjectCodeSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(source="sub_object_code", read_only=True)
+
+    class Meta:
+        model = UACSObjectCode
+        fields = ["id", "uacs_code", "description"]
+        read_only_fields = fields
+
+
+
 class PPMPListSerializer(serializers.ModelSerializer):
+
 
     department_name = serializers.CharField(
         source="department.name",
         read_only=True
+    )
+
+    selected_uacs_object_code = UACSObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+
+    selected_uacs_sub_object_code = PPMPListSubObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
     )
 
     created_by_name = serializers.SerializerMethodField()
@@ -420,10 +442,13 @@ class PPMPListSerializer(serializers.ModelSerializer):
         model = PPMP
         fields = [
             "id",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
             "department_name",
             "created_by",
             "created_by_name",
             "attached_app_ids",
+
 
             "fiscal_year",
 
@@ -439,6 +464,8 @@ class PPMPListSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "id",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
             "department_name",
             "created_by",
             "created_by_name",
@@ -460,6 +487,12 @@ class PPMPListSerializer(serializers.ModelSerializer):
         return obj.created_by.get_full_name()
 
     def get_attached_app_ids(self, obj):
+        prefetched_apps = getattr(obj, "_prefetched_objects_cache", {}).get("apps")
+        if prefetched_apps is not None:
+            return [
+                app.pk for app in prefetched_apps
+                if app.tenant_id == obj.tenant_id and app.fiscal_year == obj.fiscal_year
+            ]
         return list(
             obj.apps.filter(
                 tenant_id=obj.tenant_id,
@@ -469,6 +502,7 @@ class PPMPListSerializer(serializers.ModelSerializer):
 
 
 class PPMPSerializer(serializers.ModelSerializer):
+
 
     items = PPMPItemSerializer(
         many=True,
@@ -484,6 +518,16 @@ class PPMPSerializer(serializers.ModelSerializer):
         source="department_budget.allocated_budget"
     )
 
+    selected_uacs_object_code = UACSObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+
+    selected_uacs_sub_object_code = PPMPListSubObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+
     created_by_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -494,6 +538,8 @@ class PPMPSerializer(serializers.ModelSerializer):
             "department",
             "department_name",
             "department_budget",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
 
             "created_by",
             "created_by_name",
@@ -521,6 +567,8 @@ class PPMPSerializer(serializers.ModelSerializer):
             "created_by_name",
             "department_name",
             "department_budget",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
             "ppmp_number",
             "status",
             "total_budget",
@@ -530,6 +578,44 @@ class PPMPSerializer(serializers.ModelSerializer):
 
     def get_created_by_name(self, obj):
         return obj.created_by.get_full_name()
+
+
+class PPMPUACSSubObjectCodeSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(source="sub_object_code", read_only=True)
+
+    class Meta:
+        model = UACSObjectCode
+        fields = ["id", "uacs_code", "description"]
+        read_only_fields = fields
+
+
+class PPMPUACSAnalysisSerializer(serializers.ModelSerializer):
+    recommended_uacs_object_code = UACSObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+    recommended_uacs_sub_object_code = PPMPUACSSubObjectCodeSerializer(
+        read_only=True,
+        allow_null=True,
+    )
+    recommendation_status = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PPMPUACSAnalysis
+        fields = [
+            "id",
+            "recommended_uacs_object_code",
+            "recommended_uacs_sub_object_code",
+            "recommendation_status",
+            "reasoning",
+            "analyzed_by",
+            "analyzed_at",
+        ]
+        read_only_fields = fields
+
+    def get_recommendation_status(self, obj):
+        return "RECOMMENDED" if obj.recommended_uacs_object_code_id else "NO_RECOMMENDATION"
+
 
 class PPMPItemAIReviewSerializer(serializers.ModelSerializer):
 

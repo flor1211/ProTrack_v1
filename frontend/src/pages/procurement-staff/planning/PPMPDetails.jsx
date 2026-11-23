@@ -1,5 +1,5 @@
 import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
@@ -41,12 +41,12 @@ const formatCurrency = (amount) =>
 const formatStatus = (status) =>
     status
         ? status.replaceAll("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())
-        : "—";
+        : "-";
 
 const formatDate = (value) => {
-    if (!value) return "—";
+    if (!value) return "-";
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? "-" : date.toLocaleString();
 };
 
 const getStatusStyle = (status) => {
@@ -87,7 +87,7 @@ const getStatusLabel = (status) => {
         case "REJECTED":
             return "Rejected";
         default:
-            return status || "—";
+            return status || "-";
     }
 };
 
@@ -186,6 +186,8 @@ const PPMPDetails = () => {
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
     const [error, setError] = useState("");
+    const ppmpRequestSequenceRef = useRef(0);
+    const ppmpRequestControllerRef = useRef(null);
 
     const [showItemReviewModal, setShowItemReviewModal] = useState(false);
     const [selectedReviewItem, setSelectedReviewItem] = useState(null);
@@ -198,21 +200,21 @@ const PPMPDetails = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
 
-    useEffect(() => {
-        loadPPMP();
-        loadStandardizedItems();
-    }, [id]);
-
     /*
      * `silent` = refresh without swapping the whole page for the spinner,
      * so open modals / current page are not unmounted after a save.
      */
-    const loadPPMP = async ({ silent = false } = {}) => {
+    const loadPPMP = useCallback(async ({ silent = false } = {}) => {
+        ppmpRequestControllerRef.current?.abort();
+        const controller = new AbortController();
+        ppmpRequestControllerRef.current = controller;
+        const requestSequence = ++ppmpRequestSequenceRef.current;
         try {
             if (!silent) setLoading(true);
             setError("");
 
-            const response = await getPPMPDetailsProcurement(id);
+            const response = await getPPMPDetailsProcurement(id, { signal: controller.signal });
+            if (controller.signal.aborted || requestSequence !== ppmpRequestSequenceRef.current) return;
 
             if (response?.data?.success === false) {
                 setError(response?.data?.message || "Failed to load PPMP details.");
@@ -221,21 +223,37 @@ const PPMPDetails = () => {
 
             setPPMP(response?.data?.data || null);
         } catch (err) {
-            console.error("Failed to load PPMP details:", err);
-            setError(err?.response?.data?.message || "Failed to load PPMP details.");
+            if (!controller.signal.aborted && requestSequence === ppmpRequestSequenceRef.current) {
+                console.error("Failed to load PPMP details:", err);
+                setError(err?.response?.data?.message || "Failed to load PPMP details.");
+            }
         } finally {
-            setLoading(false);
+            if (!controller.signal.aborted && requestSequence === ppmpRequestSequenceRef.current) {
+                setLoading(false);
+            }
         }
-    };
+    }, [id]);
 
-    const loadStandardizedItems = async () => {
+    const loadStandardizedItems = useCallback(async () => {
         try {
             const response = await getStandardizedItems();
             setStandardizedItems(response?.data?.data || []);
         } catch (err) {
             console.error("Failed to load standardized items:", err);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const loadTimer = window.setTimeout(() => {
+            loadPPMP();
+            loadStandardizedItems();
+        }, 0);
+        return () => {
+            window.clearTimeout(loadTimer);
+            ppmpRequestSequenceRef.current += 1;
+            ppmpRequestControllerRef.current?.abort();
+        };
+    }, [loadPPMP, loadStandardizedItems]);
 
     /* ---------- Handlers ---------- */
     const handleReviewItem = (item) => {
@@ -367,11 +385,11 @@ const PPMPDetails = () => {
             >
                 <div>
                     <h3 className="mb-0 fw-bold" style={{ fontSize: "1.4rem", color: INK, fontFamily }}>
-                        {ppmp.ppmp_number || "—"}
+                        {ppmp.ppmp_number || "-"}
                     </h3>
 
                     <p className="mb-0 mt-1" style={{ fontSize: "0.88rem", color: MUTED, fontFamily }}>
-                        {ppmp.department_name || "Department"} • FY {ppmp.fiscal_year || "—"} • {formatCurrency(ppmp.total_budget)}
+                        {ppmp.department_name || "Department"} • FY {ppmp.fiscal_year || "-"} • {formatCurrency(ppmp.total_budget)}
                     </p>
                 </div>
 
@@ -395,15 +413,15 @@ const PPMPDetails = () => {
                     <div className="row g-4">
 
                         <InfoField label="PPMP Number">
-                            {ppmp.ppmp_number || "—"}
+                            {ppmp.ppmp_number || "-"}
                         </InfoField>
 
                         <InfoField label="Fiscal Year">
-                            FY {ppmp.fiscal_year || "—"}
+                            FY {ppmp.fiscal_year || "-"}
                         </InfoField>
 
                         <InfoField label="Department">
-                            {ppmp.department_name || "—"}
+                            {ppmp.department_name || "-"}
                         </InfoField>
 
                         <InfoField label="PPMP Type">
@@ -413,7 +431,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Source of Funds">
-                            {ppmp.source_of_funds || "—"}
+                            {ppmp.source_of_funds || "-"}
                         </InfoField>
 
                         <InfoField label="Status">
@@ -437,7 +455,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Created By">
-                            {ppmp.created_by_name || "—"}
+                            {ppmp.created_by_name || "-"}
                         </InfoField>
 
                         <InfoField label="Date Created">
@@ -564,7 +582,7 @@ const PPMPDetails = () => {
                                             {/* Item */}
                                             <td className="ps-3">
                                                 <div className="fw-semibold" style={{ color: "#1F2329" }}>
-                                                    {item.requested_product_name || item.product_name || "—"}
+                                                    {item.requested_product_name || item.product_name || "-"}
                                                 </div>
 
                                                 {isNewProduct && (
@@ -590,7 +608,7 @@ const PPMPDetails = () => {
                                                         lineHeight: "1.4",
                                                     }}
                                                 >
-                                                    {item.specification || "—"}
+                                                    {item.specification || "-"}
                                                 </div>
 
                                                 {item.reason && (
@@ -601,10 +619,10 @@ const PPMPDetails = () => {
                                             </td>
 
                                             {/* Quantity */}
-                                            <td className="text-center">{item.quantity ?? "—"}</td>
+                                            <td className="text-center">{item.quantity ?? "-"}</td>
 
                                             {/* Unit */}
-                                            <td className="text-center">{item.unit || "—"}</td>
+                                            <td className="text-center">{item.unit || "-"}</td>
 
                                             {/* Unit Cost */}
                                             <td className="text-center">
@@ -635,7 +653,7 @@ const PPMPDetails = () => {
                                                         ))}
                                                     </div>
                                                 ) : (
-                                                    "—"
+                                                    "-"
                                                 )}
                                             </td>
 

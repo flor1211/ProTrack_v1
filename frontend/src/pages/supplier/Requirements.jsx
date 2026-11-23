@@ -218,7 +218,7 @@ const styles = {
         borderRadius: "20px",
     },
 
-    /* Grid — 2 columns by default, collapses to 1 only via the
+    /* Grid - 2 columns by default, collapses to 1 only via the
        container query above once there's no room for 2. */
     grid: {
         display: "grid",

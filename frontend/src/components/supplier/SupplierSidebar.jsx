@@ -196,7 +196,7 @@
 // const SUBTEXT = "#b08080";
 
 // const styles = {
-//     // "sidebar" style removed — SidebarShell now owns positioning.
+//     // "sidebar" style removed - SidebarShell now owns positioning.
 //     logoSection: {
 //         padding: "18px 16px",
 //         borderBottom: `1px solid ${MAROON2}`,
@@ -553,7 +553,7 @@ const TEXT = "var(--brand-primary-foreground)";
 const SUBTEXT = "color-mix(in srgb, var(--brand-primary-foreground) 72%, var(--brand-primary))";
 
 const styles = {
-    // "sidebar" style removed — SidebarShell now owns positioning.
+    // "sidebar" style removed - SidebarShell now owns positioning.
     logoSection: {
         padding: "18px 16px",
         borderBottom: `1px solid ${MAROON2}`,

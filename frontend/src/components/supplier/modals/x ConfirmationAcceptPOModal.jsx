@@ -90,7 +90,7 @@ const ConfirmationAcceptPOModal = ({
                                     Purchase Order
                                 </span>
                                 <span className="fw-bold" style={{ color: "#8B0000" }}>
-                                    {purchaseOrder?.po_number || "—"}
+                                    {purchaseOrder?.po_number || "-"}
                                 </span>
                             </div>
                             <hr className="m-0" />
@@ -104,7 +104,7 @@ const ConfirmationAcceptPOModal = ({
                                 <span className="fw-bold">
                                     {purchaseOrder?.amount
                                         ? `₱${Number(purchaseOrder.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`
-                                        : "—"}
+                                        : "-"}
                                 </span>
                             </div>
                         </div>

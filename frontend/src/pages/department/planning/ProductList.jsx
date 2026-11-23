@@ -375,20 +375,20 @@ const ProductList = () => {
                                             </td>
 
                                             <td>
-                                                {product.procurement_category || "—"}
+                                                {product.procurement_category || "-"}
                                             </td>
 
                                             <td>
-                                                {product.item_category || "—"}
+                                                {product.item_category || "-"}
                                             </td>
 
                                             <td>
-                                                {product.standardized_item || "—"}
+                                                {product.standardized_item || "-"}
                                             </td>
 
                                             <td>
                                                 <span className="badge bg-light text-dark border">
-                                                    {product.unit || "—"}
+                                                    {product.unit || "-"}
                                                 </span>
                                             </td>
 

@@ -127,7 +127,7 @@ const ApproveDepartmentBudgetModal = ({
                                         </small>
 
                                         <div className="mt-1">
-                                            {budget.source_of_funds || "—"}
+                                            {budget.source_of_funds || "-"}
                                         </div>
                                     </div>
 

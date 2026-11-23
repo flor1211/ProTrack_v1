@@ -48,7 +48,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
                 zIndex: 100,
             }}>
 
-                {/* Left — Hamburger */}
+                {/* Left - Hamburger */}
                 <button
                     className="tenant-topbar__icon-button"
                     onClick={onToggleSidebar}
@@ -60,7 +60,7 @@ const SupplierTopbar = ({ user, onToggleSidebar }) => {
                     <List size={22} />
                 </button>
 
-                {/* Right — Notif + Dropdown */}
+                {/* Right - Notif + Dropdown */}
                 <div style={{ display: "flex", alignItems: "center", gap: "16px", paddingRight: "4px" }}>
 
                     <NotificationDropdown />

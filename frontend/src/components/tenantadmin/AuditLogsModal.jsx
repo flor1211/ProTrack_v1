@@ -102,7 +102,7 @@ const JsonBlock = ({ value }) => {
                     fontStyle: "italic",
                 }}
             >
-                — Record did not exist —
+                - Record did not exist -
             </div>
         );
     }
@@ -267,7 +267,7 @@ const AuditLogsModal = ({ open, event, onClose }) => {
                         }}
                     />
 
-                    {/* Scrollable body — capped so it never occupies the whole screen */}
+                    {/* Scrollable body - capped so it never occupies the whole screen */}
                     <div
                         className="modal-body"
                         style={{

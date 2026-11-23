@@ -12,7 +12,7 @@ const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as the other pages. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -210,31 +210,31 @@ const styles = {
 /* ---------- Icons (inline SVG, same style as the other pages) ---------- */
 const IconClipboard = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="5" y="4" width="14" height="17" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <rect x="9" y="2.5" width="6" height="3.5" rx="1" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12h8M8 16h5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCalendar = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconAward = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="8" r="5" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M9 12.5L7.5 20l4.5-2.5 4.5 2.5-1.5-7.5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round"/>
+        <circle cx="12" cy="8" r="5" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9 12.5L7.5 20l4.5-2.5 4.5 2.5-1.5-7.5" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinejoin="round" />
     </svg>
 );
 
@@ -256,14 +256,14 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconChevron = () => (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M6 9l6 6 6-6" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -822,7 +822,7 @@ const EvaluationList = () => {
         safePage * pageSize
     );
 
-    /* ---------- Export (Excel / PDF) — exports the currently filtered list ---------- */
+    /* ---------- Export (Excel / PDF) - exports the currently filtered list ---------- */
     const buildExportRows = () =>
         filteredRFQs.map((rfq) => {
             const colors = getStatusColors(rfq.status);
@@ -1105,67 +1105,68 @@ const EvaluationList = () => {
 
                                             return (
 
-                                            <tr key={rfq.id}>
+                                                <tr key={rfq.id}>
 
-                                                <td className="ps-3 text-nowrap fw-bold">
+                                                    <td className="ps-3 text-nowrap fw-bold">
 
-                                                    {rfq.rfq_number || "-"}
+                                                        {rfq.rfq_number || "-"}
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-nowrap">
+                                                    <td className="text-nowrap">
 
-                                                    {rfq.pr_number || "-"}
+                                                        {rfq.pr_number || "-"}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    {rfq.department_name || "-"}
+                                                        {rfq.department_name || "-"}
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-nowrap">
+                                                    <td className="text-nowrap">
 
-                                                    {formatDate(rfq.closing_date)}
+                                                        {formatDate(rfq.closing_date)}
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-center">
+                                                    <td className="text-center">
 
-                                                    {rfq.quotation_count ?? 0}
+                                                        {rfq.quotation_count ?? 0}
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-center">
+                                                    <td className="text-center">
 
-                                                    <StatusBadge status={rfq.status} />
+                                                        <StatusBadge status={rfq.status} />
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-center">
+                                                    <td className="text-center">
 
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={() => navigate(action.route)}
-                                                        style={{
-                                                            backgroundColor: CRIMSON,
-                                                            color: "var(--brand-primary-foreground)",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                        }}
-                                                    >
-                                                        {action.label}
-                                                    </button>
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() => navigate(action.route)}
+                                                            style={{
+                                                                backgroundColor: CRIMSON,
+                                                                color: "var(--brand-primary-foreground)",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 1.0rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                            }}
+                                                        >
+                                                            {action.label}
+                                                        </button>
 
-                                                </td>
+                                                    </td>
 
-                                            </tr>
+                                                </tr>
 
-                                        );})
+                                            );
+                                        })
 
                             }
 

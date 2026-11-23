@@ -117,6 +117,36 @@ export const submitPPMP = (id) => {
     return api.patch(`/planning/ppmps/${id}/submit/`);
 };
 
+// PPMP-level UACS Budget Categorization
+export const searchUACSObjectCodes = ({ search = "", page = 1, includeSubObjectCodes = false } = {}) => (
+    api.get("/compliance/uacs-object-codes/", {
+        params: {
+            search,
+            page,
+            ...(includeSubObjectCodes ? { include_sub_object_codes: "true" } : {}),
+        },
+    })
+);
+
+export const setPPMPUACSObjectCode = (
+    ppmpId,
+    selectedUacsObjectCode,
+    selectedUacsSubObjectCode
+) => (
+    api.patch(`/planning/${ppmpId}/uacs-object-code/`, {
+        selected_uacs_object_code: selectedUacsObjectCode,
+        selected_uacs_sub_object_code: selectedUacsSubObjectCode,
+    })
+);
+
+export const analyzePPMPUACS = (ppmpId) => (
+    api.post(`/planning/${ppmpId}/analyze-uacs/`)
+);
+
+export const getPPMPUACSAnalysis = (ppmpId) => (
+    api.get(`/planning/${ppmpId}/uacs-analysis/`)
+);
+
 // =============================
 // PPMP Items
 // =============================
@@ -147,13 +177,13 @@ export const deletePPMPItem = (itemId) => {
 // PROCUREMENT STAFF
 
 // Get all PPMPs for Procurement Staff
-export const getAllPPMP = async () => {
-    const response = await api.get("/planning/ppmps/all/");
+export const getAllPPMP = async (config = {}) => {
+    const response = await api.get("/planning/ppmps/all/", config);
     return response;
 };
 
-export const getPPMPDetailsProcurement = async (id) => {
-    return api.get(`/planning/ppmps/${id}/`);
+export const getPPMPDetailsProcurement = async (id, config = {}) => {
+    return api.get(`/planning/ppmps/${id}/`, config);
 };
 
 // Get PPMP items that need review
@@ -240,8 +270,8 @@ export const getProductEditOptions = () => {
 // APP SERVICES
 // =========================
 
-export const getAPPs = () => {
-    return api.get("/planning/apps/");
+export const getAPPs = (config = {}) => {
+    return api.get("/planning/apps/", config);
 };
 
 export const getAPPDetails = (id) => {

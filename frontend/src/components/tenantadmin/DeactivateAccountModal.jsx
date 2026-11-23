@@ -35,7 +35,7 @@ const DeactivateAccountModal = ({ show, user, onClose, onConfirm }) => {
                             <div>
                                 <h5 className="mb-1 fw-bold">Deactivate account?</h5>
                                 <span className="small" style={{ color: "#777" }}>
-                                    {user.name} — {user.roleFull} · {user.department}
+                                    {user.name} - {user.roleFull} · {user.department}
                                 </span>
                             </div>
                         </div>

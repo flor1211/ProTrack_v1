@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Pencil, Trash2 } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
+import PPMPUACSCategorization from "../../../components/department/planning/PPMPUACSCategorization";
 
 import {
     getPPMPDetails,
@@ -11,9 +12,9 @@ import {
 } from "../../../services/planningService";
 
 import { useAlert } from "../../../contexts/useAlert";
+import { useAuth } from "../../../contexts/AuthContext";
 
 /* ---------- Design tokens (same as BACPRDetails) ---------- */
-const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
@@ -97,6 +98,7 @@ const PPMPDetails = () => {
     const navigate = useNavigate();
 
     const { showAlert } = useAlert();
+    const { user } = useAuth();
 
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
@@ -107,26 +109,15 @@ const PPMPDetails = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
 
-    useEffect(() => {
-        loadPPMP();
-    }, []);
-
-    const loadPPMP = async () => {
+    const loadPPMP = useCallback(async () => {
         try {
             const response = await getPPMPDetails(id);
             const updatedPPMP = response.data.data;
 
             setPPMP(updatedPPMP);
-
-            if (selectedItem) {
-                const updatedItem = updatedPPMP.items.find(
-                    (item) => item.id === selectedItem.id
-                );
-
-                if (updatedItem) {
-                    setSelectedItem(updatedItem);
-                }
-            }
+            setSelectedItem((currentItem) => currentItem
+                ? updatedPPMP.items.find((item) => item.id === currentItem.id) || currentItem
+                : currentItem);
 
             return updatedPPMP;
         } catch (err) {
@@ -141,7 +132,11 @@ const PPMPDetails = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id, showAlert]);
+
+    useEffect(() => {
+        void Promise.resolve().then(loadPPMP);
+    }, [loadPPMP]);
 
     const handleEdit = (item) => {
         setSelectedItem(item);
@@ -151,6 +146,10 @@ const PPMPDetails = () => {
     const handleAdd = () => {
         setSelectedItem(null);
         setShowItemModal(true);
+    };
+
+    const refreshAfterItemChange = async () => {
+        await loadPPMP();
     };
 
     const handleDelete = async (itemId) => {
@@ -163,7 +162,7 @@ const PPMPDetails = () => {
         try {
             await deletePPMPItem(itemId);
 
-            await loadPPMP();
+            await refreshAfterItemChange();
 
             showAlert({
                 type: "success",
@@ -233,7 +232,7 @@ const PPMPDetails = () => {
                 return "Rejected";
 
             default:
-                return status || "—";
+                return status || "-";
         }
     };
 
@@ -364,7 +363,7 @@ const PPMPDetails = () => {
                             className="mb-0 fw-bold"
                             style={{ fontSize: "1.4rem", color: INK, fontFamily }}
                         >
-                            {ppmp.ppmp_number || "—"}
+                            {ppmp.ppmp_number || "-"}
                         </h3>
 
                     </div>
@@ -405,7 +404,7 @@ const PPMPDetails = () => {
                     <div className="row g-4">
 
                         <InfoField label="PPMP Number" cols="col-md-3">
-                            {ppmp.ppmp_number || "—"}
+                            {ppmp.ppmp_number || "-"}
                         </InfoField>
 
                         <InfoField label="Fiscal Year" cols="col-md-3">
@@ -413,7 +412,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Department" cols="col-md-3">
-                            {ppmp.department_name || "—"}
+                            {ppmp.department_name || "-"}
                         </InfoField>
 
                         <InfoField label="PPMP Type" cols="col-md-3">
@@ -430,7 +429,7 @@ const PPMPDetails = () => {
                         </InfoField>
 
                         <InfoField label="Source of Funds" cols="col-md-3">
-                            {ppmp.source_of_funds || "—"}
+                            {ppmp.source_of_funds || "-"}
                         </InfoField>
 
                         <InfoField label="PPMP Budget" cols="col-md-3">
@@ -452,6 +451,12 @@ const PPMPDetails = () => {
                         <InfoField label="Project Description" cols="col-12" plain>
                             {ppmp.project_description || "No project description provided."}
                         </InfoField>
+
+                        <PPMPUACSCategorization
+                            ppmp={ppmp}
+                            editable={user?.role === "DEPARTMENT_HEAD" && ppmp.status === "DRAFT"}
+                            onPPMPUpdate={setPPMP}
+                        />
 
                     </div>
 
@@ -587,7 +592,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 ps-3"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -597,7 +603,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -607,7 +614,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -617,7 +625,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -627,7 +636,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -637,7 +647,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                         whiteSpace:
@@ -649,7 +660,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                         whiteSpace:
@@ -661,7 +673,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                     }}
@@ -671,7 +684,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                         width: "160px",
@@ -684,7 +698,8 @@ const PPMPDetails = () => {
 
                                 <th
                                     className="text-uppercase small fw-semibold py-3 text-center"
-                                    style={{ color: "var(--brand-primary-foreground)",
+                                    style={{
+                                        color: "var(--brand-primary-foreground)",
                                         backgroundColor:
                                             "var(--brand-primary)",
                                         width: "110px",
@@ -753,7 +768,7 @@ const PPMPDetails = () => {
                                                 ) : (
                                                     <div className="fw-semibold">
                                                         {item.product_name ||
-                                                            "—"}
+                                                            "-"}
                                                     </div>
                                                 )}
 
@@ -778,7 +793,7 @@ const PPMPDetails = () => {
                                                     }}
                                                 >
                                                     {item.specification ||
-                                                        "—"}
+                                                        "-"}
                                                 </div>
 
                                                 {item.reason && (
@@ -833,7 +848,7 @@ const PPMPDetails = () => {
                                                                 Procurement:
                                                             </strong>{" "}
                                                             {item.procurement_category ||
-                                                                "—"}
+                                                                "-"}
                                                         </div>
 
                                                         <div>
@@ -841,7 +856,7 @@ const PPMPDetails = () => {
                                                                 Category:
                                                             </strong>{" "}
                                                             {item.item_category ||
-                                                                "—"}
+                                                                "-"}
                                                         </div>
 
                                                         <div>
@@ -849,7 +864,7 @@ const PPMPDetails = () => {
                                                                 Standardized:
                                                             </strong>{" "}
                                                             {item.standardized_item ||
-                                                                "—"}
+                                                                "-"}
                                                         </div>
 
                                                     </div>
@@ -927,7 +942,7 @@ const PPMPDetails = () => {
 
                                                     </div>
                                                 ) : (
-                                                    "—"
+                                                    "-"
                                                 )}
 
                                             </td>
@@ -1138,7 +1153,7 @@ const PPMPDetails = () => {
                 onClose={() =>
                     setShowItemModal(false)
                 }
-                onSuccess={loadPPMP}
+                onSuccess={refreshAfterItemChange}
             />
 
         </DepartmentLayout>

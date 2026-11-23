@@ -500,7 +500,7 @@ export default function CreatePPMPModal({
                                             label="Department"
                                             value={
                                                 selectedBudget?.department_name ||
-                                                "—"
+                                                "-"
                                             }
                                         />
 
@@ -509,7 +509,7 @@ export default function CreatePPMPModal({
                                             value={
                                                 selectedBudget?.fiscal_year?.year
                                                     ? `FY ${selectedBudget.fiscal_year.year}`
-                                                    : "—"
+                                                    : "-"
                                             }
                                         />
                                     </div>

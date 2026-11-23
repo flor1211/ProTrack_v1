@@ -23,7 +23,7 @@ const CRIMSON = "var(--brand-primary)";
 const INK = "#1A1A1A";
 const MUTED = "#8A8A8A";
 const BORDER = "#E5E1DC";
-/* Explicit font stack — matches Bootstrap's default so table, inputs,
+/* Explicit font stack - matches Bootstrap's default so table, inputs,
    selects, and buttons all render the SAME typeface as PPMPManagementList. */
 const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
@@ -238,29 +238,29 @@ const styles = {
 
 const IconCalendar = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round"/>
+        <rect x="3" y="5" width="18" height="16" rx="2" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M3 9.5h18" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 3v4M16 3v4" stroke="var(--brand-primary)" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 
 const IconCheckCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M8 12.5l2.5 2.5L16 9.5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
 const IconCrossCircle = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7"/>
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round"/>
+        <circle cx="12" cy="12" r="9" stroke="var(--brand-primary)" strokeWidth="1.7" />
+        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="var(--brand-primary)" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
 );
 
 const IconArrowUpRight = () => (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M7 17L17 7M17 7H9M17 7V15" stroke={CRIMSON} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M7 17L17 7M17 7H9M17 7V15" stroke={CRIMSON} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -282,8 +282,8 @@ const IconSearch = () => (
 
 const IconDownload = () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
 );
 
@@ -724,71 +724,72 @@ const FiscalYearList = () => {
 
                                             return (
 
-                                            <tr
-                                                key={fy.id}
-                                            >
+                                                <tr
+                                                    key={fy.id}
+                                                >
 
-                                                <td className="ps-3 fw-bold">
+                                                    <td className="ps-3 fw-bold">
 
-                                                    FY {fy.year}
+                                                        FY {fy.year}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    {formatDate(fy.start_date)}
+                                                        {formatDate(fy.start_date)}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    {formatDate(fy.end_date)}
+                                                        {formatDate(fy.end_date)}
 
-                                                </td>
+                                                    </td>
 
-                                                <td>
+                                                    <td>
 
-                                                    <span
-                                                        className="badge rounded-pill px-3 py-2"
-                                                        style={{
-                                                            backgroundColor: badge.bg,
-                                                            color: badge.color,
-                                                            fontWeight: 600,
-                                                            fontSize: "0.75rem",
-                                                        }}
-                                                    >
-                                                        {badge.label}
-                                                    </span>
+                                                        <span
+                                                            className="badge rounded-pill px-3 py-2"
+                                                            style={{
+                                                                backgroundColor: badge.bg,
+                                                                color: badge.color,
+                                                                fontWeight: 600,
+                                                                fontSize: "0.75rem",
+                                                            }}
+                                                        >
+                                                            {badge.label}
+                                                        </span>
 
-                                                </td>
+                                                    </td>
 
-                                                <td className="text-center">
+                                                    <td className="text-center">
 
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={() =>
-                                                            navigate(
-                                                                `/tenant/fy/${fy.id}`
-                                                            )
-                                                        }
-                                                        style={{
-                                                            backgroundColor: "var(--brand-primary)",
-                                                            color: "#fff",
-                                                            borderRadius: "6px",
-                                                            padding: "0.35rem 1.0rem",
-                                                            fontSize: "0.8rem",
-                                                            fontWeight: 600,
-                                                            whiteSpace: "nowrap",
-                                                        }}
-                                                    >
-                                                        VIEW DETAILS
-                                                    </button>
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() =>
+                                                                navigate(
+                                                                    `/tenant/fy/${fy.id}`
+                                                                )
+                                                            }
+                                                            style={{
+                                                                backgroundColor: "var(--brand-primary)",
+                                                                color: "#fff",
+                                                                borderRadius: "6px",
+                                                                padding: "0.35rem 1.0rem",
+                                                                fontSize: "0.8rem",
+                                                                fontWeight: 600,
+                                                                whiteSpace: "nowrap",
+                                                            }}
+                                                        >
+                                                            VIEW DETAILS
+                                                        </button>
 
-                                                </td>
+                                                    </td>
 
-                                            </tr>
+                                                </tr>
 
-                                        );})
+                                            );
+                                        })
 
                             }
 
