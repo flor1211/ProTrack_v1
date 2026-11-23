@@ -1,10 +1,12 @@
 from decimal import Decimal
-from uuid import UUID, uuid4
+from uuid import UUID
+import logging
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from django.db.models import OuterRef, Subquery, Sum, Count, Prefetch
+from django.db.models import Sum, Count, Prefetch
 from django.db.models.functions import Coalesce
 
 from auditlogs.utils import create_audit_log
@@ -25,7 +27,7 @@ from .models import (
     PPMPItem,
     PPMPItemQuarter,
     APP,
-    PPMPProcurementClassificationAnalysis,
+    PPMPUACSAnalysis,
 ) 
 
 from procurement.models import (
@@ -33,19 +35,12 @@ from procurement.models import (
 )
 
 from compliance.models import StandardizedItem
-
-from compliance.analysis_service import analyze_ppmp_item
-from .procurement_classification_service import (
-    AuthoritativeGuidanceUnavailable,
-    CLASSIFICATION_CODES,
-    CLASSIFICATION_ANALYSIS_LEASE_SECONDS,
-    CLASSIFICATION_THRESHOLD,
-    build_ppmp_classification_context,
-    classify_ppmp_with_ai,
-    get_authoritative_classification_guidance,
-    ppmp_classification_fingerprint,
+from compliance.uacs_service import (
+    validate_uacs_object_code_selection,
+    validate_uacs_sub_object_code_selection,
 )
 
+from compliance.analysis_service import analyze_ppmp_item
 from .serializers import (
     FiscalYearSerializer,
     FiscalYearDetailsSerializer,
@@ -57,12 +52,23 @@ from .serializers import (
     PPMPListSerializer,
     PPMPSerializer,
     PPMPItemSerializer,
+    PPMPUACSAnalysisSerializer,
 
     PPMPItemAIReviewSerializer,
 
     APPListSerializer,
     APPSerializer,
     ApprovedAPPSerializer
+)
+
+from .uacs_analysis_service import (
+    InvalidAIRecommendation,
+    MissingPPMPContext,
+    NoEligibleUACSCandidates,
+    build_ppmp_uacs_context,
+    ppmp_uacs_context_fingerprint,
+    recommend_uacs_object_code,
+    retrieve_ranked_uacs_candidates,
 )
 
 from .permissions import (
@@ -82,6 +88,8 @@ from .utils import (
     synchronize_apps_for_ppmp,
     synchronize_app_budget,
 )
+
+logger = logging.getLogger(__name__)
 
 @api_view(["POST"])
 @permission_classes([IsTenantAdmin])
@@ -758,20 +766,6 @@ def create_ppmp(request):
     project_description = str(request.data.get("project_description", "")
     ).strip()
 
-    proposed_classification = request.data.get(
-        "proposed_procurement_classification"
-    )
-    if proposed_classification is None:
-        proposed_classification = None
-    elif (
-        not isinstance(proposed_classification, str)
-        or proposed_classification not in CLASSIFICATION_CODES
-    ):
-        return Response(
-            {"success": False, "message": "Invalid proposed procurement classification."},
-            status=400,
-        )
-
     if not project_description:
         return Response(
             {
@@ -789,7 +783,6 @@ def create_ppmp(request):
         ppmp_type=ppmp_type,
         source_of_funds=source_of_funds,
         project_description=project_description,
-        proposed_procurement_classification=proposed_classification,
     )
 
     ppmp.ppmp_number = generate_ppmp_number(ppmp)
@@ -824,10 +817,22 @@ def list_ppmps(request):
         )
         .select_related(
             "department",
-            # "department_budget",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
+            "created_by",
         )
         .only(
             "id",
+            "selected_uacs_object_code",
+            "selected_uacs_object_code__id",
+            "selected_uacs_object_code__object_code",
+            "selected_uacs_object_code__uacs_code",
+            "selected_uacs_object_code__sub_class",
+            "selected_uacs_object_code__group",
+            "selected_uacs_sub_object_code",
+            "selected_uacs_sub_object_code__id",
+            "selected_uacs_sub_object_code__uacs_code",
+            "selected_uacs_sub_object_code__sub_object_code",
             "department__id",
             "department__name",
             "created_by",
@@ -841,10 +846,14 @@ def list_ppmps(request):
             "total_budget",
             "created_at",
         )
-        # .prefetch_related(
-        #     "items",
-        #     "items__quarter_allocations",
-        # )
+        .prefetch_related(
+            Prefetch(
+                "apps",
+                queryset=APP.objects.filter(
+                    tenant_id=request.user.tenant_id
+                ).only("id", "tenant", "fiscal_year"),
+            ),
+        )
         .order_by(
             "-fiscal_year",
             "-created_at",
@@ -871,6 +880,8 @@ def ppmp_detail(request, ppmp_id):
                 "department",
                 "department_budget",
                 "created_by",
+                "selected_uacs_object_code",
+                "selected_uacs_sub_object_code",
             )
             .prefetch_related(
                 "items",
@@ -904,7 +915,7 @@ def ppmp_detail(request, ppmp_id):
     })
 
 
-def _classification_ppmp_for_department_head(request, ppmp_id, lock=False):
+def _ppmp_for_department_head(request, ppmp_id, lock=False):
     queryset = PPMP.objects.filter(
         id=ppmp_id,
         tenant=request.user.tenant,
@@ -916,446 +927,272 @@ def _classification_ppmp_for_department_head(request, ppmp_id, lock=False):
     return queryset.first()
 
 
-def _invalidate_classification_if_changed(ppmp):
-    if not ppmp.procurement_classification_data_hash:
-        return False
-    guidance = None
-    try:
-        guidance = get_authoritative_classification_guidance()
-        current_hash = ppmp_classification_fingerprint(
-            ppmp,
-            guidance_hash=guidance["hash"],
-        )
-    except AuthoritativeGuidanceUnavailable:
-        current_hash = None
-    if guidance and (
-        current_hash == ppmp.procurement_classification_data_hash
-        and guidance["hash"] == ppmp.procurement_classification_guidance_hash
-    ):
-        return False
-    _mark_classification_outdated(ppmp)
-    return True
-
-
-def _mark_classification_outdated(ppmp, invalidated_at=None):
-    invalidated_at = invalidated_at or timezone.now()
-    ppmp.procurement_classification_status = "OUTDATED"
-    ppmp.final_procurement_classification = None
-    ppmp.procurement_classification_source = None
-    ppmp.procurement_classification_reviewed_at = None
-    ppmp.procurement_classification_reviewed_by = None
-    ppmp.procurement_classification_review_notes = ""
-    ppmp.save(update_fields=[
-        "procurement_classification_status",
-        "final_procurement_classification",
-        "procurement_classification_source",
-        "procurement_classification_reviewed_at",
-        "procurement_classification_reviewed_by",
-        "procurement_classification_review_notes",
-    ])
-    latest = ppmp.procurement_classification_analyses.filter(
-        validity_status="CURRENT"
-    ).order_by("-analyzed_at", "-pk").first()
-    if latest:
-        latest.validity_status = "OUTDATED"
-        latest.invalidated_at = invalidated_at
-        latest.save(update_fields=["validity_status", "invalidated_at"])
-
-
-def _classification_ineligibility(ppmp, guidance=None, now=None):
-    now = now or timezone.now()
-    started_at = ppmp.procurement_classification_analysis_started_at
-    if (
-        ppmp.procurement_classification_analysis_token
-        and started_at
-        and (now - started_at).total_seconds() < CLASSIFICATION_ANALYSIS_LEASE_SECONDS
-    ):
-        return "Procurement classification analysis is still in progress."
-
-    if ppmp.procurement_classification_data_hash:
-        try:
-            guidance = guidance or get_authoritative_classification_guidance()
-            current_data_hash = ppmp_classification_fingerprint(
-                ppmp,
-                guidance_hash=guidance["hash"],
-            )
-        except AuthoritativeGuidanceUnavailable:
-            _mark_classification_outdated(ppmp, now)
-            return "Authoritative RA 12009 classification guidance is unavailable."
-
-        if (
-            current_data_hash != ppmp.procurement_classification_data_hash
-            or guidance["hash"] != ppmp.procurement_classification_guidance_hash
-        ):
-            _mark_classification_outdated(ppmp, now)
-            return "PPMP classification is outdated because its data or legal guidance changed."
-
-    if not ppmp.final_procurement_classification:
-        return "PPMP has no final approved Procurement Classification."
-    if ppmp.procurement_classification_status != "APPROVED":
-        return (
-            "PPMP Procurement Classification is not approved "
-            f"(status: {ppmp.procurement_classification_status})."
-        )
-    if ppmp.procurement_classification_source not in ("AI", "MANUAL"):
-        return "PPMP final classification has no valid review source."
-
-    if not ppmp.procurement_classification_data_hash:
-        return "PPMP has no current classification analysis fingerprint."
-    if not guidance:
-        try:
-            guidance = get_authoritative_classification_guidance()
-        except AuthoritativeGuidanceUnavailable:
-            _mark_classification_outdated(ppmp, now)
-            return "Authoritative RA 12009 classification guidance is unavailable."
-    current_data_hash = ppmp_classification_fingerprint(
-        ppmp,
-        guidance_hash=guidance["hash"],
-    )
-
-    latest = ppmp.procurement_classification_analyses.order_by(
-        "-analyzed_at", "-pk"
-    ).first()
-    if (
-        not latest
-        or latest.validity_status != "CURRENT"
-        or latest.status != "APPROVED"
-        or latest.final_classification != ppmp.final_procurement_classification
-        or latest.classification_source != ppmp.procurement_classification_source
-        or latest.data_hash != current_data_hash
-        or latest.guidance_hash != guidance["hash"]
-    ):
-        return "PPMP has no current approved classification review record."
-    return None
-
 
 @api_view(["PATCH"])
 @permission_classes([IsDepartmentHead])
 @transaction.atomic
-def set_ppmp_proposed_classification(request, ppmp_id):
-    ppmp = _classification_ppmp_for_department_head(request, ppmp_id, lock=True)
-    if not ppmp:
-        return Response({"success": False, "message": "PPMP not found."}, status=404)
-    if ppmp.status != "DRAFT":
-        return Response({"success": False, "message": "Only draft PPMPs can be modified."}, status=400)
+def set_ppmp_uacs_object_code(request, ppmp_id):
+    ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
 
-    classification = request.data.get("proposed_procurement_classification")
-    if (
-        not isinstance(classification, str)
-        or classification not in CLASSIFICATION_CODES
-    ):
+    if not ppmp:
         return Response(
-            {"success": False, "message": "Select a valid proposed procurement classification."},
+            {"success": False, "message": "PPMP not found."},
+            status=404,
+        )
+
+    if ppmp.status != "DRAFT":
+        return Response(
+            {"success": False, "message": "Only draft PPMPs can be modified."},
             status=400,
         )
 
-    ppmp.proposed_procurement_classification = classification
-    ppmp.save(update_fields=["proposed_procurement_classification"])
-    _invalidate_classification_if_changed(ppmp)
-    return Response({"success": True, "data": PPMPSerializer(ppmp).data})
+    if "selected_uacs_object_code" not in request.data:
+        return Response(
+            {
+                "success": False,
+                "message": "selected_uacs_object_code is required.",
+            },
+            status=400,
+        )
+
+    proposed_object_code = request.data["selected_uacs_object_code"]
+
+    # Clearing the parent also clears the selected child.
+    if proposed_object_code is None:
+        ppmp.selected_uacs_object_code = None
+        ppmp.selected_uacs_sub_object_code = None
+
+    else:
+        if "selected_uacs_sub_object_code" not in request.data:
+            return Response(
+                {
+                    "success": False,
+                    "message": "A Sub-Object Code is required.",
+                },
+                status=400,
+            )
+
+        proposed_sub_object_code = request.data[
+            "selected_uacs_sub_object_code"
+        ]
+
+        if proposed_sub_object_code is None:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Please select a Sub-Object Code.",
+                },
+                status=400,
+            )
+
+        try:
+            selected_sub_object = validate_uacs_sub_object_code_selection(
+                proposed_sub_object_code,
+                proposed_object_code,
+            )
+
+            ppmp.selected_uacs_object_code = selected_sub_object.parent
+            ppmp.selected_uacs_sub_object_code = selected_sub_object
+
+        except ValidationError as exc:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Invalid UACS selection.",
+                    "errors": exc.messages,
+                },
+                status=400,
+            )
+
+    ppmp.save(
+        update_fields=[
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
+        ]
+    )
+
+    return Response(
+        {
+            "success": True,
+            "data": PPMPSerializer(ppmp).data,
+        }
+    )
+
 
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
-def analyze_ppmp_procurement_classification(request, ppmp_id):
-    analysis_token = uuid4()
+def analyze_ppmp_uacs(request, ppmp_id):
+    # Hold a short lock while confirming the PPMP state and collecting context.
     with transaction.atomic():
-        ppmp = _classification_ppmp_for_department_head(request, ppmp_id, lock=True)
+        ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
         if not ppmp:
             return Response({"success": False, "message": "PPMP not found."}, status=404)
         if ppmp.status != "DRAFT":
-            return Response({"success": False, "message": "Only draft PPMPs can be analyzed."}, status=400)
-        if not ppmp.proposed_procurement_classification:
-            return Response({
-                "success": False,
-                "message": "Select a proposed procurement classification before analysis.",
-                "field": "proposed_procurement_classification",
-            }, status=400)
-        if not ppmp.project_description.strip():
-            return Response({
-                "success": False,
-                "message": "Project description is required before analysis.",
-                "field": "project_description",
-            }, status=400)
-
-        items, item_context, incomplete = build_ppmp_classification_context(ppmp)
-        if not items:
-            return Response({"success": False, "message": "Add at least one PPMP item before analysis."}, status=400)
-        if incomplete:
-            return Response({
-                "success": False,
-                "message": "Complete the required information for every PPMP item before analysis.",
-                "incomplete_items": incomplete,
-            }, status=400)
-
-        now = timezone.now()
-        started_at = ppmp.procurement_classification_analysis_started_at
-        if (
-            ppmp.procurement_classification_analysis_token
-            and started_at
-            and (now - started_at).total_seconds() < CLASSIFICATION_ANALYSIS_LEASE_SECONDS
-        ):
-            return Response({"success": False, "message": "Classification analysis is already in progress."}, status=409)
-
+            return Response(
+                {"success": False, "message": "Only draft PPMPs can be analyzed."},
+                status=400,
+            )
         try:
-            guidance = get_authoritative_classification_guidance()
-        except AuthoritativeGuidanceUnavailable as exc:
-            return Response({
-                "success": False,
-                "error_code": "AUTHORITATIVE_GUIDANCE_UNAVAILABLE",
-                "message": str(exc),
-            }, status=503)
-
-        fingerprint = ppmp_classification_fingerprint(
-            ppmp,
-            item_context,
-            guidance_hash=guidance["hash"],
-        )
-        ppmp.procurement_classification_analysis_started_at = now
-        ppmp.procurement_classification_analysis_token = analysis_token
-        ppmp.save(update_fields=[
-            "procurement_classification_analysis_started_at",
-            "procurement_classification_analysis_token",
-        ])
-        ppmp_id_value = ppmp.id
+            context = build_ppmp_uacs_context(ppmp)
+        except MissingPPMPContext as exc:
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "MISSING_PPMP_CONTEXT",
+                    "message": str(exc),
+                },
+                status=400,
+            )
+        context_fingerprint = ppmp_uacs_context_fingerprint(context)
 
     try:
-        result = classify_ppmp_with_ai(ppmp, item_context, guidance)
-    except Exception:
-        PPMP.objects.filter(
-            id=ppmp_id_value,
-            tenant=request.user.tenant,
-            procurement_classification_analysis_token=analysis_token,
-        ).update(
-            procurement_classification_analysis_started_at=None,
-            procurement_classification_analysis_token=None,
+        candidates = retrieve_ranked_uacs_candidates(context)
+    except NoEligibleUACSCandidates as exc:
+        return Response(
+            {
+                "success": False,
+                "error_code": "NO_ELIGIBLE_UACS_CANDIDATES",
+                "message": str(exc),
+            },
+            status=503,
         )
-        return Response({
-            "success": False,
-            "message": "Procurement classification analysis failed. Existing classification data was preserved.",
-        }, status=502)
+    except Exception:
+        logger.exception("Unable to retrieve eligible UACS Object Code candidates")
+        return Response(
+            {
+                "success": False,
+                "error_code": "UACS_CANDIDATE_RETRIEVAL_FAILED",
+                "message": "Eligible UACS Object Code candidates could not be retrieved.",
+            },
+            status=503,
+        )
+
+    try:
+        recommendation = recommend_uacs_object_code(context, candidates)
+    except InvalidAIRecommendation as exc:
+        return Response(
+            {
+                "success": False,
+                "error_code": "INVALID_AI_RESPONSE",
+                "message": str(exc),
+            },
+            status=502,
+        )
+    except Exception:
+        logger.exception("PPMP UACS Gemini analysis failed for PPMP %s", ppmp_id)
+        return Response(
+            {
+                "success": False,
+                "error_code": "UACS_AI_ANALYSIS_FAILED",
+                "message": "UACS recommendation analysis failed; no analysis record was saved.",
+            },
+            status=502,
+        )
 
     with transaction.atomic():
-        ppmp = PPMP.objects.select_for_update(of=("self",)).get(
-            id=ppmp_id_value,
-            tenant=request.user.tenant,
-        )
-        if ppmp.procurement_classification_analysis_token != analysis_token:
-            return Response({
-                "success": False,
-                "message": "This analysis request expired or was superseded. Its result was discarded.",
-            }, status=409)
-
+        ppmp = _ppmp_for_department_head(request, ppmp_id, lock=True)
+        if not ppmp:
+            return Response({"success": False, "message": "PPMP not found."}, status=404)
+        if ppmp.status != "DRAFT":
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "PPMP_NO_LONGER_EDITABLE",
+                    "message": "PPMP state changed during analysis; no record was saved.",
+                },
+                status=409,
+            )
         try:
-            current_guidance = get_authoritative_classification_guidance()
-        except AuthoritativeGuidanceUnavailable as exc:
-            if ppmp.procurement_classification_data_hash:
-                _mark_classification_outdated(ppmp)
-            ppmp.procurement_classification_analysis_started_at = None
-            ppmp.procurement_classification_analysis_token = None
-            ppmp.save(update_fields=[
-                "procurement_classification_analysis_started_at",
-                "procurement_classification_analysis_token",
-            ])
-            return Response({
-                "success": False,
-                "error_code": "AUTHORITATIVE_GUIDANCE_UNAVAILABLE",
-                "message": str(exc),
-            }, status=503)
-
-        current_fingerprint = ppmp_classification_fingerprint(
-            ppmp,
-            guidance_hash=current_guidance["hash"],
-        )
+            current_context = build_ppmp_uacs_context(ppmp)
+        except MissingPPMPContext:
+            current_context = None
         if (
-            current_fingerprint != fingerprint
-            or current_guidance["hash"] != guidance["hash"]
+            current_context is None
+            or ppmp_uacs_context_fingerprint(current_context) != context_fingerprint
         ):
-            if ppmp.procurement_classification_data_hash:
-                _mark_classification_outdated(ppmp)
-            ppmp.procurement_classification_analysis_started_at = None
-            ppmp.procurement_classification_analysis_token = None
-            ppmp.save(update_fields=[
-                "procurement_classification_analysis_started_at",
-                "procurement_classification_analysis_token",
-            ])
-            return Response({
-                "success": False,
-                "message": "PPMP data or authoritative guidance changed during analysis. Analyze the updated project again.",
-            }, status=409)
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "PPMP_CHANGED_DURING_ANALYSIS",
+                    "message": "PPMP content changed during analysis; analyze the updated PPMP again.",
+                },
+                status=409,
+            )
 
-        status = "PENDING_REVIEW" if result["confidence"] >= CLASSIFICATION_THRESHOLD else "MANUAL_REVIEW"
-        now = timezone.now()
-        ppmp.procurement_classification_analyses.filter(
-            validity_status="CURRENT"
-        ).update(validity_status="SUPERSEDED", invalidated_at=now)
-        ppmp.ai_procurement_classification = result["classification"]
-        ppmp.procurement_classification_confidence = result["confidence"]
-        ppmp.procurement_classification_reasoning = result["reasoning"]
-        ppmp.procurement_classification_status = status
-        ppmp.procurement_classification_data_hash = fingerprint
-        ppmp.procurement_classification_guidance_hash = guidance["hash"]
-        ppmp.procurement_classification_analyzed_at = now
-        ppmp.procurement_classification_analysis_started_at = None
-        ppmp.procurement_classification_analysis_token = None
-        ppmp.final_procurement_classification = None
-        ppmp.procurement_classification_source = None
-        ppmp.procurement_classification_reviewed_at = None
-        ppmp.procurement_classification_reviewed_by = None
-        ppmp.procurement_classification_review_notes = ""
-        ppmp.save(update_fields=[
-            "ai_procurement_classification",
-            "procurement_classification_confidence",
-            "procurement_classification_reasoning",
-            "procurement_classification_status",
-            "procurement_classification_data_hash",
-            "procurement_classification_guidance_hash",
-            "procurement_classification_analyzed_at",
-            "procurement_classification_analysis_started_at",
-            "procurement_classification_analysis_token",
-            "final_procurement_classification",
-            "procurement_classification_source",
-            "procurement_classification_reviewed_at",
-            "procurement_classification_reviewed_by",
-            "procurement_classification_review_notes",
-        ])
-        PPMPProcurementClassificationAnalysis.objects.create(
+        recommended_object_code = recommendation.get("recommended_uacs_object_code")
+        recommended_sub_object_code = recommendation.get(
+            "recommended_uacs_sub_object_code"
+        )
+        if (recommended_object_code is None) != (recommended_sub_object_code is None):
+            return Response(
+                {
+                    "success": False,
+                    "error_code": "INVALID_AI_RESPONSE",
+                    "message": "The UACS recommendation must include both Object Code levels or neither.",
+                },
+                status=502,
+            )
+
+        if recommended_object_code is not None:
+            try:
+                recommended_object_code = validate_uacs_object_code_selection(
+                    recommended_object_code.pk
+                )
+                recommended_sub_object_code = validate_uacs_sub_object_code_selection(
+                    recommended_sub_object_code.pk,
+                    recommended_object_code,
+                )
+            except ValidationError:
+                return Response(
+                    {
+                        "success": False,
+                        "error_code": "UACS_RECOMMENDATION_NO_LONGER_ELIGIBLE",
+                        "message": "The recommended Object Code/Sub-Object Code pair is no longer eligible; no record was saved.",
+                    },
+                    status=409,
+                )
+
+        analysis = PPMPUACSAnalysis.objects.create(
             ppmp=ppmp,
-            proposed_classification=ppmp.proposed_procurement_classification,
-            recommended_classification=result["classification"],
-            confidence=result["confidence"],
-            reasoning=result["reasoning"],
-            status=status,
-            validity_status="CURRENT",
-            data_hash=fingerprint,
-            guidance_hash=guidance["hash"],
-            guidance_snapshot=guidance["snapshot"],
+            recommended_uacs_object_code=recommended_object_code,
+            recommended_uacs_sub_object_code=recommended_sub_object_code,
+            reasoning=recommendation["reasoning"],
             analyzed_by=request.user,
         )
-    return Response({"success": True, "data": PPMPSerializer(ppmp).data})
+
+    return Response(
+        {
+            "success": True,
+            "data": PPMPUACSAnalysisSerializer(analysis).data,
+        }
+    )
 
 
-@api_view(["POST"])
-@permission_classes([IsProcurementStaff])
-@transaction.atomic
-def review_ppmp_procurement_classification(request, ppmp_id):
-    ppmp = PPMP.objects.select_for_update(of=("self",)).filter(
-        id=ppmp_id,
-        tenant=request.user.tenant,
-    ).first()
+@api_view(["GET"])
+@permission_classes([IsDepartmentHead])
+def ppmp_uacs_analysis(request, ppmp_id):
+    ppmp = _ppmp_for_department_head(request, ppmp_id)
     if not ppmp:
         return Response({"success": False, "message": "PPMP not found."}, status=404)
 
-    now = timezone.now()
-    started_at = ppmp.procurement_classification_analysis_started_at
-    if (
-        ppmp.procurement_classification_analysis_token
-        and started_at
-        and (now - started_at).total_seconds() < CLASSIFICATION_ANALYSIS_LEASE_SECONDS
-    ):
-        return Response({
-            "success": False,
-            "message": "Classification review is unavailable while a new analysis is running.",
-        }, status=409)
-    if ppmp.procurement_classification_analysis_token:
-        ppmp.procurement_classification_analysis_token = None
-        ppmp.procurement_classification_analysis_started_at = None
-        ppmp.save(update_fields=[
-            "procurement_classification_analysis_token",
-            "procurement_classification_analysis_started_at",
-        ])
-
-    try:
-        guidance = get_authoritative_classification_guidance()
-    except AuthoritativeGuidanceUnavailable as exc:
-        if ppmp.procurement_classification_data_hash:
-            _mark_classification_outdated(ppmp, now)
-        return Response({
-            "success": False,
-            "error_code": "AUTHORITATIVE_GUIDANCE_UNAVAILABLE",
-            "message": str(exc),
-        }, status=503)
-
-    current_fingerprint = ppmp_classification_fingerprint(
-        ppmp,
-        guidance_hash=guidance["hash"],
+    history = list(
+        PPMPUACSAnalysis.objects.filter(ppmp=ppmp)
+        .select_related("recommended_uacs_object_code", "analyzed_by")
+        .order_by("-analyzed_at", "-pk")
     )
-    if (
-        current_fingerprint != ppmp.procurement_classification_data_hash
-        or guidance["hash"] != ppmp.procurement_classification_guidance_hash
-    ):
-        _mark_classification_outdated(ppmp, now)
-        return Response({"success": False, "message": "The AI recommendation is outdated. Reanalyze the current PPMP."}, status=409)
+    serialized_history = PPMPUACSAnalysisSerializer(history, many=True).data
+    return Response(
+        {
+            "success": True,
+            "analyzed": bool(history),
+            "data": {
+                "latest": serialized_history[0] if serialized_history else None,
+                "history": serialized_history,
+            },
+        }
+    )
 
-    latest_analysis = ppmp.procurement_classification_analyses.order_by(
-        "-analyzed_at", "-pk"
-    ).first()
-    if (
-        ppmp.procurement_classification_status not in ("PENDING_REVIEW", "MANUAL_REVIEW")
-        or not latest_analysis
-        or latest_analysis.validity_status != "CURRENT"
-        or latest_analysis.status not in ("PENDING_REVIEW", "MANUAL_REVIEW")
-        or latest_analysis.data_hash != current_fingerprint
-        or latest_analysis.guidance_hash != guidance["hash"]
-        or latest_analysis.recommended_classification != ppmp.ai_procurement_classification
-    ):
-        return Response({"success": False, "message": "There is no current recommendation awaiting review."}, status=400)
-
-    action = request.data.get("action")
-    if not isinstance(action, str):
-        return Response({"success": False, "message": "Action must be a string."}, status=400)
-    review_notes = request.data.get("review_notes", "")
-    if not isinstance(review_notes, str):
-        return Response({"success": False, "message": "Review notes must be a string."}, status=400)
-    if action == "CONFIRM_AI":
-        if ppmp.procurement_classification_confidence is None or ppmp.procurement_classification_confidence < CLASSIFICATION_THRESHOLD:
-            return Response({"success": False, "message": "Low-confidence recommendations require manual classification selection."}, status=400)
-        final_classification = ppmp.ai_procurement_classification
-        source = "AI"
-        review_status = "APPROVED"
-    elif action == "MANUAL":
-        final_classification = request.data.get("final_procurement_classification")
-        if (
-            not isinstance(final_classification, str)
-            or final_classification not in CLASSIFICATION_CODES
-        ):
-            return Response({"success": False, "message": "Select a valid final procurement classification."}, status=400)
-        source = "MANUAL"
-        review_status = "APPROVED"
-    elif action == "REJECT":
-        if not review_notes.strip():
-            return Response({"success": False, "message": "A reason is required to reject the classification recommendation."}, status=400)
-        final_classification = None
-        source = None
-        review_status = "REJECTED"
-    else:
-        return Response({"success": False, "message": "Action must be CONFIRM_AI, MANUAL, or REJECT."}, status=400)
-
-    ppmp.final_procurement_classification = final_classification
-    ppmp.procurement_classification_source = source
-    ppmp.procurement_classification_status = review_status
-    ppmp.procurement_classification_reviewed_at = now
-    ppmp.procurement_classification_reviewed_by = request.user
-    ppmp.procurement_classification_review_notes = review_notes.strip()
-    ppmp.save(update_fields=[
-        "final_procurement_classification",
-        "procurement_classification_source",
-        "procurement_classification_status",
-        "procurement_classification_reviewed_at",
-        "procurement_classification_reviewed_by",
-        "procurement_classification_review_notes",
-    ])
-    latest_analysis.final_classification = final_classification
-    latest_analysis.classification_source = source
-    latest_analysis.status = review_status
-    latest_analysis.review_notes = review_notes.strip()
-    latest_analysis.reviewed_by = request.user
-    latest_analysis.reviewed_at = ppmp.procurement_classification_reviewed_at
-    latest_analysis.save(update_fields=[
-        "final_classification", "classification_source", "status",
-        "review_notes", "reviewed_by", "reviewed_at",
-    ])
-    return Response({"success": True, "data": PPMPSerializer(ppmp).data})
 
 @api_view(["POST"])
 @permission_classes([IsDepartmentHead])
@@ -1728,7 +1565,6 @@ def add_ppmp_items(request, ppmp_id):
     ppmp.save(
         update_fields=["total_budget"]
     )
-    _invalidate_classification_if_changed(ppmp)
     synchronize_apps_for_ppmp(ppmp)
 
     product_label = (
@@ -2244,7 +2080,6 @@ def update_ppmp_item(request, item_id):
         item.status = "FOR_REVIEW"
 
     item.save()
-    _invalidate_classification_if_changed(ppmp)
 
     # ---------------------------------------------------------
     # UPDATE QUARTER ALLOCATIONS
@@ -2262,7 +2097,6 @@ def update_ppmp_item(request, item_id):
             
     ppmp.total_budget = new_ppmp_total
     ppmp.save(update_fields=["total_budget"])
-    _invalidate_classification_if_changed(ppmp)
     synchronize_apps_for_ppmp(ppmp)
 
     if is_rejected_new_product:
@@ -2382,7 +2216,6 @@ def delete_ppmp_item(request, item_id):
     )
 
     ppmp.save(update_fields=["total_budget"])
-    _invalidate_classification_if_changed(ppmp)
     synchronize_apps_for_ppmp(ppmp)
     
     create_audit_log(
@@ -2408,28 +2241,6 @@ def delete_ppmp_item(request, item_id):
 
 # Action by PROCUREMENT STAFF
 
-def _with_latest_classification_analysis(queryset):
-    latest_analysis = PPMPProcurementClassificationAnalysis.objects.filter(
-        ppmp_id=OuterRef("pk")
-    ).order_by("-analyzed_at", "-pk")
-    return queryset.annotate(
-        classification_latest_analysis_pk=Subquery(latest_analysis.values("pk")[:1]),
-        classification_latest_analysis_status=Subquery(latest_analysis.values("status")[:1]),
-        classification_latest_analysis_validity=Subquery(latest_analysis.values("validity_status")[:1]),
-        classification_latest_analysis_recommendation=Subquery(latest_analysis.values("recommended_classification")[:1]),
-        classification_latest_analysis_data_hash=Subquery(latest_analysis.values("data_hash")[:1]),
-        classification_latest_analysis_guidance_hash=Subquery(latest_analysis.values("guidance_hash")[:1]),
-    )
-
-
-def _classification_serializer_context():
-    try:
-        guidance = get_authoritative_classification_guidance()
-    except AuthoritativeGuidanceUnavailable:
-        guidance = None
-    return {"classification_guidance": guidance}
-
-
 @api_view(['GET'])
 @permission_classes([CanManagePPMP])
 def procurement_list_ppmps(request):
@@ -2441,12 +2252,24 @@ def procurement_list_ppmps(request):
         )
         .select_related(
             "department",
+            "selected_uacs_object_code",
+            "selected_uacs_sub_object_code",
             # "department_budget",
             "created_by",
         ) 
         .only(
             "id",
             "tenant",
+            "selected_uacs_object_code",
+            "selected_uacs_object_code__id",
+            "selected_uacs_object_code__object_code",
+            "selected_uacs_object_code__uacs_code",
+            "selected_uacs_object_code__sub_class",
+            "selected_uacs_object_code__group",
+            "selected_uacs_sub_object_code",
+            "selected_uacs_sub_object_code__id",
+            "selected_uacs_sub_object_code__uacs_code",
+            "selected_uacs_sub_object_code__sub_object_code",
             "department__id",
             "department__name",
             "created_by__id",
@@ -2461,23 +2284,8 @@ def procurement_list_ppmps(request):
             "created_at",
             "project_description",
             "remarks",
-            "proposed_procurement_classification",
-            "ai_procurement_classification",
-            "procurement_classification_confidence",
-            "procurement_classification_status",
-            "final_procurement_classification",
-            "procurement_classification_source",
-            "procurement_classification_data_hash",
-            "procurement_classification_guidance_hash",
-            "procurement_classification_analysis_started_at",
-            "procurement_classification_analysis_token",
         )
         .prefetch_related(Prefetch(
-            "items",
-            queryset=PPMPItem.objects.filter(
-                ppmp__procurement_classification_data_hash__gt=""
-            ).select_related("product").order_by("id"),
-        ), Prefetch(
             "apps",
             queryset=APP.objects.filter(
                 tenant_id=request.user.tenant_id
@@ -2489,13 +2297,7 @@ def procurement_list_ppmps(request):
             "ppmp_number",
         )
     )
-    ppmps = _with_latest_classification_analysis(ppmps)
-
-    serializer = PPMPListSerializer(
-        ppmps,
-        many=True,
-        context=_classification_serializer_context(),
-    )
+    serializer = PPMPListSerializer(ppmps, many=True)
 
     return Response({
         'success': True,
@@ -2517,6 +2319,8 @@ def procurement_ppmp_detail(request, ppmp_id):
                 "department",
                 "department_budget",
                 "created_by",
+                "selected_uacs_object_code",
+                "selected_uacs_sub_object_code",
             )
             .prefetch_related(
                 Prefetch(
@@ -2529,7 +2333,7 @@ def procurement_ppmp_detail(request, ppmp_id):
                 "items__quarter_allocations",
             )
         )
-        ppmp = _with_latest_classification_analysis(ppmp_queryset).get()
+        ppmp = ppmp_queryset.get()
 
     except PPMP.DoesNotExist:
         return Response(
@@ -2539,10 +2343,7 @@ def procurement_ppmp_detail(request, ppmp_id):
             }, status=404,
         )
 
-    serializer = PPMPSerializer(
-        ppmp,
-        context=_classification_serializer_context(),
-    )
+    serializer = PPMPSerializer(ppmp)
 
     return Response(
         {
@@ -3603,30 +3404,24 @@ def app_detail(request, app_id):
     })
 
 
-def _find_ineligible_ppmps(ppmps):
-    if not ppmps:
-        return []
-    try:
-        guidance = get_authoritative_classification_guidance()
-    except AuthoritativeGuidanceUnavailable as exc:
-        guidance = None
-        guidance_error = str(exc)
-    else:
-        guidance_error = None
-
-    ineligible = []
-    for ppmp in ppmps:
-        reason = guidance_error or _classification_ineligibility(
-            ppmp,
-            guidance=guidance,
+def _find_ppmps_without_uacs_selection(ppmps):
+    """APP eligibility uses the saved PPMP selection, including historical links."""
+    return [
+        {
+            "id": str(ppmp.id),
+            "ppmp_number": ppmp.ppmp_number,
+            "reason": (
+                "PPMP has no complete UACS Object Code and "
+                "Sub-Object Code selection."
+            ),
+        }
+        for ppmp in ppmps
+        if (
+            ppmp.selected_uacs_object_code_id is None
+            or ppmp.selected_uacs_sub_object_code_id is None
         )
-        if reason:
-            ineligible.append({
-                "id": str(ppmp.id),
-                "ppmp_number": ppmp.ppmp_number,
-                "reason": reason,
-            })
-    return ineligible
+    ]
+
 
 @api_view(["PATCH"])
 @permission_classes([IsProcurementStaff])
@@ -3681,11 +3476,14 @@ def attach_ppmps_to_app(request, app_id):
         # additively, while leaving all existing relationships intact.
         selected_ppmps = list(eligible_ppmps)
 
-    ineligible_ppmps = _find_ineligible_ppmps(selected_ppmps)
+    ineligible_ppmps = _find_ppmps_without_uacs_selection(selected_ppmps)
     if ineligible_ppmps:
         return Response({
             "success": False,
-            "message": "Only PPMPs with a current, approved Procurement Classification can be attached to an APP.",
+            "message": (
+                "Every PPMP must have a selected UACS Object Code "
+                "and Sub-Object Code before it can be attached to an APP."
+            ),
             "ineligible_ppmps": ineligible_ppmps,
         }, status=400)
 
@@ -3752,11 +3550,11 @@ def submit_app(request, app_id):
     ppmps = list(
         app.ppmps.select_for_update(of=("self",)).order_by("id")
     )
-    ineligible = _find_ineligible_ppmps(ppmps)
+    ineligible = _find_ppmps_without_uacs_selection(ppmps)
     if ineligible:
         return Response({
             "success": False,
-            "message": "APP cannot be submitted until every attached PPMP has a current, approved Procurement Classification.",
+            "message": "APP cannot be submitted until every attached PPMP has a selected UACS Object Code.",
             "ineligible_ppmps": ineligible,
         }, status=400)
     
@@ -3800,11 +3598,11 @@ def approve_app(request, app_id):
     ppmps = list(
         app.ppmps.select_for_update(of=("self",)).order_by("id")
     )
-    ineligible = _find_ineligible_ppmps(ppmps)
+    ineligible = _find_ppmps_without_uacs_selection(ppmps)
     if ineligible:
         return Response({
             "success": False,
-            "message": "APP cannot be approved until every attached PPMP has a current, approved Procurement Classification.",
+            "message": "APP cannot be approved until every attached PPMP has a selected UACS Object Code.",
             "ineligible_ppmps": ineligible,
         }, status=400)
     

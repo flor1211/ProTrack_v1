@@ -6,6 +6,7 @@ import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PageHeader from "../../../components/department/PageHeader";
 
 import CreatePPMPModal from "../../../components/department/modals/CreatePPMPModal";
+import PPMPUACSListCell from "../../../components/planning/ppmp/PPMPUACSListCell";
 
 import { getPPMPs } from "../../../services/planningService";
 
@@ -964,6 +965,10 @@ const PPMPList = () => {
                                     PPMP Number
                                 </th>
 
+                                <th className="text-uppercase small fw-semibold py-3" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
+                                    UACS Budget Classification
+                                </th>
+
                                 <th className="text-uppercase small fw-semibold py-3 text-center" style={{ color: "var(--brand-primary-foreground)", backgroundColor: "var(--brand-primary)" }}>
                                     Fiscal Year
                                 </th>
@@ -1055,6 +1060,13 @@ const PPMPList = () => {
 
                                                 <td className="ps-3 fw-bold">
                                                     {ppmp.ppmp_number || "-"}
+                                                </td>
+
+                                                <td>
+                                                    <PPMPUACSListCell
+                                                        selection={ppmp.selected_uacs_object_code}
+                                                        savedSubObjectCode={ppmp.selected_uacs_sub_object_code || null}
+                                                    />
                                                 </td>
 
                                                 <td className="text-center">

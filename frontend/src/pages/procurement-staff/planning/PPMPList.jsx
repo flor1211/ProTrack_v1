@@ -4,10 +4,10 @@ import { useNavigate } from "react-router-dom";
 
 import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
 import PageHeader from "../../../components/procurement/ProcurementPageHeader";
+import PPMPUACSListCell from "../../../components/planning/ppmp/PPMPUACSListCell";
 
 import { attachPPMPs, getAllPPMP, getAPPs } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
-import { getProcurementClassificationListState } from "../../../utils/procurementClassification";
 
 /* ---------- Design tokens ---------- */
 const CRIMSON = "var(--brand-primary)";
@@ -1164,7 +1164,7 @@ const PPMPManagementList = () => {
                             <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
 
                                 <Th className="ps-3">PPMP No.</Th>
-                                <Th>Procurement Classification</Th>
+                                <Th>UACS Budget Classification</Th>
                                 <Th>Department</Th>
                                 <Th className="text-center">FY</Th>
                                 <Th className="text-center">Type</Th>
@@ -1199,7 +1199,6 @@ const PPMPManagementList = () => {
                                     );
                                     const attached = matchingAPP &&
                                         (ppmp.attached_app_ids || []).some((appId) => appId === matchingAPP.id);
-                                    const classification = getProcurementClassificationListState(ppmp);
                                     return (
                                         <tr key={ppmp.id}>
 
@@ -1207,25 +1206,8 @@ const PPMPManagementList = () => {
                                                 {ppmp.ppmp_number || "-"}
                                             </td>
 
-                                            <td style={{ minWidth: "155px" }}>
-                                                <span
-                                                    className="badge rounded-pill px-2 py-2"
-                                                    title={classification.label}
-                                                    style={{
-                                                        backgroundColor: {
-                                                            neutral: "#F3F4F6", info: "#EAF3FB", review: "#FFF3CD",
-                                                            warning: "#FFF0E0", danger: "#FCE8E8", success: "#E7F4EA",
-                                                        }[classification.tone],
-                                                        color: {
-                                                            neutral: "#5B6470", info: "#245B80", review: "#765B00",
-                                                            warning: "#8A4B08", danger: "#9D2929", success: "#216B38",
-                                                        }[classification.tone],
-                                                        whiteSpace: "normal",
-                                                        lineHeight: 1.2,
-                                                    }}
-                                                >
-                                                    {classification.label}
-                                                </span>
+                                            <td>
+                                                <PPMPUACSListCell selection={ppmp.selected_uacs_object_code} />
                                             </td>
 
                                             <td>{getDepartmentName(ppmp)}</td>

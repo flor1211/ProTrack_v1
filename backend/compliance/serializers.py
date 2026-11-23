@@ -9,8 +9,11 @@ from .models import (
     StandardizedItem,
     BudgetObject,
     ProcurementRule,
-    ProcurementKnowledgeBase
+    ProcurementKnowledgeBase,
+    UACSObjectCode,
 )
+
+from .uacs_service import UACS_CLASSIFICATION_DISPLAY
 
 class BudgetClassificationSerializer(serializers.ModelSerializer):
 
@@ -166,6 +169,74 @@ class BudgetObjectSerializer(serializers.ModelSerializer):
             "active",
             "created_at",
         ]
+
+
+class UACSObjectCodeSerializer(serializers.ModelSerializer):
+    classification = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UACSObjectCode
+        fields = [
+            "id",
+            "object_code",
+            "uacs_code",
+            "classification",
+            "sub_class",
+            "group",
+        ]
+        read_only_fields = fields
+
+    def get_classification(self, obj):
+        return UACS_CLASSIFICATION_DISPLAY.get(obj.sub_class)
+
+
+class UACSObjectCodeCatalogueOptionSerializer(serializers.Serializer):
+    """Expanded dropdown row; ``id`` always identifies the selectable parent."""
+
+    id = serializers.SerializerMethodField()
+    result_id = serializers.UUIDField(source="id", read_only=True)
+    result_type = serializers.SerializerMethodField()
+    object_code = serializers.SerializerMethodField()
+    uacs_code = serializers.SerializerMethodField()
+    classification = serializers.SerializerMethodField()
+    sub_class = serializers.SerializerMethodField()
+    group = serializers.SerializerMethodField()
+    sub_object_code = serializers.SerializerMethodField()
+    sub_object_uacs_code = serializers.SerializerMethodField()
+
+    def _object_code(self, obj):
+        return obj.parent if obj.level == UACSObjectCode.LEVEL_SUB_OBJECT_CODE else obj
+
+    def get_id(self, obj):
+        return str(self._object_code(obj).pk)
+
+    def get_result_type(self, obj):
+        return obj.level
+
+    def get_object_code(self, obj):
+        return self._object_code(obj).object_code
+
+    def get_uacs_code(self, obj):
+        return self._object_code(obj).uacs_code
+
+    def get_classification(self, obj):
+        return UACS_CLASSIFICATION_DISPLAY.get(self._object_code(obj).sub_class)
+
+    def get_sub_class(self, obj):
+        return self._object_code(obj).sub_class
+
+    def get_group(self, obj):
+        return self._object_code(obj).group
+
+    def get_sub_object_code(self, obj):
+        if obj.level == UACSObjectCode.LEVEL_SUB_OBJECT_CODE:
+            return obj.sub_object_code
+        return None
+
+    def get_sub_object_uacs_code(self, obj):
+        if obj.level == UACSObjectCode.LEVEL_SUB_OBJECT_CODE:
+            return obj.uacs_code
+        return None
 
 class ProcurementRuleSerializer(serializers.ModelSerializer):
 

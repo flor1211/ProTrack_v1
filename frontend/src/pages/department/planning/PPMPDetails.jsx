@@ -4,7 +4,7 @@ import { Pencil, Trash2 } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
-import PPMPProcurementClassification from "../../../components/department/planning/PPMPProcurementClassification";
+import PPMPUACSCategorization from "../../../components/department/planning/PPMPUACSCategorization";
 
 import {
     getPPMPDetails,
@@ -12,6 +12,7 @@ import {
 } from "../../../services/planningService";
 
 import { useAlert } from "../../../contexts/useAlert";
+import { useAuth } from "../../../contexts/AuthContext";
 
 /* ---------- Design tokens (same as BACPRDetails) ---------- */
 const INK = "#1A1A1A";
@@ -97,10 +98,10 @@ const PPMPDetails = () => {
     const navigate = useNavigate();
 
     const { showAlert } = useAlert();
+    const { user } = useAuth();
 
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
-    const [classificationOutdatedLocally, setClassificationOutdatedLocally] = useState(false);
 
     const [showItemModal, setShowItemModal] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
@@ -114,10 +115,6 @@ const PPMPDetails = () => {
             const updatedPPMP = response.data.data;
 
             setPPMP(updatedPPMP);
-            if (updatedPPMP.procurement_classification_status === "OUTDATED") {
-                setClassificationOutdatedLocally(false);
-            }
-
             setSelectedItem((currentItem) => currentItem
                 ? updatedPPMP.items.find((item) => item.id === currentItem.id) || currentItem
                 : currentItem);
@@ -152,9 +149,6 @@ const PPMPDetails = () => {
     };
 
     const refreshAfterItemChange = async () => {
-        if (ppmp?.ai_procurement_classification) {
-            setClassificationOutdatedLocally(true);
-        }
         await loadPPMP();
     };
 
@@ -458,13 +452,10 @@ const PPMPDetails = () => {
                             {ppmp.project_description || "No project description provided."}
                         </InfoField>
 
-                        <PPMPProcurementClassification
+                        <PPMPUACSCategorization
                             ppmp={ppmp}
-                            editable={ppmp.status === "DRAFT"}
-                            locallyOutdated={classificationOutdatedLocally}
+                            editable={user?.role === "DEPARTMENT_HEAD" && ppmp.status === "DRAFT"}
                             onPPMPUpdate={setPPMP}
-                            onInputChanged={() => setClassificationOutdatedLocally(true)}
-                            onAnalysisSuccess={() => setClassificationOutdatedLocally(false)}
                         />
 
                     </div>

@@ -117,16 +117,35 @@ export const submitPPMP = (id) => {
     return api.patch(`/planning/ppmps/${id}/submit/`);
 };
 
-export const setPPMPProposedProcurementClassification = (ppmpId, classification) => {
-    return api.patch(
-        `/planning/${ppmpId}/procurement-classification/proposed/`,
-        { proposed_procurement_classification: classification }
-    );
-};
+// PPMP-level UACS Budget Categorization
+export const searchUACSObjectCodes = ({ search = "", page = 1, includeSubObjectCodes = false } = {}) => (
+    api.get("/compliance/uacs-object-codes/", {
+        params: {
+            search,
+            page,
+            ...(includeSubObjectCodes ? { include_sub_object_codes: "true" } : {}),
+        },
+    })
+);
 
-export const analyzePPMPProcurementClassification = (ppmpId) => {
-    return api.post(`/planning/${ppmpId}/procurement-classification/analyze/`);
-};
+export const setPPMPUACSObjectCode = (
+    ppmpId,
+    selectedUacsObjectCode,
+    selectedUacsSubObjectCode
+) => (
+    api.patch(`/planning/${ppmpId}/uacs-object-code/`, {
+        selected_uacs_object_code: selectedUacsObjectCode,
+        selected_uacs_sub_object_code: selectedUacsSubObjectCode,
+    })
+);
+
+export const analyzePPMPUACS = (ppmpId) => (
+    api.post(`/planning/${ppmpId}/analyze-uacs/`)
+);
+
+export const getPPMPUACSAnalysis = (ppmpId) => (
+    api.get(`/planning/${ppmpId}/uacs-analysis/`)
+);
 
 // =============================
 // PPMP Items
@@ -165,10 +184,6 @@ export const getAllPPMP = async (config = {}) => {
 
 export const getPPMPDetailsProcurement = async (id, config = {}) => {
     return api.get(`/planning/ppmps/${id}/`, config);
-};
-
-export const reviewPPMPProcurementClassification = async (id, payload) => {
-    return api.post(`/planning/${id}/procurement-classification/review/`, payload);
 };
 
 // Get PPMP items that need review

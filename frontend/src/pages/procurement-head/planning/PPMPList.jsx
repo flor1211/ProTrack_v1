@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import PageHeader from "../../../components/procurement/ProcurementPageHeader";
+import PPMPUACSListCell from "../../../components/planning/ppmp/PPMPUACSListCell";
 
 import { getAllPPMP } from "../../../services/planningService";
 import { useAlert } from "../../../contexts/useAlert";
@@ -1020,6 +1021,13 @@ const PPMPManagementList = () => {
                                     </th>
 
                                     <th
+                                        className="text-uppercase small fw-semibold py-3"
+                                        style={{ backgroundColor: CRIMSON }}
+                                    >
+                                        UACS Budget Classification
+                                    </th>
+
+                                    <th
                                         className="text-uppercase small fw-semibold py-3 "
                                         style={{
                                             backgroundColor:
@@ -1119,6 +1127,10 @@ const PPMPManagementList = () => {
                                                 </td>
 
                                                 <td>
+                                                    <PPMPUACSListCell selection={ppmp.selected_uacs_object_code} />
+                                                </td>
+
+                                                <td>
                                                     {ppmp.department_name ||
                                                         ppmp
                                                             .department
@@ -1209,7 +1221,7 @@ const PPMPManagementList = () => {
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan={9}
+                                            colSpan={10}
                                             className="text-center py-4 text-muted"
                                         >
                                             No PPMPs found.

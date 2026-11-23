@@ -1,8 +1,7 @@
 
 import traceback
 from decimal import Decimal
-from django.db.models import Count
-from django.db.models import Avg
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 
@@ -28,7 +27,8 @@ from .models import (
     ItemCategorization,
 
     BudgetObject,
-    ProcurementKnowledgeBase
+    ProcurementKnowledgeBase,
+    UACSObjectCode,
 )
 
 from planning.models import PPMP, PPMPItem
@@ -51,7 +51,14 @@ from .serializers import (
     BudgetObjectSerializer,
     ProcurementRuleSerializer,
     ProcurementKnowledgeBaseSerializer,
-    AIChatSerializer
+    AIChatSerializer,
+    UACSObjectCodeSerializer,
+    UACSObjectCodeCatalogueOptionSerializer,
+)
+
+from .uacs_service import (
+    eligible_uacs_catalogue_entries,
+    eligible_uacs_object_codes,
 )
 
 # AI
@@ -74,6 +81,84 @@ from .bac_service import ( # not ai but rulebased only
 from auditlogs.utils import (
     create_audit_log
 )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_uacs_object_codes(request):
+    """Search the shared UACS catalogue; optionally include active child rows."""
+    include_sub_object_codes = request.query_params.get(
+        "include_sub_object_codes", ""
+    ).strip().lower() in {"1", "true", "yes"}
+    records = (
+        eligible_uacs_catalogue_entries()
+        if include_sub_object_codes
+        else eligible_uacs_object_codes()
+    )
+    search = request.query_params.get("search", "").strip()
+    if search:
+        if include_sub_object_codes:
+            records = records.filter(
+                Q(
+                    level=UACSObjectCode.LEVEL_OBJECT_CODE,
+                    object_code__icontains=search,
+                )
+                | Q(
+                    level=UACSObjectCode.LEVEL_OBJECT_CODE,
+                    uacs_code__icontains=search,
+                )
+                | Q(
+                    level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+                    sub_object_code__icontains=search,
+                )
+                | Q(
+                    level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+                    uacs_code__icontains=search,
+                )
+                | Q(
+                    level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+                    parent__object_code__icontains=search,
+                )
+                | Q(
+                    level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+                    parent__uacs_code__icontains=search,
+                )
+            )
+        else:
+            records = records.filter(
+                Q(object_code__icontains=search)
+                | Q(uacs_code__icontains=search)
+            )
+
+    count = records.count()
+
+    try:
+        page = int(request.query_params.get("page", 1))
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        page_size = int(request.query_params.get("page_size", 20))
+    except (TypeError, ValueError):
+        page_size = 20
+
+    page = max(page, 1)
+    page_size = 20 if page_size < 1 else min(page_size, 100)
+    start = (page - 1) * page_size
+    results = records[start : start + page_size]
+    total_pages = (count + page_size - 1) // page_size if count else 0
+
+    return Response({
+        "success": True,
+        "count": count,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "data": (
+            UACSObjectCodeCatalogueOptionSerializer(results, many=True).data
+            if include_sub_object_codes
+            else UACSObjectCodeSerializer(results, many=True).data
+        ),
+    })
 
 # Procurement Category
 @api_view(["GET"])

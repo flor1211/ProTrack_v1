@@ -6,7 +6,6 @@ import ProcurementLayout from "../../../layouts/ProcurementStaffLayout";
 
 import PPMPItemReviewModal from "../../../components/planning/ppmp/PPMPItemReviewModal";
 import AssignStandardizedItemModal from "../../../components/planning/ppmp/AssignStandardizedItemModal";
-import ProcurementClassificationReview from "../../../components/planning/ppmp/ProcurementClassificationReview";
 
 import {
     getPPMPDetailsProcurement,
@@ -467,15 +466,6 @@ const PPMPDetails = () => {
                 </div>
 
             </div>
-
-            <ProcurementClassificationReview
-                key={ppmp.id}
-                ppmp={ppmp}
-                onReviewed={(updatedPPMP) => {
-                    if (updatedPPMP) setPPMP(updatedPPMP);
-                    else loadPPMP({ silent: true });
-                }}
-            />
 
             {/* =================================================
                 ITEM STATUS

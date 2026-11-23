@@ -267,6 +267,23 @@ class PPMP(models.Model):
         blank=True
     )
 
+    selected_uacs_object_code = models.ForeignKey(
+        "compliance.UACSObjectCode",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="selected_for_ppmps",
+    )
+
+    selected_uacs_sub_object_code = models.ForeignKey(
+        "compliance.UACSObjectCode",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="selected_sub_object_for_ppmps",
+        limit_choices_to={"level": "SUB_OBJECT_CODE"},
+    )
+
     created_by = models.ForeignKey(
         'users.User',
         on_delete = models.CASCADE
@@ -575,6 +592,51 @@ class PPMPProcurementClassificationAnalysis(models.Model):
                 ),
                 name="ppmp_history_final_classification_allowed",
             ),
+        ]
+
+
+class PPMPUACSAnalysis(models.Model):
+    """A PPMP-level UACS Object Code recommendation snapshot."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+    ppmp = models.ForeignKey(
+        PPMP,
+        on_delete=models.CASCADE,
+        related_name="uacs_analyses",
+    )
+    recommended_uacs_object_code = models.ForeignKey(
+        "compliance.UACSObjectCode",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="recommended_for_ppmps",
+    )
+    recommended_uacs_sub_object_code = models.ForeignKey(
+        "compliance.UACSObjectCode",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="recommended_sub_object_for_ppmps",
+        limit_choices_to={"level": "SUB_OBJECT_CODE"},
+    )
+    reasoning = models.TextField(blank=True, default="")
+    analyzed_by = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ppmp_uacs_analyses",
+    )
+    analyzed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-analyzed_at", "-pk"]
+        indexes = [
+            models.Index(fields=["ppmp", "-analyzed_at"], name="ppmp_uacs_analysis_latest_idx"),
         ]
 
 class PPMPItem(models.Model):

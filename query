@@ -1,0 +1,9 @@
+python manage.py analyze_department_ppmps --tenant 29b1ff29-df9c-4aba-a42c-09bd8e8d2325 --department 022bfd5c-7600-4e55-afbd-5a81612c20fb --force
+
+022bfd5c-7600-4e55-afbd-5a81612c20fb // 5
+0ea6fc6a-d190-4b60-9b0e-c26bb17e39f6 // 5
+df571c72-8ef3-4fe2-ba9c-aa123e6be234 // 4/5
+e2f89ce1-bf66-43ed-86dc-4f9f990b4dad // 
+df571c72-8ef3-4fe2-ba9c-aa123e6be234
+
+python manage.py analyze_department_ppmps --tenant 29b1ff29-df9c-4aba-a42c-09bd8e8d2325 --department df571c72-8ef3-4fe2-ba9c-aa123e6be234
