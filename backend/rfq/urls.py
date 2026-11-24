@@ -5,6 +5,10 @@ from .views import (
     create_rfq,
 
     available_prs,
+    consolidation_eligible_prs,
+    validate_consolidation,
+    preview_consolidation,
+    create_consolidated_rfq,
 
     publish_rfq,
     close_rfq,
@@ -52,6 +56,12 @@ urlpatterns = [
     path('create/<uuid:pr_id>/', create_rfq),
 
     path('available-prs/', available_prs),
+
+    # Multi-PR consolidation preparation and draft creation
+    path('consolidation/eligible-prs/', consolidation_eligible_prs),
+    path('consolidation/validate/', validate_consolidation),
+    path('consolidation/preview/', preview_consolidation),
+    path('consolidation/create/', create_consolidated_rfq),
 
     path('<uuid:rfq_id>/publish/', publish_rfq),
 

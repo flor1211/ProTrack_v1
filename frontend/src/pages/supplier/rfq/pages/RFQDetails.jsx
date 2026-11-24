@@ -322,6 +322,9 @@ const RFQDetails = () => {
     const submissionState = getSubmissionState(rfq);
 
     const items = rfq?.items || [];
+    const isConsolidatedRFQ = items.length > 0 && items.every(
+        (item) => !Object.prototype.hasOwnProperty.call(item, "estimated_unit_cost")
+    );
     const grandTotal = items.reduce(
         (total, item) =>
             total + Number(item.estimated_unit_cost || 0) * Number(item.quantity || 0),
@@ -641,8 +644,8 @@ const RFQDetails = () => {
                                             <th className={thClass} style={{ ...thStyle, whiteSpace: "normal" }}>Specifications</th>
                                             <th className={thClass} style={thStyle}>Unit</th>
                                             <th className={`${thClass} text-center`} style={thStyle}>Quantity</th>
-                                            <th className={`${thClass} text-end`} style={thStyle}>Estimated Unit Cost</th>
-                                            <th className={`${thClass} text-end`} style={{ ...thStyle, paddingRight: "18px" }}>Estimated Total</th>
+                                            {!isConsolidatedRFQ && <th className={`${thClass} text-end`} style={thStyle}>Estimated Unit Cost</th>}
+                                            {!isConsolidatedRFQ && <th className={`${thClass} text-end`} style={{ ...thStyle, paddingRight: "18px" }}>Estimated Total</th>}
                                         </tr>
                                     </thead>
 
@@ -661,20 +664,20 @@ const RFQDetails = () => {
 
                                                 <td className="text-center">{item.quantity}</td>
 
-                                                <td className="text-end">
+                                                {!isConsolidatedRFQ && <td className="text-end">
                                                     {formatCurrency(item.estimated_unit_cost)}
-                                                </td>
+                                                </td>}
 
-                                                <td className="text-end fw-bold" style={{ color: "#2B2B2B", paddingRight: "18px" }}>
+                                                {!isConsolidatedRFQ && <td className="text-end fw-bold" style={{ color: "#2B2B2B", paddingRight: "18px" }}>
                                                     {formatCurrency(
                                                         Number(item.estimated_unit_cost || 0) * Number(item.quantity || 0)
                                                     )}
-                                                </td>
+                                                </td>}
                                             </tr>
                                         ))}
                                     </tbody>
 
-                                    <tfoot>
+                                    {!isConsolidatedRFQ && <tfoot>
                                         <tr style={{ borderTop: "2px solid #F0F0F0" }}>
                                             <td
                                                 colSpan="6"
@@ -700,7 +703,7 @@ const RFQDetails = () => {
                                                 {formatCurrency(grandTotal)}
                                             </td>
                                         </tr>
-                                    </tfoot>
+                                    </tfoot>}
                                 </table>
                             </div>
                         </div>

@@ -101,6 +101,64 @@ class PurchaseOrder(models.Model):
     def __str__(self):
         return self.po_number
 
+
+class PurchaseOrderBudgetAllocation(models.Model):
+    """The share of a PO attributable to one source PR item and budget."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    purchase_order = models.ForeignKey(
+        PurchaseOrder,
+        on_delete=models.CASCADE,
+        related_name="budget_allocations",
+    )
+
+    rfq_item_allocation = models.ForeignKey(
+        "rfq.RFQItemAllocation",
+        on_delete=models.PROTECT,
+        related_name="purchase_order_budget_allocations",
+    )
+
+    department_budget = models.ForeignKey(
+        "planning.DepartmentBudget",
+        on_delete=models.PROTECT,
+        related_name="purchase_order_allocations",
+    )
+
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+    amount = models.DecimalField(max_digits=15, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["purchase_order", "rfq_item_allocation"],
+                name="unique_po_rfq_item_budget_allocation",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="po_budget_allocation_quantity_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__gte=0),
+                name="po_budget_allocation_amount_nonnegative",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["department_budget", "purchase_order"],
+                name="pobudget_budget_po_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.purchase_order.po_number} - {self.department_budget_id}: {self.amount}"
+
 class PurchaseOrderDocument(models.Model):
 
     DOCUMENT_TYPES = [

@@ -3,8 +3,9 @@ from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F, Prefetch, Q
 from django.utils.dateparse import parse_datetime
+from rest_framework import serializers
 
 from auditlogs.utils import create_audit_log
 from users.models import User
@@ -19,20 +20,33 @@ from rest_framework.response import Response
 
 from procurement.models import (
     PurchaseRequest,
+    PurchaseRequestItem,
     ProcurementActivity,
 )
 
 from suppliers.models import SupplierProfile
 
-from .models import RFQ, RFQSupplier, Quotation, QuotationItem, QuotationEvaluation
+from .models import (
+    RFQ,
+    RFQItem,
+    RFQItemAllocation,
+    RFQPurchaseRequest,
+    RFQSupplier,
+    Quotation,
+    QuotationItem,
+    QuotationEvaluation,
+)
 
 from .serializers import (
     RFQSerializer,
     RFQListSerializer,
 
     AvailablePurchaseRequestSerializer,
+    ConsolidationSelectionSerializer,
+    CreateConsolidatedRFQSerializer,
 
     RFQItemSerializer,
+    ConsolidatedRFQItemSerializer,
     RFQQuotationSerializer,
     InviteSuppliersSerializer,
     RFQSupplierStatusSerializer,
@@ -59,6 +73,20 @@ from .permissions import (
     IsSupplier,
     IsBACMember,
     CanManageRFQ
+)
+
+from .consolidation_service import (
+    get_allocated_quantities,
+    get_eligible_pr_records,
+    get_item_budget_for_source,
+    get_item_match_key_for_source,
+    group_available_items,
+    is_consolidated_rfq,
+    validate_consolidated_rfq_for_publication,
+    validate_consolidated_award,
+    lock_consolidated_rfq_sources,
+    normalize_method,
+    serialize_pr_record,
 )
 
 
@@ -295,6 +323,60 @@ def create_rfq(request, pr_id):
 
     with transaction.atomic():
 
+        pr = PurchaseRequest.objects.select_for_update().get(
+            id=pr.id,
+            tenant=request.user.tenant,
+        )
+        activity = ProcurementActivity.objects.select_for_update().get(
+            id=activity.id,
+            tenant=request.user.tenant,
+        )
+        source_items = list(
+            PurchaseRequestItem.objects.filter(purchase_request=pr)
+            .select_for_update(of=("self",))
+            .select_related("standardized_item")
+            .order_by("id")
+        )
+
+        if pr.status != "APPROVED" or activity.status != "BAC_IN_PROGRESS" or not activity.requires_bac:
+            return Response(
+                {
+                    "success": False,
+                    "message": "The PR and Procurement Activity are no longer eligible for RFQ creation.",
+                }, status=400
+            )
+        if not (
+            is_small_value_procurement(activity.procurement_method)
+            or is_direct_contracting(activity.procurement_method)
+            or is_competitive_bidding(activity.procurement_method)
+            or is_limited_source_bidding(activity.procurement_method)
+            or is_competitive_dialogue(activity.procurement_method)
+        ):
+            return Response(
+                {
+                    "success": False,
+                    "message": "The Procurement Activity no longer uses a supported RFQ-based method.",
+                }, status=400
+            )
+
+        if RFQ.objects.filter(purchase_request=pr).exists():
+            return Response(
+                {
+                    "success": False,
+                    "message": "An RFQ already exists for this Purchase Request.",
+                }, status=400
+            )
+
+        if RFQPurchaseRequest.objects.filter(purchase_request=pr).exists() or RFQItemAllocation.objects.filter(
+            pr_item__purchase_request=pr
+        ).exists():
+            return Response(
+                {
+                    "success": False,
+                    "message": "This PR already has item quantities allocated to an RFQ and cannot be processed as a full-PR RFQ.",
+                }, status=400
+            )
+
         sequence = RFQ.objects.filter(tenant = request.user.tenant).count() + 1
 
         rfq = RFQ.objects.create(
@@ -307,6 +389,25 @@ def create_rfq(request, pr_id):
             status="DRAFT",
             created_by=request.user,
         )
+
+        RFQPurchaseRequest.objects.create(
+            rfq=rfq,
+            purchase_request=pr,
+        )
+        for source_item in source_items:
+            rfq_item = RFQItem.objects.create(
+                rfq=rfq,
+                item_name=source_item.item_name,
+                specification=source_item.specification,
+                unit=source_item.unit,
+                quantity=Decimal(source_item.quantity),
+                standardized_item_id=source_item.standardized_item_id,
+            )
+            RFQItemAllocation.objects.create(
+                rfq_item=rfq_item,
+                pr_item=source_item,
+                quantity=Decimal(source_item.quantity),
+            )
 
         create_audit_log(
             tenant=request.user.tenant,
@@ -361,6 +462,343 @@ def available_prs(request):
         "data": serializer.data,
     })
 
+
+def _consolidated_rfq_workflow_block(rfq):
+    if not is_consolidated_rfq(rfq):
+        return None
+    return Response(
+        {
+            "success": False,
+            "message": (
+                "This consolidated RFQ requires the updated supplier and "
+                "quotation workflow. It cannot use the current single-PR workflow."
+            ),
+        },
+        status=400,
+    )
+
+
+def _selected_consolidation_records(tenant, purchase_request_ids):
+    records, errors = get_eligible_pr_records(tenant, purchase_request_ids)
+    if errors or len(records) != len(purchase_request_ids):
+        return None, errors or [{"reason": "One or more selected PRs are not eligible."}]
+    return records, []
+
+
+def _consolidation_compatibility_data(records):
+    return {
+        "compatible": True,
+        "purchase_requests": [
+            {
+                "id": str(record["pr"].id),
+                "pr_number": record["pr"].pr_number,
+                "department": record["pr"].department.name,
+                "app_id": str(record["pr"].app_id),
+                "fiscal_year": record["pr"].app.fiscal_year,
+                "procurement_method": record["activity"].procurement_method,
+            }
+            for record in records
+        ],
+    }
+
+
+@api_view(["GET"])
+@permission_classes([IsProcurementStaff])
+def consolidation_eligible_prs(request):
+    records, _errors = get_eligible_pr_records(request.user.tenant)
+    data = [serialize_pr_record(record) for record in records]
+    return Response({"success": True, "count": len(data), "data": data})
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def validate_consolidation(request):
+    serializer = ConsolidationSelectionSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    records, errors = _selected_consolidation_records(
+        request.user.tenant,
+        serializer.validated_data["purchase_request_ids"],
+    )
+    if errors:
+        return Response(
+            {"success": False, "message": "Selected PRs cannot be consolidated.", "errors": errors},
+            status=400,
+        )
+    return Response({"success": True, "data": _consolidation_compatibility_data(records)})
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def preview_consolidation(request):
+    serializer = ConsolidationSelectionSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    records, errors = _selected_consolidation_records(
+        request.user.tenant,
+        serializer.validated_data["purchase_request_ids"],
+    )
+    if errors:
+        return Response(
+            {"success": False, "message": "Selected PRs cannot be consolidated.", "errors": errors},
+            status=400,
+        )
+
+    return Response({
+        "success": True,
+        "data": {
+            **_consolidation_compatibility_data(records),
+            "items": group_available_items(records),
+        },
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsProcurementStaff])
+def create_consolidated_rfq(request):
+    serializer = CreateConsolidatedRFQSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    tenant = request.user.tenant
+
+    closing_date = data["closing_date"]
+    if timezone.is_naive(closing_date):
+        closing_date = timezone.make_aware(closing_date)
+    if closing_date <= timezone.now():
+        raise serializers.ValidationError({"closing_date": "Closing date must be in the future."})
+
+    purchase_request_ids = data["purchase_request_ids"]
+    submitted_lines = data["items"]
+    all_pr_item_ids = [
+        allocation["pr_item_id"]
+        for line in submitted_lines
+        for allocation in line["allocations"]
+    ]
+
+    with transaction.atomic():
+        # Lock PRs and item rows in stable order. Concurrent creators using
+        # this endpoint serialize on the same source item rows.
+        locked_prs = list(
+            PurchaseRequest.objects.select_for_update()
+            .filter(tenant=tenant, id__in=purchase_request_ids)
+            .order_by("id")
+        )
+        if len(locked_prs) != len(purchase_request_ids):
+            raise serializers.ValidationError(
+                {"purchase_request_ids": "One or more PRs were not found in this tenant."}
+            )
+
+        list(
+            ProcurementActivity.objects.select_for_update()
+            .filter(
+                tenant=tenant,
+                purchase_request_id__in=purchase_request_ids,
+            )
+            .order_by("id")
+        )
+
+        locked_items = list(
+            PurchaseRequestItem.objects.select_for_update()
+            .filter(
+                purchase_request__tenant=tenant,
+                purchase_request_id__in=purchase_request_ids,
+                id__in=all_pr_item_ids,
+            )
+            .select_for_update(of=("self",))
+            .select_related(
+                "purchase_request__department",
+                "purchase_request__app",
+                "standardized_item",
+                "ppmp_item__product",
+                "ppmp_item__ppmp__department_budget__fiscal_year",
+                "ppmp_item__ppmp__department_budget__department",
+                "ppmp_item__ppmp",
+            )
+            .order_by("id")
+        )
+        if len(locked_items) != len(set(all_pr_item_ids)):
+            raise serializers.ValidationError(
+                {"items": "A source PR item is invalid, duplicated, or outside the selected PRs."}
+            )
+
+        records, errors = _selected_consolidation_records(tenant, purchase_request_ids)
+        if errors:
+            raise serializers.ValidationError({"errors": errors})
+
+        source_items = {
+            item["pr_item_id"]: item
+            for record in records
+            for item in record["items"]
+        }
+        source_models = {str(item.id): item for item in locked_items}
+
+        # Re-read aggregate allocations after acquiring source item locks.
+        allocated_quantities = get_allocated_quantities(
+            [item.id for item in locked_items]
+        )
+        requested_source_ids = set()
+        contributing_pr_ids = set()
+        prepared_lines = []
+
+        for line_number, submitted_line in enumerate(submitted_lines, start=1):
+            prepared_allocations = []
+            match_keys = []
+            line_quantity = Decimal("0.00")
+
+            for allocation in submitted_line["allocations"]:
+                source_id = str(allocation["pr_item_id"])
+                if source_id in requested_source_ids:
+                    raise serializers.ValidationError({
+                        "items": f"Source PR item {source_id} is allocated more than once."
+                    })
+                requested_source_ids.add(source_id)
+
+                source = source_items.get(source_id)
+                pr_item = source_models.get(source_id)
+                if source is None or pr_item is None:
+                    raise serializers.ValidationError({
+                        "items": f"Source PR item {source_id} is not available in the selected PRs."
+                    })
+                if source["budget_issue"]:
+                    raise serializers.ValidationError({
+                        "items": f"{source['pr_number']} item {source_id}: {source['budget_issue']}"
+                    })
+
+                already_allocated = Decimal(
+                    allocated_quantities.get(pr_item.id) or Decimal("0.00")
+                )
+                remaining = Decimal(pr_item.quantity) - already_allocated
+                quantity = allocation["quantity"]
+                if quantity <= 0:
+                    raise serializers.ValidationError({"items": "Allocation quantities must be positive."})
+                if quantity > remaining:
+                    raise serializers.ValidationError({
+                        "items": (
+                            f"Allocation for {source['pr_number']} item {source_id} exceeds its "
+                            f"remaining quantity of {remaining}."
+                        )
+                    })
+
+                match_keys.append(get_item_match_key_for_source(pr_item))
+                prepared_allocations.append((pr_item, quantity))
+                line_quantity += quantity
+                contributing_pr_ids.add(pr_item.purchase_request_id)
+
+            if len(prepared_allocations) > 1:
+                if None in match_keys or len(set(match_keys)) != 1:
+                    raise serializers.ValidationError({
+                        "items": f"Allocations in RFQ line {line_number} do not identify the same item, specification, and unit."
+                    })
+
+            prepared_lines.append((prepared_allocations, line_quantity))
+
+        if contributing_pr_ids != set(purchase_request_ids):
+            raise serializers.ValidationError({
+                "items": "Every selected PR must contribute at least one source item allocation."
+            })
+
+        sequence = RFQ.objects.filter(tenant=tenant).count() + 1
+        pr_numbers = [record["pr"].pr_number for record in records]
+        default_title = f"Consolidated RFQ - {', '.join(pr_numbers)}"[:255]
+        default_description = "Consolidated requirement from: " + ", ".join(pr_numbers)
+        rfq = RFQ.objects.create(
+            tenant=tenant,
+            purchase_request=None,
+            rfq_number=f"RFQ-{timezone.now().year}-{sequence:05d}",
+            title=(data.get("title") or default_title),
+            description=data.get("description") or default_description,
+            closing_date=closing_date,
+            status="DRAFT",
+            created_by=request.user,
+        )
+
+        for record in records:
+            RFQPurchaseRequest.objects.create(
+                rfq=rfq,
+                purchase_request=record["pr"],
+            )
+
+        created_items = []
+        for prepared_allocations, line_quantity in prepared_lines:
+            representative = prepared_allocations[0][0]
+            rfq_item = RFQItem.objects.create(
+                rfq=rfq,
+                item_name=representative.item_name,
+                specification=representative.specification,
+                unit=representative.unit,
+                quantity=line_quantity,
+                standardized_item_id=representative.standardized_item_id,
+            )
+            allocation_payload = []
+            for pr_item, quantity in prepared_allocations:
+                RFQItemAllocation.objects.create(
+                    rfq_item=rfq_item,
+                    pr_item=pr_item,
+                    quantity=quantity,
+                )
+                allocation_payload.append({
+                    "pr_item_id": str(pr_item.id),
+                    "pr_number": pr_item.purchase_request.pr_number,
+                    "department": pr_item.purchase_request.department.name,
+                    "quantity": quantity,
+                })
+            created_items.append({
+                "id": str(rfq_item.id),
+                "item_name": rfq_item.item_name,
+                "specification": rfq_item.specification or "",
+                "unit": rfq_item.unit,
+                "quantity": line_quantity,
+                "allocations": allocation_payload,
+            })
+
+        create_audit_log(
+            tenant=tenant,
+            user=request.user,
+            module="RFQ",
+            action="CONSOLIDATED_DRAFT_CREATED",
+            record_id=rfq.id,
+            description=(
+                f"RFQ {rfq.rfq_number} draft created from PRs "
+                f"{', '.join(pr_numbers)}."
+            ),
+        )
+        for record in records:
+            pr = record["pr"]
+            activity = record["activity"]
+            create_audit_log(
+                tenant=tenant,
+                user=request.user,
+                module="PURCHASE_REQUEST",
+                action="LINKED_TO_CONSOLIDATED_RFQ",
+                record_id=pr.id,
+                description=f"{pr.pr_number} linked to consolidated RFQ {rfq.rfq_number}.",
+            )
+            create_audit_log(
+                tenant=tenant,
+                user=request.user,
+                module="PROCUREMENT_ACTIVITY",
+                action="LINKED_TO_CONSOLIDATED_RFQ",
+                record_id=activity.id,
+                description=f"Procurement Activity for {pr.pr_number} linked to RFQ {rfq.rfq_number}.",
+            )
+
+    return Response({
+        "success": True,
+        "message": "Consolidated RFQ draft created successfully.",
+        "data": {
+            "rfq": RFQSerializer(rfq).data,
+            "purchase_requests": [
+                {
+                    "id": str(record["pr"].id),
+                    "pr_number": record["pr"].pr_number,
+                    "department": record["pr"].department.name,
+                    "procurement_activity_id": str(record["activity"].id),
+                }
+                for record in records
+            ],
+            "items": created_items,
+            "downstream_workflow_ready": False,
+        },
+    }, status=201)
+
 @api_view(['PATCH'])
 @permission_classes([IsBACMember])
 def publish_rfq(request, rfq_id):
@@ -385,44 +823,23 @@ def publish_rfq(request, rfq_id):
         )
 
     pr = rfq.purchase_request
-
-    try:
-        activity = ProcurementActivity.objects.get(
-            purchase_request=pr,
-            tenant=request.user.tenant,
-        )
-
-    except ProcurementActivity.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "No procurement activity is associated with this Purchase Request"
-            }, status=400
-        )
-
-    if pr.status != "APPROVED":
-        return Response(
-            {
-                "success": False,
-                "message": "The Purchase Request must be approved before the RFQ can be published."
-            }, status=400
-        )  
-
-    if not activity.requires_bac:
-        return Response(
-            {
-                "success": False,
-                "message": "BAC processing is not required for this procurement activity"
-            }, status=400
-        )
-
-    if activity.status != "BAC_IN_PROGRESS":
-        return Response(
-            {
-                "success": False,
-                "message": "The procurement activity must be in BAC processing before the RFQ can be published"
-            }, status=400
-        )
+    if is_consolidated_rfq(rfq):
+        errors = validate_consolidated_rfq_for_publication(rfq, request.user.tenant)
+        if errors:
+            return Response({"success": False, "message": "Consolidated RFQ failed publication validation.", "errors": errors}, status=400)
+        first_pr = rfq.purchase_request_links.select_related("purchase_request").order_by("purchase_request_id").first().purchase_request
+        activity = ProcurementActivity.objects.get(purchase_request=first_pr, tenant=request.user.tenant)
+    else:
+        try:
+            activity = ProcurementActivity.objects.get(purchase_request=pr, tenant=request.user.tenant)
+        except ProcurementActivity.DoesNotExist:
+            return Response({"success": False, "message": "No procurement activity is associated with this Purchase Request"}, status=400)
+        if pr.status != "APPROVED":
+            return Response({"success": False, "message": "The Purchase Request must be approved before the RFQ can be published."}, status=400)
+        if not activity.requires_bac:
+            return Response({"success": False, "message": "BAC processing is not required for this procurement activity"}, status=400)
+        if activity.status != "BAC_IN_PROGRESS":
+            return Response({"success": False, "message": "The procurement activity must be in BAC processing before the RFQ can be published"}, status=400)
 
     is_svp = is_small_value_procurement(
         activity.procurement_method
@@ -484,6 +901,16 @@ def publish_rfq(request, rfq_id):
         )
 
     with transaction.atomic():
+        if is_consolidated_rfq(rfq):
+            list(
+                PurchaseRequestItem.objects.select_for_update()
+                .filter(rfq_allocations__rfq_item__rfq=rfq)
+                .distinct()
+                .order_by("id")
+            )
+            errors = validate_consolidated_rfq_for_publication(rfq, request.user.tenant)
+            if errors:
+                return Response({"success": False, "message": "Consolidated RFQ failed publication validation.", "errors": errors}, status=400)
         
         rfq.status = 'PUBLISHED'
         rfq.published_at = timezone.now()
@@ -501,7 +928,7 @@ def publish_rfq(request, rfq_id):
             module = 'RFQ',
             action = 'PUBLISHED',
             record_id = rfq.id,
-            description = f"RFQ {rfq.rfq_number} published by BAC for {pr.pr_number}."
+            description = f"RFQ {rfq.rfq_number} published by BAC" + (f" for {pr.pr_number}." if pr else ".")
         )
 
     
@@ -556,7 +983,7 @@ def close_rfq(request, rfq_id):
                 "message": "Published RFQ not found."
             }, status=404
         )
-    
+
     # if timezone.now() < rfq.closing_date:
     #     return Response(
     #         {
@@ -612,11 +1039,37 @@ def list_rfqs(request):
         .select_related(
             "purchase_request",
             "purchase_request__department",
+            "purchase_request__app",
+            "purchase_request__procurement_activity",
             "awarded_supplier",
+        )
+        .prefetch_related(
+            Prefetch(
+                "purchase_request_links",
+                queryset=RFQPurchaseRequest.objects
+                .filter(
+                    purchase_request__tenant_id=request.user.tenant_id,
+                    purchase_request__department__tenant_id=request.user.tenant_id,
+                )
+                .select_related(
+                    "purchase_request__department",
+                    "purchase_request__app",
+                    "purchase_request__procurement_activity",
+                )
+                .order_by("purchase_request_id"),
+            )
         )
         .annotate(
             invited_suppliers_total=Count("suppliers", distinct=True),
             quotation_total=Count("quotations", distinct=True),
+            source_pr_count=Count(
+                "purchase_request_links__purchase_request",
+                filter=Q(
+                    purchase_request_links__purchase_request__tenant_id=F("tenant_id"),
+                    purchase_request_links__purchase_request__department__tenant_id=F("tenant_id"),
+                ),
+                distinct=True,
+            ),
         )
         .order_by("-created_at")
     )
@@ -640,10 +1093,35 @@ def rfq_details_procurement(request, rfq_id):
             .select_related(
                 "purchase_request",
                 "purchase_request__department",
+                "purchase_request__department__tenant",
+                "purchase_request__app",
+                "purchase_request__procurement_activity",
                 "created_by",
             )
             .prefetch_related(
                 "purchase_request__items",
+                Prefetch(
+                    "items",
+                    queryset=RFQItem.objects.prefetch_related(
+                        Prefetch(
+                            "allocations",
+                            queryset=RFQItemAllocation.objects.select_related(
+                                "pr_item__purchase_request__department",
+                                "pr_item__ppmp_item__ppmp",
+                            ).order_by("pr_item_id", "id"),
+                        )
+                    ),
+                ),
+                Prefetch(
+                    "purchase_request_links",
+                    queryset=RFQPurchaseRequest.objects.select_related(
+                        "purchase_request__department",
+                        "purchase_request__department__tenant",
+                        "purchase_request__app",
+                        "purchase_request__app__tenant",
+                        "purchase_request__procurement_activity",
+                    ).order_by("purchase_request_id"),
+                ),
             )
             .get(
                 id=rfq_id,
@@ -659,14 +1137,68 @@ def rfq_details_procurement(request, rfq_id):
             }, status = 404
         )
 
-    activity = ProcurementActivity.objects.filter(
-        purchase_request=rfq.purchase_request
-    ).first()
-    
-    items = RFQItemSerializer(
-        rfq.purchase_request.items.all(),
-        many=True
-    ).data
+    source_links = list(rfq.purchase_request_links.all())
+    linked_prs = [
+        link.purchase_request for link in source_links
+        if link.purchase_request.tenant_id == request.user.tenant_id
+        and link.purchase_request.department.tenant_id == request.user.tenant_id
+    ]
+    if not linked_prs and rfq.purchase_request_id:
+        anchor_pr = rfq.purchase_request
+        if anchor_pr.tenant_id == request.user.tenant_id and anchor_pr.department.tenant_id == request.user.tenant_id:
+            linked_prs = [anchor_pr]
+
+    consolidated = rfq.purchase_request_id is None or len(source_links) > 1
+    if consolidated:
+        activity = next((
+            getattr(pr, "procurement_activity", None)
+            for pr in linked_prs
+            if getattr(pr, "procurement_activity", None)
+            and pr.procurement_activity.tenant_id == request.user.tenant_id
+        ), None)
+        items = ConsolidatedRFQItemSerializer(
+            rfq.items.all(), many=True, context={"tenant_id": request.user.tenant_id}
+        ).data
+    else:
+        anchor_pr = linked_prs[0] if linked_prs else None
+        activity = getattr(anchor_pr, "procurement_activity", None) if anchor_pr else None
+        if activity and activity.tenant_id != request.user.tenant_id:
+            activity = None
+        items = RFQItemSerializer(anchor_pr.items.all(), many=True).data if anchor_pr else []
+
+    participant_payloads = []
+    for pr in linked_prs:
+        app = pr.app if pr.app_id and pr.app.tenant_id == request.user.tenant_id else None
+        participant_payloads.append({
+            "id": str(pr.id),
+            "pr_number": pr.pr_number,
+            "department_id": str(pr.department_id),
+            "department": pr.department.name,
+            "purpose": pr.purpose,
+            "total_amount": pr.total_amount,
+            "app": ({
+                "id": str(app.id),
+                "fiscal_year": app.fiscal_year,
+                "status": app.status,
+            } if app else None),
+            "fiscal_year": app.fiscal_year if app else None,
+        })
+
+    app_ids = {participant["app"]["id"] for participant in participant_payloads if participant["app"]}
+    fiscal_years = {participant["fiscal_year"] for participant in participant_payloads if participant["fiscal_year"] is not None}
+    all_planning_context_present = (
+        len(participant_payloads) > 0
+        and all(participant["app"] is not None for participant in participant_payloads)
+    )
+    every_source_link_is_internal = not source_links or len(source_links) == len(linked_prs)
+    shared_planning_context = bool(
+        all_planning_context_present
+        and len(app_ids) == 1
+        and len(fiscal_years) == 1
+        and every_source_link_is_internal
+    )
+    shared_app = participant_payloads[0]["app"] if shared_planning_context else None
+    shared_fiscal_year = participant_payloads[0]["fiscal_year"] if shared_planning_context else None
 
     # Materialize each related collection once. The quotation lookup is then
     # reused by RFQSupplierStatusSerializer instead of querying per supplier.
@@ -676,7 +1208,7 @@ def rfq_details_procurement(request, rfq_id):
     quotations_qs = list(
         rfq.quotations
         .select_related("supplier")
-        .prefetch_related("items__pr_item")
+        .prefetch_related("items__pr_item", "items__rfq_item")
     )
     quotation_ids_by_supplier = {
         quotation.supplier_id: quotation.id
@@ -710,6 +1242,8 @@ def rfq_details_procurement(request, rfq_id):
             "title": rfq.title,
             "description": rfq.description,
             "status": rfq.status,
+            "rfq_type": "CONSOLIDATED" if consolidated else "LEGACY",
+            "is_consolidated": consolidated,
             "procurement_method": (
                 activity.procurement_method
                 if activity else None
@@ -717,12 +1251,22 @@ def rfq_details_procurement(request, rfq_id):
             "closing_date": rfq.closing_date,
             "published_at": rfq.published_at,
             "created_at": rfq.created_at,
-            "purchase_request": {
+            "purchase_request": ({
                 "id": str(rfq.purchase_request.id),
                 "pr_number": rfq.purchase_request.pr_number,
                 "department": rfq.purchase_request.department.name,
                 "purpose": rfq.purchase_request.purpose,
-                "total_amount": rfq.purchase_request.total_amount
+                "total_amount": rfq.purchase_request.total_amount,
+                "app": next((p["app"] for p in participant_payloads if p["id"] == str(rfq.purchase_request.id)), None),
+                "fiscal_year": next((p["fiscal_year"] for p in participant_payloads if p["id"] == str(rfq.purchase_request.id)), None),
+            } if rfq.purchase_request_id
+                and rfq.purchase_request.tenant_id == request.user.tenant_id
+                and rfq.purchase_request.department.tenant_id == request.user.tenant_id else None),
+            "purchase_requests": participant_payloads,
+            "planning_context": {
+                "is_shared": bool(shared_planning_context),
+                "app": shared_app,
+                "fiscal_year": shared_fiscal_year,
             },
             "summary": {
                 "invited_suppliers": invited_suppliers,
@@ -753,7 +1297,7 @@ def verified_suppliers(request, rfq_id):
                 "message": "Draft RFQ not found."
             }, status=404
         )
-    
+
     if timezone.now() >= rfq.closing_date:
         return Response(
             {
@@ -848,35 +1392,27 @@ def invite_suppliers(request, rfq_id):
             }, status=400,
         )
 
-    try:
-        activity = ProcurementActivity.objects.get(
-            purchase_request=rfq.purchase_request,
-            tenant=request.user.tenant
-        )
-    except ProcurementActivity.DoesNotExist:
-        return Response(
-            {
-                "success": False,
-                "message": "Procurement activity not found."
-            }, status=404
-        )
-
-    # RFQ must belong to the approved SVP procurement activity
-    if rfq.purchase_request.status != "APPROVED":
-        return Response(
-            {
-                "success": False,
-                "message": "The Purchase Request must be approved."
-            }, status=400
-        )
-
-    if not activity.requires_bac:
-        return Response(
-            {
-                "success": False,
-                "message": "BAC processing is not required for this RFQ.",
-            }, status=400,
-        )
+    if is_consolidated_rfq(rfq):
+        eligibility_errors = validate_consolidated_rfq_for_publication(rfq, request.user.tenant)
+        if eligibility_errors:
+            return Response({"success": False, "message": "Consolidated RFQ is no longer eligible for invitations.", "errors": eligibility_errors}, status=400)
+        linked_prs = [link.purchase_request for link in rfq.purchase_request_links.select_related("purchase_request").all()]
+        activities = list(ProcurementActivity.objects.filter(
+            tenant=request.user.tenant,
+            purchase_request_id__in=[pr.id for pr in linked_prs],
+        ).order_by("purchase_request_id"))
+        if len(activities) != len(linked_prs):
+            return Response({"success": False, "message": "Procurement activity not found for every participating Purchase Request."}, status=404)
+        activity = activities[0]
+    else:
+        try:
+            activity = ProcurementActivity.objects.get(purchase_request=rfq.purchase_request, tenant=request.user.tenant)
+        except ProcurementActivity.DoesNotExist:
+            return Response({"success": False, "message": "Procurement activity not found."}, status=404)
+        if rfq.purchase_request.status != "APPROVED":
+            return Response({"success": False, "message": "The Purchase Request must be approved."}, status=400)
+        if not activity.requires_bac:
+            return Response({"success": False, "message": "BAC processing is not required for this RFQ."}, status=400)
 
     is_svp = is_small_value_procurement(
         activity.procurement_method
@@ -1035,7 +1571,7 @@ def rfq_suppliers(request, rfq_id):
             },
             status=404
         ) 
-    
+
     suppliers = list(
         RFQSupplier.objects
         .filter(rfq=rfq)
@@ -1068,7 +1604,7 @@ def rfq_suppliers(request, rfq_id):
 def my_rfqs(request):
 
     try:
-        profile = SupplierProfile.objects.get(user = request.user)
+        profile = SupplierProfile.objects.get(user=request.user, tenant=request.user.tenant)
 
     except SupplierProfile.DoesNotExist:
         return Response(
@@ -1102,7 +1638,7 @@ def my_rfqs(request):
 def rfq_details(request, rfq_id):
 
     try:
-        profile = SupplierProfile.objects.get(user = request.user)
+        profile = SupplierProfile.objects.get(user=request.user, tenant=request.user.tenant)
 
     except SupplierProfile.DoesNotExist:
         return Response(
@@ -1133,7 +1669,7 @@ def rfq_details(request, rfq_id):
                 'message': 'RFQ not found'
             }, status = 404 
         )
-    
+
     if invitation.status == 'INVITED':
         invitation.status = 'VIEWED'
         invitation.viewed_at = timezone.now()
@@ -1154,19 +1690,29 @@ def rfq_details(request, rfq_id):
         not has_submitted
     )
     
-    pr_items = rfq.purchase_request.items.all()
-
-    items = []
-
-    for item in pr_items:
-        items.append({
-            'id': str(item.id),
-            'requested_item': item.item_name,
-            'requested_specification': item.specification,
-            'quantity': item.quantity,
-            'unit': item.unit,
-            'estimated_unit_cost': item.unit_cost
-        })
+    if is_consolidated_rfq(rfq):
+        items = [
+            {
+                "id": str(item.id),
+                "requested_item": item.item_name,
+                "requested_specification": item.specification or "",
+                "quantity": item.quantity,
+                "unit": item.unit,
+            }
+            for item in rfq.items.all()
+        ]
+    else:
+        items = [
+            {
+                "id": str(item.id),
+                "requested_item": item.item_name,
+                "requested_specification": item.specification,
+                "quantity": item.quantity,
+                "unit": item.unit,
+                "estimated_unit_cost": item.unit_cost,
+            }
+            for item in rfq.purchase_request.items.all()
+        ]
 
     return Response({
         'success': True,
@@ -1189,10 +1735,7 @@ def rfq_details(request, rfq_id):
 def decline_rfq(request, rfq_id):
 
     try:
-        profile = SupplierProfile.objects.get(
-            user=request.user,
-            tenant=request.user.tenant,
-        )
+        profile = SupplierProfile.objects.get(user=request.user, tenant=request.user.tenant)
 
     except SupplierProfile.DoesNotExist:
         return Response(
@@ -1314,7 +1857,7 @@ def submit_quotation(request, rfq_id):
     serializer.is_valid(raise_exception=True)
 
     try:
-        profile = SupplierProfile.objects.get(user = request.user)
+        profile = SupplierProfile.objects.get(user=request.user, tenant=request.user.tenant)
    
     except SupplierProfile.DoesNotExist:
         return Response(
@@ -1389,23 +1932,21 @@ def submit_quotation(request, rfq_id):
             }, status = 400
         )
     
-    submitted_ids = {
-        str(item["pr_item_id"])
-        for item in serializer.validated_data["items"]
-    }
+    consolidated = is_consolidated_rfq(rfq)
+    lines = serializer.validated_data["items"]
+    source_key = "rfq_item_id" if consolidated else "pr_item_id"
+    forbidden_key = "pr_item_id" if consolidated else "rfq_item_id"
+    if any(line.get(forbidden_key) for line in lines):
+        return Response({"success": False, "message": "Quotation lines must reference the correct RFQ item type."}, status=400)
+    submitted_ids = [str(line[source_key]) for line in lines if line.get(source_key)]
+    required_items = list(rfq.items.all()) if consolidated else list(rfq.purchase_request.items.all())
+    required_ids = {str(item.id) for item in required_items}
 
-    required_items = list(rfq.purchase_request.items.all())
-
-    required_ids = {
-        str(item.id)
-        for item in required_items
-    }
-
-    if submitted_ids != required_ids:
+    if len(submitted_ids) != len(lines) or len(submitted_ids) != len(set(submitted_ids)) or set(submitted_ids) != required_ids:
         return Response(
             {
                 "success": False,
-                "message": "The quotation must include all Purchase Request items exactly once"
+                "message": "The quotation must include every RFQ item exactly once" if consolidated else "The quotation must include all Purchase Request items exactly once"
             }, status = 400
         )
 
@@ -1443,20 +1984,21 @@ def submit_quotation(request, rfq_id):
 
         for item_data in serializer.validated_data['items']:
 
-            pr_item_id = str(item_data['pr_item_id'])
-            pr_item = valid_items[pr_item_id]
+            source_id = str(item_data[source_key])
+            requested_item = valid_items[source_id]
 
             quotation_item = QuotationItem.objects.create(
                 quotation=quotation,
-                pr_item=pr_item,
+                pr_item=None if consolidated else requested_item,
+                rfq_item=requested_item if consolidated else None,
 
                 # Supplier's actual offered product
                 item_name=item_data["item_name"],
                 specifications=item_data["specifications"],
 
                 # Keep these based on the original PR
-                unit=pr_item.unit,
-                quantity=pr_item.quantity,
+                unit=requested_item.unit,
+                quantity=requested_item.quantity,
 
                 # Supplier's quoted price
                 unit_price=item_data["unit_price"]
@@ -1778,7 +2320,10 @@ def evaluation_rfq_list(request):
             "evaluation__recommended_quotation__supplier",
             "evaluation__recommended_by",
         )
-        .annotate(quotation_total=Count("quotations", distinct=True))
+        .annotate(
+            quotation_total=Count("quotations", distinct=True),
+            source_pr_count=Count("purchase_request_links__purchase_request", distinct=True),
+        )
         .order_by("-closing_date")
     )
 
@@ -1813,8 +2358,22 @@ def evaluation_rfq_details(request, rfq_id):
             )
             .prefetch_related(
                 "purchase_request__items",
+                "purchase_request_links__purchase_request__department",
                 "quotations__supplier",
                 "quotations__items__pr_item",
+                "quotations__items__rfq_item",
+                Prefetch(
+                    "items",
+                    queryset=RFQItem.objects.prefetch_related(
+                        Prefetch(
+                            "allocations",
+                            queryset=RFQItemAllocation.objects.select_related(
+                                "pr_item__purchase_request__department",
+                                "pr_item__ppmp_item__ppmp",
+                            ).order_by("pr_item_id", "id"),
+                        )
+                    ),
+                ),
                 "suppliers",
             )
             .get(
@@ -1975,16 +2534,21 @@ def recommend_supplier(request, rfq_id):
             }, status=400
         )
 
-    # MAKE SURE SELECTED QUOTATION HAS ALL PR ITEMS
-    required_item_count = rfq.purchase_request.items.count()
+    # Completeness is measured against supplier-facing RFQ lines.
+    if is_consolidated_rfq(rfq):
+        required_ids = set(rfq.items.values_list("id", flat=True))
+        quoted_ids = list(quotation.items.filter(rfq_item__isnull=False).values_list("rfq_item_id", flat=True))
+        complete = len(quoted_ids) == len(required_ids) and set(quoted_ids) == required_ids
+    else:
+        required_ids = set(rfq.purchase_request.items.values_list("id", flat=True))
+        quoted_ids = list(quotation.items.filter(pr_item__isnull=False).values_list("pr_item_id", flat=True))
+        complete = len(quoted_ids) == len(required_ids) and set(quoted_ids) == required_ids
 
-    quoted_item_count = quotation.items.count()
-
-    if quoted_item_count != required_item_count:
+    if not complete:
         return Response(
             {
                 "success": False,
-                "message": "The selected quotation is incomplete. All Purchase Request items must be quoted"
+                "message": "The selected quotation is incomplete. Every RFQ item must be quoted exactly once."
             }, status=400
         )
 
@@ -2110,6 +2674,8 @@ def procurement_head_recommendations(request):
             status="RECOMMENDED",
             evaluation__status="RECOMMENDED",
         )
+        .annotate(source_pr_count=Count("purchase_request_links__purchase_request", distinct=True))
+        .filter(purchase_request__isnull=False, source_pr_count__lte=1)
         .select_related(
             "purchase_request",
             "purchase_request__department",
@@ -2169,6 +2735,10 @@ def procurement_head_recommendation_details(request, rfq_id):
             }, status=404
         )
 
+    workflow_block = _consolidated_rfq_workflow_block(rfq)
+    if workflow_block:
+        return workflow_block
+
     serializer = EvaluationRFQDetailsSerializer(rfq)
 
     return Response({
@@ -2202,6 +2772,9 @@ def approve_recommendation(request, rfq_id):
                 "message": "Recommendation not found."
             }, status=404
         )
+
+    if is_consolidated_rfq(rfq):
+        return _approve_consolidated_recommendation(request, rfq_id, serializer)
 
     evaluation = getattr(rfq, "evaluation", None)
 
@@ -2402,6 +2975,143 @@ def approve_recommendation(request, rfq_id):
         "status": "AWARDED",
     })
 
+
+def _approve_consolidated_recommendation(request, rfq_id, serializer):
+    from purchaseorders.models import PurchaseOrder
+
+    try:
+        with transaction.atomic():
+            rfq = RFQ.objects.select_for_update().get(
+                id=rfq_id,
+                tenant=request.user.tenant,
+                status="RECOMMENDED",
+            )
+            if rfq.awarded_quotation_id or rfq.awarded_supplier_id or rfq.awarded_at:
+                return Response({"success": False, "message": "This RFQ already has an award result."}, status=400)
+            if PurchaseOrder.objects.filter(rfq=rfq).exists():
+                return Response({"success": False, "message": "A Purchase Order already exists for this RFQ."}, status=400)
+
+            evaluation = QuotationEvaluation.objects.select_for_update().filter(rfq=rfq).first()
+            if evaluation is None or evaluation.status != "RECOMMENDED" or evaluation.recommended_quotation_id is None:
+                return Response({"success": False, "message": "A valid quotation recommendation is required."}, status=400)
+            quotation = Quotation.objects.select_for_update().select_related("supplier__user").get(
+                id=evaluation.recommended_quotation_id,
+                rfq=rfq,
+            )
+            if quotation.status != "RECOMMENDED":
+                return Response({"success": False, "message": "The recommended quotation is no longer available."}, status=400)
+
+            lock_consolidated_rfq_sources(rfq)
+            RFQSupplier.objects.select_for_update().filter(
+                rfq=rfq, supplier_id=quotation.supplier_id
+            ).first()
+            errors = validate_consolidated_award(rfq, request.user.tenant, quotation)
+            if errors:
+                return Response({
+                    "success": False,
+                    "message": "Consolidated RFQ award validation failed.",
+                    "errors": errors,
+                }, status=400)
+
+            links = list(
+                RFQPurchaseRequest.objects.filter(rfq=rfq)
+                .select_related("purchase_request__department")
+                .order_by("purchase_request_id")
+            )
+            activities = list(
+                ProcurementActivity.objects.select_for_update()
+                .filter(tenant=request.user.tenant, purchase_request_id__in=[link.purchase_request_id for link in links])
+                .select_related("purchase_request")
+                .order_by("purchase_request_id")
+            )
+            if len(activities) != len(links):
+                return Response({"success": False, "message": "A participating Procurement Activity is missing."}, status=400)
+
+            rfq.awarded_supplier = quotation.supplier
+            rfq.awarded_quotation = quotation
+            rfq.awarded_amount = quotation.total_amount
+            rfq.awarded_at = timezone.now()
+            rfq.status = "AWARDED"
+            rfq.save(update_fields=["awarded_supplier", "awarded_quotation", "awarded_amount", "awarded_at", "status", "updated_at"])
+
+            evaluation.status = "APPROVED"
+            evaluation.approved_by = request.user
+            evaluation.approved_at = timezone.now()
+            evaluation.approval_remarks = serializer.validated_data.get("approval_remarks", "")
+            evaluation.save(update_fields=["status", "approved_by", "approved_at", "approval_remarks"])
+
+            quotation.status = "AWARDED"
+            quotation.save(update_fields=["status"])
+            for activity in activities:
+                activity.status = "AWARDED"
+                activity.save(update_fields=["status"])
+
+            create_audit_log(
+                tenant=request.user.tenant, user=request.user, module="RFQ", action="AWARDED",
+                record_id=rfq.id,
+                description=f"RFQ {rfq.rfq_number} awarded to {quotation.supplier.company_name} from quotation {quotation.quotation_number}.",
+            )
+            create_audit_log(
+                tenant=request.user.tenant, user=request.user, module="BAC EVALUATION", action="APPROVED",
+                record_id=evaluation.id,
+                description=f"Procurement Head approved the consolidated RFQ {rfq.rfq_number} recommendation.",
+            )
+            create_audit_log(
+                tenant=request.user.tenant, user=request.user, module="QUOTATION", action="AWARDED",
+                record_id=quotation.id,
+                description=f"Quotation {quotation.quotation_number} awarded for RFQ {rfq.rfq_number}.",
+            )
+            for link, activity in zip(links, activities):
+                pr = link.purchase_request
+                create_audit_log(
+                    tenant=request.user.tenant, user=request.user,
+                    module="PURCHASE_REQUEST", action="RFQ_AWARDED",
+                    record_id=pr.id,
+                    description=f"{pr.pr_number} ({pr.department.name}) awarded through RFQ {rfq.rfq_number}.",
+                )
+                create_audit_log(
+                    tenant=request.user.tenant, user=request.user,
+                    module="PROCUREMENT_ACTIVITY", action="RFQ_AWARDED",
+                    record_id=activity.id,
+                    description=f"Procurement Activity for {pr.pr_number} moved to AWARDED through RFQ {rfq.rfq_number}.",
+                )
+            notify_user(
+                user=quotation.supplier.user,
+                title="Quotation Awarded",
+                message=f"Your quotation for RFQ {rfq.rfq_number} has been selected. A Purchase Order will be issued soon.",
+                notification_type="QUOTATION_AWARDED",
+                reference_id=quotation.id,
+            )
+            other_quotations = Quotation.objects.select_related("supplier__user").filter(rfq=rfq).exclude(id=quotation.id)
+            for other in other_quotations:
+                other.status = "NOT_RECOMMENDED"
+                other.evaluated_at = timezone.now()
+                other.evaluated_by = request.user
+                other.save(update_fields=["status", "evaluated_at", "evaluated_by"])
+                create_audit_log(
+                    tenant=request.user.tenant, user=request.user, module="QUOTATION", action="NOT_RECOMMENDED",
+                    record_id=other.id,
+                    description=f"Quotation from {other.supplier.company_name} was not selected for RFQ {rfq.rfq_number}.",
+                )
+                notify_user(
+                    user=other.supplier.user,
+                    title="Quotation Not Selected",
+                    message=f"Your quotation for RFQ {rfq.rfq_number} was not selected for award.",
+                    notification_type="QUOTATION_NOT_SELECTED",
+                    reference_id=other.id,
+                )
+    except RFQ.DoesNotExist:
+        return Response({"success": False, "message": "Recommendation not found."}, status=404)
+
+    return Response({
+        "success": True,
+        "message": "Recommendation approved successfully.",
+        "rfq_id": str(rfq.id),
+        "quotation_id": str(quotation.id),
+        "supplier": quotation.supplier.company_name,
+        "status": "AWARDED",
+    })
+
 @api_view(["GET"])
 @permission_classes([IsProcurementHead])
 def awarded_rfqs(request):
@@ -2412,6 +3122,8 @@ def awarded_rfqs(request):
             tenant=request.user.tenant,
             status="AWARDED",
         )
+        .annotate(source_pr_count=Count("purchase_request_links__purchase_request", distinct=True))
+        .filter(purchase_request__isnull=False, source_pr_count__lte=1)
         .select_related(
             "purchase_request",
             "purchase_request__department",
@@ -2468,6 +3180,10 @@ def awarded_rfq_details(request, rfq_id):
             },
             status=404
         )
+
+    workflow_block = _consolidated_rfq_workflow_block(rfq)
+    if workflow_block:
+        return workflow_block
 
     serializer = EvaluationRFQDetailsSerializer(rfq)
 

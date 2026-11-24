@@ -170,8 +170,8 @@ export default function SubmitQuotation() {
             setItems(
                 (data.items || []).map((item) => ({
                     ...item,
-                    offered_item_name: item.item_name || "",
-                    offered_specifications: "",
+                    offered_item_name: item.requested_item || item.item_name || "",
+                    offered_specifications: item.requested_specification || item.specification || "",
                     unit_price: "",
                     line_total: 0,
                 }))
@@ -224,6 +224,12 @@ export default function SubmitQuotation() {
         rfq.can_submit === false ||
         rfq.has_submitted === true ||
         daysLeft < 0;
+
+    // The current supplier API distinguishes consolidated lines by omitting
+    // estimated_unit_cost and expects rfq_item_id for those lines. Legacy
+    // lines include estimated_unit_cost and continue to use pr_item_id.
+    const isConsolidatedRFQ = Boolean(rfq?.items?.length) &&
+        rfq.items.every((item) => !Object.prototype.hasOwnProperty.call(item, "estimated_unit_cost"));
 
     const allPricesValid =
         items.length > 0 && items.every((item) => Number(item.unit_price) > 0);
@@ -366,7 +372,9 @@ export default function SubmitQuotation() {
                 remarks,
                 file_url: fileUrl,
                 items: items.map((item) => ({
-                    pr_item_id: item.id,
+                    ...(isConsolidatedRFQ
+                        ? { rfq_item_id: item.id }
+                        : { pr_item_id: item.id }),
                     item_name: item.offered_item_name.trim(),
                     specifications: item.offered_specifications.trim(),
                     unit_price: Number(item.unit_price),
@@ -1443,7 +1451,7 @@ export default function SubmitQuotation() {
                                                         </span>
                                                         <div style={{ minWidth: 0 }}>
                                                             <h3 className="sq-item-title">
-                                                                {item.item_name}
+                                                                {item.requested_item || item.item_name}
                                                             </h3>
                                                             <div className="sq-item-meta">
                                                                 Requested quantity: {item.quantity} {item.unit}

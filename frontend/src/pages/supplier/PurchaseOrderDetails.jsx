@@ -404,7 +404,7 @@ const PurchaseOrderDetails = () => {
                             className="mb-1"
                             style={{ color: MUTED, fontSize: "0.86rem", fontFamily }}
                         >
-                            {isDirectAcquisition ? "Direct Acquisition" : `RFQ ${purchaseOrder.rfq_number}`} · PR {purchaseOrder.pr_number || "-"}
+                            {isDirectAcquisition ? "Direct Acquisition" : `RFQ ${purchaseOrder.rfq_number}`} · {purchaseOrder.pr_number ? `PR ${purchaseOrder.pr_number}` : "Consolidated RFQ"}
                         </p>
 
                         <p
