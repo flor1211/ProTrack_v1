@@ -1,0 +1,57 @@
+name: RFQ consolidation PostgreSQL concurrency
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  rfq-postgres-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: rfq_consolidation_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rfq_consolidation_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_NAME: rfq_consolidation_test
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      SECRET_KEY: disposable-ci-only-secret
+      DEBUG: "True"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run RFQ, legacy, and Direct Acquisition regressions on disposable PostgreSQL
+        run: >-
+          python manage.py test
+          rfq.test_consolidation_models
+          rfq.test_consolidation_api
+          rfq.test_consolidation_concurrency
+          purchaseorders.tests
+          rfq.tests
+          --verbosity 2

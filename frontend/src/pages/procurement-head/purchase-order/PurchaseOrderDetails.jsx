@@ -975,6 +975,7 @@ const PurchaseOrderDetails = () => {
 
             {/* Items */}
             {activeTab === "items" && (
+                <>
                 <TableCard
                     title="Purchase Order Items"
                     right={
@@ -1074,6 +1075,21 @@ const PurchaseOrderDetails = () => {
 
                     </table>
                 </TableCard>
+                {purchaseOrder.budget_allocations?.length > 0 && <TableCard title="Internal Departmental Budget Allocation" right={<span className="small text-muted">Procurement internal</span>}>
+                    <div className="table-responsive">
+                        <table className="table align-middle mb-0">
+                            <thead><tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
+                                <Th className="ps-3">Department</Th><Th>Source PR</Th><Th>Item</Th><Th className="text-end">Allocated Qty</Th><Th className="text-end pe-3">Allocated Amount</Th>
+                            </tr></thead>
+                            <tbody>{purchaseOrder.budget_allocations.map((allocation) => <tr key={allocation.id}>
+                                <td className="ps-3">{allocation.department}</td><td>{allocation.pr_number}</td><td>{items.find((item) => String(item.rfq_item_id) === String(allocation.rfq_item_id))?.requested_item || "-"}</td>
+                                <td className="text-end">{allocation.quantity}</td><td className="text-end pe-3 fw-semibold">{formatCurrency(allocation.amount)}</td>
+                            </tr>)}</tbody>
+                            <tfoot><tr><td colSpan="4" className="text-end fw-bold">Departmental total</td><td className="text-end pe-3 fw-bold">{formatCurrency(purchaseOrder.budget_allocations.reduce((sum, row) => sum + Number(row.amount || 0), 0))}</td></tr></tfoot>
+                        </table>
+                    </div>
+                </TableCard>}
+                </>
             )}
 
             {/* Documents */}

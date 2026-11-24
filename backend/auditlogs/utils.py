@@ -114,8 +114,9 @@ def get_audit_logs_for_user(user, logs):
         # =====================================================
 
         rfq_ids = RFQ.objects.filter(
-            purchase_request__department=department
-        ).annotate(
+            Q(purchase_request__department=department)
+            | Q(purchase_request_links__purchase_request__department=department)
+        ).distinct().annotate(
             id_str=Cast('id', CharField())
         ).values_list(
             'id_str',
@@ -129,8 +130,9 @@ def get_audit_logs_for_user(user, logs):
         # =====================================================
 
         quotation_ids = Quotation.objects.filter(
-            rfq__purchase_request__department=department
-        ).annotate(
+            Q(rfq__purchase_request__department=department)
+            | Q(rfq__purchase_request_links__purchase_request__department=department)
+        ).distinct().annotate(
             id_str=Cast('id', CharField())
         ).values_list(
             'id_str',

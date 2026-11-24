@@ -379,6 +379,12 @@ const StaffRFQDetails = () => {
     }, [id]);
 
     const items = rfq?.items ?? [];
+    const isConsolidated = Boolean(rfq && (!rfq.purchase_request || (rfq.purchase_requests || []).length > 1));
+    const displayItems = items.map((item) => ({
+        ...item,
+        item_name: item.item_name || item.requested_item,
+        specification: item.specification ?? item.requested_specification,
+    }));
     const suppliers = rfq?.suppliers ?? [];
     const quotations = rfq?.quotations ?? [];
     const summary = rfq?.summary ?? {};
@@ -555,7 +561,7 @@ const StaffRFQDetails = () => {
                     </div>
                     <div style={styles.statValueRow}>
                         <p style={styles.statValue}>{items.length}</p>
-                        <p style={styles.statSubtext}>{formatCurrency(grandTotal)} estimated</p>
+                        <p style={styles.statSubtext}>{isConsolidated ? "Consolidated RFQ lines" : `${formatCurrency(grandTotal)} estimated`}</p>
                     </div>
                 </div>
 
@@ -666,30 +672,30 @@ const StaffRFQDetails = () => {
                             </div>
                         </SectionCard>
 
-                        <SectionCard title="Purchase Request Information">
-                            <div className="row g-4">
-
-                                <InfoField label="PR Number" cols="col-md-6">
-                                    {rfq.purchase_request?.pr_number || "-"}
-                                </InfoField>
-
-                                <InfoField label="Department" cols="col-md-6">
-                                    {rfq.purchase_request?.department ||
-                                        rfq.purchase_request?.department_name ||
-                                        "-"}
-                                </InfoField>
-
-                                <InfoField label="Purpose" cols="col-12" plain>
-                                    {rfq.purchase_request?.purpose || "-"}
-                                </InfoField>
-
-                                <InfoField label="Total Budget" cols="col-md-6">
-                                    <span style={{ color: CRIMSON }}>
-                                        {formatCurrency(rfq.purchase_request?.total_amount)}
-                                    </span>
-                                </InfoField>
-
-                            </div>
+                        <SectionCard title={isConsolidated ? "Participating Purchase Requests" : "Purchase Request Information"}>
+                            {isConsolidated ? (
+                                <div className="table-responsive">
+                                    <table className="table table-sm align-middle mb-0">
+                                        <thead><tr><th>PR</th><th>Department</th><th>APP ID</th><th>Fiscal Year</th><th>APP Status</th></tr></thead>
+                                        <tbody>{(rfq.purchase_requests || []).map((pr) => (
+                                            <tr key={pr.id}>
+                                                <td>{pr.pr_number || "-"}</td><td>{pr.department || pr.department_name || "-"}</td>
+                                                <td>{pr.app?.id || "Unavailable"}</td>
+                                                <td>{pr.fiscal_year ?? pr.app?.fiscal_year ?? "-"}</td>
+                                                <td>{pr.app?.status || "Unavailable"}</td>
+                                            </tr>
+                                        ))}</tbody>
+                                    </table>
+                                </div>
+                            ) : <div className="row g-4">
+                                <InfoField label="PR Number" cols="col-md-6">{rfq.purchase_request?.pr_number || "-"}</InfoField>
+                                <InfoField label="Department" cols="col-md-6">{rfq.purchase_request?.department || rfq.purchase_request?.department_name || "-"}</InfoField>
+                                <InfoField label="APP ID" cols="col-md-6">{rfq.purchase_request?.app?.id || "Unavailable"}</InfoField>
+                                <InfoField label="Fiscal Year" cols="col-md-6">{rfq.purchase_request?.fiscal_year ?? rfq.purchase_request?.app?.fiscal_year ?? "-"}</InfoField>
+                                <InfoField label="APP Status" cols="col-md-6">{rfq.purchase_request?.app?.status || "Unavailable"}</InfoField>
+                                <InfoField label="Purpose" cols="col-12" plain>{rfq.purchase_request?.purpose || "-"}</InfoField>
+                                <InfoField label="Total Budget" cols="col-md-6"><span style={{ color: CRIMSON }}>{formatCurrency(rfq.purchase_request?.total_amount)}</span></InfoField>
+                            </div>}
                         </SectionCard>
 
                     </div>
@@ -757,8 +763,8 @@ const StaffRFQDetails = () => {
                                     <Th>Specifications</Th>
                                     <Th>Unit</Th>
                                     <Th className="text-center">Quantity</Th>
-                                    <Th className="text-end">Estimated Unit Cost</Th>
-                                    <Th className="text-end pe-3">Estimated Total</Th>
+                                    {!isConsolidated && <Th className="text-end">Estimated Unit Cost</Th>}
+                                    {!isConsolidated && <Th className="text-end pe-3">Estimated Total</Th>}
 
                                 </tr>
 
@@ -768,19 +774,24 @@ const StaffRFQDetails = () => {
 
                                 {items.length === 0 ? (
                                     <tr>
-                                        <td colSpan="7" className="text-center py-5 text-muted">
+                                        <td colSpan={isConsolidated ? 5 : 7} className="text-center py-5 text-muted">
                                             <div className="fw-bold" style={{ color: "#3A3A3A" }}>
                                                 No procurement items found
                                             </div>
                                         </td>
                                     </tr>
                                 ) : (
-                                    items.map((item, index) => (
+                                    displayItems.map((item, index) => (
                                         <tr key={item.id ?? index}>
 
                                             <td className="ps-3">{index + 1}</td>
 
-                                            <td className="fw-semibold">{item.item_name || "-"}</td>
+                                            <td className="fw-semibold">
+                                                {item.item_name || "-"}
+                                                {isConsolidated && item.allocations?.length > 0 && <div className="small text-muted fw-normal mt-1">
+                                                    {item.allocations.map((allocation) => `${allocation.department_name} · ${allocation.pr_number}: ${allocation.quantity} ${item.unit}`).join(" | ")}
+                                                </div>}
+                                            </td>
 
                                             <td style={{ minWidth: "250px" }}>{item.specification || "-"}</td>
 
@@ -788,13 +799,8 @@ const StaffRFQDetails = () => {
 
                                             <td className="text-center">{item.quantity ?? "-"}</td>
 
-                                            <td className="text-end text-nowrap">
-                                                {formatCurrency(getItemUnitCost(item))}
-                                            </td>
-
-                                            <td className="text-end text-nowrap fw-bold pe-3">
-                                                {formatCurrency(getItemTotal(item))}
-                                            </td>
+                                            {!isConsolidated && <td className="text-end text-nowrap">{formatCurrency(getItemUnitCost(item))}</td>}
+                                            {!isConsolidated && <td className="text-end text-nowrap fw-bold pe-3">{formatCurrency(getItemTotal(item))}</td>}
 
                                         </tr>
                                     ))
@@ -802,7 +808,7 @@ const StaffRFQDetails = () => {
 
                             </tbody>
 
-                            <tfoot>
+                            {!isConsolidated && <tfoot>
                                 <tr>
                                     <td colSpan="6" className="text-end fw-bold py-3" style={{ color: CRIMSON }}>
                                         Grand Total
@@ -811,7 +817,7 @@ const StaffRFQDetails = () => {
                                         {formatCurrency(grandTotal)}
                                     </td>
                                 </tr>
-                            </tfoot>
+                            </tfoot>}
 
                         </table>
                     </div>

@@ -49,3 +49,19 @@ export const inviteSuppliers = (rfqId, supplierIds) => {
 export const closeRFQ = (id) => {
     return api.patch(`/rfq/${id}/close/`);
 };
+
+export const getConsolidationEligiblePRs = () =>
+    api.get("/rfq/consolidation/eligible-prs/");
+
+export const validateConsolidation = (purchaseRequestIds) =>
+    api.post("/rfq/consolidation/validate/", {
+        purchase_request_ids: purchaseRequestIds,
+    });
+
+export const previewConsolidation = (purchaseRequestIds) =>
+    api.post("/rfq/consolidation/preview/", {
+        purchase_request_ids: purchaseRequestIds,
+    });
+
+export const createConsolidatedRFQ = (data) =>
+    api.post("/rfq/consolidation/create/", data);

@@ -771,11 +771,16 @@ const StaffRFQList = () => {
         const keyword = search.trim().toLowerCase();
 
         return rfqs.filter((rfq) => {
+            const participatingPRs = rfq.purchase_requests || [];
+            const participatingDepartments = rfq.participating_departments || [];
             const searchableText = [
                 rfq.rfq_number,
                 rfq.title,
                 rfq.pr_number,
                 rfq.department_name,
+                rfq.procurement_method,
+                ...participatingPRs.map((pr) => `${pr.pr_number || ""} ${pr.department_name || pr.department || ""}`),
+                ...participatingDepartments.map((department) => department.name),
             ]
                 .filter(Boolean)
                 .join(" ")
@@ -877,6 +882,12 @@ const StaffRFQList = () => {
                 title="RFQ Management"
                 subtitle="Prepare RFQs, invite suppliers, and monitor each RFQ through the Small Value Procurement workflow."
             />
+
+            <div className="d-flex justify-content-end mb-3">
+                <button type="button" className="btn btn-primary" onClick={() => navigate("/staff/rfq/consolidate")}>
+                    Create Consolidated RFQ
+                </button>
+            </div>
 
             {/* KPI cards */}
             <div style={styles.cardGrid} className="staff-rfq-kpi-grid">
@@ -1044,6 +1055,8 @@ const StaffRFQList = () => {
 
                                 <th className="text-uppercase small fw-semibold py-3 " style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Department</th>
 
+                                <th className="text-uppercase small fw-semibold py-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Created</th>
+
                                 <th className="text-uppercase small fw-semibold py-3 text-nowrap" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Closing Date</th>
 
                                 <th className="text-uppercase small fw-semibold py-3 text-center" style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>Status</th>
@@ -1067,13 +1080,13 @@ const StaffRFQList = () => {
 
                             {loading ? (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-5">
+                                    <td colSpan="9" className="text-center py-5">
                                         <div className="spinner-border" style={{ color: CRIMSON }} />
                                     </td>
                                 </tr>
                             ) : visibleRFQs.length === 0 ? (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-4 text-muted">
+                                    <td colSpan="9" className="text-center py-4 text-muted">
                                         No RFQs found.
                                     </td>
                                 </tr>
@@ -1089,20 +1102,29 @@ const StaffRFQList = () => {
                                                 <div className="fw-bold">{rfq.rfq_number || "-"}</div>
 
                                                 <div className="small text-muted">{rfq.title || "-"}</div>
+                                                {!rfq.is_consolidated && <span className="badge text-bg-light mt-1">Legacy RFQ</span>}
 
                                             </td>
 
                                             <td className="text-nowrap">
 
-                                                {rfq.pr_number || "-"}
+                                                {rfq.is_consolidated ? (
+                                                    <>
+                                                        <span className="badge text-bg-info">Consolidated · {rfq.participating_pr_count ?? rfq.purchase_requests?.length ?? 0} PRs</span>
+                                                        <div className="small text-muted mt-1">{(rfq.purchase_requests || []).map((source) => source.pr_number).filter(Boolean).join(", ") || "View participants"}</div>
+                                                    </>
+                                                ) : rfq.pr_number || "-"}
 
                                             </td>
 
                                             <td>
 
-                                                {rfq.department_name || "-"}
+                                                <div>{rfq.is_consolidated ? (rfq.participating_departments || []).map((department) => department.name).filter(Boolean).join(", ") || "Multiple departments" : rfq.department_name || "-"}</div>
+                                                {rfq.procurement_method && <div className="small text-muted">{rfq.procurement_method.replaceAll("_", " ")}</div>}
 
                                             </td>
+
+                                            <td className="text-nowrap">{formatDate(rfq.created_at)}</td>
 
                                             <td className="text-nowrap">
 

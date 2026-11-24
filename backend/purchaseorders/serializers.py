@@ -91,6 +91,8 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
     timeline = serializers.SerializerMethodField()
 
     procurement_method = serializers.SerializerMethodField()
+    source_purchase_requests = serializers.SerializerMethodField()
+    budget_allocations = serializers.SerializerMethodField()
 
     class Meta:
         model = PurchaseOrder
@@ -128,7 +130,16 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             "documents",
             "items",
             "timeline",
+            "source_purchase_requests",
+            "budget_allocations",
         ]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self.context.get("include_internal_allocations"):
+            data.pop("source_purchase_requests", None)
+            data.pop("budget_allocations", None)
+        return data
 
     def get_rfq_number(self, obj):
         if not obj.rfq_id:
@@ -137,7 +148,9 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
 
     def get_pr(self, obj):
         if obj.rfq_id:
-            return obj.rfq.purchase_request
+            if obj.rfq.purchase_request_id:
+                return obj.rfq.purchase_request
+            return None
 
         if obj.procurement_activity_id:
             return obj.procurement_activity.purchase_request
@@ -154,12 +167,56 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             return None
         return pr.department.name
 
+    def get_source_purchase_requests(self, obj):
+        if not obj.rfq_id:
+            return []
+        return [
+            {
+                "id": str(link.purchase_request_id),
+                "pr_number": link.purchase_request.pr_number,
+                "department_id": str(link.purchase_request.department_id),
+                "department": link.purchase_request.department.name,
+                "fiscal_year": link.purchase_request.app.fiscal_year,
+            }
+            for link in obj.rfq.purchase_request_links.select_related(
+                "purchase_request__department", "purchase_request__app"
+            ).all()
+        ]
+
+    def get_budget_allocations(self, obj):
+        if not obj.rfq_id:
+            return []
+        return [
+            {
+                "id": str(row.id),
+                "rfq_item_id": str(row.rfq_item_allocation.rfq_item_id),
+                "rfq_item_allocation_id": str(row.rfq_item_allocation_id),
+                "source_pr_item_id": str(row.rfq_item_allocation.pr_item_id),
+                "purchase_request_id": str(row.rfq_item_allocation.pr_item.purchase_request_id),
+                "pr_number": row.rfq_item_allocation.pr_item.purchase_request.pr_number,
+                "department_id": str(row.department_budget.department_id),
+                "department": row.department_budget.department.name,
+                "department_budget_id": str(row.department_budget_id),
+                "quantity": row.quantity,
+                "amount": row.amount,
+            }
+            for row in obj.budget_allocations.select_related(
+                "department_budget__department",
+                "rfq_item_allocation__rfq_item",
+                "rfq_item_allocation__pr_item__purchase_request",
+            ).order_by("department_budget_id", "rfq_item_allocation_id")
+        ]
+
     
     def get_procurement_method(self, obj):
         if obj.procurement_activity_id:
             return obj.procurement_activity.procurement_method
 
         if obj.rfq_id:
+            if obj.rfq.purchase_request_id is None:
+                return obj.rfq.purchase_request_links.select_related(
+                    "purchase_request__procurement_activity"
+                ).values_list("purchase_request__procurement_activity__procurement_method", flat=True).first()
             activity = ProcurementActivity.objects.filter(
                 purchase_request=obj.rfq.purchase_request,
                 tenant=obj.tenant,
@@ -204,9 +261,10 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
             items = []
 
             for quotation_item in quotation.items.select_related(
-                "pr_item"
+                "pr_item", "rfq_item"
             ).all():
                 pr_item = quotation_item.pr_item
+                rfq_item = quotation_item.rfq_item
 
                 items.append({
                     "id": str(quotation_item.id),
@@ -214,11 +272,12 @@ class PurchaseOrderDetailsSerializer(serializers.ModelSerializer):
                         str(pr_item.id) if pr_item else None
                     ),
                     "requested_item": (
-                        pr_item.item_name if pr_item else None
+                        rfq_item.item_name if rfq_item else (pr_item.item_name if pr_item else None)
                     ),
                     "requested_specification": (
-                        pr_item.specification if pr_item else None
+                        rfq_item.specification if rfq_item else (pr_item.specification if pr_item else None)
                     ),
+                    "rfq_item_id": str(rfq_item.id) if rfq_item else None,
                     "item_name": quotation_item.item_name,
                     "specifications": quotation_item.specifications,
                     "quantity": quotation_item.quantity,

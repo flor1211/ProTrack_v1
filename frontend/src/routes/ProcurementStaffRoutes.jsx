@@ -15,6 +15,7 @@ import PRReview from "../pages/procurement-staff/procurement/PRReview";
 
 import StaffRFQList from "../pages/procurement-staff/rfq/StaffRFQList";
 import StaffRFQCreate from "../pages/procurement-staff/rfq/StaffRFQCreate";
+import StaffRFQConsolidationCreate from "../pages/procurement-staff/rfq/StaffRFQConsolidationCreate";
 import StaffRFQDetails from "../pages/procurement-staff/rfq/StaffRFQDetails";
 
 import Suppliers from "../pages/procurement-staff/supplier/Suppliers";
@@ -106,6 +107,15 @@ export default function ProcurementStaff() {
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
                         <StaffRFQList />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
+                path="rfq/consolidate"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <StaffRFQConsolidationCreate />
                     </RoleGuard>
                 }
             />

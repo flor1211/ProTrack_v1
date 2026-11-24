@@ -1,7 +1,7 @@
 from datetime import datetime
 from collections import defaultdict
 
-from django.db import transaction
+from django.db import transaction, connection
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -29,20 +29,53 @@ ACTIVE_PR_STATUSES = [
 ]
 
 # Generate PR Number (PR-YYYY-00001)
+# def generate_pr_number():
+
+#     year = datetime.now().year
+
+#     count = (
+#         PurchaseRequest.objects.count() + 1
+#     )
+
+#     return (
+#         f"PR-{year}-"
+#         f"{str(count).zfill(5)}"
+#     )
+
+
 def generate_pr_number():
 
-    year = datetime.now().year
+    year = timezone.localdate().year
+    prefix = f"PR-{year}-"
 
-    count = (
-        PurchaseRequest.objects.count() + 1
+    with connection.cursor() as cursor:
+        # Serialize PR number generation across transactions.
+        # The lock is automatically released when the transaction ends.
+        cursor.execute(
+            "SELECT pg_advisory_xact_lock(%s)",
+            [2026112401]
+        )
+
+    existing_numbers = (
+        PurchaseRequest.objects
+        .filter(pr_number__startswith=prefix)
+        .values_list("pr_number", flat=True)
     )
 
-    return (
-        f"PR-{year}-"
-        f"{str(count).zfill(5)}"
-    )
+    highest_number = 0
 
+    for number in existing_numbers:
+        try:
+            sequence = int(number.rsplit("-", 1)[1])
+            highest_number = max(highest_number, sequence)
+        except (ValueError, IndexError):
+            continue
 
+    next_number = highest_number + 1
+
+    return f"{prefix}{next_number:05d}"
+
+@transaction.atomic
 def create_pr(user, app_id, purpose):
 
     purpose = str(purpose or "").strip()

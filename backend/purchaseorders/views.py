@@ -24,7 +24,12 @@ from rest_framework.response import Response
 from notifications.services import notify_user
 
 from users.models import User
-from rfq.models import RFQ
+from rfq.models import RFQ, RFQPurchaseRequest
+from rfq.consolidation_service import (
+    is_consolidated_rfq,
+    lock_consolidated_rfq_sources,
+    validate_consolidated_award,
+)
 
 from suppliers.models import SupplierProfile
 from procurement.models import ProcurementActivity
@@ -49,8 +54,11 @@ from .permissions import (
 )
 
 from .budget_service import (
+    calculate_consolidated_budget_breakdown,
     commit_purchase_order_budget,
-    release_purchase_order_budget
+    create_consolidated_po_budget_allocations,
+    release_purchase_order_budget,
+    validate_consolidated_po_budget_allocations,
 )
 
 from reportlab.lib import colors
@@ -82,135 +90,79 @@ from docx.shared import Twips
 @api_view(['POST'])
 @permission_classes([IsProcurementHead])
 def generate_po(request, rfq_id):
-
     try:
-       rfq = (
-            RFQ.objects
-            .select_related(
-                "awarded_supplier",
-                "awarded_quotation",
-                "evaluation",
-            )
-            .get(
-                id=rfq_id,
+        with transaction.atomic():
+            rfq = RFQ.objects.select_for_update().select_related(
+                "awarded_supplier", "awarded_quotation__supplier", "evaluation"
+            ).get(id=rfq_id, tenant=request.user.tenant, status="AWARDED")
+
+            if PurchaseOrder.objects.filter(rfq=rfq).exists():
+                return Response({"success": False, "message": "PO already exists"}, status=400)
+            if rfq.awarded_supplier is None or rfq.awarded_quotation is None:
+                return Response({"success": False, "message": "The RFQ has no complete award result."}, status=400)
+            evaluation = getattr(rfq, "evaluation", None)
+            if evaluation is None or evaluation.status != "APPROVED":
+                return Response({"success": False, "message": "The quotation evaluation must be approved before generating the Purchase Order."}, status=400)
+            quotation = rfq.awarded_quotation
+            if quotation.status != "AWARDED" or quotation.supplier_id != rfq.awarded_supplier_id:
+                return Response({"success": False, "message": "The awarded supplier and quotation do not match."}, status=400)
+            if rfq.awarded_amount is None or Decimal(rfq.awarded_amount) <= 0:
+                return Response({"success": False, "message": "The RFQ has no valid awarded amount."}, status=400)
+
+            consolidated = is_consolidated_rfq(rfq)
+            if consolidated:
+                lock_consolidated_rfq_sources(rfq)
+                errors = validate_consolidated_award(
+                    rfq, request.user.tenant, quotation,
+                    expected_activity_status="AWARDED",
+                    expected_quotation_status="AWARDED",
+                )
+                if errors:
+                    return Response({"success": False, "message": "Consolidated PO validation failed.", "errors": errors}, status=400)
+                if Decimal(rfq.awarded_amount).quantize(Decimal("0.01")) != Decimal(quotation.total_amount).quantize(Decimal("0.01")):
+                    return Response({"success": False, "message": "Awarded amount does not match the awarded quotation."}, status=400)
+                try:
+                    calculate_consolidated_budget_breakdown(rfq, quotation)
+                except ValueError as exc:
+                    return Response({"success": False, "message": "Departmental budget allocation validation failed.", "errors": exc.args[0] if exc.args and isinstance(exc.args[0], list) else [str(exc)]}, status=400)
+
+            sequence = PurchaseOrder.objects.filter(tenant=request.user.tenant).count() + 1
+            po = PurchaseOrder.objects.create(
                 tenant=request.user.tenant,
-                status="AWARDED",
+                rfq=rfq,
+                supplier=rfq.awarded_supplier,
+                amount=rfq.awarded_amount,
+                po_number=f"PO-{timezone.now().year}-{sequence:05d}",
+                created_by=request.user,
+                status="DRAFT",
             )
-        )
-       
+            if consolidated:
+                allocations = create_consolidated_po_budget_allocations(po, rfq, quotation)
+                for allocation in allocations:
+                    source = allocation.rfq_item_allocation.pr_item
+                    create_audit_log(
+                        tenant=request.user.tenant, user=request.user,
+                        module="PO_BUDGET_ALLOCATION", action="CREATED",
+                        record_id=allocation.id,
+                        description=(
+                            f"PO {po.po_number}: {source.purchase_request.pr_number}, "
+                            f"{source.purchase_request.department.name}, budget {allocation.department_budget_id}, "
+                            f"quantity {allocation.quantity}, amount {allocation.amount}."
+                        ),
+                    )
+            create_audit_log(
+                tenant=request.user.tenant,
+                user=request.user,
+                module="PURCHASE_ORDER",
+                action="GENERATED",
+                record_id=po.id,
+                description=f"Purchase Order {po.po_number} generated for RFQ {rfq.rfq_number} and quotation {quotation.quotation_number}.",
+            )
     except RFQ.DoesNotExist:
-        return Response(
-            {
-                'success': False,
-                'message': 'Awarded RFQ not found'
-            }, status = 404
-        )
+        return Response({"success": False, "message": "Awarded RFQ not found"}, status=404)
 
-    # Validate award
-
-    if rfq.awarded_supplier is None:
-        return Response(
-            {
-                "success": False,
-                "message": "The RFQ has no awarded supplier"
-            }, status = 400
-        )
-
-    if rfq.awarded_quotation is None:
-        return Response(
-            {
-                "success": False,
-                "message": "The RFQ has no awarded quotation"
-            }, status = 400
-        )
-
-    evaluation = getattr(rfq, "evaluation", None)
-
-    if evaluation is None:
-        return Response(
-            {
-                "success": False,
-                "message": "Quotation evaluation not found"
-            }, status = 400
-        )
-
-    if evaluation.status != "APPROVED":
-        return Response(
-            {
-                "success": False,
-                "message": "The quotation evaluation must be approved before generating the Purchase Order"
-            }, status = 400
-        )
-
-    # Actual Quotation status
-    if rfq.awarded_quotation.status != "AWARDED":
-        return Response(
-            {
-                "success": False,
-                "message": "The awarded quotation is not in AWARDED status",
-            },
-            status=400,
-        )
-
-    if rfq.awarded_quotation.supplier_id != rfq.awarded_supplier_id:
-        return Response(
-            {
-                "success": False,
-                "message": "The awarded supplier does not match the awarded quotation.",
-            }, status=400,
-        )
-
-    if rfq.awarded_amount is None or rfq.awarded_amount <= 0:
-        return Response(
-            {
-                "success": False,
-                "message": "The RFQ has no valid awarded amount.",
-            }, status=400,
-        )
-    
-    # One PO per RFQ
-    if PurchaseOrder.objects.filter(rfq = rfq).exists():
-        return Response(
-            {
-                'success': False,
-                'message': 'PO already exists'
-            }, status = 400
-        )
-    
-    sequence = (
-        PurchaseOrder.objects.filter(
-            tenant = request.user.tenant
-        ).count() + 1
-    )
-
-    with transaction.atomic():
-
-        po = PurchaseOrder.objects.create(
-            tenant = request.user.tenant,
-            rfq = rfq,
-            supplier = rfq.awarded_supplier,
-            amount = rfq.awarded_amount,
-            po_number = f"PO-{timezone.now().year}-{sequence:05d}",
-            created_by = request.user,
-            status = "DRAFT"
-        )
-
-        create_audit_log(
-            tenant = request.user.tenant,
-            user = request.user,
-            module = 'PURCHASE_ORDER',
-            action = 'GENERATED',
-            record_id = po.id,
-            description = f'Purchase Order {po.po_number} generated for RFQ {rfq.rfq_number}'
-        )
-
-    serializer = PurchaseOrderDetailsSerializer(po)
-
-    return Response({
-        "success": True,
-        "message": "Purchase Order generated successfully.",
-        "data": serializer.data
-    })
+    serializer = PurchaseOrderDetailsSerializer(po, context={"include_internal_allocations": True})
+    return Response({"success": True, "message": "Purchase Order generated successfully.", "data": serializer.data})
 
 #
 @api_view(["POST"])
@@ -1064,7 +1016,7 @@ def get_po(request, po_id):
             }, status = 404
         )
     
-    serializer = PurchaseOrderDetailsSerializer(po)
+    serializer = PurchaseOrderDetailsSerializer(po, context={"include_internal_allocations": True})
 
     return Response({
         'success': True,
@@ -1409,6 +1361,41 @@ def issue_po(request, po_id):
 
     # Issue the PO only after all validations pass.
     with transaction.atomic():
+        try:
+            po = PurchaseOrder.objects.select_for_update(of=("self",)).get(
+                id=po_id, tenant=request.user.tenant, status="DRAFT"
+            )
+        except PurchaseOrder.DoesNotExist:
+            return Response({"success": False, "message": "Draft PO not found."}, status=404)
+
+        if po.rfq_id:
+            rfq = RFQ.objects.select_for_update().select_related(
+                "awarded_supplier", "awarded_quotation__supplier", "evaluation"
+            ).get(id=po.rfq_id, tenant=request.user.tenant)
+            if is_consolidated_rfq(rfq):
+                lock_consolidated_rfq_sources(rfq)
+                errors = validate_consolidated_award(
+                    rfq, request.user.tenant, rfq.awarded_quotation,
+                    expected_activity_status="AWARDED",
+                    expected_quotation_status="AWARDED",
+                )
+                evaluation = getattr(rfq, "evaluation", None)
+                if (
+                    rfq.status != "AWARDED"
+                    or evaluation is None
+                    or evaluation.status != "APPROVED"
+                    or rfq.awarded_supplier_id != po.supplier_id
+                    or Decimal(rfq.awarded_amount or 0) != Decimal(po.amount)
+                ):
+                    errors.append("The PO no longer matches the approved consolidated RFQ award.")
+                if rfq.awarded_quotation_id:
+                    try:
+                        validate_consolidated_po_budget_allocations(po, rfq, rfq.awarded_quotation)
+                    except ValueError as exc:
+                        errors.append(str(exc))
+                if errors:
+                    return Response({"success": False, "message": "Consolidated PO issuance validation failed.", "errors": errors}, status=400)
+
         po.delivery_term = delivery_term
         po.delivery_date = delivery_date
         po.payment_terms = payment_terms
@@ -1451,7 +1438,7 @@ def issue_po(request, po_id):
             reference_id=po.id,
         )
 
-    serializer = PurchaseOrderDetailsSerializer(po)
+    serializer = PurchaseOrderDetailsSerializer(po, context={"include_internal_allocations": True})
 
     return Response(
         {
@@ -1501,18 +1488,41 @@ def accept_po(request, po_id):
     
     supplier_profile = request.user.supplier_profile
 
-    # Resolve the associated Procurement Activity.
-    if po.procurement_activity_id:
-        activity = po.procurement_activity
-    elif po.rfq_id:
-        activity = ProcurementActivity.objects.filter(
-            tenant=request.user.tenant,
-            purchase_request=po.rfq.purchase_request,
-        ).first()
-    else:
-        activity = None
-
     with transaction.atomic():
+        try:
+            po = PurchaseOrder.objects.select_for_update(of=("self",)).select_related(
+                "rfq", "supplier", "procurement_activity"
+            ).get(
+                id=po_id, tenant=request.user.tenant, supplier=supplier_profile, status="ISSUED"
+            )
+        except PurchaseOrder.DoesNotExist:
+            return Response({"success": False, "message": "Issued Purchase Order not found."}, status=404)
+
+        activities = []
+        links = []
+        if po.procurement_activity_id:
+            activity = ProcurementActivity.objects.select_for_update().get(id=po.procurement_activity_id)
+            activities = [activity]
+        elif po.rfq_id:
+            rfq = RFQ.objects.select_for_update().get(id=po.rfq_id, tenant=request.user.tenant)
+            if is_consolidated_rfq(rfq):
+                links = list(
+                    RFQPurchaseRequest.objects.filter(rfq=rfq)
+                    .order_by("purchase_request_id")
+                    .values_list("purchase_request_id", flat=True)
+                )
+                activities = list(
+                    ProcurementActivity.objects.select_for_update()
+                    .filter(tenant=request.user.tenant, purchase_request_id__in=links)
+                    .order_by("purchase_request_id")
+                )
+                if len(activities) != len(links) or any(activity.status != "AWARDED" for activity in activities):
+                    return Response({"success": False, "message": "All participating Procurement Activities must remain AWARDED before supplier acceptance."}, status=400)
+            else:
+                activity = ProcurementActivity.objects.select_for_update().filter(
+                    tenant=request.user.tenant, purchase_request=rfq.purchase_request
+                ).first()
+                activities = [activity] if activity else []
 
         po.status = "ACCEPTED"
         po.accepted_at = timezone.now()
@@ -1522,9 +1532,16 @@ def accept_po(request, po_id):
             "accepted_at"
         ])
 
-        if activity is not None:
+        for activity in activities:
             activity.status = "COMPLETED"
             activity.save(update_fields=["status"])
+            if po.rfq_id and links:
+                create_audit_log(
+                    tenant=request.user.tenant, user=request.user,
+                    module="PROCUREMENT_ACTIVITY", action="PO_ACCEPTED",
+                    record_id=activity.id,
+                    description=f"Procurement Activity for {activity.purchase_request.pr_number} completed after PO {po.po_number} acceptance.",
+                )
 
         create_audit_log(
             tenant=request.user.tenant,
@@ -1604,21 +1621,43 @@ def reject_po(request, po_id):
 
     remarks = serializer.validated_data["remarks"]
 
-    # Resolve the associated Procurement Activity.
-    if po.procurement_activity_id:
-        activity = po.procurement_activity
-    elif po.rfq_id:
-        # A supplier rejection terminates this procurement activity in the
-        # current workflow. Any future re-award/recovery flow can be added
-        # separately without changing the existing PO response contract.
-        activity = ProcurementActivity.objects.filter(
-            tenant=request.user.tenant,
-            purchase_request=po.rfq.purchase_request,
-        ).first()
-    else:
-        activity = None
-
     with transaction.atomic():
+        try:
+            po = PurchaseOrder.objects.select_for_update(of=("self",)).select_related(
+                "rfq", "supplier", "procurement_activity"
+            ).get(
+                id=po_id, tenant=request.user.tenant, supplier=supplier_profile, status="ISSUED"
+            )
+        except PurchaseOrder.DoesNotExist:
+            return Response({"success": False, "message": "Issued Purchase Order not found."}, status=404)
+
+        activities = []
+        links = []
+        if po.procurement_activity_id:
+            activity = ProcurementActivity.objects.select_for_update().get(id=po.procurement_activity_id)
+            activities = [activity]
+        elif po.rfq_id:
+            rfq = RFQ.objects.select_for_update().get(id=po.rfq_id, tenant=request.user.tenant)
+            if is_consolidated_rfq(rfq):
+                links = list(
+                    RFQPurchaseRequest.objects.filter(rfq=rfq)
+                    .order_by("purchase_request_id")
+                    .values_list("purchase_request_id", flat=True)
+                )
+                activities = list(
+                    ProcurementActivity.objects.select_for_update()
+                    .filter(tenant=request.user.tenant, purchase_request_id__in=links)
+                    .order_by("purchase_request_id")
+                )
+                if len(activities) != len(links) or any(activity.status != "AWARDED" for activity in activities):
+                    return Response({"success": False, "message": "All participating Procurement Activities must remain AWARDED before supplier rejection."}, status=400)
+            else:
+                # The single-PR workflow explicitly cancels its activity on supplier rejection.
+                activity = ProcurementActivity.objects.select_for_update().filter(
+                    tenant=request.user.tenant, purchase_request=rfq.purchase_request
+                ).first()
+                activities = [activity] if activity else []
+
         po.status = "REJECTED"
         po.rejected_at = timezone.now()
         po.rejection_remarks = remarks
@@ -1633,9 +1672,17 @@ def reject_po(request, po_id):
         # Release the PO amount because the supplier rejected the PO.
         release_purchase_order_budget(po)
 
+        for allocation in po.budget_allocations.select_related("department_budget").all():
+            create_audit_log(
+                tenant=request.user.tenant, user=request.user,
+                module="PO_BUDGET_ALLOCATION", action="RELEASED",
+                record_id=allocation.id,
+                description=f"PO {po.po_number} released {allocation.amount} from DepartmentBudget {allocation.department_budget_id} after supplier rejection.",
+            )
+
         # Preserve the existing workflow behavior:
         # a supplier rejection cancels the activity.
-        if activity is not None:
+        for activity in activities:
             activity.status = "CANCELLED"
             activity.remarks = remarks
             activity.save(
@@ -1644,6 +1691,13 @@ def reject_po(request, po_id):
                     "remarks",
                 ]
             )
+            if po.rfq_id and links:
+                create_audit_log(
+                    tenant=request.user.tenant, user=request.user,
+                    module="PROCUREMENT_ACTIVITY", action="PO_REJECTED",
+                    record_id=activity.id,
+                    description=f"Procurement Activity for {activity.purchase_request.pr_number} cancelled after supplier rejected PO {po.po_number}.",
+                )
 
         create_audit_log(
             tenant = request.user.tenant,

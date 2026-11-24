@@ -851,19 +851,22 @@ const EvaluationDetails = () => {
      */
     const comparisonRows = comparison?.quotations?.length
         ? (comparison.quotations[0]?.items || []).map((baseItem) => {
-            const prItemId = baseItem.pr_item_id;
+            const itemId = baseItem.rfq_item_id || baseItem.pr_item_id;
 
             return {
-                pr_item_id: prItemId,
+                item_id: itemId,
+                pr_item_id: baseItem.pr_item_id,
+                rfq_item_id: baseItem.rfq_item_id,
                 requested_item: baseItem.requested_item,
                 requested_specification: baseItem.requested_specification,
                 quantity: baseItem.quantity,
                 unit: baseItem.unit,
+                allocations: items.find((item) => String(item.id) === String(itemId))?.allocations || [],
                 quotations: comparison.quotations.map((quotation) => ({
                     quotation,
                     item:
                         quotation.items?.find(
-                            (item) => String(item.pr_item_id) === String(prItemId)
+                            (item) => String(item.rfq_item_id || item.pr_item_id) === String(itemId)
                         ) || null,
                 })),
             };
@@ -1075,12 +1078,16 @@ const EvaluationDetails = () => {
                                 </InfoField>
 
                                 <InfoField label="Purchase Request" cols="col-md-4">
-                                    <div>{rfq.purchase_request?.pr_number || "-"}</div>
-                                    <div className="small text-muted fw-normal">
-                                        {rfq.purchase_request?.department_name ||
-                                            rfq.purchase_request?.department ||
-                                            "-"}
-                                    </div>
+                                    {rfq.purchase_requests?.length > 1 ? (
+                                        <div className="small">
+                                            {rfq.purchase_requests.map((pr) => <div key={pr.id || pr.pr_number}>
+                                                {pr.pr_number} · {pr.department_name || pr.department || "-"}
+                                            </div>)}
+                                        </div>
+                                    ) : <>
+                                        <div>{rfq.purchase_request?.pr_number || "-"}</div>
+                                        <div className="small text-muted fw-normal">{rfq.purchase_request?.department_name || rfq.purchase_request?.department || "-"}</div>
+                                    </>}
                                 </InfoField>
 
                                 <InfoField label="Supplier Requirement" cols="col-md-4">
@@ -1091,8 +1098,10 @@ const EvaluationDetails = () => {
                                             : "Based on procurement method"}
                                 </InfoField>
 
-                                <InfoField label="PR Estimated Amount" cols="col-md-4">
-                                    {formatCurrency(rfq.purchase_request?.total_amount)}
+                                <InfoField label={rfq.purchase_requests?.length > 1 ? "Participating PRs" : "PR Estimated Amount"} cols="col-md-4">
+                                    {rfq.purchase_requests?.length > 1
+                                        ? `${rfq.purchase_requests.length} Purchase Requests`
+                                        : formatCurrency(rfq.purchase_request?.total_amount)}
                                 </InfoField>
 
                             </div>
@@ -1387,7 +1396,7 @@ const EvaluationDetails = () => {
                                 <tbody>
 
                                     {comparisonRows.map((row) => (
-                                        <tr key={row.pr_item_id}>
+                                        <tr key={row.item_id}>
 
                                             <td className="ps-3" style={{ verticalAlign: "top", whiteSpace: "normal" }}>
                                                 <div className="fw-semibold" style={{ color: INK }}>
@@ -1396,6 +1405,9 @@ const EvaluationDetails = () => {
                                                 <div className="small mt-1" style={{ color: MUTED, lineHeight: 1.5 }}>
                                                     {row.requested_specification || "-"}
                                                 </div>
+                                                {row.allocations.length > 0 && <div className="small text-muted mt-2">
+                                                    {row.allocations.map((allocation) => `${allocation.department_name} · ${allocation.pr_number}: ${allocation.quantity} ${row.unit}`).join(" | ")}
+                                                </div>}
                                             </td>
 
                                             <td className="text-center text-nowrap" style={{ verticalAlign: "top" }}>

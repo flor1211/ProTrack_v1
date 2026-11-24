@@ -26,7 +26,9 @@ class RFQ(models.Model):
 
     purchase_request = models.OneToOneField(
         'procurement.PurchaseRequest',
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
     )
 
     rfq_number = models.CharField(
@@ -93,6 +95,132 @@ class RFQ(models.Model):
 
     def __str__(self):
         return self.rfq_number
+
+
+class RFQPurchaseRequest(models.Model):
+    """A source Purchase Request participating in an RFQ."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    rfq = models.ForeignKey(
+        RFQ,
+        on_delete=models.CASCADE,
+        related_name="purchase_request_links",
+    )
+
+    purchase_request = models.ForeignKey(
+        "procurement.PurchaseRequest",
+        on_delete=models.PROTECT,
+        related_name="rfq_links",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rfq", "purchase_request"],
+                name="unique_rfq_purchase_request",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rfq.rfq_number} - {self.purchase_request.pr_number}"
+
+
+class RFQItem(models.Model):
+    """A supplier-facing item line, with source quantities tracked separately."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    rfq = models.ForeignKey(
+        RFQ,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+
+    item_name = models.CharField(max_length=255)
+    specification = models.TextField(blank=True, null=True)
+    unit = models.CharField(max_length=50)
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+
+    standardized_item = models.ForeignKey(
+        "compliance.StandardizedItem",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="rfq_items",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="rfq_item_quantity_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["rfq", "created_at"], name="rfqitem_rfq_created_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.rfq.rfq_number} - {self.item_name}"
+
+
+class RFQItemAllocation(models.Model):
+    """Quantity contributed to an RFQ line by one source PR item."""
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
+
+    rfq_item = models.ForeignKey(
+        RFQItem,
+        on_delete=models.CASCADE,
+        related_name="allocations",
+    )
+
+    pr_item = models.ForeignKey(
+        "procurement.PurchaseRequestItem",
+        on_delete=models.PROTECT,
+        related_name="rfq_allocations",
+    )
+
+    quantity = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rfq_item", "pr_item"],
+                name="unique_rfq_item_pr_item_allocation",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0),
+                name="rfq_item_allocation_quantity_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["pr_item", "rfq_item"], name="rfqalloc_pritem_rfqi_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.pr_item_id} -> {self.rfq_item_id}: {self.quantity}"
 
 class RFQSupplier(models.Model):
 
@@ -220,7 +348,17 @@ class QuotationItem(models.Model):
 
     pr_item = models.ForeignKey(
         'procurement.PurchaseRequestItem',
-        on_delete = models.CASCADE
+        on_delete = models.CASCADE,
+        null=True,
+        blank=True,
+    )
+
+    rfq_item = models.ForeignKey(
+        "rfq.RFQItem",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quotation_items",
     )
 
     item_name = models.CharField(
@@ -248,6 +386,17 @@ class QuotationItem(models.Model):
         unique_together = [
             ('quotation', 'pr_item')
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(pr_item__isnull=False) | models.Q(rfq_item__isnull=False),
+                name="quotation_item_has_source",
+            ),
+            models.UniqueConstraint(
+                fields=["quotation", "rfq_item"],
+                condition=models.Q(rfq_item__isnull=False),
+                name="unique_quotation_rfq_item",
+            ),
+        ]
 
     @property
     def line_total(self):
@@ -257,9 +406,7 @@ class QuotationItem(models.Model):
         )
     
     def __str__(self):
-        return (
-            f'{self.pr_item.item_name}'
-        )
+        return self.item_name or (self.pr_item.item_name if self.pr_item_id else "Quotation item")
 
 class QuotationEvaluation(models.Model):
 
@@ -357,4 +504,3 @@ class QuotationEvaluation(models.Model):
 
     def __str__(self):
         return f"{self.rfq.rfq_number} Evaluation"
-    
