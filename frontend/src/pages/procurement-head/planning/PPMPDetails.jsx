@@ -1,6 +1,7 @@
 import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { FileDown } from "lucide-react";
 
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 import EditProductModal from "../../../components/planning/ppmp/EditProductModal";
@@ -8,6 +9,7 @@ import EditProductModal from "../../../components/planning/ppmp/EditProductModal
 import {
     getPPMPDetailsHead,
     approveProduct,
+    downloadPPMPDocx,
 } from "../../../services/planningService";
 
 import { useAlert } from "../../../contexts/useAlert";
@@ -186,6 +188,7 @@ const PPMPDetails = () => {
 
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
     const [error, setError] = useState("");
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -194,6 +197,21 @@ const PPMPDetails = () => {
     const [actionLoading, setActionLoading] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [showEditModal, setShowEditModal] = useState(false);
+
+    const handleDownloadWord = async () => {
+        if (!ppmp || downloadingDocx) return;
+        setDownloadingDocx(true);
+        try {
+            await downloadPPMPDocx(ppmp.id, ppmp.fiscal_year, ppmp.department_name);
+        } catch (err) {
+            showAlert({
+                type: "error",
+                message: err?.response?.data?.message || "Failed to export the PPMP Word document. Please try again.",
+            });
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
 
     useEffect(() => {
         loadPPMP();
@@ -436,12 +454,23 @@ const PPMPDetails = () => {
                     </p>
                 </div>
 
-                <span
-                    className="badge rounded-pill px-3 py-2"
-                    style={{ ...typeBadgeStyle, fontSize: "0.75rem" }}
-                >
-                    {isSupplemental ? "Supplemental" : "Regular"}
-                </span>
+                <div className="d-flex align-items-center gap-2">
+                    <span
+                        className="badge rounded-pill px-3 py-2"
+                        style={{ ...typeBadgeStyle, fontSize: "0.75rem" }}
+                    >
+                        {isSupplemental ? "Supplemental" : "Regular"}
+                    </span>
+                    <button
+                        type="button"
+                        className="btn btn-outline-primary btn-sm d-flex align-items-center gap-2"
+                        onClick={handleDownloadWord}
+                        disabled={downloadingDocx}
+                    >
+                        <FileDown size={15} />
+                        {downloadingDocx ? "Preparing Word…" : "Export Word"}
+                    </button>
+                </div>
             </div>
 
             {/* =================================================
