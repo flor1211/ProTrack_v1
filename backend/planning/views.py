@@ -5,6 +5,8 @@ import logging
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.http import HttpResponse
+from django.utils.text import slugify
 
 from django.db.models import Sum, Count, Prefetch
 from django.db.models.functions import Coalesce
@@ -88,8 +90,49 @@ from .utils import (
     synchronize_apps_for_ppmp,
     synchronize_app_budget,
 )
+from .documents import build_ppmp_docx
 
 logger = logging.getLogger(__name__)
+
+
+@api_view(["GET"])
+@permission_classes([CanManagePPMP])
+def download_ppmp_docx(request, ppmp_id):
+    """Download an editable PPMP Word document within the user's tenant scope."""
+    queryset = PPMP.objects.filter(tenant=request.user.tenant)
+    if request.user.role == "DEPARTMENT_HEAD":
+        queryset = queryset.filter(
+            created_by=request.user,
+            department=request.user.department,
+        )
+    try:
+        ppmp = (
+            queryset.select_related(
+                "tenant", "department", "created_by", "reviewed_by", "approved_by",
+                "selected_uacs_sub_object_code",
+            )
+            .prefetch_related("items__product", "items__quarter_allocations")
+            .get(id=ppmp_id)
+        )
+    except PPMP.DoesNotExist:
+        return Response({"success": False, "message": "PPMP not found."}, status=404)
+    if not ppmp.selected_uacs_sub_object_code_id:
+        return Response({
+            "success": False,
+            "message": "Select a final UACS Sub-Object Code before exporting this PPMP.",
+        }, status=400)
+    try:
+        output = build_ppmp_docx(ppmp)
+    except ValueError as exc:
+        return Response({"success": False, "message": str(exc)}, status=400)
+    department = slugify(ppmp.department.name) or "Department"
+    filename = f"PPMP_{ppmp.fiscal_year}_{department}.docx"
+    response = HttpResponse(
+        output.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 @api_view(["POST"])
 @permission_classes([IsTenantAdmin])

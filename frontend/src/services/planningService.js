@@ -109,6 +109,21 @@ export const getPPMPDetails = (id) => {
     return api.get(`/planning/ppmps/${id}/`);
 };
 
+export const downloadPPMPDocx = async (id, fiscalYear, departmentName) => {
+    const response = await api.get(`/planning/ppmps/${id}/download-docx/`, {
+        responseType: "blob",
+    });
+    const blobUrl = window.URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    const safeDepartment = (departmentName || "Department").replace(/[^a-z0-9_-]+/gi, "_");
+    link.download = `PPMP_${fiscalYear || ""}_${safeDepartment}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
+};
+
 export const createPPMP = (data) => {
     return api.post("/planning/ppmps/create/", data);
 };

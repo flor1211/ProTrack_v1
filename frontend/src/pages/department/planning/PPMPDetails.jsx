@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Pencil, Trash2 } from "lucide-react";
+import { FileDown, Pencil, Trash2 } from "lucide-react";
 
 import DepartmentLayout from "../../../layouts/DepartmentLayout";
 import PPMPItemModal from "../../../components/department/modals/PPMPItemModal";
@@ -9,6 +9,7 @@ import PPMPUACSCategorization from "../../../components/department/planning/PPMP
 import {
     getPPMPDetails,
     deletePPMPItem,
+    downloadPPMPDocx,
 } from "../../../services/planningService";
 
 import { useAlert } from "../../../contexts/useAlert";
@@ -102,12 +103,28 @@ const PPMPDetails = () => {
 
     const [loading, setLoading] = useState(true);
     const [ppmp, setPPMP] = useState(null);
+    const [downloadingDocx, setDownloadingDocx] = useState(false);
 
     const [showItemModal, setShowItemModal] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 10;
+
+    const handleDownloadWord = async () => {
+        if (!ppmp) return;
+        setDownloadingDocx(true);
+        try {
+            await downloadPPMPDocx(ppmp.id, ppmp.fiscal_year, ppmp.department_name);
+        } catch (error) {
+            showAlert({
+                type: "error",
+                message: error.response?.data?.message || "Failed to export the PPMP Word document.",
+            });
+        } finally {
+            setDownloadingDocx(false);
+        }
+    };
 
     const loadPPMP = useCallback(async () => {
         try {
@@ -373,17 +390,24 @@ const PPMPDetails = () => {
                     </p>
                 </div>
 
-                <span
-                    className="badge rounded-pill px-3 py-2"
-                    style={{
-                        backgroundColor: isSupplemental ? "#FFF3CD" : "#FBE7E7",
-                        color: isSupplemental ? "#8A6D00" : "#8B0000",
-                        fontWeight: 600,
-                        fontSize: "0.75rem",
-                    }}
-                >
-                    {isSupplemental ? "Supplemental" : "Regular"}
-                </span>
+                <div className="d-flex align-items-center gap-2">
+                    <span
+                        className="badge rounded-pill px-3 py-2"
+                        style={{
+                            backgroundColor: isSupplemental ? "#FFF3CD" : "#FBE7E7",
+                            color: isSupplemental ? "#8A6D00" : "#8B0000",
+                            fontWeight: 600,
+                            fontSize: "0.75rem",
+                        }}
+                    >
+                        {isSupplemental ? "Supplemental" : "Regular"}
+                    </span>
+                    <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-2"
+                        onClick={handleDownloadWord} disabled={downloadingDocx}>
+                        <FileDown size={15} />
+                        {downloadingDocx ? "Preparing Word…" : "Export Word"}
+                    </button>
+                </div>
             </div>
 
             {/* =================================================

@@ -30,6 +30,7 @@ from .views import (
     analyze_ppmp_item_ai,
     approve_ppmp_item_ai,
     reject_ppmp_item_ai,
+    download_ppmp_docx,
 
     standardized_item_list,
     assign_standardized_item,
@@ -74,6 +75,7 @@ urlpatterns = [
     path('ppmps/<uuid:ppmp_id>/', procurement_ppmp_detail),
     path('create/', create_ppmp),
     path('<uuid:ppmp_id>/', ppmp_detail),
+    path('<uuid:ppmp_id>/download-docx/', download_ppmp_docx),
     path('<uuid:ppmp_id>/uacs-object-code/', set_ppmp_uacs_object_code),
     path('<uuid:ppmp_id>/analyze-uacs/', analyze_ppmp_uacs),
     path('<uuid:ppmp_id>/uacs-analysis/', ppmp_uacs_analysis),
