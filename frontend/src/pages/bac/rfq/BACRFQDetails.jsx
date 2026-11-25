@@ -403,6 +403,15 @@ const BACRFQDetails = () => {
     }, [id]);
 
     const items = rfq?.items ?? [];
+    const participatingPRs = rfq?.purchase_requests ?? [];
+    const isConsolidated = Boolean(
+        rfq && (
+            rfq.is_consolidated === true ||
+            rfq.rfq_type === "CONSOLIDATED" ||
+            !rfq.purchase_request ||
+            participatingPRs.length > 1
+        )
+    );
     const suppliers = rfq?.suppliers ?? [];
     const quotations = rfq?.quotations ?? [];
     const summary = rfq?.summary ?? {};
@@ -667,11 +676,62 @@ const BACRFQDetails = () => {
                         <InfoField label="Estimated Budget">{formatCurrency(rfq.procurement_activity?.estimated_budget ?? grandTotal)}</InfoField>
                     </div>
                 </SectionCard>
+                <SectionCard title="Purchase Request Information">
+                    {isConsolidated ? (
+                        <div className="table-responsive">
+                            {participatingPRs.length > 0 ? (
+                                <table className="table table-sm table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">PR Number</th>
+                                            <th scope="col">Department</th>
+                                            <th scope="col">APP ID</th>
+                                            <th scope="col">Fiscal Year</th>
+                                            <th scope="col">APP Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {participatingPRs.map((pr) => (
+                                            <tr key={pr.id}>
+                                                <td className="fw-semibold text-nowrap">{pr.pr_number || "-"}</td>
+                                                <td>{pr.department || pr.department_name || "-"}</td>
+                                                <td className="text-nowrap">{pr.app?.id || "Unavailable"}</td>
+                                                <td>{pr.fiscal_year ?? pr.app?.fiscal_year ?? "Unavailable"}</td>
+                                                <td>{pr.app?.status || "Unavailable"}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            ) : (
+                                <div className="text-muted py-2">No participating purchase requests are available.</div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="row g-4">
+                            <InfoField label="PR Number">{rfq.purchase_request?.pr_number || "-"}</InfoField>
+                            <InfoField label="Department">{rfq.purchase_request?.department || rfq.purchase_request?.department_name || "-"}</InfoField>
+                            <InfoField label="APP ID">{rfq.purchase_request?.app?.id || "Unavailable"}</InfoField>
+                            <InfoField label="Fiscal Year">{rfq.purchase_request?.fiscal_year ?? rfq.purchase_request?.app?.fiscal_year ?? "Unavailable"}</InfoField>
+                            <InfoField label="APP Status">{rfq.purchase_request?.app?.status || "Unavailable"}</InfoField>
+                        </div>
+                    )}
+                </SectionCard>
             </>}
 
             {activeTab === "items" && <TableCard title="Procurement Items" subtitle={`${items.length} item${items.length === 1 ? "" : "s"}`}>
                 <div className="table-responsive"><table className="table align-middle mb-0"><thead><tr><Th className="ps-3">#</Th><Th>Item Name</Th><Th>Specifications</Th><Th>Unit</Th><Th className="text-center">Quantity</Th><Th className="text-end">Unit Cost</Th><Th className="text-end pe-3">Estimated Total</Th></tr></thead>
-                    <tbody>{items.length === 0 ? <tr><td colSpan="7" className="text-center py-5 text-muted">No procurement items found.</td></tr> : items.map((item, index) => <tr key={item.id ?? index}><td className="ps-3">{index + 1}</td><td className="fw-semibold">{item.item_name || item.name || "-"}</td><td>{item.specification || item.specifications || "-"}</td><td>{item.unit || "-"}</td><td className="text-center">{item.quantity ?? "-"}</td><td className="text-end text-nowrap">{formatCurrency(getItemUnitCost(item))}</td><td className="text-end text-nowrap fw-bold pe-3">{formatCurrency(getItemTotal(item))}</td></tr>)}</tbody>
+                    <tbody>{items.length === 0 ? <tr><td colSpan="7" className="text-center py-5 text-muted">No procurement items found.</td>
+                    </tr> : items.map((item, index) =>
+                        <tr key={item.id ?? index}>
+                            <td className="ps-3">{index + 1}</td>
+                            <td className="fw-semibold">{item.item_name || item.name || item.requested_item || "-"}</td>
+                            <td>{item.specification || item.specifications || item.requested_specification || "-"}</td>
+                            <td>{item.unit || "-"}</td>
+                            <td className="text-center">{item.quantity ?? "-"}</td>
+                            <td className="text-end text-nowrap">{formatCurrency(getItemUnitCost(item))}</td>
+                            <td className="text-end text-nowrap fw-bold pe-3">{formatCurrency(getItemTotal(item))}</td>
+                        </tr>)}
+                    </tbody>
                     <tfoot><tr><td colSpan="6" className="text-end fw-bold" style={{ color: CRIMSON }}>Grand Total</td><td className="text-end fw-bold pe-3" style={{ color: CRIMSON }}>{formatCurrency(grandTotal)}</td></tr></tfoot>
                 </table></div>
             </TableCard>}

@@ -52,6 +52,24 @@ class PPMPUACSSelectionAPITests(TestCase):
         self.factory = APIRequestFactory()
         self.first_code = self.make_object_code(1, "5010101000")
         self.second_code = self.make_object_code(2, "5010201000")
+        self.first_sub_object_code = self.make_object_code(
+            11,
+            "5010101001",
+            description="Object Code 1",
+            level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+            parent_override=self.first_code,
+            status=UACSObjectCode.STATUS_ACTIVE,
+            selectable=False,
+        )
+        self.second_sub_object_code = self.make_object_code(
+            12,
+            "5010201001",
+            description="Object Code 2",
+            level=UACSObjectCode.LEVEL_SUB_OBJECT_CODE,
+            parent_override=self.second_code,
+            status=UACSObjectCode.STATUS_ACTIVE,
+            selectable=False,
+        )
 
     def make_tenant(self, name, subdomain):
         return Tenant.objects.create(organization_name=name, subdomain=subdomain)
@@ -154,12 +172,15 @@ class PPMPUACSSelectionAPITests(TestCase):
     def test_saves_and_updates_selection_without_affecting_items_or_totals(self):
         response = self.patch_selection(payload={
             "selected_uacs_object_code": str(self.first_code.id),
+            "selected_uacs_sub_object_code": str(self.first_sub_object_code.id),
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["data"]["selected_uacs_object_code"]["id"], str(self.first_code.id))
+        self.assertEqual(response.data["data"]["selected_uacs_sub_object_code"]["id"], str(self.first_sub_object_code.id))
 
         self.ppmp.refresh_from_db()
         self.assertEqual(self.ppmp.selected_uacs_object_code, self.first_code)
+        self.assertEqual(self.ppmp.selected_uacs_sub_object_code, self.first_sub_object_code)
         self.assertEqual(self.ppmp.items.count(), 1)
         self.assertEqual(self.ppmp.total_budget, Decimal("100.00"))
         self.app.refresh_from_db()
@@ -167,10 +188,12 @@ class PPMPUACSSelectionAPITests(TestCase):
 
         response = self.patch_selection(payload={
             "selected_uacs_object_code": str(self.second_code.id),
+            "selected_uacs_sub_object_code": str(self.second_sub_object_code.id),
         })
         self.assertEqual(response.status_code, 200)
         self.ppmp.refresh_from_db()
         self.assertEqual(self.ppmp.selected_uacs_object_code, self.second_code)
+        self.assertEqual(self.ppmp.selected_uacs_sub_object_code, self.second_sub_object_code)
         self.item.refresh_from_db()
         self.assertFalse(hasattr(self.item, "selected_uacs_object_code"))
         self.assertEqual(self.ppmp.total_budget, Decimal("100.00"))
@@ -186,6 +209,22 @@ class PPMPUACSSelectionAPITests(TestCase):
 
         response = self.patch_selection(payload={})
         self.assertEqual(response.status_code, 400)
+
+    def test_sub_object_code_is_required_and_must_match_object_code(self):
+        missing_sub_object = self.patch_selection(payload={
+            "selected_uacs_object_code": str(self.first_code.id),
+        })
+        self.assertEqual(missing_sub_object.status_code, 400)
+        self.assertEqual(
+            missing_sub_object.data["message"],
+            "A Sub-Object Code is required.",
+        )
+
+        mismatched_sub_object = self.patch_selection(payload={
+            "selected_uacs_object_code": str(self.first_code.id),
+            "selected_uacs_sub_object_code": str(self.second_sub_object_code.id),
+        })
+        self.assertEqual(mismatched_sub_object.status_code, 400)
 
     def test_invalid_and_ineligible_selections_are_rejected(self):
         inactive = self.make_object_code(

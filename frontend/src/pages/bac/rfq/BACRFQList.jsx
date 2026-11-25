@@ -31,6 +31,43 @@ const getStatusColors = (status) =>
 
 const statusLabel = (status) => String(status || "-").replaceAll("_", " ");
 
+const getParticipatingPRs = (rfq) => {
+    if (!Array.isArray(rfq?.purchase_requests)) return [];
+    const seen = new Set();
+    return rfq.purchase_requests.filter((pr) => {
+        const key = pr?.id || pr?.pr_number;
+        if (!key) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+
+const isConsolidatedRFQ = (rfq) => {
+    if (typeof rfq?.is_consolidated === "boolean") return rfq.is_consolidated;
+    if (rfq?.rfq_type) return String(rfq.rfq_type).toUpperCase() === "CONSOLIDATED";
+    return Number(rfq?.participating_pr_count ?? getParticipatingPRs(rfq).length) > 1;
+};
+
+const getParticipatingPRNumbers = (rfq) =>
+    getParticipatingPRs(rfq)
+        .map((pr) => pr?.pr_number)
+        .filter(Boolean);
+
+const getParticipatingDepartments = (rfq) => {
+    const listedDepartments = Array.isArray(rfq?.participating_departments)
+        ? rfq.participating_departments.map((department) =>
+            typeof department === "string" ? department : department?.name
+        ).filter(Boolean)
+        : [];
+    if (listedDepartments.length) return [...new Set(listedDepartments)];
+
+    const participantDepartments = getParticipatingPRs(rfq)
+        .map((pr) => pr?.department_name || pr?.department)
+        .filter(Boolean);
+    return [...new Set(participantDepartments)];
+};
+
 const styles = {
     /* ---------- KPI cards ---------- */
     cardGrid: {
@@ -774,11 +811,20 @@ const BACRFQList = () => {
         const keyword = search.trim().toLowerCase();
 
         return rfqs.filter((rfq) => {
+            const consolidated = isConsolidatedRFQ(rfq);
+            const prNumbers = consolidated
+                ? getParticipatingPRNumbers(rfq)
+                : [rfq.pr_number || rfq.purchase_request?.pr_number].filter(Boolean);
+            const departments = consolidated
+                ? getParticipatingDepartments(rfq)
+                : [rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department].filter(Boolean);
             const searchableText = [
                 rfq.rfq_number,
                 rfq.title,
-                rfq.pr_number,
-                rfq.department_name,
+                ...prNumbers,
+                ...departments,
+                rfq.procurement_method,
+                rfq.status,
             ]
                 .filter(Boolean)
                 .join(" ")
@@ -829,8 +875,12 @@ const BACRFQList = () => {
             return [
                 rfq.rfq_number || "-",
                 rfq.title || "-",
-                rfq.pr_number || "-",
-                rfq.department_name || "-",
+                isConsolidatedRFQ(rfq)
+                    ? getParticipatingPRNumbers(rfq).join(", ") || "Participants unavailable"
+                    : rfq.pr_number || rfq.purchase_request?.pr_number || "-",
+                isConsolidatedRFQ(rfq)
+                    ? getParticipatingDepartments(rfq).join(", ") || "Multiple departments"
+                    : rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department || "-",
                 rfq.closing_date || null,
                 {
                     text: statusLabel(rfq.status).toUpperCase(),
@@ -1133,15 +1183,26 @@ const BACRFQList = () => {
                                                     </td>
 
                                                     <td className="text-nowrap">
-
-                                                        {rfq.pr_number || "-"}
-
+                                                        {isConsolidatedRFQ(rfq) ? (
+                                                            <>
+                                                                <span className="badge text-bg-info">Consolidated · {rfq.participating_pr_count ?? getParticipatingPRs(rfq).length} PRs</span>
+                                                                <div className="small text-muted mt-1">
+                                                                    {getParticipatingPRNumbers(rfq).join(", ") || "Participants unavailable"}
+                                                                </div>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                {rfq.pr_number || rfq.purchase_request?.pr_number || "-"}
+                                                                <div><span className="badge text-bg-light mt-1">Legacy RFQ</span></div>
+                                                            </>
+                                                        )}
                                                     </td>
 
                                                     <td>
-
-                                                        {rfq.department_name || "-"}
-
+                                                        <div>{isConsolidatedRFQ(rfq)
+                                                            ? getParticipatingDepartments(rfq).join(", ") || "Multiple departments"
+                                                            : rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department || "-"}</div>
+                                                        {rfq.procurement_method && <div className="small text-muted">{String(rfq.procurement_method).replaceAll("_", " ")}</div>}
                                                     </td>
 
                                                     <td className="text-nowrap">

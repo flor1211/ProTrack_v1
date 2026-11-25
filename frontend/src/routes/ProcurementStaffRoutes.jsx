@@ -121,6 +121,15 @@ export default function ProcurementStaff() {
             />
 
             <Route
+                path="rfq/create"
+                element={
+                    <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>
+                        <StaffRFQCreate />
+                    </RoleGuard>
+                }
+            />
+
+            <Route
                 path="rfq/create/:id"
                 element={
                     <RoleGuard allowedRoles={["PROCUREMENT_STAFF"]}>

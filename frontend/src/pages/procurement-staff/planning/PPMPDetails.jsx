@@ -438,7 +438,7 @@ const PPMPDetails = () => {
 
             <div className="border rounded mb-4">
 
-                <SectionHeader title="General Information" />
+                <SectionHeader title="PPMP Information" />
 
                 <div className="px-4 pb-3 pt-2">
                     <div className="row g-4">
@@ -492,6 +492,28 @@ const PPMPDetails = () => {
                         <InfoField label="Date Created">
                             {formatDate(ppmp.created_at)}
                         </InfoField>
+
+                        {ppmp.selected_uacs_object_code ? (
+                            <>
+                                <InfoField label="UACS Object Code">
+                                    {ppmp.selected_uacs_object_code.object_code || "-"}
+                                </InfoField>
+
+                                <InfoField label="Sub-Object Code Description">
+                                    {ppmp.selected_uacs_sub_object_code?.description || "No Sub-Object Code saved."}
+                                </InfoField>
+
+                                <InfoField label="UACS Code">
+                                    {ppmp.selected_uacs_sub_object_code?.uacs_code
+                                        || ppmp.selected_uacs_object_code.uacs_code
+                                        || "-"}
+                                </InfoField>
+                            </>
+                        ) : (
+                            <InfoField label="UACS Budget Category" cols="col-12" plain>
+                                <span className="text-muted">No budget category selected yet.</span>
+                            </InfoField>
+                        )}
 
                     </div>
                 </div>

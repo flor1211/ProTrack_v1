@@ -715,6 +715,8 @@ const StaffRFQList = () => {
     const [exportOpen, setExportOpen] = useState(false);
     const [exporting, setExporting] = useState(false);
     const exportMenuRef = useRef(null);
+    const [createMenuOpen, setCreateMenuOpen] = useState(false);
+    const createMenuRef = useRef(null);
 
     const pageSize = 10;
 
@@ -732,11 +734,19 @@ const StaffRFQList = () => {
             if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
                 setExportOpen(false);
             }
+            if (createMenuRef.current && !createMenuRef.current.contains(event.target)) {
+                setCreateMenuOpen(false);
+            }
         };
 
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+    const openCreateFlow = (path) => {
+        setCreateMenuOpen(false);
+        navigate(path);
+    };
 
     const fetchRFQs = async () => {
         try {
@@ -878,17 +888,82 @@ const StaffRFQList = () => {
 
     return (
         <ProcurementStaffLayout>
-            <ProcurementPageHeader
-                title="RFQ Management"
-                subtitle="Prepare RFQs, invite suppliers, and monitor each RFQ through the Small Value Procurement workflow."
-            />
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                <div className="flex-grow-1">
+                    <ProcurementPageHeader
+                        title="RFQ Management"
+                        subtitle="Prepare RFQs, invite suppliers, and monitor each RFQ through the Small Value Procurement workflow."
+                    />
+                </div>
 
-            <div className="d-flex justify-content-end mb-3">
-                <button type="button" className="btn btn-primary" onClick={() => navigate("/staff/rfq/consolidate")}>
-                    Create Consolidated RFQ
-                </button>
+                <div
+                    ref={createMenuRef}
+                    className="dropdown flex-shrink-0"
+                    style={{ position: "relative" }}
+                    onKeyDown={(event) => {
+                        if (event.key === "Escape") setCreateMenuOpen(false);
+                    }}
+                >
+                    <button
+                        type="button"
+                        className={`btn btn-primary dropdown-toggle${createMenuOpen ? " show" : ""}`}
+                        aria-haspopup="menu"
+                        aria-expanded={createMenuOpen}
+                        aria-controls="staff-rfq-create-menu"
+                        onClick={() => setCreateMenuOpen((open) => !open)}
+                    >
+                        Create RFQ
+                    </button>
+                    <div
+                        id="staff-rfq-create-menu"
+                        className={`dropdown-menu dropdown-menu-end p-2${createMenuOpen ? " show" : ""}`}
+                        role="menu"
+                        aria-label="Create RFQ options"
+                        style={{
+                            position: "absolute",
+                            inset: "calc(100% + 0.5rem) 0 auto auto",
+                            width: "min(272px, calc(100vw - 1.5rem))",
+                            maxWidth: "calc(100vw - 1.5rem)",
+                            boxSizing: "border-box",
+                            overflowX: "hidden",
+                            zIndex: 1080,
+                        }}
+                    >
+                        <button
+                            type="button"
+                            className="staff-rfq-create-option"
+                            role="menuitem"
+                            onClick={() => openCreateFlow("/staff/rfq/create")}
+                        >
+                            <svg className="staff-rfq-create-option__icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" />
+                                <path d="M14 3.75v4h4M8.5 12h7M8.5 15.5h7" />
+                            </svg>
+                            <span className="staff-rfq-create-option__copy">
+                                <span className="staff-rfq-create-option__title">Standard RFQ</span>
+                                <span className="staff-rfq-create-option__description">Create an RFQ from one Purchase Request.</span>
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            className="staff-rfq-create-option"
+                            role="menuitem"
+                            onClick={() => openCreateFlow("/staff/rfq/consolidate")}
+                        >
+                            <svg className="staff-rfq-create-option__icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                                <rect x="13" y="4" width="7" height="7" rx="1.5" />
+                                <rect x="8.5" y="13" width="7" height="7" rx="1.5" />
+                                <path d="M7.5 11v1.2h9V11M12 12.2v.8" />
+                            </svg>
+                            <span className="staff-rfq-create-option__copy">
+                                <span className="staff-rfq-create-option__title">Consolidated RFQ</span>
+                                <span className="staff-rfq-create-option__description">Combine compatible Purchase Requests into one RFQ.</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
             </div>
-
             {/* KPI cards */}
             <div style={styles.cardGrid} className="staff-rfq-kpi-grid">
                 <StatCard
@@ -1208,6 +1283,61 @@ const StaffRFQList = () => {
             <style>{`
                 .staff-export-item:hover {
                     background-color: #F7F2F2 !important;
+                }
+
+                .staff-rfq-create-option {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 0.75rem;
+                    width: 100%;
+                    padding: 0.75rem;
+                    border: 0;
+                    border-radius: 0.375rem;
+                    background: transparent;
+                    color: var(--text-primary, #212529);
+                    text-align: left;
+                    white-space: normal;
+                    box-sizing: border-box;
+                }
+
+                .staff-rfq-create-option:hover,
+                .staff-rfq-create-option:focus-visible {
+                    background-color: var(--brand-primary-soft, #f8eaea);
+                    outline: none;
+                }
+
+                .staff-rfq-create-option__icon {
+                    width: 1.25rem;
+                    height: 1.25rem;
+                    flex: 0 0 1.25rem;
+                    margin-top: 0.125rem;
+                    fill: none;
+                    stroke: var(--brand-primary);
+                    stroke-width: 1.7;
+                    stroke-linecap: round;
+                    stroke-linejoin: round;
+                }
+
+                .staff-rfq-create-option__copy {
+                    display: block;
+                    min-width: 0;
+                    overflow-wrap: anywhere;
+                }
+
+                .staff-rfq-create-option__title,
+                .staff-rfq-create-option__description {
+                    display: block;
+                }
+
+                .staff-rfq-create-option__title {
+                    font-weight: 600;
+                }
+
+                .staff-rfq-create-option__description {
+                    margin-top: 0.125rem;
+                    color: var(--text-muted, #6c757d);
+                    font-size: 0.8125rem;
+                    line-height: 1.35;
                 }
 
                 @media (max-width: 1100px) {

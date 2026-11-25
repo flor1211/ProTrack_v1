@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Search } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, RefreshCw, Search } from "lucide-react";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
 import ProcurementPageHeader from "../../../components/procurement/ProcurementPageHeader";
@@ -57,16 +57,37 @@ export default function StaffRFQConsolidationCreate() {
     const [description, setDescription] = useState("");
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [validating, setValidating] = useState(false);
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState("");
     const [compatible, setCompatible] = useState(false);
 
+    const refreshEligiblePRs = async () => {
+        setError("");
+        setRefreshing(true);
+        try {
+            const response = await getConsolidationEligiblePRs();
+            const latestPRs = response?.data?.data || [];
+            const latestIds = new Set(latestPRs.map((pr) => pr.id));
+
+            setEligiblePRs(latestPRs);
+            setSelectedIds((current) => current.filter((id) => latestIds.has(id)));
+            // A refreshed list may contain changed quantities or request details.
+            // Clear the old preview so the user checks the latest information.
+            setPreview(null);
+            setCompatible(false);
+            setAllocations({});
+        } catch (requestError) {
+            setError(readError(requestError));
+        } finally {
+            setRefreshing(false);
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        getConsolidationEligiblePRs()
-            .then((response) => setEligiblePRs(response?.data?.data || []))
-            .catch((requestError) => setError(readError(requestError)))
-            .finally(() => setLoading(false));
+        refreshEligiblePRs();
     }, []);
 
     const selectedPRs = useMemo(
@@ -177,86 +198,422 @@ export default function StaffRFQConsolidationCreate() {
 
     return (
         <ProcurementStaffLayout>
-            <ProcurementPageHeader title="Create Consolidated RFQ" subtitle="Combine compatible Purchase Requests while preserving each source quantity allocation." />
-            <button className="btn btn-link px-0 text-decoration-none mb-3" onClick={() => navigate("/staff/rfq")}>
-                <ArrowLeft size={16} className="me-1" /> Back to RFQs
-            </button>
-            {error && <div className="alert alert-danger" role="alert" style={{ whiteSpace: "pre-line" }}><AlertCircle size={17} className="me-2" />{error}</div>}
-            {loading ? <div className="text-center py-5"><Loader2 className="me-2" />Loading eligible Purchase Requests…</div> : (
-                <div className="row g-3">
-                    <div className="col-xl-5">
-                        <section className="card border-0 shadow-sm">
-                            <div className="card-body">
-                                <h2 className="h5">1. Select Purchase Requests</h2>
-                                <p className="text-muted small">Select at least two. The backend validates tenant, APP, fiscal year, method, and activity eligibility.</p>
-                                <div className="input-group mb-3"><span className="input-group-text"><Search size={16} /></span><input aria-label="Search eligible PRs" className="form-control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search PR or department" /></div>
-                                <div className="d-flex flex-column gap-2" style={{ maxHeight: 520, overflowY: "auto" }}>
-                                    {filteredPRs.map((pr) => {
-                                        const checked = selectedIds.includes(pr.id);
-                                        return <label key={pr.id} className="border rounded p-3" style={{ cursor: "pointer", background: checked ? "#fff8f7" : "#fff", borderColor: checked ? "var(--brand-primary)" : undefined }}>
-                                            <div className="d-flex gap-2 align-items-start"><input type="checkbox" checked={checked} onChange={() => togglePR(pr.id)} /><div className="flex-grow-1">
-                                                <div className="fw-bold">{pr.pr_number} <span className="badge text-bg-light ms-1">{pr.department?.name}</span></div>
-                                                <div className="small text-muted">APP {pr.app?.id} · FY {pr.app?.fiscal_year} · {pr.procurement_activity?.procurement_method?.replaceAll("_", " ")}</div>
-                                                <div className="small">PR {pr.status} · Activity {pr.procurement_activity?.status}</div>
-                                                <ul className="small mt-2 mb-0 ps-3">{(pr.items || []).map((item) => <li key={item.pr_item_id}>{item.item_name} — {formatQuantity(item.remaining_quantity)} {item.unit} available</li>)}</ul>
-                                            </div></div>
-                                        </label>;
-                                    })}
-                                    {!filteredPRs.length && <div className="text-muted small py-3">No eligible Purchase Requests match this search.</div>}
+            <div className="rfq-create-page">
+                <ProcurementPageHeader
+                    title="Create a Combined Request for Quotation"
+                    subtitle="Bring matching requests together so suppliers can respond to one quotation."
+                />
+
+                <button
+                    type="button"
+                    className="btn btn-light border d-inline-flex align-items-center gap-2 mb-4"
+                    onClick={() => navigate("/staff/rfq")}
+                >
+                    <ArrowLeft size={16} /> Back to quotation requests
+                </button>
+
+                {error && (
+                    <div className="alert alert-danger d-flex align-items-start gap-2" role="alert" style={{ whiteSpace: "pre-line" }}>
+                        <AlertCircle size={18} className="flex-shrink-0 mt-1" />
+                        <div>{error}</div>
+                    </div>
+                )}
+
+                {loading ? (
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-body d-flex align-items-center justify-content-center gap-2 py-5 text-muted">
+                            <Loader2 size={20} className="spin" /> Loading requests…
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        <div className="rfq-step-intro mb-3">
+                            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div>
+                                    <div className="small fw-semibold text-uppercase text-muted mb-1">Three simple steps</div>
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="step-pill active">1 <span>Choose requests</span></span>
+                                        <span className="step-line" />
+                                        <span className={`step-pill ${preview ? "active" : ""}`}>2 <span>Set quantities</span></span>
+                                        <span className="step-line" />
+                                        <span className={`step-pill ${preview ? "active" : ""}`}>3 <span>Review and create</span></span>
+                                    </div>
                                 </div>
-                                <button className="btn btn-outline-primary mt-3" disabled={validating || selectedIds.length < 2} onClick={validateAndPreview}>
-                                    {validating ? <><Loader2 size={16} className="me-2" />Validating…</> : "Validate selection and preview"}
-                                </button>
-                                {selectedIds.length === 1 && <div className="alert alert-info mt-3 mb-0">
-                                    One PR follows the existing single PR workflow. <button type="button" className="btn btn-sm btn-link align-baseline p-0 ms-1" onClick={() => navigate(`/staff/rfq/create/${selectedIds[0]}`)}>Continue to single PR RFQ creation</button>
-                                </div>}
-                                {compatible && <div className="alert alert-success mt-3 mb-0"><CheckCircle2 size={17} className="me-2" />Backend confirms the selected PRs are compatible.</div>}
+                                <div className="selection-counter">
+                                    <span className="text-muted small">Selected</span>
+                                    <strong>{selectedIds.length}</strong>
+                                    <span className="text-muted small">requests</span>
+                                </div>
                             </div>
-                        </section>
-                    </div>
+                        </div>
 
-                    <div className="col-xl-7">
-                        {preview && <>
-                            <section className="card border-0 shadow-sm mb-3"><div className="card-body">
-                                <h2 className="h5">2. Allocate consolidated item quantities</h2>
-                                {preview.items.map((group, groupIndex) => <div key={group.key || groupIndex} className="border rounded p-3 mb-3">
-                                    <div className="fw-bold">{group.item_name} — {group.unit}</div>
-                                    <div className="small text-muted mb-2">{group.specification || "No specification"} · up to {formatQuantity(group.available_quantity)} available across sources</div>
-                                    {(group.source_items || []).map((source) => {
-                                        const current = Number(allocations[source.pr_item_id] || 0);
-                                        const remainingAfter = Math.max(0, Number(source.remaining_quantity) - current);
-                                        return <div key={source.pr_item_id} className="row align-items-center g-2 py-2 border-top">
-                                            <div className="col-md-7 small"><strong>{source.department_name}</strong> · {source.pr_number}<br />Original {formatQuantity(source.original_quantity)} · Previously allocated {formatQuantity(source.allocated_quantity)} · Available {formatQuantity(source.remaining_quantity)} {source.unit}{source.budget_issue && <div className="text-danger mt-1">Not allocatable: {source.budget_issue}</div>}</div>
-                                            <div className="col-md-3"><label className="form-label small mb-1">This RFQ</label><input aria-label={`Allocation quantity for ${source.pr_number} ${source.item_name}`} type="number" min="0" max={source.remaining_quantity} step="0.01" className="form-control form-control-sm" value={allocations[source.pr_item_id] ?? "0"} disabled={Boolean(source.budget_issue)} onChange={(event) => updateAllocation(source, event.target.value)} /></div>
-                                            <div className="col-md-2 small text-md-end">Remaining<br /><strong>{formatQuantity(remainingAfter)}</strong></div>
-                                        </div>;
-                                    })}
-                                </div>)}
-                                <div className="text-end fw-bold">Total proposed RFQ quantity: {formatQuantity(totalAllocated)}</div>
-                            </div></section>
+                        <div className="row g-4 align-items-start">
+                            <div className="col-xl-5">
+                                <section className="card border-0 shadow-sm rfq-panel h-100">
+                                    <div className="card-body p-3 p-lg-4">
+                                        <div className="d-flex align-items-start gap-3 mb-3">
+                                            <div className="step-number">1</div>
+                                            <div>
+                                                <h2 className="h5 mb-1">Choose requests to combine</h2>
+                                                <p className="text-muted small mb-0">Choose at least two requests that belong together.</p>
+                                            </div>
+                                        </div>
 
-                            <section className="card border-0 shadow-sm"><div className="card-body">
-                                <h2 className="h5">3. Confirm RFQ details</h2>
-                                <div className="row g-3">
-                                    <div className="col-12"><label className="form-label">Title (optional)</label><input className="form-control" maxLength={255} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Defaults to a title based on the selected PRs" /></div>
-                                    <div className="col-12"><label className="form-label">Description (optional)</label><textarea className="form-control" rows={2} value={description} onChange={(event) => setDescription(event.target.value)} /></div>
-                                    <div className="col-md-6"><label className="form-label">Closing date and time</label><input type="datetime-local" required className="form-control" value={closingDate} onChange={(event) => setClosingDate(event.target.value)} /></div>
-                                </div>
-                                <hr />
-                                <h3 className="h6">Confirmation summary</h3>
-                                <p className="small mb-2">{selectedPRs.length} PRs: {selectedPRs.map((pr) => `${pr.pr_number} (${pr.department?.name})`).join(", ")}</p>
-                                <ul className="small">{preparedItems.map((group, index) => <li key={index}>{group.item_name} — {formatQuantity(group.allocations.reduce((sum, row) => sum + row.quantity, 0))} {group.unit} ({group.allocations.length} source allocation{group.allocations.length === 1 ? "" : "s"})</li>)}</ul>
-                                <p className="small text-muted">Closing: {closingDate ? new Date(closingDate).toLocaleString("en-PH") : "Not set"}. The RFQ will be created as a draft and can be managed from its details page.</p>
-                                <button className="btn btn-primary" disabled={!compatible || creating || preparedItems.length === 0} onClick={handleCreate}>
-                                    {creating ? <><Loader2 size={16} className="me-2" />Creating…</> : "Confirm and create consolidated RFQ"}
-                                </button>
-                            </div></section>
-                        </>}
-                        {!preview && <div className="card border-0 shadow-sm"><div className="card-body text-muted">Select compatible PRs and run backend validation to preview their matching item groups and available allocations.</div></div>}
-                    </div>
-                </div>
-            )}
-            <style>{`@media (max-width: 576px) { input[type="number"] { min-height: 42px; } }`}</style>
+                                        <div className="input-group rfq-search mb-3">
+                                            <span className="input-group-text bg-white border-end-0"><Search size={17} /></span>
+                                            <input
+                                                aria-label="Search eligible Purchase Requests"
+                                                className="form-control border-start-0 ps-0"
+                                                value={search}
+                                                onChange={(event) => setSearch(event.target.value)}
+                                                placeholder="Search by request number or department"
+                                            />
+                                        </div>
+
+                                        <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                            <span className="small fw-semibold text-muted">AVAILABLE REQUESTS</span>
+                                            <div className="d-flex align-items-center gap-2">
+                                                <span className="small text-muted">{filteredPRs.length} found</span>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+                                                    onClick={refreshEligiblePRs}
+                                                    disabled={refreshing || loading}
+                                                    title="Refresh available requests"
+                                                    aria-label="Refresh available requests"
+                                                >
+                                                    <RefreshCw size={14} className={refreshing ? "spin" : ""} />
+                                                    <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="rfq-request-list">
+                                            {filteredPRs.map((pr) => {
+                                                const checked = selectedIds.includes(pr.id);
+                                                return (
+                                                    <label
+                                                        key={pr.id}
+                                                        className={`request-option ${checked ? "selected" : ""}`}
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={checked}
+                                                            onChange={() => togglePR(pr.id)}
+                                                        />
+                                                        <div className="flex-grow-1 min-w-0">
+                                                            <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                                                <span className="fw-bold">{pr.pr_number}</span>
+                                                                <span className="badge rounded-pill text-bg-light">{pr.department?.name}</span>
+                                                            </div>
+                                                            <div className="small text-muted mb-2">
+                                                                Budget year {pr.app?.fiscal_year} <span className="mx-1">·</span>
+                                                                {pr.procurement_activity?.procurement_method?.replaceAll("_", " ")}
+                                                            </div>
+                                                            <div className="small d-flex flex-wrap gap-2 mb-2">
+                                                                <span className="request-status">Request: {pr.status}</span>
+                                                                <span className="request-status">Activity: {pr.procurement_activity?.status}</span>
+                                                            </div>
+                                                            <div className="request-items">
+                                                                {(pr.items || []).map((item) => (
+                                                                    <div key={item.pr_item_id} className="d-flex justify-content-between gap-2">
+                                                                        <span className="text-truncate">{item.item_name}</span>
+                                                                        <span className="text-nowrap text-muted">{formatQuantity(item.remaining_quantity)} {item.unit}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    </label>
+                                                );
+                                            })}
+                                            {!filteredPRs.length && (
+                                                <div className="empty-state py-5 text-center">
+                                                    <Search size={24} className="text-muted mb-2" />
+                                                    <div className="fw-semibold">No matching requests</div>
+                                                    <div className="small text-muted">Try a different request number or department.</div>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary w-100 mt-3 py-2"
+                                            disabled={validating || selectedIds.length < 2}
+                                            onClick={validateAndPreview}
+                                        >
+                                            {validating ? (
+                                                <><Loader2 size={16} className="me-2 spin" />Checking selected requests…</>
+                                            ) : (
+                                                "Check requests and continue"
+                                            )}
+                                        </button>
+
+                                        {selectedIds.length > 0 && selectedIds.length < 2 && (
+                                            <p className="small text-muted text-center mt-2 mb-0">Choose one more request to continue.</p>
+                                        )}
+
+                                        {selectedIds.length === 1 && (
+                                            <div className="alert alert-info mt-3 mb-0 small">
+                                                Only one request selected? You can create a quotation for it on its own.
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                                    onClick={() => navigate(`/staff/rfq/create/${selectedIds[0]}`)}
+                                                >
+                                                    Continue with this request
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {compatible && (
+                                            <div className="alert alert-success d-flex align-items-center gap-2 mt-3 mb-0 small">
+                                                <CheckCircle2 size={18} /> These requests can be combined.
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+                            </div>
+
+                            <div className="col-xl-7">
+                                {preview ? (
+                                    <>
+                                        <section className="card border-0 shadow-sm rfq-panel mb-4">
+                                            <div className="card-body p-3 p-lg-4">
+                                                <div className="d-flex align-items-start gap-3 mb-3">
+                                                    <div className="step-number">2</div>
+                                                    <div>
+                                                        <h2 className="h5 mb-1">Set the quantities</h2>
+                                                        <p className="text-muted small mb-0">Choose how many of each item should be included from each request.</p>
+                                                    </div>
+                                                </div>
+
+                                                {preview.items.map((group, groupIndex) => (
+                                                    <div key={group.key || groupIndex} className="item-group-card mb-3">
+                                                        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                                            <div>
+                                                                <h3 className="h6 fw-bold mb-1">{group.item_name}</h3>
+                                                                <div className="small text-muted">{group.unit} <span className="mx-1">·</span> {group.specification || "No additional details"}</div>
+                                                            </div>
+                                                            <span className="available-tag">{formatQuantity(group.available_quantity)} available</span>
+                                                        </div>
+
+                                                        {(group.source_items || []).map((source) => {
+                                                            const current = Number(allocations[source.pr_item_id] || 0);
+                                                            const remainingAfter = Math.max(0, Number(source.remaining_quantity) - current);
+                                                            return (
+                                                                <div key={source.pr_item_id} className="source-allocation-row">
+                                                                    <div className="source-details">
+                                                                        <div className="fw-semibold small">{source.department_name}</div>
+                                                                        <div className="small text-muted mb-1">{source.pr_number}</div>
+                                                                        <div className="small text-muted">
+                                                                            Available: <strong className="text-body">{formatQuantity(source.remaining_quantity)} {source.unit}</strong>
+                                                                        </div>
+                                                                        {source.budget_issue && (
+                                                                            <div className="small text-danger mt-1">This item cannot be added: {source.budget_issue}</div>
+                                                                        )}
+                                                                    </div>
+                                                                    <div className="source-quantity">
+                                                                        <label className="form-label small fw-semibold mb-1">Quantity to include</label>
+                                                                        <input
+                                                                            aria-label={`Quantity to include for ${source.pr_number} ${source.item_name}`}
+                                                                            type="number"
+                                                                            min="0"
+                                                                            max={source.remaining_quantity}
+                                                                            step="0.01"
+                                                                            className="form-control"
+                                                                            value={allocations[source.pr_item_id] ?? "0"}
+                                                                            disabled={Boolean(source.budget_issue)}
+                                                                            onChange={(event) => updateAllocation(source, event.target.value)}
+                                                                        />
+                                                                    </div>
+                                                                    <div className="source-remaining">
+                                                                        <span className="small text-muted">Left after</span>
+                                                                        <strong>{formatQuantity(remainingAfter)}</strong>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ))}
+
+                                                <div className="quantity-total d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                    <span className="fw-semibold">Total quantity included</span>
+                                                    <strong>{formatQuantity(totalAllocated)}</strong>
+                                                </div>
+                                            </div>
+                                        </section>
+
+                                        <section className="card border-0 shadow-sm rfq-panel">
+                                            <div className="card-body p-3 p-lg-4">
+                                                <div className="d-flex align-items-start gap-3 mb-4">
+                                                    <div className="step-number">3</div>
+                                                    <div>
+                                                        <h2 className="h5 mb-1">Review quotation details</h2>
+                                                        <p className="text-muted small mb-0">Add a title and description if needed, then choose when suppliers should respond.</p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="row g-3">
+                                                    <div className="col-12">
+                                                        <label className="form-label fw-semibold">Quotation title <span className="text-muted fw-normal">(optional)</span></label>
+                                                        <input
+                                                            className="form-control"
+                                                            maxLength={255}
+                                                            value={title}
+                                                            onChange={(event) => setTitle(event.target.value)}
+                                                            placeholder="A title will be created if you leave this blank"
+                                                        />
+                                                    </div>
+                                                    <div className="col-12">
+                                                        <label className="form-label fw-semibold">Additional details <span className="text-muted fw-normal">(optional)</span></label>
+                                                        <textarea
+                                                            className="form-control"
+                                                            rows={3}
+                                                            value={description}
+                                                            onChange={(event) => setDescription(event.target.value)}
+                                                            placeholder="Share any helpful information about this request…"
+                                                        />
+                                                    </div>
+                                                    <div className="col-md-7">
+                                                        <label className="form-label fw-semibold">Response deadline</label>
+                                                        <input
+                                                            type="datetime-local"
+                                                            required
+                                                            className="form-control"
+                                                            value={closingDate}
+                                                            onChange={(event) => setClosingDate(event.target.value)}
+                                                        />
+                                                        <div className="form-text">Suppliers should send their responses before this date and time.</div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="review-summary mt-4">
+                                                    <h3 className="small fw-bold text-uppercase text-muted mb-3">Your summary</h3>
+                                                    <div className="summary-stat-row mb-3">
+                                                        <div><span className="summary-number">{selectedPRs.length}</span><span className="small text-muted"> requests selected</span></div>
+                                                        <div><span className="summary-number">{preparedItems.length}</span><span className="small text-muted"> item groups</span></div>
+                                                    </div>
+                                                    <div className="small mb-2 fw-semibold">Requests included</div>
+                                                    <div className="d-flex flex-wrap gap-2 mb-3">
+                                                        {selectedPRs.map((pr) => (
+                                                            <span key={pr.id} className="summary-chip">{pr.pr_number} · {pr.department?.name}</span>
+                                                        ))}
+                                                    </div>
+                                                    <div className="small mb-2 fw-semibold">Items and quantities</div>
+                                                    {preparedItems.length ? (
+                                                        <ul className="summary-item-list mb-3">
+                                                            {preparedItems.map((group, index) => (
+                                                                <li key={index}>
+                                                                    <span>{group.item_name}</span>
+                                                                    <strong>{formatQuantity(group.allocations.reduce((sum, row) => sum + row.quantity, 0))} {group.unit}</strong>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    ) : (
+                                                        <p className="small text-muted mb-3">No quantities have been added yet. Enter at least one quantity above.</p>
+                                                    )}
+                                                    <div className="small text-muted border-top pt-3">
+                                                        <span className="fw-semibold text-body">Response deadline:</span>{" "}
+                                                        {closingDate ? new Date(closingDate).toLocaleString("en-PH") : "Not set"}
+                                                    </div>
+                                                </div>
+
+                                                <div className="d-flex flex-column flex-sm-row justify-content-end gap-2 mt-4">
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-primary px-4 py-2"
+                                                        disabled={!compatible || creating || preparedItems.length === 0}
+                                                        onClick={handleCreate}
+                                                    >
+                                                        {creating ? (
+                                                            <><Loader2 size={16} className="me-2 spin" />Creating quotation…</>
+                                                        ) : (
+                                                            "Create combined quotation"
+                                                        )}
+                                                    </button>
+                                                </div>
+                                                <p className="small text-muted text-end mt-2 mb-0">You can manage the quotation from its details page after it is created.</p>
+                                            </div>
+                                        </section>
+                                    </>
+                                ) : (
+                                    <section className="card border-0 shadow-sm rfq-panel preview-empty">
+                                        <div className="card-body d-flex flex-column align-items-center justify-content-center text-center p-4 p-lg-5">
+                                            <div className="empty-illustration mb-3"><CheckCircle2 size={30} /></div>
+                                            <h2 className="h5 mb-2">Your combined quotation will appear here</h2>
+                                            <p className="text-muted mb-0" style={{ maxWidth: 390 }}>
+                                                Choose at least two requests on the left, then select “Check requests and continue” to review the items and quantities.
+                                            </p>
+                                        </div>
+                                    </section>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <style>{`
+                .rfq-create-page { --rfq-accent: var(--brand-primary, #b4232f); --rfq-soft: #fff5f5; color: #252b36; }
+                .rfq-panel { border-radius: 16px; }
+                .rfq-step-intro { background: #fff; border: 1px solid #e9edf2; border-radius: 14px; padding: 16px 18px; }
+                .step-pill { display: inline-flex; align-items: center; gap: 7px; color: #8a929e; font-size: 13px; font-weight: 600; }
+                .step-pill > span { color: inherit; }
+                .step-pill:first-letter { }
+                .step-pill { }
+                .step-pill:before { content: ""; }
+                .step-pill { }
+                .step-pill { }
+                .step-number { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 10px; background: var(--rfq-soft); color: var(--rfq-accent); font-weight: 800; }
+                .step-pill { background: #f3f5f7; border-radius: 30px; padding: 7px 11px; }
+                .step-pill.active { background: var(--rfq-soft); color: var(--rfq-accent); }
+                .step-line { width: 20px; height: 1px; background: #dfe3e8; }
+                .selection-counter { display: flex; align-items: center; gap: 7px; background: #f7f8fa; border-radius: 10px; padding: 8px 12px; }
+                .selection-counter strong { font-size: 20px; color: var(--rfq-accent); }
+                .rfq-search .input-group-text, .rfq-search .form-control { min-height: 44px; border-color: #dfe3e8; }
+                .rfq-search .input-group-text { border-radius: 10px 0 0 10px; color: #78818d; }
+                .rfq-search .form-control { border-radius: 0 10px 10px 0; box-shadow: none; }
+                .rfq-request-list { display: flex; flex-direction: column; gap: 10px; max-height: 590px; overflow-y: auto; padding: 2px 4px 2px 2px; }
+                .request-option { display: flex; align-items: flex-start; gap: 12px; border: 1px solid #e6e9ee; border-radius: 12px; padding: 14px; cursor: pointer; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+                .request-option:hover { border-color: #c6cbd3; background: #fcfcfd; }
+                .request-option.selected { border-color: var(--rfq-accent); background: var(--rfq-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rfq-accent) 10%, transparent); }
+                .request-option input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 3px; accent-color: var(--rfq-accent); }
+                .request-status { background: #f1f3f5; color: #69727e; border-radius: 5px; padding: 3px 7px; font-size: 11px; }
+                .request-items { border-top: 1px solid #e9edf1; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+                .item-group-card { border: 1px solid #e7eaf0; border-radius: 13px; padding: 16px; }
+                .available-tag { background: #eef7f1; color: #267346; border-radius: 30px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+                .source-allocation-row { display: grid; grid-template-columns: minmax(0, 1fr) 145px 78px; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid #edf0f3; }
+                .source-quantity .form-control { min-height: 40px; }
+                .source-remaining { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+                .source-remaining strong { font-size: 14px; }
+                .quantity-total { background: #f7f8fa; border-radius: 10px; padding: 14px 16px; }
+                .quantity-total strong { font-size: 21px; color: var(--rfq-accent); }
+                .review-summary { background: #f8f9fb; border: 1px solid #edf0f3; border-radius: 13px; padding: 17px; }
+                .summary-stat-row { display: flex; gap: 25px; }
+                .summary-number { font-size: 22px; font-weight: 800; color: var(--rfq-accent); }
+                .summary-chip { background: #fff; border: 1px solid #e3e7ec; border-radius: 7px; padding: 6px 9px; font-size: 12px; }
+                .summary-item-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+                .summary-item-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+                .summary-item-list strong { white-space: nowrap; }
+                .preview-empty { min-height: 390px; }
+                .empty-illustration { width: 66px; height: 66px; display: grid; place-items: center; border-radius: 20px; background: var(--rfq-soft); color: var(--rfq-accent); }
+                .empty-state { color: #68717d; }
+                .spin { animation: rfq-spin 1s linear infinite; }
+                @keyframes rfq-spin { to { transform: rotate(360deg); } }
+                @media (max-width: 767.98px) {
+                    .source-allocation-row { grid-template-columns: minmax(0, 1fr) 115px; gap: 10px; }
+                    .source-remaining { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+                    .rfq-step-intro { padding: 13px; }
+                    .step-pill { font-size: 11px; padding: 6px 8px; }
+                    .step-line { width: 10px; }
+                }
+                @media (max-width: 420px) {
+                    .step-pill { gap: 4px; }
+                    .step-pill span { display: none; }
+                    .summary-item-list li { flex-direction: column; gap: 2px; }
+                    .request-option { padding: 11px; }
+                }
+            `}</style>
         </ProcurementStaffLayout>
     );
 }

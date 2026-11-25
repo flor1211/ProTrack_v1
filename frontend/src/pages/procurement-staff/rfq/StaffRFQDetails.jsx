@@ -672,20 +672,35 @@ const StaffRFQDetails = () => {
                             </div>
                         </SectionCard>
 
-                        <SectionCard title={isConsolidated ? "Participating Purchase Requests" : "Purchase Request Information"}>
+                        <SectionCard title="Purchase Request Information">
                             {isConsolidated ? (
                                 <div className="table-responsive">
-                                    <table className="table table-sm align-middle mb-0">
-                                        <thead><tr><th>PR</th><th>Department</th><th>APP ID</th><th>Fiscal Year</th><th>APP Status</th></tr></thead>
-                                        <tbody>{(rfq.purchase_requests || []).map((pr) => (
-                                            <tr key={pr.id}>
-                                                <td>{pr.pr_number || "-"}</td><td>{pr.department || pr.department_name || "-"}</td>
-                                                <td>{pr.app?.id || "Unavailable"}</td>
-                                                <td>{pr.fiscal_year ?? pr.app?.fiscal_year ?? "-"}</td>
-                                                <td>{pr.app?.status || "Unavailable"}</td>
-                                            </tr>
-                                        ))}</tbody>
-                                    </table>
+                                    {(rfq.purchase_requests || []).length > 0 ? (
+                                        <table className="table table-sm table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">PR Number</th>
+                                                    <th scope="col">Department</th>
+                                                    <th scope="col">APP ID</th>
+                                                    <th scope="col">Fiscal Year</th>
+                                                    <th scope="col">APP Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {rfq.purchase_requests.map((pr) => (
+                                                    <tr key={pr.id}>
+                                                        <td className="fw-semibold text-nowrap">{pr.pr_number || "-"}</td>
+                                                        <td>{pr.department || pr.department_name || "-"}</td>
+                                                        <td className="text-nowrap">{pr.app?.id || "Unavailable"}</td>
+                                                        <td>{pr.fiscal_year ?? pr.app?.fiscal_year ?? "-"}</td>
+                                                        <td>{pr.app?.status || "Unavailable"}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    ) : (
+                                        <div className="text-muted py-2">No participating purchase requests are available.</div>
+                                    )}
                                 </div>
                             ) : <div className="row g-4">
                                 <InfoField label="PR Number" cols="col-md-6">{rfq.purchase_request?.pr_number || "-"}</InfoField>

@@ -1,10 +1,10 @@
-import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import ProcurementStaffLayout from "../../../layouts/ProcurementStaffLayout";
 
 import AttachPPMPModal from "../../../components/procurement/modals/AttachPPMPModal";
+import AttachedPPMPs from "../../../components/planning/AttachedPPMPs";
 
 import {
     getAPPDetails,
@@ -205,8 +205,6 @@ const APPDetails = () => {
 
     const [showAttachModal, setShowAttachModal] = useState(false);
 
-    const [currentPage, setCurrentPage] = useState(1);
-    const pageSize = 10;
 
     useEffect(() => {
         loadAPP();
@@ -304,9 +302,6 @@ const APPDetails = () => {
     const ppmps = Array.isArray(app.ppmps) ? app.ppmps : [];
     const totalPPMPs = app.total_ppmps ?? ppmps.length;
 
-    const pageCount = Math.max(1, Math.ceil(ppmps.length / pageSize));
-    const safePage = Math.min(currentPage, pageCount);
-    const visiblePPMPs = ppmps.slice((safePage - 1) * pageSize, safePage * pageSize);
 
     return (
         <ProcurementStaffLayout>
@@ -404,119 +399,22 @@ const APPDetails = () => {
                 ATTACHED PPMPS
             ================================================== */}
 
-            <div className="border rounded">
+            <AttachedPPMPs
+                ppmps={ppmps}
+                role="staff"
+                headerActions={(
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setShowAttachModal(true)}
+                        style={outlineButtonStyle}
+                    >
+                        <IconLink />
+                        Attach PPMPs
+                    </button>
+                )}
+            />
 
-                <SectionHeader title="Attached PPMPs">
-                    <div className="d-flex align-items-center gap-3">
-                        <span className="small text-muted fw-normal">
-                            {ppmps.length} PPMP{ppmps.length !== 1 ? "s" : ""}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => setShowAttachModal(true)}
-                            style={outlineButtonStyle}
-                        >
-                            <IconLink />
-                            Attach PPMPs
-                        </button>
-                    </div>
-                </SectionHeader>
-
-                <div className="table-responsive">
-                    <table className="table align-middle mb-0">
-
-                        <thead>
-                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
-                                <Th align="text-start" className="ps-3">Department</Th>
-                                <Th>Total Budget</Th>
-                                <Th>Status</Th>
-                                <Th>Approved By</Th>
-                                <Th className="pe-3">Approved At</Th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {visiblePPMPs.length === 0 ? (
-                                <tr>
-                                    <td colSpan="5" className="text-center py-4 text-muted">
-                                        No PPMPs attached.
-                                    </td>
-                                </tr>
-                            ) : (
-                                visiblePPMPs.map((ppmp) => (
-                                    <tr key={ppmp.id}>
-
-                                        <td className="ps-3 fw-bold">{ppmp.department || "-"}</td>
-
-                                        <td className="text-center text-nowrap fw-bold">
-                                            {formatCurrency(ppmp.total_budget)}
-                                        </td>
-
-                                        <td className="text-center">
-                                            <StatusBadge status={ppmp.status} />
-                                        </td>
-
-                                        <td className="text-center">{ppmp.approved_by_name || "-"}</td>
-
-                                        <td className="text-center text-nowrap pe-3">
-                                            {formatDate(ppmp.approved_at)}
-                                        </td>
-
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-
-                    </table>
-                </div>
-
-            </div>
-
-            {/* =================================================
-                PAGINATION
-            ================================================== */}
-
-            <div className="d-flex justify-content-between align-items-center mt-3 mb-4">
-
-                <span className="small text-muted">
-                    Showing{" "}
-                    {ppmps.length === 0 ? 0 : (safePage - 1) * pageSize + 1}
-                    -
-                    {Math.min(safePage * pageSize, ppmps.length)}{" "}
-                    of {ppmps.length} PPMPs
-                </span>
-
-                <nav>
-                    <ul className="pagination pagination-sm mb-0">
-
-                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                            >
-                                ‹
-                            </button>
-                        </li>
-
-                        <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
-
-                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}
-                            >
-                                ›
-                            </button>
-                        </li>
-
-                    </ul>
-                </nav>
-
-            </div>
 
             {/* =================================================
                 MODALS

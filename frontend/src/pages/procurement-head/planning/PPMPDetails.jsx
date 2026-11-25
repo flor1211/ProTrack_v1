@@ -538,6 +538,28 @@ const PPMPDetails = () => {
                             {formatDate(ppmp.created_at)}
                         </InfoField>
 
+                        {ppmp.selected_uacs_object_code ? (
+                            <>
+                                <InfoField label="UACS Object Code">
+                                    {ppmp.selected_uacs_object_code.object_code || "-"}
+                                </InfoField>
+
+                                <InfoField label="Sub-Object Code Description">
+                                    {ppmp.selected_uacs_sub_object_code?.description || "No Sub-Object Code saved."}
+                                </InfoField>
+
+                                <InfoField label="UACS Code">
+                                    {ppmp.selected_uacs_sub_object_code?.uacs_code
+                                        || ppmp.selected_uacs_object_code.uacs_code
+                                        || "-"}
+                                </InfoField>
+                            </>
+                        ) : (
+                            <InfoField label="UACS Budget Category" cols="col-12" plain>
+                                <span className="text-muted">No budget category selected yet.</span>
+                            </InfoField>
+                        )}
+
                         {ppmp.project_description && (
                             <InfoField label="Project Description" cols="col-12" plain>
                                 {ppmp.project_description}
