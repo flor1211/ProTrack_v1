@@ -501,8 +501,12 @@ class RFQConsolidationAPITests(TestCase):
         self.assertEqual(duplicate.data["data"]["already_invited_count"], 1)
 
         self.client.force_authenticate(user=self.bac)
-        publish = self.client.patch(f"/api/rfq/{rfq.id}/publish/", {}, format="json")
+        with CaptureQueriesContext(connection) as publication_queries:
+            publish = self.client.patch(f"/api/rfq/{rfq.id}/publish/", {}, format="json")
         self.assertEqual(publish.status_code, 200, publish.data)
+        for query in publication_queries.captured_queries:
+            sql = query["sql"].upper()
+            self.assertFalse("FOR UPDATE" in sql and "DISTINCT" in sql, sql)
 
         self.client.force_authenticate(user=self.supplier_user)
         details = self.client.get(f"/api/rfq/{rfq.id}/details/")
@@ -614,6 +618,8 @@ class RFQConsolidationAPITests(TestCase):
         response = self.client.patch(f"/api/rfq/{rfq.id}/publish/", {}, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertTrue(any("no longer approved" in error for error in response.data["errors"]))
+        rfq.refresh_from_db()
+        self.assertEqual(rfq.status, "DRAFT")
 
         pr_b.status = "APPROVED"
         pr_b.save(update_fields=["status"])
@@ -623,6 +629,8 @@ class RFQConsolidationAPITests(TestCase):
         response = self.client.patch(f"/api/rfq/{rfq.id}/publish/", {}, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertTrue(any("does not equal" in error or "beyond its original quantity" in error for error in response.data["errors"]))
+        rfq.refresh_from_db()
+        self.assertEqual(rfq.status, "DRAFT")
 
     def test_consolidated_creation_does_not_need_an_unused_legacy_anchor(self):
         pr_a, _, item_a = self.make_purchase_request(standardized_item=self.standardized_item)

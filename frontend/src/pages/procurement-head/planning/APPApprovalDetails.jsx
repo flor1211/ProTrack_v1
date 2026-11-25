@@ -1,4 +1,3 @@
-import CompactPageNumbers from '../../../components/CompactPageNumbers.jsx';
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAlert } from "../../../contexts/useAlert";
@@ -6,6 +5,7 @@ import { useAlert } from "../../../contexts/useAlert";
 import ProcurementHeadLayout from "../../../layouts/ProcurementHeadLayout";
 
 import RejectAPPModal from "../../../components/procurement/modals/RejectAPPModal";
+import AttachedPPMPs from "../../../components/planning/AttachedPPMPs";
 
 import {
     getAPPDetails,
@@ -242,8 +242,6 @@ const APPApprovalDetails = () => {
 
     const [showRejectModal, setShowRejectModal] = useState(false);
 
-    const [currentPage, setCurrentPage] = useState(1);
-    const pageSize = 10;
 
     useEffect(() => {
         fetchAPP();
@@ -340,9 +338,6 @@ const APPApprovalDetails = () => {
     const totalPPMPs = app.total_ppmps ?? ppmps.length;
     const isRejected = app.status === "REJECTED";
 
-    const pageCount = Math.max(1, Math.ceil(ppmps.length / pageSize));
-    const safePage = Math.min(currentPage, pageCount);
-    const visiblePPMPs = ppmps.slice((safePage - 1) * pageSize, safePage * pageSize);
 
     const timelineEvents = [
         {
@@ -468,107 +463,8 @@ const APPApprovalDetails = () => {
                 ATTACHED PPMPS
             ================================================== */}
 
-            <div className="border rounded" style={{ fontFamily }}>
+            <AttachedPPMPs ppmps={ppmps} role="head" />
 
-                <SectionHeader title="Attached PPMPs">
-                    <span className="small text-muted fw-normal">
-                        {ppmps.length} PPMP{ppmps.length !== 1 ? "s" : ""}
-                    </span>
-                </SectionHeader>
-
-                <div className="table-responsive">
-                    <table className="table align-middle mb-0">
-
-                        <thead>
-                            <tr style={{ backgroundColor: CRIMSON, color: "var(--brand-primary-foreground)" }}>
-                                <Th align="text-start" className="ps-3">Department</Th>
-                                <Th>Total Budget</Th>
-                                <Th>Status</Th>
-                                <Th>Approved By</Th>
-                                <Th className="pe-3">Approved At</Th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {visiblePPMPs.length === 0 ? (
-                                <tr>
-                                    <td colSpan="5" className="text-center py-4 text-muted">
-                                        No PPMPs attached.
-                                    </td>
-                                </tr>
-                            ) : (
-                                visiblePPMPs.map((ppmp) => (
-                                    <tr key={ppmp.id}>
-
-                                        <td className="ps-3 fw-bold">{ppmp.department || "-"}</td>
-
-                                        <td className="text-center text-nowrap fw-bold">
-                                            {formatCurrency(ppmp.total_budget)}
-                                        </td>
-
-                                        <td className="text-center">
-                                            <StatusBadge status={ppmp.status} />
-                                        </td>
-
-                                        <td className="text-center">{ppmp.approved_by_name || "-"}</td>
-
-                                        <td className="text-center text-nowrap pe-3">
-                                            {formatDate(ppmp.approved_at)}
-                                        </td>
-
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-
-                    </table>
-                </div>
-
-            </div>
-
-            {/* =================================================
-                PAGINATION
-            ================================================== */}
-
-            <div className="d-flex justify-content-between align-items-center mt-3 mb-4" style={{ fontFamily }}>
-
-                <span className="small text-muted">
-                    Showing{" "}
-                    {ppmps.length === 0 ? 0 : (safePage - 1) * pageSize + 1}
-                    -
-                    {Math.min(safePage * pageSize, ppmps.length)}{" "}
-                    of {ppmps.length} PPMPs
-                </span>
-
-                <nav>
-                    <ul className="pagination pagination-sm mb-0">
-
-                        <li className={`page-item ${safePage === 1 ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                            >
-                                ‹
-                            </button>
-                        </li>
-
-                        <CompactPageNumbers currentPage={safePage} totalPages={pageCount} onPageChange={setCurrentPage} />
-
-                        <li className={`page-item ${safePage === pageCount ? "disabled" : ""}`}>
-                            <button
-                                type="button"
-                                className="page-link"
-                                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, pageCount))}
-                            >
-                                ›
-                            </button>
-                        </li>
-
-                    </ul>
-                </nav>
-
-            </div>
 
             {/* =================================================
                 ACTION BUTTONS

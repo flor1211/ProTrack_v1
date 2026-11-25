@@ -339,6 +339,15 @@ const RFQDetails = () => {
     }, [id]);
 
     const items = rfq?.items ?? [];
+    const participatingPRs = rfq?.purchase_requests ?? [];
+    const isConsolidated = Boolean(
+        rfq && (
+            rfq.is_consolidated === true ||
+            rfq.rfq_type === "CONSOLIDATED" ||
+            !rfq.purchase_request ||
+            participatingPRs.length > 1
+        )
+    );
     const suppliers = rfq?.suppliers ?? [];
     const quotations = rfq?.quotations ?? [];
     const summary = rfq?.summary ?? {};
@@ -612,29 +621,55 @@ const RFQDetails = () => {
 
                         <div className="px-4 pb-3 pt-2">
 
-                            <div className="row g-4">
-
-                                <InfoField label="PR Number">
-                                    {rfq.purchase_request?.pr_number || "-"}
-                                </InfoField>
-
-                                <InfoField label="Department">
-                                    {rfq.purchase_request?.department ||
-                                        rfq.purchase_request?.department_name ||
-                                        "-"}
-                                </InfoField>
-
-                                <InfoField label="Total Budget" cols="col-md-6">
-                                    <span style={{ color: CRIMSON }}>
-                                        {formatCurrency(rfq.purchase_request?.total_amount)}
-                                    </span>
-                                </InfoField>
-
-                                <InfoField label="Purpose" cols="col-12" plain>
-                                    {rfq.purchase_request?.purpose || "-"}
-                                </InfoField>
-
-                            </div>
+                            {isConsolidated ? (
+                                <div className="table-responsive">
+                                    {participatingPRs.length > 0 ? (
+                                        <table className="table table-sm table-hover align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">PR Number</th>
+                                                    <th scope="col">Department</th>
+                                                    <th scope="col">APP ID</th>
+                                                    <th scope="col">Fiscal Year</th>
+                                                    <th scope="col">APP Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {participatingPRs.map((pr) => (
+                                                    <tr key={pr.id}>
+                                                        <td className="fw-semibold text-nowrap">{pr.pr_number || "-"}</td>
+                                                        <td>{pr.department || pr.department_name || "-"}</td>
+                                                        <td className="text-nowrap">{pr.app?.id || "Unavailable"}</td>
+                                                        <td>{pr.fiscal_year ?? pr.app?.fiscal_year ?? "Unavailable"}</td>
+                                                        <td>{pr.app?.status || "Unavailable"}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    ) : (
+                                        <div className="text-muted py-2">No participating purchase requests are available.</div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="row g-4">
+                                    <InfoField label="PR Number">
+                                        {rfq.purchase_request?.pr_number || "-"}
+                                    </InfoField>
+                                    <InfoField label="Department">
+                                        {rfq.purchase_request?.department ||
+                                            rfq.purchase_request?.department_name ||
+                                            "-"}
+                                    </InfoField>
+                                    <InfoField label="Total Budget" cols="col-md-6">
+                                        <span style={{ color: CRIMSON }}>
+                                            {formatCurrency(rfq.purchase_request?.total_amount)}
+                                        </span>
+                                    </InfoField>
+                                    <InfoField label="Purpose" cols="col-12" plain>
+                                        {rfq.purchase_request?.purpose || "-"}
+                                    </InfoField>
+                                </div>
+                            )}
 
                         </div>
 
@@ -685,9 +720,9 @@ const RFQDetails = () => {
 
                                         <td className="ps-3">{index + 1}</td>
 
-                                        <td className="fw-semibold">{item.item_name || "-"}</td>
+                                        <td className="fw-semibold">{item.item_name || item.requested_item || "-"}</td>
 
-                                        <td style={{ minWidth: "250px" }}>{item.specification || "-"}</td>
+                                        <td style={{ minWidth: "250px" }}>{item.specification || item.requested_specification || "-"}</td>
 
                                         <td>{item.unit || "-"}</td>
 

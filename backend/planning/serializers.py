@@ -684,6 +684,8 @@ class APPPPMPSerializer(serializers.ModelSerializer):
             "fiscal_year",
             "ppmp_type",
             "source_of_funds",
+            "project_description",
+            "status",
             "total_budget",
         ]
 

@@ -158,7 +158,7 @@ def get_rfq_eligible_purchase_requests(tenant):
 
 
 @api_view(["GET"])
-@permission_classes([IsProcurementHead])
+@permission_classes([CanManageRFQ])
 def rfq_preview(request, pr_id):
 
     try:
@@ -443,7 +443,7 @@ def create_rfq(request, pr_id):
     })
 
 @api_view(["GET"])
-@permission_classes([IsProcurementHead])
+@permission_classes([CanManageRFQ])
 def available_prs(request):
 
     purchase_requests = (
@@ -902,12 +902,7 @@ def publish_rfq(request, rfq_id):
 
     with transaction.atomic():
         if is_consolidated_rfq(rfq):
-            list(
-                PurchaseRequestItem.objects.select_for_update()
-                .filter(rfq_allocations__rfq_item__rfq=rfq)
-                .distinct()
-                .order_by("id")
-            )
+            lock_consolidated_rfq_sources(rfq)
             errors = validate_consolidated_rfq_for_publication(rfq, request.user.tenant)
             if errors:
                 return Response({"success": False, "message": "Consolidated RFQ failed publication validation.", "errors": errors}, status=400)

@@ -24,6 +24,43 @@ const BORDER = "#E5E1DC";
 const fontFamily =
     'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
 
+const getParticipatingPRs = (rfq) => {
+    if (!Array.isArray(rfq?.purchase_requests)) return [];
+    const seen = new Set();
+    return rfq.purchase_requests.filter((pr) => {
+        const key = pr?.id || pr?.pr_number;
+        if (!key) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+
+const isConsolidatedRFQ = (rfq) => {
+    if (typeof rfq?.is_consolidated === "boolean") return rfq.is_consolidated;
+    if (rfq?.rfq_type) return String(rfq.rfq_type).toUpperCase() === "CONSOLIDATED";
+    return Number(rfq?.participating_pr_count ?? getParticipatingPRs(rfq).length) > 1;
+};
+
+const getParticipatingPRNumbers = (rfq) =>
+    getParticipatingPRs(rfq)
+        .map((pr) => pr?.pr_number)
+        .filter(Boolean);
+
+const getParticipatingDepartments = (rfq) => {
+    const listedDepartments = Array.isArray(rfq?.participating_departments)
+        ? rfq.participating_departments.map((department) =>
+            typeof department === "string" ? department : department?.name
+        ).filter(Boolean)
+        : [];
+    if (listedDepartments.length) return [...new Set(listedDepartments)];
+
+    const participantDepartments = getParticipatingPRs(rfq)
+        .map((pr) => pr?.department_name || pr?.department)
+        .filter(Boolean);
+    return [...new Set(participantDepartments)];
+};
+
 /* ---------- Styles ---------- */
 
 const styles = {
@@ -434,8 +471,14 @@ const RFQList = () => {
         return rfqs.filter((rfq) => {
             const rfqNumber = rfq.rfq_number || "";
             const title = rfq.title || "";
-            const prNumber = rfq.pr_number || "";
-            const department = rfq.department_name || "";
+            const consolidated = isConsolidatedRFQ(rfq);
+            const prNumbers = consolidated
+                ? getParticipatingPRNumbers(rfq)
+                : [rfq.pr_number || rfq.purchase_request?.pr_number].filter(Boolean);
+            const departments = consolidated
+                ? getParticipatingDepartments(rfq)
+                : [rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department].filter(Boolean);
+            const procurementMethod = rfq.procurement_method || "";
             const status = rfq.status || "";
 
             const matchesStatus =
@@ -446,8 +489,9 @@ const RFQList = () => {
                 keyword.length === 0 ||
                 rfqNumber.toLowerCase().includes(keyword) ||
                 title.toLowerCase().includes(keyword) ||
-                prNumber.toLowerCase().includes(keyword) ||
-                department.toLowerCase().includes(keyword) ||
+                prNumbers.some((prNumber) => prNumber.toLowerCase().includes(keyword)) ||
+                departments.some((department) => department.toLowerCase().includes(keyword)) ||
+                procurementMethod.toLowerCase().includes(keyword) ||
                 status.toLowerCase().includes(keyword);
 
             const closing = rfq.closing_date
@@ -580,8 +624,12 @@ const RFQList = () => {
             return {
                 rfqNumber: rfq.rfq_number || "-",
                 title: rfq.title || "-",
-                prNumber: rfq.pr_number || "-",
-                department: rfq.department_name || "-",
+                prNumber: isConsolidatedRFQ(rfq)
+                    ? getParticipatingPRNumbers(rfq).join(", ") || "Participants unavailable"
+                    : rfq.pr_number || rfq.purchase_request?.pr_number || "-",
+                department: isConsolidatedRFQ(rfq)
+                    ? getParticipatingDepartments(rfq).join(", ") || "Multiple departments"
+                    : rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department || "-",
                 closingDate: validClosingDate,
                 invited: String(rfq.invited_suppliers ?? 0),
                 quotations: String(rfq.quotation_count ?? 0),
@@ -690,12 +738,12 @@ const RFQList = () => {
                 <PageHeader
                     title="RFQ Management"
                     subtitle="Manage all Requests for Quotation."
-                    actionButton={
-                        <Link to="/head/rfq/create" style={styles.createBtn}>
-                            <IconPlus />
-                            Create RFQ
-                        </Link>
-                    }
+                // actionButton={
+                //     <Link to="/head/rfq/create" style={styles.createBtn}>
+                //         <IconPlus />
+                //         Create RFQ
+                //     </Link>
+                // }
                 />
 
                 {/* ---------- KPI Cards ---------- */}
@@ -1057,12 +1105,27 @@ const RFQList = () => {
                                                     </div>
                                                 </td>
 
-                                                <td>
-                                                    {rfq.pr_number || "-"}
+                                                <td className="text-nowrap">
+                                                    {isConsolidatedRFQ(rfq) ? (
+                                                        <>
+                                                            <span className="badge text-bg-info">Consolidated · {rfq.participating_pr_count ?? getParticipatingPRs(rfq).length} PRs</span>
+                                                            <div className="small text-muted mt-1">
+                                                                {getParticipatingPRNumbers(rfq).join(", ") || "Participants unavailable"}
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            {rfq.pr_number || rfq.purchase_request?.pr_number || "-"}
+                                                            <div><span className="badge text-bg-light mt-1">Legacy RFQ</span></div>
+                                                        </>
+                                                    )}
                                                 </td>
 
                                                 <td>
-                                                    {rfq.department_name || "-"}
+                                                    <div>{isConsolidatedRFQ(rfq)
+                                                        ? getParticipatingDepartments(rfq).join(", ") || "Multiple departments"
+                                                        : rfq.department_name || rfq.purchase_request?.department_name || rfq.purchase_request?.department || "-"}</div>
+                                                    {rfq.procurement_method && <div className="small text-muted">{String(rfq.procurement_method).replaceAll("_", " ")}</div>}
                                                 </td>
 
                                                 <td className="text-center">
@@ -1155,8 +1218,8 @@ const RFQList = () => {
                         <ul className="pagination pagination-sm mb-0">
                             <li
                                 className={`page-item ${safePage === 1
-                                        ? "disabled"
-                                        : ""
+                                    ? "disabled"
+                                    : ""
                                     }`}
                             >
                                 <button
@@ -1180,9 +1243,9 @@ const RFQList = () => {
                                 (_, index) => (
                                     <li
                                         className={`page-item ${safePage ===
-                                                index + 1
-                                                ? "active"
-                                                : ""
+                                            index + 1
+                                            ? "active"
+                                            : ""
                                             }`}
                                         key={index + 1}
                                     >
@@ -1213,9 +1276,9 @@ const RFQList = () => {
 
                             <li
                                 className={`page-item ${safePage ===
-                                        pageCount
-                                        ? "disabled"
-                                        : ""
+                                    pageCount
+                                    ? "disabled"
+                                    : ""
                                     }`}
                             >
                                 <button
